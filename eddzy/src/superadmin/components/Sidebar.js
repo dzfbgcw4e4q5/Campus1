@@ -1,0 +1,119 @@
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import logo from "../Assets/university-logo.jpg";
+
+export default function Sidebar({ collapsed }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // Check active route
+  const isActive = (path) => location.pathname === path;
+
+  // Handle Logout confirmation
+  const handleLogout = () => {
+    setShowLogoutModal(false);
+    localStorage.removeItem('adminToken');
+    navigate("/admin/login", { replace: true }); // redirect to admin login
+  };
+
+  return (
+    <>
+      <div className={`sidebar adminsidebar ${collapsed ? "collapsed" : ""}`}>
+        {/* Logo */}
+        <div className="sidebar-logo text-center mb-4">
+          <img src={logo} alt="University Logo" className="sidebar-logo-circle" />
+        </div>
+
+        {/* Menu Links */}
+        <nav className="nav flex-column flex-grow-1">
+          <Link
+            to="/admin/dashboard"
+            className={`nav-item adminnav-item ${isActive("/admin/dashboard") ? "active" : ""}`}
+          >
+            <i className="fas fa-tachometer-alt"></i>
+            <span className="ms-2">Dashboard</span>
+          </Link>
+
+          <Link
+            to="/admin/colleges"
+            className={`nav-item adminnav-item ${isActive("/admin/colleges") ? "active" : ""}`}
+          >
+            <i className="fas fa-university"></i>
+            <span className="ms-2">Colleges</span>
+          </Link>
+
+          <Link
+            to="/admin/users"
+            className={`nav-item adminnav-item ${isActive("/admin/users") ? "active" : ""}`}
+          >
+            <i className="fas fa-users"></i>
+            <span className="ms-2">Users</span>
+          </Link>
+
+          <Link
+            to="/admin/add-program"
+            className={`nav-item adminnav-item ${isActive("/admin/add-program") ? "active" : ""}`}
+          >
+            <i className="fas fa-plus-circle"></i>
+            <span className="ms-2">Add Programs</span>
+          </Link>
+
+          <Link
+            to="/admin/notifications"
+            className={`nav-item adminnav-item ${isActive("/admin/notifications") ? "active" : ""}`}
+          >
+            <i className="fas fa-bell"></i>
+            <span className="ms-2">Notifications</span>
+          </Link>
+        </nav>
+
+        {/* Logout at bottom */}
+        <div className="mt-auto p-3">
+          <button
+            className="nav-item adminnav-item logout-link w-100 text-start"
+            onClick={() => setShowLogoutModal(true)}
+          >
+            <i className="fas fa-sign-out-alt"></i>
+            <span className="ms-2">Logout</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="modal fade show" style={{ display: "block" }} tabIndex="-1">
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Confirm Logout</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setShowLogoutModal(false)}
+                ></button>
+              </div>
+              <div className="modal-body">
+                <p>Are you sure you want to logout?</p>
+              </div>
+              <div className="modal-footer">
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => setShowLogoutModal(false)}
+                >
+                  No
+                </button>
+                <button className="btn btn-danger" onClick={handleLogout}>
+                  Yes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal backdrop */}
+      {showLogoutModal && <div className="modal-backdrop fade show"></div>}
+    </>
+  );
+}

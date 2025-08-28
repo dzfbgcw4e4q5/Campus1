@@ -1,0 +1,197 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+module.exports = (db) => {
+  const router = express.Router();
+
+  // Register route
+  router.post('/register', async (req, res) => {
+    const { username, email, password, mobileNumber } = req.body;
+
+    if (!username || !email || !password || !mobileNumber) {
+      return res.status(400).json({ msg: 'All fields are required' });
+    }
+
+    // Check if email exists
+    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (results.length > 0) return res.status(400).json({ msg: 'Email already exists' });
+
+      // Hash password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      // Insert user
+      db.query(
+        'INSERT INTO students (username, email, password, mobile_number) VALUES (?, ?, ?, ?)',
+        [username, email, hashedPassword, mobileNumber],
+        (err, result) => {
+          if (err) return res.status(500).json({ msg: 'Server error' });
+          res.status(201).json({ msg: 'Registration successful' });
+        }
+      );
+    });
+  });
+
+  // Login route
+  router.post('/login', (req, res) => {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ msg: 'Email and password are required' });
+    }
+
+    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (results.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+
+      const user = results[0];
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+
+      // Generate JWT token
+      const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+      res.json({ msg: 'Login successful', token });
+    });
+  });
+
+  // Ensure superadmin table exists (id, username, email, password, profile_image BLOB, image_mime)
+  db.query(`
+    CREATE TABLE IF NOT EXISTS superadmin (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      username VARCHAR(150) NOT NULL,
+      email VARCHAR(255) NOT NULL UNIQUE,
+      password VARCHAR(255) NOT NULL,
+      profile_image LONGBLOB NULL,
+      image_mime VARCHAR(100) DEFAULT 'image/jpeg',
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `, (err) => {
+    if (err) console.error('Failed to ensure superadmin table:', err);
+  });
+
+  // Superadmin: Register (multipart/form-data)
+  router.post('/superadmin/register', async (req, res) => {
+    try {
+      const { username, email, password } = req.body;
+      if (!username || !email || !password) {
+        return res.status(400).json({ msg: 'username, email, password are required' });
+      }
+
+      // Check existing
+      db.query('SELECT id FROM superadmin WHERE email = ?', [email], async (err, rows) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        if (rows.length > 0) return res.status(400).json({ msg: 'Email already registered' });
+
+        const salt = await bcrypt.genSalt(10);
+        const hashed = await bcrypt.hash(password, salt);
+
+        // file upload via express-fileupload
+        const file = req.files?.profile;
+        const imageBuf = file ? file.data : null;
+        const imageMime = file ? (file.mimetype || 'image/jpeg') : null;
+
+        db.query(
+          'INSERT INTO superadmin (username, email, password, profile_image, image_mime) VALUES (?, ?, ?, ?, ?)',
+          [username, email, hashed, imageBuf, imageMime],
+          (err2, result) => {
+            if (err2) return res.status(500).json({ msg: 'Server error' });
+            return res.status(201).json({ msg: 'Superadmin registered successfully' });
+          }
+        );
+      });
+    } catch (e) {
+      return res.status(500).json({ msg: 'Server error' });
+    }
+  });
+
+  // Superadmin: Login
+  router.post('/superadmin/login', (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
+
+    db.query('SELECT * FROM superadmin WHERE email = ?', [email], async (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+
+      const admin = rows[0];
+      const ok = await bcrypt.compare(password, admin.password);
+      if (!ok) return res.status(400).json({ msg: 'Invalid credentials' });
+
+      const token = jwt.sign({ adminId: admin.id, role: 'superadmin' }, process.env.JWT_SECRET, { expiresIn: '12h' });
+      res.json({
+        msg: 'Login successful',
+        token,
+        admin: {
+          id: admin.id,
+          username: admin.username,
+          email: admin.email,
+          image_url: `/api/auth/superadmin/photo/${admin.id}`,
+        }
+      });
+    });
+  });
+
+  // Auth middleware for superadmin
+  const authAdmin = (req, res, next) => {
+    const hdr = req.headers.authorization || '';
+    const parts = hdr.split(' ');
+    if (parts.length !== 2 || parts[0] !== 'Bearer') return res.status(401).json({ msg: 'Unauthorized' });
+    try {
+      const payload = jwt.verify(parts[1], process.env.JWT_SECRET);
+      req.adminId = payload.adminId;
+      next();
+    } catch (e) {
+      return res.status(401).json({ msg: 'Invalid token' });
+    }
+  };
+
+  // Get current superadmin profile (no image blob)
+  router.get('/superadmin/me', authAdmin, (req, res) => {
+    db.query('SELECT id, username, email FROM superadmin WHERE id = ?', [req.adminId], (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (rows.length === 0) return res.status(404).json({ msg: 'Not found' });
+      const admin = rows[0];
+      res.json({ id: admin.id, username: admin.username, email: admin.email, image_url: `/api/auth/superadmin/photo/${admin.id}` });
+    });
+  });
+
+  // Serve superadmin photo by id (public for simplicity)
+  router.get('/superadmin/photo/:id', (req, res) => {
+    const id = req.params.id;
+    db.query('SELECT profile_image, image_mime FROM superadmin WHERE id = ?', [id], (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (rows.length === 0 || !rows[0].profile_image) {
+        return res.status(404).json({ msg: 'No image' });
+      }
+      res.setHeader('Content-Type', rows[0].image_mime || 'image/jpeg');
+      return res.send(rows[0].profile_image);
+    });
+  });
+
+  // Update current superadmin photo
+  router.put('/superadmin/photo', authAdmin, (req, res) => {
+    const file = req.files?.profile;
+    if (!file) return res.status(400).json({ msg: 'No file uploaded' });
+    const buf = file.data;
+    const mime = file.mimetype || 'image/jpeg';
+    db.query('UPDATE superadmin SET profile_image = ?, image_mime = ? WHERE id = ?', [buf, mime, req.adminId], (err) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'Profile image updated', image_url: `/api/auth/superadmin/photo/${req.adminId}` });
+    });
+  });
+
+  // Delete current superadmin photo
+  router.delete('/superadmin/photo', authAdmin, (req, res) => {
+    db.query('UPDATE superadmin SET profile_image = NULL WHERE id = ?', [req.adminId], (err) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'Profile image removed' });
+    });
+  });
+
+  return router;
+};

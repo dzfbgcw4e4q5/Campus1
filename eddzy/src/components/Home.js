@@ -1,0 +1,256 @@
+import React, { useEffect, useState } from "react";
+import Footer from './Footer';
+import Program from './Programs';
+
+
+// Centralized program constants used by Home.js and Program.js
+export const PROGRAMS = [
+  "Top Programs",
+  "Training Programs",
+  "BBA",
+  "MBA",
+  "MCA",
+  "M.Com",
+  "MA",
+  "BCA",
+  "PGDM",
+  "PGCM",
+  "PGDBA",
+  "Certification Course",
+  "B.COM",
+  "M.Sc",
+  "BA",
+];
+
+// StatsCounter component to animate numbers
+const StatsCounter = ({ target }) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const duration = 2000; // Animation duration in ms
+    const increment = target / (duration / 16); // Approx 60fps
+    let current = 0;
+
+    const timer = setInterval(() => {
+      current += increment;
+      if (current >= target) {
+        setCount(target);
+        clearInterval(timer);
+      } else {
+        setCount(Math.ceil(current));
+      }
+    }, 16);
+
+    return () => clearInterval(timer);
+  }, [target]);
+
+  return <span>{count}</span>;
+};
+
+export default function Home() {
+  const images = [
+    "/image1.png",
+    "/image2.png",
+    "/image3.jpg",
+    "/image4.png",
+  ];
+
+  const partnerLogos = [
+    "/photo1.jpeg",
+    "/photo2.png",
+    "/photo3.png",
+    "/photo4.jpg",
+    "/photo5.png",
+    "/photo6.png",
+  ];
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [fade, setFade] = useState(true);
+
+  useEffect(() => {
+    const intervalMs = 3000;
+    const fadeMs = 500;
+
+    const timer = setInterval(() => {
+      setFade(false);
+      setTimeout(() => {
+        setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
+        setFade(true);
+      }, fadeMs);
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [images.length]);
+
+  return (
+    <div style={styles.pageScroll}>
+      <div style={styles.bannerContainer}>
+        <img
+          src={images[currentIndex]}
+          alt={`Slide ${currentIndex + 1}`}
+          style={{
+            ...styles.bannerImage,
+            opacity: fade ? 1 : 0,
+          }}
+        />
+      </div>
+
+      <section style={styles.statsWrapper}>
+        <div style={styles.statsContainer}>
+          <div style={styles.statItem}>
+            <div style={styles.statValue}>
+              <StatsCounter target={1926} />
+            </div>
+            <div style={styles.statLabel}>PLACEMENTS</div>
+          </div>
+          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div style={styles.statValue}>
+              <StatsCounter target={300} />
+            </div>
+            <div style={styles.statLabel}>SPECIALIZATIONS</div>
+          </div>
+          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div style={styles.statValue}>
+              <StatsCounter target={3092} />
+            </div>
+            <div style={styles.statLabel}>ENROLLED LEARNERS</div>
+          </div>
+          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div style={styles.statValue}>
+              <StatsCounter target={20} />
+            </div>
+            <div style={styles.statLabel}>HIRING PARTNERS</div>
+          </div>
+        </div>
+        <h4 style={styles.partnersHeading}>
+          We&apos;ve Partnered With Leading Indian Institutions And Corporations
+        </h4>
+        <div style={styles.partnersRow}>
+          {partnerLogos.map((src, i) => (
+            <img key={i} src={src} alt={`Partner ${i + 1}`} style={styles.partnerLogo} />
+          ))}
+        </div>
+        <h4 style={styles.partnersHeading}>
+          We&apos;ve Partnered With Leading International Institutions And Corporations
+        </h4>
+      </section>
+
+      <Program />
+
+      <section className="companies-section">
+        <h2 className="companies-title">Our Clients</h2>
+        <div className="companies-logos">
+          <img src="/index/Google.png" alt="Google" className="company-logo" />
+          <img src="/index/infocepts.png" alt="Infocepts" className="company-logo" />
+          <img src="/index/wipro.png" alt="Wipro" className="company-logo" />
+          <img src="/index/Genpact.png" alt="Genpact" className="company-logo" />
+          <img src="/index/TechMahindra.png" alt="TechMahindra" className="company-logo" />
+          <img src="/index/Teleperformance.png" alt="Teleperformence" className="company-logo" />
+          <img src="/index/Sykes.png" alt="Sykes" className="company-logo" />
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}
+
+const styles = {
+  pageScroll: {
+    position: "relative",
+    height: "calc(100vh - var(--header-height, 70px))",
+    marginTop: "var(--header-height, 70px)",
+    overflowY: "auto",
+    overflowX: "hidden",
+    WebkitOverflowScrolling: "touch",
+    background: "#fff",
+  },
+  bannerContainer: {
+    width: "100%",
+    maxHeight: "400px",
+    overflow: "hidden",
+    position: "relative",
+  },
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    display: "block",
+    transition: "opacity 0.5s ease-in-out",
+  },
+  statsWrapper: {
+    background: "#fff",
+    padding: "24px 0 8px",
+  },
+  statsContainer: {
+    maxWidth: "1200px",
+    margin: "0 auto",
+    display: "grid",
+    gridTemplateColumns: "repeat(4, 1fr)",
+    alignItems: "center",
+    textAlign: "center",
+    gap: "0",
+  },
+  statItem: {
+    padding: "16px 0",
+  },
+  statWithDivider: {
+    position: "relative",
+    borderLeft: "2px dashed rgba(0, 168, 132, 0.3)",
+  },
+  statValue: {
+    color: "#1fb79a",
+    fontSize: "32px",
+    fontWeight: 700,
+    letterSpacing: "0.5px",
+  },
+  statLabel: {
+    marginTop: "8px",
+    color: "#333",
+    letterSpacing: "3px",
+    fontSize: "14px",
+  },
+  partnersHeading: {
+    maxWidth: "1200px",
+    margin: "12px auto 12px",
+    textAlign: "center",
+    fontSize: "20px",
+    fontWeight: 700,
+  },
+  partnersRow: {
+    maxWidth: "1200px",
+    margin: "0 auto",
+    display: "grid",
+    gridTemplateColumns: "repeat(6, 1fr)",
+    alignItems: "center",
+    justifyItems: "center",
+    gap: "24px",
+  },
+  partnerLogo: {
+    maxWidth: "160px",
+    height: "auto",
+    filter: "none",
+    opacity: 1,
+  },
+  stats: {
+    width: "100%",
+    maxWidth: "1200px",
+    margin: "0 auto",
+    display: "grid",
+    gridTemplateColumns: "repeat(4, 1fr)",
+    alignItems: "center",
+    textAlign: "center",
+    gap: "0",
+    padding: "24px 0",
+  },
+  statItemNew: {
+    padding: "16px 0",
+  },
+  statLabelNew: {
+    marginTop: "8px",
+    color: "#333",
+    letterSpacing: "3px",
+    fontSize: "14px",
+    textTransform: "capitalize",
+  },
+};

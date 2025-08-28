@@ -1,0 +1,140 @@
+/* Apply global box-sizing to prevent padding/border issues */
+* {
+  box-sizing: border-box;
+}
+
+.jobs-page {
+  font-family: 'Poppins', sans-serif;
+  background: #f8f9fa;
+  min-height: 100vh;
+  width: 100%; /* Ensure full viewport width */
+  overflow-x: hidden; /* Prevent horizontal scrollbar */
+}
+
+/* Hero similar to screenshot */
+.jobs-hero {
+  position: relative;
+  height: 220px;
+  background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+    url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2000&auto=format&fit=crop');
+  background-size: cover;
+  background-position: center; /* Simplified to avoid overflow */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  width: 100%; /* Ensure hero spans full width */
+}
+
+.jobs-hero-title {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+}
+
+/* Jobs grid */
+.jobs-section {
+  padding: 50px 0 80px;
+  background: #fff;
+  width: 100%; /* Ensure section spans full width */
+}
+
+.jobs-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+  width: 100%; /* Ensure container respects parent width */
+}
+
+.jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px 40px;
+}
+
+.job-card {
+  background: transparent; /* Screenshot shows minimal card styling */
+  border: 0;
+}
+
+.job-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.job-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #555;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.job-meta .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #999;
+  display: inline-block;
+}
+
+.job-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  border: none;
+  outline: none;
+  text-decoration: none;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 8px; /* Match site rounded corners */
+  font-weight: 600;
+  cursor: default; /* Non-navigating */
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Details: subtle mint bg with teal text, like submenu accents */
+.btn-details {
+  background: #e8f6f3;
+  color: #1abc9c;
+  border: 1px solid #1abc9c;
+}
+.btn-details:hover {
+  background: #ddf3ee;
+}
+
+/* Apply: primary teal from navbar gradient start */
+.btn-apply {
+  background: #00cec9; /* Primary teal */
+  color: #fff;
+}
+.btn-apply:hover {
+  background: #1abc9c; /* Accent green on hover */
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .jobs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .jobs-grid {
+    grid-template-columns: 1fr;
+  }
+  .jobs-hero {
+    height: 180px;
+    background-position: center;
+  }
+  .jobs-hero-title {
+    font-size: 2rem;
+  }
+}

@@ -1,0 +1,102 @@
+
+/* About Us Page */
+.about-us-page {
+  font-family: 'Poppins', sans-serif;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+}
+
+/* Hero Section */
+.hero-section {
+  position: relative;
+  height: 400px;
+  background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+              url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  text-align: center;
+}
+
+.hero-content {
+  max-width: 800px;
+  padding: 0 20px;
+}
+
+.hero-title {
+  font-size: 3.5rem;
+  font-weight: 700;
+  margin: 0;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+  letter-spacing: 1px;
+}
+
+/* Content Section */
+.content-section {
+  padding: 80px 0;
+  background-color: white;
+}
+
+.content-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 40px;
+  line-height: 1.8;
+}
+
+.content-container p {
+  font-size: 16px;
+  color: #444;
+  margin-bottom: 24px;
+  text-align: justify;
+  font-weight: 400;
+  text-indent: 0;
+}
+
+.content-container p:first-child {
+  font-size: 16px;
+  font-weight: 400;
+  color: #444;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 2.5rem;
+  }
+  
+  .hero-section {
+    height: 300px;
+  }
+  
+  .content-container {
+    padding: 0 20px;
+  }
+  
+  .content-container p {
+    font-size: 15px;
+  }
+  
+  .content-section {
+    padding: 50px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 2rem;
+  }
+  
+  .hero-section {
+    height: 250px;
+  }
+  
+  .content-container p {
+    font-size: 14px;
+    text-align: left;
+  }
+}

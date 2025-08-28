@@ -1,0 +1,148 @@
+/* Header bar */
+.navbar-header {
+  --header-height: 85px; /* Adjusted for larger logo */
+  background-color: #726acb;
+  padding: 10px 30px;
+  height: var(--header-height);
+  border-bottom: 1px solid #ddd;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+/* Inner nav layout */
+.navbar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Left side */
+.navbar-left {
+  display: flex;
+  align-items: center;
+}
+
+.navbar-logo {
+  height: 65px; /* Increased logo size from 55px to 65px */
+  margin-right: 30px;
+}
+
+/* Nav links */
+.navbar-list {
+  display: flex;
+  list-style: none;
+  gap: 30px;
+  margin: 0;
+  margin-left: 50px;
+  padding: 0;
+}
+
+.navbar-item {
+  position: relative;
+}
+
+.navbar-link {
+  text-decoration: none;
+  font-size: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.3s ease, border-bottom 0.3s ease;
+  color: #ffffff;
+  word-spacing: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-link:hover {
+  color: #ab0f0f;
+  border-bottom: 2px solid #900a0a;
+  padding-bottom: 2px;
+}
+
+.navbar-link .dropdown-arrow {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 300; /* Thinner arrow */
+}
+
+/* CTA */
+.suggest-btn {
+  background-color: red;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  border: none;
+  white-space: nowrap;
+}
+
+/* Right side */
+.navbar-right {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  margin-right: 67px;
+}
+
+/* Base dropdown */
+.dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  background: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  z-index: 1001;
+  padding: 12px;
+  border-bottom: 3px solid #0c5d7d;
+  min-width: 220px;
+  display: none; /* hidden by default */
+  flex-direction: column;
+}
+
+/* Remove hover-driven display; show via React state classes */
+/* Mega (Programs) — 3 columns */
+.dropdown--mega {
+  position: fixed;           /* detach from nav item */
+  left: 50%;                 /* center horizontally */
+  transform: translateX(-50%);
+  top: var(--header-height); /* directly below header */
+  min-width: 720px;
+  padding: 20px;
+  display: none;             /* hidden by default */
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 10px 40px;
+}
+
+/* Visible state controlled by React */
+.dropdown--mega.show {
+  display: grid;
+}
+
+/* Dropdown links */
+.dropdown-link {
+  text-decoration: none;
+  color: #111;
+  padding: 10px 8px;
+  border-radius: 6px;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.dropdown-link:hover {
+  color: #0f6a7a;
+  background-color: rgba(0, 168, 132, 0.1);
+}

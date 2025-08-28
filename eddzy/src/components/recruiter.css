@@ -1,0 +1,124 @@
+/* ===========================
+   General Container
+   =========================== */
+.recruiter-container {
+  width: 100%;
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+  color: #696969;
+}
+
+/* ------- Section 1 (Hero Background) ------- */
+.hero-section {
+  position: relative;
+  height: 300px;
+  background: url("https://images.unsplash.com/photo-1522202176988-66273c2fd55f")
+    no-repeat center center/cover;
+}
+
+.hero-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.hero-overlay h1 {
+  color: white;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+/* ------- Section 2 (Theory Content) ------- */
+.theory-section {
+  width: 90%;
+  max-width: 1100px;
+  margin: 40px auto;
+  font-size: 16px;
+}
+
+.theory-section p {
+  margin-bottom: 20px;
+  text-align: justify;
+}
+
+/* ------- Section 3 (COMPANIES) ------- */
+.companies-section {
+  text-align: center;
+  padding: 50px 20px;
+  background-color: #fff;
+}
+
+.companies-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 30px;
+  color: #20ad96;
+  letter-spacing: 2px;
+  margin-top: -50px;
+}
+
+.companies-logos {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+
+.companies-logos img {
+  width: 150px;         
+  height: 80px;         
+  object-fit: contain;  
+  background-color: transparent; 
+  transition: transform 0.3s ease;
+  cursor: pointer;
+  padding: 10px;        
+  border-radius: 8px;   
+}
+
+.companies-logos img:hover {
+  transform: scale(1.1);
+}
+
+/* ------- Mobile View ------- */
+@media (max-width: 768px) {
+  .hero-overlay h1 {
+    font-size: 28px;
+  }
+
+  .theory-section {
+    font-size: 14px;
+    margin: 20px auto;
+  }
+
+  .companies-title {
+    font-size: 24px;
+  }
+
+  .companies-logos img {
+    height: 50px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-overlay h1 {
+    font-size: 22px;
+  }
+
+  .theory-section {
+    font-size: 13px;
+  }
+
+  .companies-title {
+    font-size: 20px;
+  }
+
+  .companies-logos img {
+    height: 40px;
+  }
+}
