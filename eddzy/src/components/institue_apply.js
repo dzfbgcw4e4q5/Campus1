@@ -1,0 +1,220 @@
+import React, { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
+
+export default function InstitueApply() {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const institute = state?.institute || null; // passed from Institutes.js
+
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    current_company: "",
+    previous_company: "",
+    skills: "",
+    notice_period: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+
+  const onChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMsg("");
+    setError("");
+    try {
+      const payload = {
+        institute_id: institute?.id || null,
+        institute_title: institute?.title || "",
+        ...form,
+      };
+      const res = await fetch(`${API_BASE}/institue-details`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+      setMsg("Application submitted successfully!");
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        current_company: "",
+        previous_company: "",
+        skills: "",
+        notice_period: "",
+      });
+    } catch (err) {
+      setError(err.message || "Submission failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const styles = {
+    container: { maxWidth: 900, margin: "0 auto", padding: "24px" },
+    header: { marginBottom: 16 },
+    card: {
+      background: "#fff",
+      border: "1px solid #e5e7eb",
+      borderRadius: 12,
+      padding: 24,
+      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+    },
+    grid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 },
+    full: { gridColumn: "1 / -1" },
+    label: { fontWeight: 600, fontSize: 14, color: "#374151", marginBottom: 6 },
+    input: {
+      width: "100%",
+      padding: "10px 12px",
+      border: "1px solid #d1d5db",
+      borderRadius: 8,
+      outline: "none",
+    },
+    textarea: {
+      width: "100%",
+      minHeight: 90,
+      padding: "10px 12px",
+      border: "1px solid #d1d5db",
+      borderRadius: 8,
+      outline: "none",
+      resize: "vertical",
+    },
+    actions: { display: "flex", gap: 12, marginTop: 16 },
+    submit: {
+      padding: "12px 18px",
+      background: "#3b82f6",
+      color: "#fff",
+      border: "none",
+      borderRadius: 10,
+      fontWeight: 600,
+      cursor: "pointer",
+    },
+    back: {
+      padding: "12px 18px",
+      background: "#f3f4f6",
+      color: "#111827",
+      border: "1px solid #e5e7eb",
+      borderRadius: 10,
+      fontWeight: 600,
+      cursor: "pointer",
+    },
+    alertOk: { marginTop: 12, color: "#065f46", background: "#ecfdf5", padding: 10, borderRadius: 8 },
+    alertErr: { marginTop: 12, color: "#991b1b", background: "#fee2e2", padding: 10, borderRadius: 8 },
+  };
+
+  return (
+    <div style={styles.container}>
+      <div style={styles.header}>
+        <button style={styles.back} onClick={() => navigate(-1)}>← Back</button>
+      </div>
+
+      <div style={styles.card}>
+        {institute ? (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 18, fontWeight: 700 }}>{institute.title}</div>
+            <div style={{ color: "#6b7280" }}>{institute.description || ""}</div>
+          </div>
+        ) : null}
+
+        <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
+        <form onSubmit={onSubmit}>
+          <div style={styles.grid}>
+            <div>
+              <div style={styles.label}>Name</div>
+              <input
+                required
+                name="name"
+                value={form.name}
+                onChange={onChange}
+                placeholder="Your full name"
+                style={styles.input}
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Email</div>
+              <input
+                required
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={onChange}
+                placeholder="you@example.com"
+                style={styles.input}
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Phone</div>
+              <input
+                required
+                name="phone"
+                value={form.phone}
+                onChange={onChange}
+                placeholder="9876543210"
+                style={styles.input}
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Currently Working At</div>
+              <input
+                name="current_company"
+                value={form.current_company}
+                onChange={onChange}
+                placeholder="Company name"
+                style={styles.input}
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Previously Worked</div>
+              <input
+                name="previous_company"
+                value={form.previous_company}
+                onChange={onChange}
+                placeholder="Previous company"
+                style={styles.input}
+              />
+            </div>
+            <div style={styles.full}>
+              <div style={styles.label}>Skills</div>
+              <textarea
+                name="skills"
+                value={form.skills}
+                onChange={onChange}
+                placeholder="List your key skills"
+                style={styles.textarea}
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Notice Period</div>
+              <input
+                name="notice_period"
+                value={form.notice_period}
+                onChange={onChange}
+                placeholder="e.g., 15 days / 30 days / Immediate"
+                style={styles.input}
+              />
+            </div>
+          </div>
+
+          <div style={styles.actions}>
+            <button type="submit" style={styles.submit} disabled={submitting}>
+              {submitting ? "Submitting..." : "Submit Application"}
+            </button>
+            <button type="button" style={styles.back} onClick={() => navigate(-1)}>Cancel</button>
+          </div>
+          {msg && <div style={styles.alertOk}>{msg}</div>}
+          {error && <div style={styles.alertErr}>{error}</div>}
+        </form>
+      </div>
+    </div>
+  );
+}

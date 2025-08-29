@@ -29,6 +29,9 @@ const College = ({ setCollegesListForParent }) => {
     currency: "INR",
     course_image: null,
     university_logo: null,
+    // preview-only fields to show existing images during edit
+    course_image_url: null,
+    university_logo_url: null,
     eligibility: "",
     language: "ENGLISH",
     deadline: "",
@@ -44,7 +47,7 @@ const College = ({ setCollegesListForParent }) => {
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
     if (!isAuthenticated) {
-      navigate('/admin/login');
+      navigate('/superadmin/login');
       return;
     }
     fetchPrograms();
@@ -136,8 +139,12 @@ const College = ({ setCollegesListForParent }) => {
       price_amount: program.price_amount,
       price_period: program.price_period,
       currency: program.currency,
+      // no new file selected initially
       course_image: null,
       university_logo: null,
+      // existing images from API (base64 data URLs per backend)
+      course_image_url: program.course_image || null,
+      university_logo_url: program.university_logo || null,
       eligibility: program.eligibility || "",
       language: program.language || "ENGLISH",
       deadline: program.deadline || "",
@@ -160,8 +167,16 @@ const College = ({ setCollegesListForParent }) => {
     setActiveTab("courses");
   };
 
-  const courseImgPreview = useMemo(() => formData.course_image instanceof File ? URL.createObjectURL(formData.course_image) : null, [formData.course_image]);
-  const logoPreview = useMemo(() => formData.university_logo instanceof File ? URL.createObjectURL(formData.university_logo) : null, [formData.university_logo]);
+  // If a new file is selected, show its preview; otherwise show existing image URL (from API)
+  const courseImgPreview = useMemo(() => {
+    if (formData.course_image instanceof File) return URL.createObjectURL(formData.course_image);
+    return formData.course_image_url || null;
+  }, [formData.course_image, formData.course_image_url]);
+
+  const logoPreview = useMemo(() => {
+    if (formData.university_logo instanceof File) return URL.createObjectURL(formData.university_logo);
+    return formData.university_logo_url || null;
+  }, [formData.university_logo, formData.university_logo_url]);
 
   const filteredPrograms = programs.filter(program =>
     (!selectedUniversity || activeTab !== "courses" || program.university_name === selectedUniversity) &&

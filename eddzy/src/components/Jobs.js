@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Jobs.css';
 import Footer from './Footer';
 
@@ -6,6 +7,7 @@ const Jobs = () => {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   // Optional simple filters to match/extend UI later
   const [title, setTitle] = useState('');
@@ -70,16 +72,8 @@ const Jobs = () => {
                       <span>{job.experience || ''}</span>
                     </div>
                     <div className="job-actions">
-                      {job.details_url ? (
-                        <a className="btn btn-details" href={job.details_url} target="_blank" rel="noopener noreferrer">Details</a>
-                      ) : (
-                        <button className="btn btn-details" type="button">Details</button>
-                      )}
-                      {job.apply_url ? (
-                        <a className="btn btn-apply" href={job.apply_url} target="_blank" rel="noopener noreferrer">Apply Now</a>
-                      ) : (
-                        <button className="btn btn-apply" type="button">Apply Now</button>
-                      )}
+                      <button className="btn btn-details" type="button" onClick={() => navigate('/jobs/details', { state: { job } })}>Details</button>
+                      <button className="btn btn-apply" type="button" onClick={() => navigate('/jobs/apply', { state: { job } })}>Apply Now</button>
                     </div>
                   </div>
                 ))

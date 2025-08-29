@@ -1,9 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 
+// Backend base URL – change via REACT_APP_API_BASE if needed
+const BACKEND_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000";
+
+// Inline default avatar icon (self-contained, no extra assets)
+const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,\
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">\
+  <rect width="80" height="80" rx="40" fill="%23e9ecef"/>\
+  <circle cx="40" cy="30" r="14" fill="%2399a1ab"/>\
+  <path d="M20 66c0-11 9-20 20-20s20 9 20 20" fill="%2399a1ab"/>\
+</svg>';
+
+// Ensure we use an absolute image URL and optionally add a cache buster
+const buildImageUrl = (url, cacheBust = false) => {
+  if (!url) return null;
+  const absolute = /^https?:\/\//i.test(url) ? url : `${BACKEND_BASE}${url.startsWith("/") ? url : `/${url}`}`;
+  return cacheBust ? `${absolute}${absolute.includes("?") ? "&" : "?"}t=${Date.now()}` : absolute;
+};
+
 export default function Header({ toggleSidebar }) {
   const [adminName, setAdminName] = useState("Admin");
-  const [profilePic, setProfilePic] = useState("https://via.placeholder.com/80");
+  const [profilePic, setProfilePic] = useState(DEFAULT_AVATAR);
   const fileInputRef = useRef(null);
 
   // Load from API/localStorage on mount and on login change
@@ -13,7 +31,7 @@ export default function Header({ toggleSidebar }) {
       const storedName = localStorage.getItem("adminUsername");
       const storedUrl = localStorage.getItem("adminImageUrl");
       if (storedName) setAdminName(storedName);
-      if (storedUrl) setProfilePic(storedUrl);
+      if (storedUrl) setProfilePic(buildImageUrl(storedUrl) || DEFAULT_AVATAR);
       if (token) fetchMe(token);
     };
     applyFromStorage();
@@ -25,7 +43,7 @@ export default function Header({ toggleSidebar }) {
 
   const fetchMe = async (token) => {
     try {
-      const res = await axios.get("http://localhost:5000/api/auth/superadmin/me", {
+      const res = await axios.get(`${BACKEND_BASE}/api/auth/superadmin/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const { username, image_url } = res.data || {};
@@ -34,8 +52,9 @@ export default function Header({ toggleSidebar }) {
         localStorage.setItem("adminUsername", username);
       }
       if (image_url) {
-        setProfilePic(image_url);
-        localStorage.setItem("adminImageUrl", image_url);
+        const absolute = buildImageUrl(image_url);
+        setProfilePic(absolute || DEFAULT_AVATAR);
+        localStorage.setItem("adminImageUrl", image_url); // store relative from API, rebuild later
       }
     } catch (e) {
       // ignore if not logged in
@@ -52,14 +71,23 @@ export default function Header({ toggleSidebar }) {
     const token = localStorage.getItem("adminToken");
     if (!token) return;
 
+    // Confirm update action
+    const ok = window.confirm("Are you sure you want to update your profile photo?");
+    if (!ok) {
+      e.target.value = "";
+      return;
+    }
+
     const form = new FormData();
     form.append("profile", file);
     try {
-      const res = await axios.put("http://localhost:5000/api/auth/superadmin/photo", form, {
+      const res = await axios.put(`${BACKEND_BASE}/api/auth/superadmin/photo`, form, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data?.image_url) {
-        setProfilePic(res.data.image_url);
+        // Add cache buster so the browser fetches the new image
+        const abs = buildImageUrl(res.data.image_url, true);
+        setProfilePic(abs || DEFAULT_AVATAR);
         localStorage.setItem("adminImageUrl", res.data.image_url);
       }
     } catch (err) {
@@ -72,14 +100,26 @@ export default function Header({ toggleSidebar }) {
   const handleDelete = async () => {
     const token = localStorage.getItem("adminToken");
     if (!token) return;
+
+    // Confirm delete action
+    const ok = window.confirm("Are you sure you want to delete your profile photo?");
+    if (!ok) return;
+
     try {
-      await axios.delete("http://localhost:5000/api/auth/superadmin/photo", {
+      await axios.delete(`${BACKEND_BASE}/api/auth/superadmin/photo`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setProfilePic("https://via.placeholder.com/80");
+      setProfilePic(DEFAULT_AVATAR);
       localStorage.removeItem("adminImageUrl");
     } catch (err) {
       console.error("Delete failed", err);
+    }
+  };
+
+  const handleImgError = () => {
+    // Graceful fallback if photo not found or broken
+    if (profilePic !== DEFAULT_AVATAR) {
+      setProfilePic(DEFAULT_AVATAR);
     }
   };
 
@@ -100,6 +140,7 @@ export default function Header({ toggleSidebar }) {
               <img
                 src={profilePic}
                 alt="Profile"
+                onError={handleImgError}
                 className="rounded-circle"
                 style={{
                   width: 40,
@@ -117,7 +158,7 @@ export default function Header({ toggleSidebar }) {
                   className="dropdown-item admindropdown-item d-flex align-items-center"
                   onClick={handleClickUpload}
                 >
-                  <i className="fas fa-upload text-primary me-2"></i> Upload Profile
+                  <i className="fas fa-upload text-primary me-2"></i> Update Profile Photo
                 </button>
                 <input
                   ref={fileInputRef}
@@ -132,7 +173,7 @@ export default function Header({ toggleSidebar }) {
                   className="dropdown-item admindropdown-item d-flex align-items-center text-danger"
                   onClick={handleDelete}
                 >
-                  <i className="fas fa-trash-alt me-2"></i> Delete Profile
+                  <i className="fas fa-trash-alt me-2"></i> Delete Profile Photo
                 </button>
               </li>
             </ul>

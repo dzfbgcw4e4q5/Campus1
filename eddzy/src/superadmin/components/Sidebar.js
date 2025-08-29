@@ -14,7 +14,7 @@ export default function Sidebar({ collapsed }) {
   const handleLogout = () => {
     setShowLogoutModal(false);
     localStorage.removeItem('adminToken');
-    navigate("/admin/login", { replace: true }); // redirect to admin login
+    navigate("/superadmin/login", { replace: true }); // redirect to superadmin login
   };
 
   return (
@@ -28,40 +28,48 @@ export default function Sidebar({ collapsed }) {
         {/* Menu Links */}
         <nav className="nav flex-column flex-grow-1">
           <Link
-            to="/admin/dashboard"
-            className={`nav-item adminnav-item ${isActive("/admin/dashboard") ? "active" : ""}`}
+            to="/superadmin/dashboard"
+            className={`nav-item adminnav-item ${isActive("/superadmin/dashboard") ? "active" : ""}`}
           >
             <i className="fas fa-tachometer-alt"></i>
             <span className="ms-2">Dashboard</span>
           </Link>
 
           <Link
-            to="/admin/colleges"
-            className={`nav-item adminnav-item ${isActive("/admin/colleges") ? "active" : ""}`}
+            to="/superadmin/colleges"
+            className={`nav-item adminnav-item ${isActive("/superadmin/colleges") ? "active" : ""}`}
           >
             <i className="fas fa-university"></i>
             <span className="ms-2">Colleges</span>
           </Link>
 
           <Link
-            to="/admin/users"
-            className={`nav-item adminnav-item ${isActive("/admin/users") ? "active" : ""}`}
+            to="/superadmin/users"
+            className={`nav-item adminnav-item ${isActive("/superadmin/users") ? "active" : ""}`}
           >
             <i className="fas fa-users"></i>
             <span className="ms-2">Users</span>
           </Link>
 
           <Link
-            to="/admin/add-program"
-            className={`nav-item adminnav-item ${isActive("/admin/add-program") ? "active" : ""}`}
+            to="/superadmin/add-program"
+            className={`nav-item adminnav-item ${isActive("/superadmin/add-program") ? "active" : ""}`}
           >
             <i className="fas fa-plus-circle"></i>
             <span className="ms-2">Add Programs</span>
           </Link>
 
           <Link
-            to="/admin/notifications"
-            className={`nav-item adminnav-item ${isActive("/admin/notifications") ? "active" : ""}`}
+            to="/superadmin/manage-jobs"
+            className={`nav-item adminnav-item ${isActive("/superadmin/manage-jobs") ? "active" : ""}`}
+          >
+            <i className="fas fa-briefcase"></i>
+            <span className="ms-2">Manage Jobs</span>
+          </Link>
+
+          <Link
+            to="/superadmin/notifications"
+            className={`nav-item adminnav-item ${isActive("/superadmin/notifications") ? "active" : ""}`}
           >
             <i className="fas fa-bell"></i>
             <span className="ms-2">Notifications</span>

@@ -16,7 +16,7 @@ const Login = () => {
   useEffect(() => {
     // If already authenticated, go straight to dashboard
     if (localStorage.getItem('adminToken')) {
-      navigate('/admin/dashboard', { replace: true });
+      navigate('/superadmin/dashboard', { replace: true });
     }
   }, [navigate]);
 
@@ -31,7 +31,7 @@ const Login = () => {
       localStorage.setItem('adminUsername', admin?.username || 'Admin');
       localStorage.setItem('adminImageUrl', admin?.image_url || '');
       window.dispatchEvent(new Event('adminLoginStateChange'));
-      navigate('/admin/dashboard', { replace: true });
+      navigate('/superadmin/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.msg || 'Login failed');
     } finally {
@@ -65,7 +65,7 @@ const Login = () => {
       localStorage.setItem('adminUsername', admin?.username || 'Admin');
       localStorage.setItem('adminImageUrl', admin?.image_url || '');
       window.dispatchEvent(new Event('adminLoginStateChange'));
-      navigate('/admin/dashboard', { replace: true });
+      navigate('/superadmin/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.msg || 'Registration failed');
     } finally {

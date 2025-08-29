@@ -15,6 +15,10 @@ import Programs from './components/Programs';
 import UploadProgram from './components/UploadProgram';
 import Enroll from './components/Enroll';
 import ProgramDetails from './components/ProgramDetails';
+import InstitueApply from './components/institue_apply';
+import InstitueDetails from './components/institue_details';
+import JobsDetails from './components/jobs_details';
+import JobsApply from './components/jobs_apply';
 import "bootstrap/dist/css/bootstrap.min.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
@@ -25,6 +29,7 @@ import NotificationPage from './superadmin/pages/NotificationPage';
 import Colleges from './superadmin/pages/Colleges';
 import Dashboard from './superadmin/pages/Dashboard';
 import SuperAdminLogin from './superadmin/auth/Login';
+import ManageJobs from './superadmin/pages/manage_jobs';
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -34,7 +39,7 @@ const PrivateRoute = ({ children }) => {
 // Protect superadmin routes with a separate admin token
 const AdminProtected = ({ children }) => {
   const isAdminAuthenticated = !!localStorage.getItem('adminToken');
-  return isAdminAuthenticated ? children : <Navigate to="/admin/login" replace />;
+  return isAdminAuthenticated ? children : <Navigate to="/superadmin/login" replace />;
 };
 
 const UserLayout = () => {
@@ -50,19 +55,20 @@ const App = () => {
   return (
     <Router>
       <Routes>
-        {/* Admin routes */}
-        <Route path="/admin">
+        {/* Superadmin routes */}
+        <Route path="/superadmin">
           {/* Show ONLY login page without admin layout */}
-          <Route index element={<Navigate to="/admin/login" replace />} />
+          <Route index element={<Navigate to="/superadmin/login" replace />} />
           <Route path="login" element={<SuperAdminLogin />} />
 
-          {/* Protected admin area wrapped with Layout */}
+          {/* Protected superadmin area wrapped with Layout */}
           <Route element={<AdminProtected><Layout /></AdminProtected>}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="add-program" element={<AddProgram />} />
             <Route path="users" element={<Users />} />
             <Route path="notifications" element={<NotificationPage />} />
             <Route path="colleges" element={<Colleges />} />
+            <Route path="manage-jobs" element={<ManageJobs />} />
           </Route>
         </Route>
 
@@ -76,8 +82,12 @@ const App = () => {
           <Route path="/study-abroad" element={<StudyAbroad />} />
           <Route path="/for-recruiter" element={<ForRecruiter />} />
           <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/details" element={<JobsDetails />} />
+          <Route path="/jobs/apply" element={<JobsApply />} />
           <Route path="/suggest-university" element={<SuggestUniversity />} />
           <Route path="/institutes" element={<Institutes />} />
+          <Route path="/institutes/apply" element={<InstitueApply />} />
+          <Route path="/institutes/details" element={<InstitueDetails />} />
           <Route path="/programs" element={<Programs />} />
           <Route
             path="/upload-program"

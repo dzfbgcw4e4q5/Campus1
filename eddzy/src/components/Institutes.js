@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Institutes.css";
 import Footer from "./Footer";
 
@@ -10,6 +11,7 @@ const Institutes = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     const load = async () => {
@@ -28,6 +30,13 @@ const Institutes = () => {
     };
     load();
   }, []);
+
+  const goApply = (institute) => {
+    navigate("/institutes/apply", { state: { institute } });
+  };
+  const goDetails = (institute) => {
+    navigate("/institutes/details", { state: { institute } });
+  };
 
   return (
     <div className="institutes-container">
@@ -85,8 +94,8 @@ const Institutes = () => {
                     ) : null}
                   </div>
                   <div className="course-actions">
-                    <button className="apply-btn">Apply</button>
-                    <button className="details-btn">Details</button>
+                    <button className="apply-btn" onClick={() => goApply(item)}>Apply</button>
+                    <button className="details-btn" onClick={() => goDetails(item)}>Details</button>
                   </div>
                 </div>
               </div>
