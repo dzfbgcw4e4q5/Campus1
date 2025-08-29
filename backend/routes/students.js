@@ -208,7 +208,19 @@ module.exports = (db) => {
     if (email) updates.email = email;
     if (address) updates.address = address;
     if (pincode) updates.pincode = pincode;
-    if (dob) updates.dob = dob;
+    if (dob) {
+      let dd = String(dob);
+      // Normalize ISO or other date strings to YYYY-MM-DD for MySQL DATE columns
+      if (dd.includes('T')) dd = dd.split('T')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dd)) {
+        updates.dob = dd;
+      } else {
+        const dt = new Date(dob);
+        if (!isNaN(dt)) {
+          updates.dob = dt.toISOString().slice(0, 10);
+        }
+      }
+    }
     if (gender) updates.gender = gender;
     if (father_name) updates.father_name = father_name;
     if (father_phone) updates.father_phone = father_phone;

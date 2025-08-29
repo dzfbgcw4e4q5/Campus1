@@ -112,7 +112,10 @@ const Users = () => {
   };
 
   const handleEdit = (student) => {
-    setEditData(student);
+    const s = student || {};
+    const dobStr = s.Dob ? String(s.Dob) : '';
+    const normDob = dobStr.includes('T') ? dobStr.split('T')[0] : dobStr.slice(0, 10);
+    setEditData({ ...s, Dob: normDob });
     setShowEdit(true);
   };
 
