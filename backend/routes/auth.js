@@ -163,12 +163,15 @@ module.exports = (db) => {
   // Serve superadmin photo by id (public for simplicity)
   router.get('/superadmin/photo/:id', (req, res) => {
     const id = req.params.id;
-    db.query('SELECT profile_image, image_mime FROM superadmin WHERE id = ?', [id], (err, rows) => {
+    db.query('SELECT profile_image, image_mime, updated_at FROM superadmin WHERE id = ?', [id], (err, rows) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
       if (rows.length === 0 || !rows[0].profile_image) {
         return res.status(404).json({ msg: 'No image' });
       }
       res.setHeader('Content-Type', rows[0].image_mime || 'image/jpeg');
+      // Cache control: let browser cache but allow quick refresh by query param
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Last-Modified', new Date(rows[0].updated_at).toUTCString());
       return res.send(rows[0].profile_image);
     });
   });
@@ -181,7 +184,8 @@ module.exports = (db) => {
     const mime = file.mimetype || 'image/jpeg';
     db.query('UPDATE superadmin SET profile_image = ?, image_mime = ? WHERE id = ?', [buf, mime, req.adminId], (err) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
-      res.json({ msg: 'Profile image updated', image_url: `/api/auth/superadmin/photo/${req.adminId}` });
+      // Send a cache-busting token based on current time
+      res.json({ msg: 'Profile image updated', image_url: `/api/auth/superadmin/photo/${req.adminId}` , t: Date.now() });
     });
   });
 
@@ -189,7 +193,7 @@ module.exports = (db) => {
   router.delete('/superadmin/photo', authAdmin, (req, res) => {
     db.query('UPDATE superadmin SET profile_image = NULL WHERE id = ?', [req.adminId], (err) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
-      res.json({ msg: 'Profile image removed' });
+      res.json({ msg: 'Profile image removed', removed: true });
     });
   });
 

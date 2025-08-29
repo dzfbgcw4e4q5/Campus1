@@ -8,6 +8,7 @@ const studentsRoutes = require('./routes/students');
 const jobsRoutes = require('./routes/jobs');
 const institutesRoutes = require('./routes/institutes');
 const paymentsRoutes = require('./routes/payments');
+const institueDetailsRoutes = require('./routes/institue_details');
 const fileUpload = require('express-fileupload');
 const path = require('path');
 
@@ -20,7 +21,9 @@ app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:3001'] })); /
 app.use(fileUpload());
 
 // Serve uploaded files statically (optional)
+// Support both lowercase and capitalized directory names just in case
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, 'Uploads')));
 
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
@@ -44,6 +47,7 @@ app.use('/api', studentsRoutes(db));
 app.use('/api', jobsRoutes(db));
 app.use('/api', institutesRoutes(db));
 app.use('/api', paymentsRoutes(db));
+app.use('/api', institueDetailsRoutes(db));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
