@@ -69,7 +69,10 @@ export default function Header({ toggleSidebar }) {
     const file = e.target.files?.[0];
     if (!file) return;
     const token = localStorage.getItem("adminToken");
-    if (!token) return;
+    if (!token) {
+      alert("Not authenticated. Please log in again.");
+      return;
+    }
 
     // Confirm update action
     const ok = window.confirm("Are you sure you want to update your profile photo?");
@@ -85,13 +88,18 @@ export default function Header({ toggleSidebar }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data?.image_url) {
-        // Add cache buster so the browser fetches the new image
         const abs = buildImageUrl(res.data.image_url, true);
         setProfilePic(abs || DEFAULT_AVATAR);
         localStorage.setItem("adminImageUrl", res.data.image_url);
+        // Re-fetch to ensure state aligns with DB
+        await fetchMe(token);
+        alert("Profile photo updated successfully.");
+      } else {
+        alert("Upload succeeded but no image URL returned.");
       }
     } catch (err) {
       console.error("Upload failed", err);
+      alert(err.response?.data?.msg || "Upload failed.");
     } finally {
       e.target.value = "";
     }
@@ -99,20 +107,30 @@ export default function Header({ toggleSidebar }) {
 
   const handleDelete = async () => {
     const token = localStorage.getItem("adminToken");
-    if (!token) return;
+    if (!token) {
+      alert("Not authenticated. Please log in again.");
+      return;
+    }
 
     // Confirm delete action
     const ok = window.confirm("Are you sure you want to delete your profile photo?");
     if (!ok) return;
 
     try {
-      await axios.delete(`${BACKEND_BASE}/api/auth/superadmin/photo`, {
+      const res = await axios.delete(`${BACKEND_BASE}/api/auth/superadmin/photo`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setProfilePic(DEFAULT_AVATAR);
-      localStorage.removeItem("adminImageUrl");
+      if (res.data?.removed) {
+        setProfilePic(DEFAULT_AVATAR);
+        localStorage.removeItem("adminImageUrl");
+        await fetchMe(token);
+        alert("Profile photo deleted.");
+      } else {
+        alert("Delete request sent, but no confirmation received.");
+      }
     } catch (err) {
       console.error("Delete failed", err);
+      alert(err.response?.data?.msg || "Delete failed.");
     }
   };
 
