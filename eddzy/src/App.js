@@ -30,8 +30,7 @@ import Colleges from './superadmin/pages/Colleges';
 import Dashboard from './superadmin/pages/Dashboard';
 import SuperAdminLogin from './superadmin/auth/Login';
 import ManageJobs from './superadmin/pages/manage_jobs';
-
-// Collage (college) area imports
+//Updated 11:33PM 01-09-2025
 import CollageLogin from './collage/auth/Login';
 import CollageRegister from './collage/auth/Register';
 import CollageDashboard from './collage/Components/Dashboard';
