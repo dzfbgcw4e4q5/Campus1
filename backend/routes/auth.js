@@ -74,6 +74,25 @@ module.exports = (db) => {
     if (err) console.error('Failed to ensure superadmin table:', err);
   });
 
+  // Ensure admin table exists for collage admins
+  db.query(`
+    CREATE TABLE IF NOT EXISTS admin (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      name VARCHAR(150) NOT NULL,
+      email VARCHAR(255) NOT NULL UNIQUE,
+      phone_no VARCHAR(20) NULL,
+      colg_id VARCHAR(50) NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      profile_photo LONGBLOB NULL,
+      photo_mime VARCHAR(100) DEFAULT 'image/jpeg',
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `, (err) => {
+    if (err) console.error('Failed to ensure admin table:', err);
+  });
+
   // Superadmin: Register (multipart/form-data)
   router.post('/superadmin/register', async (req, res) => {
     try {
@@ -194,6 +213,95 @@ module.exports = (db) => {
     db.query('UPDATE superadmin SET profile_image = NULL WHERE id = ?', [req.adminId], (err) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
       res.json({ msg: 'Profile image removed', removed: true });
+    });
+  });
+
+  // Admin: Register (multipart/form-data)
+  router.post('/admin/register', async (req, res) => {
+    try {
+      const { name, email, password, phone_no, colg_id } = req.body;
+      if (!name || !email || !password || !colg_id) {
+        return res.status(400).json({ error: 'name, email, password, colg_id are required' });
+      }
+
+      // Check existing
+      db.query('SELECT id FROM admin WHERE email = ?', [email.toLowerCase()], async (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Server error' });
+        if (rows.length > 0) return res.status(400).json({ error: 'Email already registered' });
+
+        const salt = await bcrypt.genSalt(10);
+        const hashed = await bcrypt.hash(password, salt);
+
+        // Profile photo via express-fileupload
+        const file = req.files?.profile_photo;
+        const imageBuf = file ? file.data : null;
+        const imageMime = file ? (file.mimetype || 'image/jpeg') : null;
+
+        db.query(
+          'INSERT INTO admin (name, email, phone_no, colg_id, password, profile_photo, photo_mime) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [name, email.toLowerCase(), phone_no || null, colg_id, hashed, imageBuf, imageMime],
+          (err2, result) => {
+            if (err2) return res.status(500).json({ error: 'Server error' });
+            const id = result.insertId;
+            return res.status(201).json({
+              admin: {
+                id,
+                name,
+                email: email.toLowerCase(),
+                phone_no: phone_no || null,
+                colg_id,
+                image_url: `/api/auth/admin/photo/${id}`,
+              }
+            });
+          }
+        );
+      });
+    } catch (e) {
+      return res.status(500).json({ error: 'Server error' });
+    }
+  });
+
+  // Admin: Login
+  router.post('/admin/login', (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+    db.query('SELECT * FROM admin WHERE email = ?', [email.toLowerCase()], async (err, rows) => {
+      if (err) return res.status(500).json({ error: 'Server error' });
+      if (rows.length === 0) return res.status(400).json({ error: 'Invalid credentials' });
+
+      const admin = rows[0];
+      const ok = await bcrypt.compare(password, admin.password);
+      if (!ok) return res.status(400).json({ error: 'Invalid credentials' });
+
+      const token = jwt.sign({ adminId: admin.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '12h' });
+      res.json({
+        msg: 'Login successful',
+        token,
+        admin: {
+          id: admin.id,
+          name: admin.name,
+          email: admin.email,
+          phone_no: admin.phone_no,
+          colg_id: admin.colg_id,
+          image_url: `/api/auth/admin/photo/${admin.id}`
+        }
+      });
+    });
+  });
+
+  // Serve admin photo by id
+  router.get('/admin/photo/:id', (req, res) => {
+    const id = req.params.id;
+    db.query('SELECT profile_photo, photo_mime, updated_at FROM admin WHERE id = ?', [id], (err, rows) => {
+      if (err) return res.status(500).json({ error: 'Server error' });
+      if (rows.length === 0 || !rows[0].profile_photo) {
+        return res.status(404).json({ error: 'No image' });
+      }
+      res.setHeader('Content-Type', rows[0].photo_mime || 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Last-Modified', new Date(rows[0].updated_at).toUTCString());
+      return res.send(rows[0].profile_photo);
     });
   });
 

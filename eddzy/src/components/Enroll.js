@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import './Enroll.css';
 import { processRazorpayPayment } from '../utils/razorpayService';
 
@@ -90,6 +91,23 @@ const CollegeForm = () => {
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
+
+  // Auto-fill from navigation state (Programs -> Enroll)
+  const location = useLocation();
+  useEffect(() => {
+    const program = location?.state?.program;
+    if (program) {
+      setValues((prev) => ({
+        ...prev,
+        ColgId: program.colg_id || prev.ColgId,
+        UniversityId: String(program.university_name || prev.UniversityId || ''),
+        DegreeCourses: program.course_name || prev.DegreeCourses,
+        CourseId: String(program.id || prev.CourseId || ''),
+        CourseFees: String(program.price_amount || prev.CourseFees || ''),
+        Period: String(program.price_period || prev.Period || ''),
+      }));
+    }
+  }, [location]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

@@ -1,71 +1,100 @@
-// src/pages/NotificationPage.js
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
-import { Form, Button, Container, Card, ListGroup, Badge, Row, Col } from "react-bootstrap";
+import { Form, Button, Container, Card, ListGroup, Badge, Row, Col, Spinner } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-
-const universityOptions = [
-  { value: "all", label: "All Universities" },
-  { value: "Osmania University", label: "Osmania University" },
-  { value: "JNTU Hyderabad", label: "JNTU Hyderabad" },
-  { value: "Delhi University", label: "Delhi University" },
-  { value: "Mumbai University", label: "Mumbai University" },
-  { value: "Anna University", label: "Anna University" },
-];
+import axios from "axios";
 
 const NotificationPage = () => {
   const [selectedUniversities, setSelectedUniversities] = useState([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [notifications, setNotifications] = useState([]);
+  const [universityOptions, setUniversityOptions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  // Load existing notifications from localStorage
+  // Load universities from backend
   useEffect(() => {
-    const data = localStorage.getItem("notifications");
-    if (data) setNotifications(JSON.parse(data));
+    fetchUniversities();
+    fetchNotifications();
   }, []);
 
-  const handleSend = () => {
-    let universitiesToSend = [];
-
-    if (selectedUniversities.some((uni) => uni.value === "all")) {
-      universitiesToSend = universityOptions
-        .filter((u) => u.value !== "all")
-        .map((u) => u.label);
-    } else {
-      universitiesToSend = selectedUniversities.map((u) => u.label);
+  const fetchUniversities = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get('http://localhost:5000/api/notifications/universities');
+      setUniversityOptions(response.data);
+    } catch (error) {
+      console.error('Error fetching universities:', error);
+      alert('Failed to load universities. Please check if the server is running.');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const newNotification = {
-      universities: universitiesToSend,
-      subject,
-      body,
-      id: Date.now(),
-    };
+  const fetchNotifications = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/notifications');
+      setNotifications(response.data);
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+    }
+  };
 
-    // Check for duplicate
-    const isDuplicate = notifications.some(
-      (n) =>
-        n.subject === newNotification.subject &&
-        n.body === newNotification.body &&
-        JSON.stringify(n.universities) === JSON.stringify(newNotification.universities)
-    );
-
-    if (isDuplicate) {
-      alert("This notification already exists!");
+  const handleSend = async () => {
+    if (!selectedUniversities.length || !subject || !body) {
+      alert('Please fill all fields');
       return;
     }
 
-    const updatedNotifications = [...notifications, newNotification];
-    localStorage.setItem("notifications", JSON.stringify(updatedNotifications));
-    setNotifications(updatedNotifications);
+    setSending(true);
+    try {
+      const universitiesToSend = selectedUniversities.map(u => u.value);
+      
+      const response = await axios.post('http://localhost:5000/api/notifications/send', {
+        universities: universitiesToSend,
+        subject,
+        body
+      });
 
-    alert("Notification Sent and Saved!");
+      alert(`Notification sent to ${response.data.totalRecipients} institutes!`);
+      
+      // Refresh notifications
+      fetchNotifications();
+      
+      // Clear form
+      setSelectedUniversities([]);
+      setSubject("");
+      setBody("");
 
-    // Clear form
-    setSelectedUniversities([]);
-    setSubject("");
-    setBody("");
+    } catch (error) {
+      console.error('Error sending notification:', error);
+      alert('Failed to send notification');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Helper function to safely parse universities data
+  const parseUniversities = (universitiesData) => {
+    try {
+      // If it's already a string (single university), return as array
+      if (typeof universitiesData === 'string') {
+        return [universitiesData];
+      }
+      // If it's JSON string, parse it
+      if (typeof universitiesData === 'string' && universitiesData.startsWith('[')) {
+        return JSON.parse(universitiesData);
+      }
+      // If it's already an array, return it
+      if (Array.isArray(universitiesData)) {
+        return universitiesData;
+      }
+      return [];
+    } catch (error) {
+      console.error('Error parsing universities:', error, universitiesData);
+      return [];
+    }
   };
 
   return (
@@ -86,6 +115,7 @@ const NotificationPage = () => {
                 placeholder="Select universities..."
                 className="basic-multi-select"
                 classNamePrefix="select"
+                isLoading={loading}
               />
             </Form.Group>
 
@@ -111,8 +141,13 @@ const NotificationPage = () => {
             </Form.Group>
 
             <div className="text-center">
-              <Button variant="primary" className="px-4 py-2" onClick={handleSend}>
-                Send Notification
+              <Button 
+                variant="primary" 
+                className="px-4 py-2" 
+                onClick={handleSend}
+                disabled={sending || loading}
+              >
+                {sending ? <Spinner animation="border" size="sm" /> : 'Send Notification'}
               </Button>
             </div>
           </Card>
@@ -126,16 +161,26 @@ const NotificationPage = () => {
               <p className="text-center">No notifications sent yet.</p>
             ) : (
               <ListGroup variant="flush">
-                {notifications.map((n) => (
-                  <ListGroup.Item key={n.id}>
-                    <strong>Universities:</strong>{" "}
-                    {n.universities.map((u) => (
-                      <Badge key={u} bg="info" className="me-1">{u}</Badge>
-                    ))}<br />
-                    <strong>Subject:</strong> {n.subject}<br />
-                    <strong>Body:</strong> {n.body}
-                  </ListGroup.Item>
-                ))}
+                {notifications.map((n) => {
+                  const universitiesList = parseUniversities(n.universities);
+                  return (
+                    <ListGroup.Item key={n.id}>
+                      <strong>Subject:</strong> {n.subject}<br />
+                      <strong>Body:</strong> {n.body}<br />
+                      <strong>Universities:</strong>{" "}
+                      {universitiesList.map((u) => (
+                        <Badge key={u} bg="info" className="me-1 mb-1">{u}</Badge>
+                      ))}<br />
+                      <small className="text-muted">
+                        Sent to {n.sent_count || 0} institutes, {n.failed_count || 0} failed
+                      </small>
+                      <br />
+                      <small className="text-muted">
+                        {new Date(n.created_at).toLocaleString()}
+                      </small>
+                    </ListGroup.Item>
+                  );
+                })}
               </ListGroup>
             )}
           </Card>

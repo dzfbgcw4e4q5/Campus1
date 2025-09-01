@@ -15,16 +15,10 @@ import {
 } from "recharts";
 import "../css/Dashboard.css";
 
-const defaultColleges = [
-  { id: "U001", name: "Osmania University", address: "Hyderabad, Telangana", status: "Active" },
-  { id: "U002", name: "JNTU Hyderabad", address: "Hyderabad, Telangana", status: "Active" },
-  { id: "U003", name: "Delhi University", address: "Delhi, India", status: "Active" },
-  { id: "U004", name: "Mumbai University", address: "Mumbai, Maharashtra", status: "Active" },
-  { id: "U005", name: "Anna University", address: "Chennai, Tamil Nadu", status: "Active" },
-];
 
-const Dashboard = ({ collegesList = defaultColleges }) => {
+const Dashboard = () => {
   const [users, setUsers] = useState([]);
+  const [collegesList, setCollegesList] = useState([]);
 
   useEffect(() => {
     // Fetch data from the backend
@@ -63,6 +57,13 @@ const Dashboard = ({ collegesList = defaultColleges }) => {
         setUsers(mappedData);
       })
       .catch((error) => console.error('Error fetching students:', error));
+
+      fetch('http://localhost:5000/api/admin/programs')
+      .then((response) => response.json())
+      .then((data) => {
+        setCollegesList(data);
+      })
+      .catch((error) => console.error('Error fetching colleges:', error));
   }, []);
 
   // === DATA CALCULATIONS ===

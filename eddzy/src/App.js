@@ -19,8 +19,8 @@ import InstitueApply from './components/institue_apply';
 import InstitueDetails from './components/institue_details';
 import JobsDetails from './components/jobs_details';
 import JobsApply from './components/jobs_apply';
-import "bootstrap/dist/css/bootstrap.min.css";
-import "@fortawesome/fontawesome-free/css/all.min.css";
+import 'bootstrap/dist/css/bootstrap.min.css';
+import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import Layout from './superadmin/components/Layout';
 import AddProgram from './superadmin/pages/AddProgram';
@@ -30,8 +30,17 @@ import Colleges from './superadmin/pages/Colleges';
 import Dashboard from './superadmin/pages/Dashboard';
 import SuperAdminLogin from './superadmin/auth/Login';
 import ManageJobs from './superadmin/pages/manage_jobs';
-//testing 10:24pm 01-09-2025
-//Second Test in same timing
+
+// Collage (college) area imports
+import CollageLogin from './collage/auth/Login';
+import CollageRegister from './collage/auth/Register';
+import CollageDashboard from './collage/Components/Dashboard';
+import CollageUsers from './collage/Components/Users';
+import CollageNotifications from './collage/Components/Notifications';
+import CollageProfile from './collage/Components/Profile';
+import CollageContactus from './collage/Components/Contactus';
+import CollagePrograms from './collage/Components/Programs';
+
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
@@ -41,6 +50,22 @@ const PrivateRoute = ({ children }) => {
 const AdminProtected = ({ children }) => {
   const isAdminAuthenticated = !!localStorage.getItem('adminToken');
   return isAdminAuthenticated ? children : <Navigate to="/superadmin/login" replace />;
+};
+
+// Collage auth protection uses localStorage flag "isLoggedIn"
+const CollageProtected = ({ children }) => {
+  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollageAuthenticated ? children : <Navigate to="/collage/login" replace />;
+};
+
+const CollageLoginRoute = () => {
+  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageLogin />;
+};
+
+const CollageRegisterRoute = () => {
+  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageRegister />;
 };
 
 const UserLayout = () => {
@@ -70,6 +95,22 @@ const App = () => {
             <Route path="notifications" element={<NotificationPage />} />
             <Route path="colleges" element={<Colleges />} />
             <Route path="manage-jobs" element={<ManageJobs />} />
+          </Route>
+        </Route>
+
+        {/* Collage routes (login/register public; rest protected) */}
+        <Route path="/collage">
+          <Route index element={<Navigate to="/collage/login" replace />} />
+          <Route path="login" element={<CollageLoginRoute />} />
+          <Route path="register" element={<CollageRegisterRoute />} />
+          <Route element={<CollageProtected><Outlet /></CollageProtected>}>
+            <Route path="dashboard" element={<CollageDashboard />} />
+            <Route path="notifications" element={<CollageNotifications />} />
+            <Route path="users" element={<CollageUsers />} />
+            <Route path="profile" element={<CollageProfile />} />
+            <Route path="contactus" element={<CollageContactus />} />
+            <Route path="programs" element={<CollagePrograms />} />
+            <Route index element={<Navigate to="dashboard" replace />} />
           </Route>
         </Route>
 

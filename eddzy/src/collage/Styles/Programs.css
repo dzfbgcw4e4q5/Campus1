@@ -1,0 +1,506 @@
+.programs-container {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+}
+
+.filter-bar {
+    display: flex;
+    gap: 10px;
+    background-color: #2196f329;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.filter-select {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.programs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.program-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    position: relative;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+}
+
+.program-image-container {
+    position: relative;
+    width: 100%;
+    height: 200px;
+}
+
+/* REMOVE or COMMENT OUT this block:
+.delete-icon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    color: #dc3545;
+    background: #fff;
+    border-radius: 50%;
+    padding: 6px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    opacity: 0;
+    z-index: 4000;
+    transition: opacity 0.2s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.program-card:hover .delete-icon,
+.program-card:hover .program-details-hover .delete-icon {
+    opacity: 1;
+    pointer-events: auto;
+}
+*/
+
+.program-actions .delete-icon {
+    border: none;
+    background: #fff;
+    color: #dc3545;
+    border-radius: 50%;
+    padding: 6px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    opacity: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+}
+
+.program-actions .delete-icon:hover {
+    background: #ffeaea;
+    opacity: 0.8;
+}
+
+.program-actions .delete-icon.delete-icon-disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.program-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px 8px 0 0;
+    background: #fff;
+    display: block;
+    transition: opacity 0.3s ease;
+}
+
+.program-card:hover .program-image {
+    opacity: 0;
+}
+
+.program-card:hover .program-info {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.program-card:hover .program-details-hover {
+    opacity: 1;
+    pointer-events: auto;
+    display: flex;
+}
+
+.program-details-static {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #666;
+    transition: opacity 0.3s;
+}
+
+.program-card:hover .program-details-static {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.program-details-hover {
+    opacity: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.98);
+    padding: 15px 15px 40px 15px; /* Add extra bottom padding for buttons */
+    border-radius: 8px 8px 0 0;
+    z-index: 3000; /* Increased to ensure it's above other elements */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+      height: 181%;   /* Ensure it occupies the full card height */
+    min-height: 100%;  /* Ensure it occupies the full card height */
+}
+.program-details-hover h3 {
+    text-align: center;
+    word-break: break-word;
+    color: black;
+    font-size: 1.5rem;
+    margin-top: 30px; /* Move title down */
+
+}
+.program-description {
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 10px;
+    line-height: 1.4;
+    max-height: 60px;
+    overflow-y: auto;
+}
+
+.program-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #666;
+}
+
+.detail-item {
+    display: block;
+}
+.detail-items {
+    display: block;
+    font-size: 0.9rem;
+}
+
+.fees {
+    font-weight: bold;
+    color: #28a745;
+}
+
+.program-info {
+    padding: 10px;
+    text-align: center;
+    flex: 0 0 auto;
+}
+
+.program-info h3 {
+    font-size: 18px;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.add-program-btn {
+    padding: 8px 16px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.add-program-btn:hover {
+    background: #0056b3;
+}
+
+.program-form-container {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.program-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.program-form input,
+.program-form textarea,
+.program-form select {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: Arial, sans-serif;
+}
+
+.program-form textarea {
+    min-height: 48px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.form-actions button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.form-actions button:first-child {
+    background: #28a745;
+    color: white;
+}
+
+.form-actions button:last-child {
+    background: #dc3545;
+    color: white;
+}
+
+.edit-btn {
+    padding: 8px 16px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.edit-btn:hover {
+    background: #0056b3;
+}
+
+.view-users-btn {
+    padding: 8px 16px;
+    background: #1976d2;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.view-users-btn:hover {
+    background: #1456a0;
+}
+
+.program-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 0;
+    z-index: 3100; /* Ensure actions are above overlays */
+}
+
+.program-actions .delete-icon {
+    border: none;
+    background: #fff;
+    color: #dc3545;
+    border-radius: 50%;
+    padding: 6px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    opacity: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+}
+
+.program-actions .delete-icon:hover {
+    background: #ffeaea;
+    opacity: 0.8;
+}
+
+.program-actions .delete-icon.delete-icon-disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.program-card .program-image.editing {
+    opacity: 0 !important;
+}
+
+.program-card .program-info.editing {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.program-details-hover .program-form {
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+}
+
+.hurry-banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: #ff9800;
+    color: #fff;
+    font-weight: bold;
+    font-size: 1rem;
+    z-index: 1020;
+    border-radius: 8px 8px 0 0;
+    padding: 4px 0;
+    text-align: center;
+    overflow: hidden;
+}
+
+.hurry-scroll {
+    display: inline-block;
+    white-space: nowrap;
+    animation: hurry-marquee 8s linear infinite;
+    min-width: 100%;
+}
+
+@keyframes hurry-marquee {
+    0% {
+        transform: translateX(100%);
+    }
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+.seats-info {
+    color: #1976d2;
+    font-weight: bold;
+}
+
+.seats-info-line {
+    font-size: 1rem;
+    color: #1976d2;
+    font-weight: bold;
+    margin-bottom: 10px;
+    margin-top: 10px;
+    text-align: center;
+}
+
+.hold-btn {
+    padding: 8px 16px;
+    background: #ffc107;
+    color: #333;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.hold-btn:hover {
+    background: #e0a800;
+}
+
+.program-card.held {
+    box-shadow: 0 0 0 3px #ffc107;
+    opacity: 0.85;
+    pointer-events: auto;
+    position: relative;
+}
+
+.held-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 193, 7, 0.15);
+    color: #333;
+    font-size: 1.1rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    pointer-events: none;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.delete-icon-disabled {
+    pointer-events: none;
+    opacity: 0.4;
+}
+
+.held-image {
+    filter: grayscale(1);
+    opacity: 0.7;
+}
+
+.btn-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.hover-title {
+    margin-top: 30px;
+}
+
+.program-edit-form-container {
+    background: #f9f9f9;
+    padding: 20px 16px;
+    border-radius: 8px;
+    margin: 10px auto 0 auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 10;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.program-edit-form-container .program-form {
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 400px;
+}
+
+.program-edit-form-container .form-actions {
+    justify-content: center;
+    gap: 10px;
+}
+
+/* Ensure the edit form is always above overlays and visible */
+.program-details-hover .program-edit-form-container {
+    z-index: 20;
+    position: relative;
+}
+
+/* Optional: Reduce padding for better fit on small screens */
+@media (max-width: 600px) {
+    .program-edit-form-container {
+        padding: 10px 4px;
+        max-width: 98vw;
+    }
+    .program-edit-form-container .program-form {
+        max-width: 98vw;
+    }
+}

@@ -9,6 +9,7 @@ export default function UploadProgram() {
     university_name: "",
     course: "",
     course_name: "",
+    colg_id: "",
     specialization: "",
     contact_no: "",
     whatsapp_no: "",
@@ -120,6 +121,7 @@ export default function UploadProgram() {
       university_name: program.university_name,
       course: program.course,
       course_name: program.course_name,
+      colg_id: program.colg_id || "",
       specialization: program.specialization || "",
       contact_no: program.contact_no,
       whatsapp_no: program.whatsapp_no,
@@ -196,6 +198,7 @@ export default function UploadProgram() {
                 <Field name="university_name" label="University Name" placeholder="e.g., Stanford University" required />
                 <Field name="course" label="Course" placeholder="e.g., MBA" required />
                 <Field name="course_name" label="Course Name" placeholder="e.g., Master of Business Administration" required />
+                <Field name="colg_id" label="College Id" placeholder="e.g., COL-123" />
                 <Field name="specialization" label="Specialization" placeholder="e.g., Finance" />
                 <Field name="eligibility" label="Eligibility" placeholder="e.g., Min. 60% or equivalent" />
                 <Field name="language" label="Language" as="select">

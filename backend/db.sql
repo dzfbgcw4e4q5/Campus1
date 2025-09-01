@@ -198,3 +198,29 @@ CREATE TABLE institutes (
   PRIMARY KEY (id),
   FULLTEXT KEY ftx_inst (title, description)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Notifications table
+CREATE TABLE notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    subject VARCHAR(255) NOT NULL,
+    body TEXT NOT NULL,
+    universities JSON,
+    status ENUM('draft','sent') DEFAULT 'draft',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Notification Recipients table
+CREATE TABLE notification_recipients (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    notification_id INT NOT NULL,
+    institute_name VARCHAR(255) NOT NULL,
+    institute_email VARCHAR(255) NOT NULL,
+    status ENUM('pending','sent','failed') DEFAULT 'pending',
+    sent_at TIMESTAMP NULL,
+    error_message VARCHAR(255) NULL,
+    FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE
+);
+
+ALTER TABLE programs 
+MODIFY status ENUM('Active','Inactive','On Hold') NOT NULL DEFAULT 'Active';

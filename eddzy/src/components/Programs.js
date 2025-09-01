@@ -13,23 +13,38 @@ export default function Programs() {
   const [selectedCourse, setSelectedCourse] = useState("");
   const [selectedSpecialization, setSelectedSpecialization] = useState("");
   const [loading, setLoading] = useState(true);
+  const [filtersChanged, setFiltersChanged] = useState(false);
+  const [error, setError] = useState(""); // Add error state
 
-  // Sync filters from URL query (?course=...&specialization=...)
+  // Sync filters from URL query on initial load
   useEffect(() => {
     const params = new URLSearchParams(location.search);
+    const universityParam = params.get('university') || '';
     const courseParam = params.get('course') || '';
     const specParam = params.get('specialization') || '';
+    
+    setSelectedUniversity(universityParam);
     setSelectedCourse(courseParam);
     setSelectedSpecialization(specParam);
   }, [location.search]);
 
+  // Fetch initial filter options
   useEffect(() => {
-    fetchPrograms();
     fetchFilterOptions();
-  }, [selectedUniversity, selectedCourse, selectedSpecialization]);
+  }, []);
+
+  // Fetch programs and dependent filter options when filters change
+  useEffect(() => {
+    if (filtersChanged) {
+      fetchPrograms();
+      fetchDependentFilterOptions();
+      setFiltersChanged(false);
+    }
+  }, [filtersChanged]);
 
   const fetchPrograms = async () => {
     setLoading(true);
+    setError(""); // Reset error before fetching
     try {
       const queryParams = new URLSearchParams({
         university_name: selectedUniversity,
@@ -37,9 +52,13 @@ export default function Programs() {
         specialization: selectedSpecialization,
       }).toString();
       const response = await fetch(`http://localhost:5000/api/programs?${queryParams}`);
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
       const data = await response.json();
       setPrograms(data);
     } catch (error) {
+      setError('Failed to load programs. Please try again later.');
       console.error('Error fetching programs:', error);
     } finally {
       setLoading(false);
@@ -47,7 +66,9 @@ export default function Programs() {
   };
 
   const fetchFilterOptions = async () => {
+    setError(""); // Reset error before fetching
     try {
+      // Fetch all options without filters initially
       const [uniRes, courseRes, specRes] = await Promise.all([
         fetch("http://localhost:5000/api/programs/university-names"),
         fetch("http://localhost:5000/api/programs/courses"),
@@ -61,19 +82,73 @@ export default function Programs() {
       setUniversities(uniData);
       setCourses(courseData);
       setSpecializations(specData);
+      
+      // Fetch programs after initial filter options are loaded
+      fetchPrograms();
     } catch (error) {
+      setError('Failed to load filter options. Please try again later.');
       console.error('Error fetching filter options:', error);
+    }
+  };
+
+  const fetchDependentFilterOptions = async () => {
+    setError(""); // Reset error before fetching
+    try {
+      // Fetch universities based on selected course and specialization
+      const uniQueryParams = new URLSearchParams({
+        course: selectedCourse,
+        specialization: selectedSpecialization,
+      }).toString();
+      
+      // Fetch courses based on selected university and specialization
+      const courseQueryParams = new URLSearchParams({
+        university: selectedUniversity,
+        specialization: selectedSpecialization,
+      }).toString();
+      
+      // Fetch specializations based on selected university and course
+      const specQueryParams = new URLSearchParams({
+        university: selectedUniversity,
+        course: selectedCourse,
+      }).toString();
+      
+      const [uniRes, courseRes, specRes] = await Promise.all([
+        fetch(`http://localhost:5000/api/programs/university-names?${uniQueryParams}`),
+        fetch(`http://localhost:5000/api/programs/courses?${courseQueryParams}`),
+        fetch(`http://localhost:5000/api/programs/specializations?${specQueryParams}`),
+      ]);
+      
+      const [uniData, courseData, specData] = await Promise.all([
+        uniRes.json(),
+        courseRes.json(),
+        specRes.json(),
+      ]);
+      
+      setUniversities(uniData);
+      setCourses(courseData);
+      setSpecializations(specData);
+    } catch (error) {
+      setError('Failed to load filter options. Please try again later.');
+      console.error('Error fetching dependent filter options:', error);
     }
   };
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
-    if (name === "university_name") setSelectedUniversity(value);
-    if (name === "course") setSelectedCourse(value);
-    if (name === "specialization") setSelectedSpecialization(value);
+    
+    if (name === "university_name") {
+      setSelectedUniversity(value);
+    } else if (name === "course") {
+      setSelectedCourse(value);
+    } else if (name === "specialization") {
+      setSelectedSpecialization(value);
+    }
+    
+    setFiltersChanged(true);
   };
 
   const handleApply = (program) => {
+    // Pass program info to enroll page so we can auto-fill college and course
     navigate("/enroll", { state: { program } });
   };
 
@@ -184,7 +259,7 @@ export default function Programs() {
       letterSpacing: "1px",
       fontSize: "13px",
       textTransform: "uppercase",
-      color: "#0074d9", // Default color as per programsfrontend.txt fallback
+      color: "#0074d9",
     },
     courseTitle: {
       color: "#002147",
@@ -240,6 +315,12 @@ export default function Programs() {
   return (
     <section style={styles.programsSection}>
       <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
+      {/* Show error message if present */}
+      {error && (
+        <div style={{ color: "red", textAlign: "center", marginBottom: 16 }}>
+          {error}
+        </div>
+      )}
       <div style={styles.filterBar}>
         <div style={styles.filterField}>
           <label style={styles.filterLabel}>University</label>
@@ -249,7 +330,7 @@ export default function Programs() {
             onChange={handleFilterChange}
             style={styles.input}
           >
-            <option value="">All</option>
+            <option value="">All Universities</option>
             {universities.map((uni, index) => (
               <option key={index} value={uni}>{uni}</option>
             ))}
@@ -263,7 +344,7 @@ export default function Programs() {
             onChange={handleFilterChange}
             style={styles.input}
           >
-            <option value="">All</option>
+            <option value="">All Courses</option>
             {courses.map((course, index) => (
               <option key={index} value={course}>{course}</option>
             ))}
@@ -277,13 +358,13 @@ export default function Programs() {
             onChange={handleFilterChange}
             style={styles.input}
           >
-            <option value="">All</option>
+            <option value="">All Specializations</option>
             {specializations.map((spec, index) => (
               <option key={index} value={spec}>{spec}</option>
             ))}
           </select>
         </div>
-        <button style={styles.searchBtn} onClick={fetchPrograms}>Search</button>
+        <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
       </div>
       {loading ? (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16 }}>Loading programs...</div>
@@ -296,7 +377,7 @@ export default function Programs() {
                   <img
                     src={program.course_image}
                     alt={program.course_name}
-                    style={{ width: "100%", height: "160px", objectFit: "cover", borderRadius: "8px" }}
+                    style={{ width: "100%", height: "160px", objectFit: "contain", borderRadius: "8px" }}
                   />
                   <div style={styles.logoContainer}>
                     <img
@@ -306,7 +387,7 @@ export default function Programs() {
                         width: "62px",
                         height: "62px",
                         borderRadius: "50%",
-                        objectFit: "cover",
+                        objectFit: "contain",
                       }}
                     />
                   </div>

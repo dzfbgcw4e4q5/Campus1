@@ -1,0 +1,101 @@
+/* Reuse visual style close to Login.css for consistency */
+.register-root {
+  display: flex;
+  min-height: 100vh;
+}
+
+.register-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f4f6fb;
+}
+
+.register-container {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 30px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.register-container h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+  color: #222b45;
+  font-family: Arial, sans-serif;
+  font-weight: 600;
+}
+
+.form-group {
+  margin-bottom: 15px;
+  text-align: left;
+}
+
+.form-group label {
+  display: block;
+  font-size: 14px;
+  color: #222b45;
+  margin-bottom: 5px;
+}
+
+.filter-input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.register-button {
+  background-color: #1976d2;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  width: 100%;
+}
+
+.register-button:hover {
+  background-color: #1565c0;
+}
+
+.error-message {
+  color: #ff4500;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.hint {
+  display: block;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.alt-action {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+@media screen and (max-width: 768px) {
+  .register-container {
+    padding: 20px;
+    margin: 10px;
+  }
+
+  .register-container h2 {
+    font-size: 20px;
+  }
+
+  .register-button {
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+}

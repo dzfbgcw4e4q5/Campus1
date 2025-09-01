@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl } from "react-bootstrap";
+import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit } from "react-icons/fa";
+import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle } from "react-icons/fa";
 import "../css/CoursesPage.css";
 
 const College = ({ setCollegesListForParent }) => {
@@ -17,6 +17,7 @@ const College = ({ setCollegesListForParent }) => {
     university_name: "",
     course: "",
     course_name: "",
+    colg_id: "",
     specialization: "",
     contact_no: "",
     whatsapp_no: "",
@@ -29,13 +30,13 @@ const College = ({ setCollegesListForParent }) => {
     currency: "INR",
     course_image: null,
     university_logo: null,
-    // preview-only fields to show existing images during edit
     course_image_url: null,
     university_logo_url: null,
     eligibility: "",
     language: "ENGLISH",
     deadline: "",
     description: "",
+    status: "Active" // Add status to form
   };
 
   const [formData, setFormData] = useState(emptyForm);
@@ -55,7 +56,7 @@ const College = ({ setCollegesListForParent }) => {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/programs");
+      const response = await fetch("http://localhost:5000/api/admin/programs");
       const data = await response.json();
       setPrograms(data);
       if (setCollegesListForParent) {
@@ -81,7 +82,7 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const validate = () => {
-    const req = ['university_name','course','course_name','contact_no','whatsapp_no','duration_value','price_amount'];
+    const req = ['university_name','course','course_name','contact_no','whatsapp_no','duration_value','price_amount']; // colg_id optional
     const newErrors = {};
     req.forEach((k) => { if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required'; });
     if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
@@ -129,6 +130,7 @@ const College = ({ setCollegesListForParent }) => {
       university_name: program.university_name,
       course: program.course,
       course_name: program.course_name,
+      colg_id: program.colg_id || "",
       specialization: program.specialization || "",
       contact_no: program.contact_no,
       whatsapp_no: program.whatsapp_no,
@@ -139,21 +141,56 @@ const College = ({ setCollegesListForParent }) => {
       price_amount: program.price_amount,
       price_period: program.price_period,
       currency: program.currency,
-      // no new file selected initially
       course_image: null,
       university_logo: null,
-      // existing images from API (base64 data URLs per backend)
       course_image_url: program.course_image || null,
       university_logo_url: program.university_logo || null,
       eligibility: program.eligibility || "",
       language: program.language || "ENGLISH",
       deadline: program.deadline || "",
       description: program.description || "",
+      status: program.status || "Active" // Add status to edit form
     });
     setIsEditing(true);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+
+const handleStatusToggle = async (programId, currentStatus) => {
+  const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
+  
+  try {
+    const response = await fetch(`http://localhost:5000/api/programs/${programId}/status`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}` // Add auth if needed
+      },
+      body: JSON.stringify({ status: newStatus }),
+    });
+
+    if (response.ok) {
+      // Update local state
+      setPrograms(programs.map(program => 
+        program.id === programId ? { ...program, status: newStatus } : program
+      ));
+      alert(`Status updated to ${newStatus}`);
+    } else {
+      let errorMsg = "Failed to update status: Server error";
+      try {
+        const error = await response.json();
+        errorMsg = error.msg || errorMsg;
+      } catch {
+        // If response is not JSON or has no msg, keep default errorMsg
+      }
+      alert(errorMsg);
+    }
+  } catch (error) {
+    console.error("Error updating status:", error);
+    alert("An error occurred while updating status.");
+  }
+};
 
   const reset = () => {
     setFormData(emptyForm);
@@ -167,7 +204,6 @@ const College = ({ setCollegesListForParent }) => {
     setActiveTab("courses");
   };
 
-  // If a new file is selected, show its preview; otherwise show existing image URL (from API)
   const courseImgPreview = useMemo(() => {
     if (formData.course_image instanceof File) return URL.createObjectURL(formData.course_image);
     return formData.course_image_url || null;
@@ -218,14 +254,20 @@ const College = ({ setCollegesListForParent }) => {
                 </Col>
               </Row>
               <Row className="mb-4">
-                <Col md={6}>
+                <Col md={4}>
                   <Form.Group controlId="course_name">
                     <Form.Label>Course Name</Form.Label>
                     <Form.Control type="text" placeholder="e.g., Master of Business Administration" name="course_name" value={formData.course_name} onChange={handleChange} isInvalid={!!errors.course_name} />
                     <Form.Control.Feedback type="invalid">{errors.course_name}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
-                <Col md={6}>
+                <Col md={4}>
+                  <Form.Group controlId="colg_id">
+                    <Form.Label>College Id</Form.Label>
+                    <Form.Control type="text" placeholder="e.g., COL-123" name="colg_id" value={formData.colg_id} onChange={handleChange} />
+                  </Form.Group>
+                </Col>
+                <Col md={4}>
                   <Form.Group controlId="specialization">
                     <Form.Label>Specialization</Form.Label>
                     <Form.Control type="text" placeholder="e.g., Finance" name="specialization" value={formData.specialization} onChange={handleChange} isInvalid={!!errors.specialization} />
@@ -259,6 +301,16 @@ const College = ({ setCollegesListForParent }) => {
                     <Form.Label>Application Deadline</Form.Label>
                     <Form.Control type="date" name="deadline" value={formData.deadline} onChange={handleChange} isInvalid={!!errors.deadline} />
                     <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group controlId="status">
+                    <Form.Label>Status</Form.Label>
+                    <Form.Select name="status" value={formData.status} onChange={handleChange} isInvalid={!!errors.status}>
+                      <option value="Active">Active</option>
+                      <option value="On Hold">On Hold</option>
+                    </Form.Select>
+                    <Form.Control.Feedback type="invalid">{errors.status}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
               </Row>
@@ -427,6 +479,7 @@ const College = ({ setCollegesListForParent }) => {
                   <th>ID</th>
                   <th>University Name</th>
                   <th>Amount</th>
+                  <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
@@ -436,9 +489,23 @@ const College = ({ setCollegesListForParent }) => {
                     <td>{program.id}</td>
                     <td>{program.university_name}</td>
                     <td>{program.currency} {program.price_amount} / {program.price_period}</td>
+                    <td>
+                      <Badge bg={program.status === "Active" ? "success" : "warning"}>
+                        {program.status}
+                      </Badge>
+                    </td>
                     <td className="text-center">
                       <Button variant="outline-primary" size="sm" onClick={() => handleEdit(program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
+                      </Button>
+                      <Button
+                        variant={program.status === "Active" ? "warning" : "success"}
+                        size="sm"
+                        onClick={() => handleStatusToggle(program.id, program.status)}
+                        className="me-2"
+                      >
+                        {program.status === "Active" ? <FaPauseCircle className="me-1" /> : <FaPlayCircle className="me-1" />}
+                        {program.status === "Active" ? "Hold" : "Activate"}
                       </Button>
                       <Button
                         variant="outline-info"
@@ -452,7 +519,7 @@ const College = ({ setCollegesListForParent }) => {
                 ))}
                 {!filteredPrograms.length && (
                   <tr>
-                    <td colSpan={4} className="text-center text-muted">No colleges found.</td>
+                    <td colSpan={5} className="text-center text-muted">No colleges found.</td>
                   </tr>
                 )}
               </tbody>
@@ -470,6 +537,7 @@ const College = ({ setCollegesListForParent }) => {
                   <th>Duration</th>
                   <th>Schedule</th>
                   <th>Price</th>
+                  <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
@@ -482,23 +550,30 @@ const College = ({ setCollegesListForParent }) => {
                     <td>{program.duration_value} {program.duration_unit}</td>
                     <td>{program.schedule_type}</td>
                     <td>{program.currency} {program.price_amount} / {program.price_period}</td>
+                    <td>
+                      <Badge bg={program.status === "Active" ? "success" : "warning"}>
+                        {program.status}
+                      </Badge>
+                    </td>
                     <td className="text-center">
                       <Button variant="outline-primary" size="sm" onClick={() => handleEdit(program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
                       <Button
-                        variant="outline-info"
+                        variant={program.status === "Active" ? "warning" : "success"}
                         size="sm"
-                        onClick={() => handleViewCourses(program.university_name)}
+                        onClick={() => handleStatusToggle(program.id, program.status)}
+                        className="me-2"
                       >
-                        <FaBook className="me-1" /> Courses
+                        {program.status === "Active" ? <FaPauseCircle className="me-1" /> : <FaPlayCircle className="me-1" />}
+                        {program.status === "Active" ? "Hold" : "Activate"}
                       </Button>
                     </td>
                   </tr>
                 ))}
                 {!filteredPrograms.length && (
                   <tr>
-                    <td colSpan={7} className="text-center text-muted">No courses found.</td>
+                    <td colSpan={8} className="text-center text-muted">No courses found.</td>
                   </tr>
                 )}
               </tbody>
