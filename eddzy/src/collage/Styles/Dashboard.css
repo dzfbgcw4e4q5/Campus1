@@ -36,9 +36,9 @@ body {
 }
 
 .main-content {
-  flex: 1;
+  flex: 1 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
@@ -120,7 +120,7 @@ body {
 
 .dashboard-section {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 24px;
   padding: 24px 36px;
   background: #f4f6fb;
@@ -132,6 +132,7 @@ body {
   grid-template-columns: repeat(2, 1fr);
   gap: 24px;
   height: 100%;
+  margin-left: 50px;
 }
 
 .dashboard-users,
@@ -185,7 +186,7 @@ body {
 }
 
 .dashboard-notifications {
-  max-height: 200px;
+  height: 100%;
   overflow-y: auto;
 }
 
@@ -319,7 +320,8 @@ body {
   }
 
   .dashboard-notifications {
-    max-height: 150px;
+    height: auto;
+    overflow-y: auto;
   }
 
   .dashboard-notification-title {
@@ -386,7 +388,8 @@ body {
   }
 
   .dashboard-notifications {
-    max-height: 120px;
+    height: auto;
+    overflow-y: auto;
   }
 
   .dashboard-notification-title {
@@ -457,7 +460,8 @@ body {
   }
 
   .dashboard-notifications {
-    max-height: 100px;
+    height: auto;
+    overflow-y: auto;
   }
 
   .dashboard-notification-title {

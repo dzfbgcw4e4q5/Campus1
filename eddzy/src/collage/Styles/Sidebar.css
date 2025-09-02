@@ -120,9 +120,9 @@
 .main-header {
     position: fixed;
     top: 0;
-    left: 220px;
+    left: 235px;
     height: 98px;
-    width: 1160px;
+    width: 1260px;
     display: flex;
     align-items: center;
     justify-content: flex-start;
