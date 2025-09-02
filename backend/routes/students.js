@@ -126,12 +126,40 @@ module.exports = (db) => {
         'grad_marksheet', 'grad_leaving', 'pg_marksheet', 'pg_leaving',
       ];
 
+      // Helpers to normalize field values before insert
+      const normalizeDate = (v) => {
+        if (v == null) return null;
+        const s = String(v).trim();
+        if (!s) return null; // empty -> NULL
+        // Accept YYYY-MM-DD directly
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        // If ISO with time, keep date part
+        if (s.includes('T')) return s.split('T')[0];
+        // Try to parse other formats
+        const d = new Date(s);
+        if (!isNaN(d)) return d.toISOString().slice(0, 10);
+        return null; // fallback to NULL if unparsable
+      };
+
+      const normalizeValue = (col, raw) => {
+        if (raw === undefined || raw === null) return null;
+        let s = String(raw).trim();
+        if (s === '') return null; // empty -> NULL
+        if (col === 'dob') return normalizeDate(s);
+        if (col === 'course_fees') {
+          const n = parseFloat(s);
+          return isNaN(n) ? null : n;
+        }
+        return s;
+      };
+
       const values = [
         username,
         email,
         hashedPassword,
         mobile_number,
-        ...Object.keys(map).map((k) => (b[k] !== undefined && b[k] !== null ? String(b[k]) : null)),
+        // Map body keys to DB columns with normalization
+        ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, b[bodyKey])),
         savedFiles.Photo || null,
         savedFiles.Photo2 || null,
         savedFiles.Photo3 || null,
