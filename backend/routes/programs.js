@@ -1,3 +1,4 @@
+
 const express = require('express');
 const router = express.Router();
 module.exports = (db) => {
@@ -356,6 +357,27 @@ module.exports = (db) => {
       res.json({ msg: 'Status updated successfully' });
     });
   });
+
+  // Fetch distinct active colleges
+// Fetch distinct active colleges
+router.get('/colleges', (req, res) => {
+  const query = `
+    SELECT DISTINCT  university_name 
+    FROM programs 
+    WHERE status = "Active"
+    ORDER BY university_name
+  `;
+
+  db.query(query, (err, results) => {
+    if (err) {
+      console.error('Error fetching colleges:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    res.json(results);
+  });
+});
+
+
   
   return router;
 }
