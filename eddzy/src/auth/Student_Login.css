@@ -122,19 +122,27 @@
   }
   
   .form-group {
-    position: relative;
+    margin-bottom: 1.5rem;
   }
   
-  .form-label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-weight: 600;
-    color: var(--text-primary);
+  .input-with-icon {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .form-icon {
+    position: static;
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    margin-right: 0.25rem;
+    pointer-events: none;
+    transition: all 0.3s ease;
   }
   
   .form-input {
     width: 100%;
-    padding: 1rem 1rem 1rem 3rem;
+    padding: 1rem;
     border: 2px solid var(--border-color);
     border-radius: 12px;
     font-size: 1rem;
@@ -176,16 +184,6 @@
     border-color: #10b981;
   }
   
-  .form-icon {
-    position: absolute;
-    left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-secondary);
-    pointer-events: none;
-    transition: all 0.3s ease;
-  }
-  
   /* Align icons relative to the input element that follows the label */
   .form-label + .form-input + .form-icon {
     top: calc(50% + 12px);
@@ -208,6 +206,7 @@
     padding: 0.5rem;
     border-radius: 6px;
     transition: all 0.3s ease;
+    margin-left: 0.5rem;
   }
   
   .password-toggle:hover {
@@ -455,4 +454,5 @@
     max-width: 400px;
     line-height: 1.6;
   }
+  
   

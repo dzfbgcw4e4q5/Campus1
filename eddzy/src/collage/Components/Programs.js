@@ -536,7 +536,7 @@ function Programs() {
                                 className={`view-users-btn${isHeld ? " btn-disabled" : ""}`}
                                 onClick={() => {
                                   if (!isHeld) {
-                                    navigate("/users", {
+                                    navigate("/collage/users", {
                                       state: {
                                         programTitle: program.title,
                                         highlightUserId: null,

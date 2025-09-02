@@ -160,18 +160,20 @@ const StudentRegister = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="firstName">First Name</label>
-                <input
-                  type="text"
-                  id="firstName"
-                  name="firstName"
-                  value={formData.firstName}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.firstName ? 'form-error' : formData.firstName ? 'form-success' : ''}`}
-                  placeholder="Enter your first name"
-                  required
-                />
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faUser} />
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faUser} />
+                  </div>
+                  <input
+                    type="text"
+                    id="firstName"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.firstName ? 'form-error' : formData.firstName ? 'form-success' : ''}`}
+                    placeholder="Enter your first name"
+                    required
+                  />
                 </div>
                 {errors.firstName && (
                   <div className="error-message">
@@ -183,18 +185,20 @@ const StudentRegister = () => {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="lastName">Last Name</label>
-                <input
-                  type="text"
-                  id="lastName"
-                  name="lastName"
-                  value={formData.lastName}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.lastName ? 'form-error' : formData.lastName ? 'form-success' : ''}`}
-                  placeholder="Enter your last name"
-                  required
-                />
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faUser} />
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faUser} />
+                  </div>
+                  <input
+                    type="text"
+                    id="lastName"
+                    name="lastName"
+                    value={formData.lastName}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.lastName ? 'form-error' : formData.lastName ? 'form-success' : ''}`}
+                    placeholder="Enter your last name"
+                    required
+                  />
                 </div>
                 {errors.lastName && (
                   <div className="error-message">
@@ -207,18 +211,20 @@ const StudentRegister = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="email">Email Address</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
-                placeholder="Enter your email address"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faEnvelope} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faEnvelope} />
+                </div>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
+                  placeholder="Enter your email address"
+                  required
+                />
               </div>
               {errors.email && (
                 <div className="error-message">
@@ -230,18 +236,20 @@ const StudentRegister = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
-              <input
-                type="tel"
-                id="mobileNumber"
-                name="mobileNumber"
-                value={formData.mobileNumber}
-                onChange={handleInputChange}
-                className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
-                placeholder="Enter your mobile number"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faPhone} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faPhone} />
+                </div>
+                <input
+                  type="tel"
+                  id="mobileNumber"
+                  name="mobileNumber"
+                  value={formData.mobileNumber}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
+                  placeholder="Enter your mobile number"
+                  required
+                />
               </div>
               {errors.mobileNumber && (
                 <div className="error-message">
@@ -253,22 +261,24 @@ const StudentRegister = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="password">Password</label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="password"
-                name="password"
-                value={formData.password}
-                onChange={handleInputChange}
-                className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength >= 75 ? 'form-success' : ''}`}
-                placeholder="Create a strong password"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faLock} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faLock} />
+                </div>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength >= 75 ? 'form-success' : ''}`}
+                  placeholder="Create a strong password"
+                  required
+                />
+                <button type="button" className="password-toggle" onClick={togglePassword}>
+                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                </button>
               </div>
-              <button type="button" className="password-toggle" onClick={togglePassword}>
-                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-              </button>
               {errors.password && (
                 <div className="error-message">
                   <FontAwesomeIcon icon={faExclamationCircle} />
@@ -291,22 +301,24 @@ const StudentRegister = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                id="confirmPassword"
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleInputChange}
-                className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
-                placeholder="Confirm your password"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faLock} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faLock} />
+                </div>
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
+                  placeholder="Confirm your password"
+                  required
+                />
+                <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
+                  <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
+                </button>
               </div>
-              <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
-                <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
-              </button>
               {errors.confirmPassword && (
                 <div className="error-message">
                   <FontAwesomeIcon icon={faExclamationCircle} />
@@ -381,7 +393,7 @@ const StudentRegister = () => {
         </div>
 
         <div className="auth-image">
-          <img src="/institutes/dataanalysis.png" alt="Student Learning" />
+          {/* <img src="/institutes/dataanalysis.png" alt="Student Learning" /> */}
           <div className="auth-image-overlay">
             <h2>Join thousands of students</h2>
             <p>Access world-class education and career opportunities</p>

@@ -103,18 +103,20 @@ const StudentLogin = () => {
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label" htmlFor="email">Email Address</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
-                placeholder="Enter your email address"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faEnvelope} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faEnvelope} />
+                </div>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
+                  placeholder="Enter your email address"
+                  required
+                />
               </div>
               {errors.email && (
                 <div className="error-message">
@@ -126,22 +128,24 @@ const StudentLogin = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="password">Password</label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="password"
-                name="password"
-                value={formData.password}
-                onChange={handleInputChange}
-                className={`form-input ${errors.password ? 'form-error' : formData.password ? 'form-success' : ''}`}
-                placeholder="Enter your password"
-                required
-              />
-              <div className="form-icon">
-                <FontAwesomeIcon icon={faLock} />
+              <div className="input-with-icon">
+                <div className="form-icon">
+                  <FontAwesomeIcon icon={faLock} />
+                </div>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  className={`form-input ${errors.password ? 'form-error' : formData.password ? 'form-success' : ''}`}
+                  placeholder="Enter your password"
+                  required
+                />
+                <button type="button" className="password-toggle" onClick={togglePassword}>
+                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                </button>
               </div>
-              <button type="button" className="password-toggle" onClick={togglePassword}>
-                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-              </button>
               {errors.password && (
                 <div className="error-message">
                   <FontAwesomeIcon icon={faExclamationCircle} />
