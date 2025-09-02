@@ -8,7 +8,7 @@ function Profile() {
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
-  // Load admin profile saved at login: { id, fullName, email }
+  // Load admin profile saved at login: { id, name, email, phone_no, colg_id, image_url }
   const adminProfile = useMemo(() => {
     try {
       const raw = localStorage.getItem("adminProfile");
@@ -20,16 +20,11 @@ function Profile() {
 
   const [profile, setProfile] = useState(null);
 
-  const fullName = profile?.fullName || adminProfile?.fullName || "Admin";
+  const name = profile?.name || adminProfile?.name || "Admin";
   const email = profile?.email || adminProfile?.email || "-";
-  const phone = profile?.phone || "-";
-  const degree = profile?.degree || "-";
-  const university = profile?.university || "-";
-  const gradYear = profile?.graduation_year ? String(profile.graduation_year) : "-";
-
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    fullName
-  )}&background=1976d2&color=fff&size=128`;
+  const phone = profile?.phone_no || adminProfile?.phone_no || "-";
+  const collegeId = profile?.colg_id || adminProfile?.colg_id || "-";
+  const imageUrl = profile?.image_url || adminProfile?.image_url;
 
   useEffect(() => {
     const link = document.createElement("link");
@@ -58,6 +53,24 @@ function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adminProfile?.id]);
 
+  // Handle avatar rendering with cache-busting for fresh image fetch
+  const avatar = imageUrl ? (
+    <img
+      src={`${imageUrl}?t=${Date.now()}`}
+      alt={name}
+      className="profile-avatar"
+      onError={(e) => {
+        e.target.onerror = null; // Prevent infinite loop
+        e.target.style.display = 'none'; // Hide broken image
+        e.target.nextSibling.style.display = 'block'; // Show fallback icon
+      }}
+    />
+  ) : (
+    <div className="profile-avatar profile-avatar-placeholder">
+      <i className="fa-solid fa-user"></i>
+    </div>
+  );
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -85,23 +98,22 @@ function Profile() {
           </div>
         </header>
         <section className="profile-section">
-          <div className=" profile-card">
-            <img src={avatarUrl} alt={fullName} className="profile-avatar" />
-            <h2 className="profile-name">{fullName}</h2>
+          <div className="profile-card">
+            {avatar}
+            {imageUrl && (
+              <div className="profile-avatar profile-avatar-placeholder" style={{ display: 'none' }}>
+                <i className="fa-solid fa-user"></i>
+              </div>
+            )}
+            <h2 className="profile-name">{name}</h2>
             <div className="profile-detail profile-email">
               <i className="fa-solid fa-envelope"></i> {email}
             </div>
             <div className="profile-detail profile-contact">
               <i className="fa-solid fa-phone"></i> {phone}
             </div>
-            <div className="profile-detail profile-degree">
-              <i className="fa-solid fa-graduation-cap"></i> {degree}
-            </div>
-            <div className="profile-detail profile-university">
-              <i className="fa-solid fa-university"></i> {university}
-            </div>
-            <div className="profile-detail profile-year">
-              <i className="fa-solid fa-calendar"></i> Year: {gradYear}
+            <div className="profile-detail profile-college">
+              <i className="fa-solid fa-building"></i> College ID: {collegeId}
             </div>
           </div>
         </section>
