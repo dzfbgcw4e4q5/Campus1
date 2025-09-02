@@ -28,7 +28,7 @@ export default function Navbar() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/programs/courses');
+        const res = await fetch('http://13.202.103.156:5000/api/programs/courses');
         const data = await res.json();
         setCourses(Array.isArray(data) ? data : []);
       } catch (e) {

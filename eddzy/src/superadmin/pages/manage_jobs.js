@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 // - Uses POST /api/jobs, PUT /api/jobs/:id, DELETE /api/jobs/:id, GET /api/jobs
 // - Simple Bootstrap UI with table + modal form
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "http://13.202.103.156:5000/api";
 
 const defaultJob = {
   title: "",

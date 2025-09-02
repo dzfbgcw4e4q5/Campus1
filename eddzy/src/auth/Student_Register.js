@@ -108,7 +108,7 @@ const StudentRegister = () => {
     
     try {
       const username = `${formData.firstName} ${formData.lastName}`.trim();
-      const response = await axios.post('http://localhost:5000/api/auth/register', {
+      const response = await axios.post('http://13.202.103.156:5000/api/auth/register', {
         username,
         email: formData.email,
         password: formData.password,

@@ -20,7 +20,7 @@ const Jobs = () => {
       const params = new URLSearchParams();
       if (title) params.append('title', title);
       if (location) params.append('location', location);
-      const res = await fetch(`http://localhost:5000/api/jobs?${params.toString()}`);
+      const res = await fetch(`http://13.202.103.156:5000/api/jobs?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to load jobs');
       const data = await res.json();
       setJobs(data);

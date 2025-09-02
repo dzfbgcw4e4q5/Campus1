@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import "./Institutes.css";
 import Footer from "./Footer";
 
-const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
-const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://localhost:5000";
+const API_BASE = process.env.REACT_APP_API_BASE || "http://13.202.103.156:5000/api";
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://13.202.103.156:5000";
 const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 const Institutes = () => {

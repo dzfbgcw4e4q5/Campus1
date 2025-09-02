@@ -56,7 +56,7 @@ const College = ({ setCollegesListForParent }) => {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/admin/programs");
+      const response = await fetch("http://13.202.103.156:5000/api/admin/programs");
       const data = await response.json();
       setPrograms(data);
       if (setCollegesListForParent) {
@@ -101,7 +101,7 @@ const College = ({ setCollegesListForParent }) => {
 
     try {
       setSubmitting(true);
-      const url = isEditing ? `http://localhost:5000/api/programs/${formData.id}` : "http://localhost:5000/api/programs";
+      const url = isEditing ? `http://13.202.103.156:5000/api/programs/${formData.id}` : "http://13.202.103.156:5000/api/programs";
       const method = isEditing ? "PUT" : "POST";
 
       const response = await fetch(url, { method, body: data });
@@ -161,7 +161,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
   const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
   
   try {
-    const response = await fetch(`http://localhost:5000/api/programs/${programId}/status`, {
+    const response = await fetch(`http://13.202.103.156:5000/api/programs/${programId}/status`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

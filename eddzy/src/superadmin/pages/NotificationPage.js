@@ -22,7 +22,7 @@ const NotificationPage = () => {
   const fetchUniversities = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://localhost:5000/api/notifications/universities');
+      const response = await axios.get('http://13.202.103.156:5000/api/notifications/universities');
       setUniversityOptions(response.data);
     } catch (error) {
       console.error('Error fetching universities:', error);
@@ -34,7 +34,7 @@ const NotificationPage = () => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/notifications');
+      const response = await axios.get('http://13.202.103.156:5000/api/notifications');
       setNotifications(response.data);
     } catch (error) {
       console.error('Error fetching notifications:', error);
@@ -51,7 +51,7 @@ const NotificationPage = () => {
     try {
       const universitiesToSend = selectedUniversities.map(u => u.value);
       
-      const response = await axios.post('http://localhost:5000/api/notifications/send', {
+      const response = await axios.post('http://13.202.103.156:5000/api/notifications/send', {
         universities: universitiesToSend,
         subject,
         body

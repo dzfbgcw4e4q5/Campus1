@@ -12,7 +12,7 @@ function Login() {
     e.preventDefault();
     setError("");
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || "http://localhost:5000";
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || "http://13.202.103.156:5000";
       const response = await fetch(`${baseUrl}/api/auth/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

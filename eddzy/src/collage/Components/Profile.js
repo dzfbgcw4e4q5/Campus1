@@ -44,7 +44,7 @@ function Profile() {
     const fetchProfile = async () => {
       if (!adminProfile?.id) return;
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
         const res = await fetch(`${baseUrl}/api/admin/${adminProfile.id}`);
         if (!res.ok) return; // silent fallback to local data
         const data = await res.json();
