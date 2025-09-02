@@ -22,7 +22,7 @@ export default function JobsDetails() {
         try {
           setLoading(true);
           setError("");
-          const res = await fetch(`http://13.202.103.156:5000/api/jobs?action=details&id=${job.id}`);
+          const res = await fetch(`http://localhost:5000/api/jobs?action=details&id=${job.id}`);
           if (!res.ok) throw new Error("Failed to load job details");
           const data = await res.json();
           setFullJob(data);

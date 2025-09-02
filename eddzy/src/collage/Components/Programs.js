@@ -49,7 +49,7 @@ function Programs() {
     }
     const colg_id = adminProfile.colg_id;
     setColgId(colg_id);
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     try {
       const res = await fetch(`${baseUrl}/api/admin/programs?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load programs');
@@ -123,7 +123,7 @@ function Programs() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     const formDataSend = new FormData();
     formDataSend.append('course_name', formData.title);
     formDataSend.append('specialization', formData.specialization);
@@ -221,7 +221,7 @@ function Programs() {
   };
 
   const handleDelete = async (id) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     try {
       const response = await fetch(`${baseUrl}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
@@ -232,7 +232,7 @@ function Programs() {
   };
 
   const handleHold = async (id, currentStatus) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     const newStatus = currentStatus === 'Active' ? 'On Hold' : 'Active';
     try {
       const response = await fetch(`${baseUrl}/api/programs/${id}/status`, {

@@ -22,7 +22,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     // Fetch data from the backend
-    fetch('http://13.202.103.156:5000/api/enroll')
+    fetch('http://localhost:5000/api/enroll')
       .then((response) => response.json())
       .then((data) => {
         // Map backend data to match frontend field names
@@ -58,7 +58,7 @@ const Dashboard = () => {
       })
       .catch((error) => console.error('Error fetching students:', error));
 
-      fetch('http://13.202.103.156:5000/api/admin/programs')
+      fetch('http://localhost:5000/api/admin/programs')
       .then((response) => response.json())
       .then((data) => {
         setCollegesList(data);

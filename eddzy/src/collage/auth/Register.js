@@ -64,7 +64,7 @@ function Register() {
     try {
       setLoading(true);
 
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
 
       const formData = new FormData();
       formData.append('name', name.trim());
@@ -101,7 +101,7 @@ useEffect(() => {
   const fetchColgOptions = async () => {
     try {
       setColgOptionsLoading(true);
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
       const res = await fetch(`${baseUrl}/api/colleges`);
       if (!res.ok) throw new Error('Failed to load colleges');
       const colleges = await res.json();

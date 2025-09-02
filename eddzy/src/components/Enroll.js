@@ -209,7 +209,7 @@ const CollegeForm = () => {
         if (f instanceof File) formData.append(k, f);
       });
 
-      const resp = await fetch('http://13.202.103.156:5000/api/students/enroll', {
+      const resp = await fetch('http://localhost:5000/api/students/enroll', {
         method: 'POST',
         body: formData,
       });

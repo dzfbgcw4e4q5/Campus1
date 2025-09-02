@@ -45,7 +45,7 @@ export default function UploadProgram() {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch("http://13.202.103.156:5000/api/programs");
+      const response = await fetch("http://localhost:5000/api/programs");
       const data = await response.json();
       setPrograms(data);
     } catch (error) {
@@ -94,7 +94,7 @@ export default function UploadProgram() {
 
     try {
       setSubmitting(true);
-      const url = isEditing ? `http://13.202.103.156:5000/api/programs/${formData.id}` : "http://13.202.103.156:5000/api/programs";
+      const url = isEditing ? `http://localhost:5000/api/programs/${formData.id}` : "http://localhost:5000/api/programs";
       const method = isEditing ? "PUT" : "POST";
 
       const response = await fetch(url, { method, body: data });

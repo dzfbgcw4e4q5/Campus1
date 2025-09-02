@@ -6,7 +6,7 @@
 
 import axios from 'axios';
 
-const BACKEND_BASE = process.env.REACT_APP_API_BASE || 'http://13.202.103.156:5000/api';
+const BACKEND_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000/api';
 
 export function loadRazorpayScript() {
   return new Promise((resolve) => {

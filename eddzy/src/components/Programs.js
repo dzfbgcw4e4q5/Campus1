@@ -51,7 +51,7 @@ export default function Programs() {
         course: selectedCourse,
         specialization: selectedSpecialization,
       }).toString();
-      const response = await fetch(`http://13.202.103.156:5000/api/programs?${queryParams}`);
+      const response = await fetch(`http://localhost:5000/api/programs?${queryParams}`);
       if (!response.ok) {
         throw new Error(`Server error: ${response.status}`);
       }
@@ -70,9 +70,9 @@ export default function Programs() {
     try {
       // Fetch all options without filters initially
       const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch("http://13.202.103.156:5000/api/programs/university-names"),
-        fetch("http://13.202.103.156:5000/api/programs/courses"),
-        fetch("http://13.202.103.156:5000/api/programs/specializations"),
+        fetch("http://localhost:5000/api/programs/university-names"),
+        fetch("http://localhost:5000/api/programs/courses"),
+        fetch("http://localhost:5000/api/programs/specializations"),
       ]);
       const [uniData, courseData, specData] = await Promise.all([
         uniRes.json(),
@@ -113,9 +113,9 @@ export default function Programs() {
       }).toString();
       
       const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch(`http://13.202.103.156:5000/api/programs/university-names?${uniQueryParams}`),
-        fetch(`http://13.202.103.156:5000/api/programs/courses?${courseQueryParams}`),
-        fetch(`http://13.202.103.156:5000/api/programs/specializations?${specQueryParams}`),
+        fetch(`http://localhost:5000/api/programs/university-names?${uniQueryParams}`),
+        fetch(`http://localhost:5000/api/programs/courses?${courseQueryParams}`),
+        fetch(`http://localhost:5000/api/programs/specializations?${specQueryParams}`),
       ]);
       
       const [uniData, courseData, specData] = await Promise.all([

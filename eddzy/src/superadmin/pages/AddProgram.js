@@ -20,8 +20,8 @@ import "../css/AddProgram.css";
 // - Create, Edit, Delete
 // - Upload image as base64 -> backend stores as BLOB
 
-const API_BASE = process.env.REACT_APP_API_BASE || "http://13.202.103.156:5000/api";
-const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://13.202.103.156:5000";
+const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://localhost:5000";
 const toAbsolute = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 const emptyForm = {
@@ -252,7 +252,7 @@ const AddProgram = () => {
                           <td>
                             {row.image_url ? (
                               <img
-                                src={(row.image_url || "").startsWith("http") ? row.image_url : `http://13.202.103.156:5000${row.image_url}`}
+                                src={(row.image_url || "").startsWith("http") ? row.image_url : `http://localhost:5000${row.image_url}`}
                                 alt={row.title}
                                 className="thumb"
                               />

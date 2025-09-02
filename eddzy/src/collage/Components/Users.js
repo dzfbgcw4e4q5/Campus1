@@ -91,7 +91,7 @@ function Users() {
   useEffect(() => {
     const load = async () => {
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://13.202.103.156:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
 
         // Read admin profile from localStorage to get registered colg_id
         let adminColgId = null;
