@@ -66,13 +66,13 @@ function ForRecruiter() {
       <section className="companies-section">
         <h2 className="companies-title">COMPANIES</h2>
         <div className="companies-logos">
-          <img src="/recruiter/recruiterGoogole.png" alt="Google" className="company-logo" />
-          <img src="/recruiter/recruiterInfocepts.jpg" alt="Infocepts" className="company-logo" />
-          <img src="/recruiter/recruiterWipro.jpg" alt="Wipro" className="company-logo" />
-          <img src="/recruiter/recruiterGenpact.jpg" alt="Genpact" className="company-logo" />
-          <img src="/recruiter/recruiterTechMahindra.jpg" alt="TechMahindra" className="company-logo" />
-          <img src="/recruiter/recruiterTeleperformence.jpg" alt="Teleperformence" className="company-logo" />
-          <img src="/recruiter/recruiterSykes.jpg" alt="Sykes" className="company-logo" />
+          <img src="/index/Google.png" alt="Google" className="company-logo" />
+          <img src="/index/infocepts.png" alt="Infocepts" className="company-logo" />
+          <img src="/index/wipro.png" alt="Wipro" className="company-logo" />
+          <img src="/index/Genpact.png" alt="Genpact" className="company-logo" />
+          <img src="/index/TechMahindra.png" alt="TechMahindra" className="company-logo" />
+          <img src="/index/Teleperformance.png" alt="Teleperformence" className="company-logo" />
+          <img src="/index/Sykes.png" alt="Sykes" className="company-logo" />
         </div>
       </section>
       <Footer />
