@@ -256,6 +256,12 @@ const CollegeForm = () => {
     }
   };
 
+  const readOnlyFields = [
+    'ColgId', 'ColgId2', 'UniversityId', 'CourseId', 'CourseId2',
+    'DegreeCourses', 'Period', 'CatId', 'PartnerId', 'Approval',
+    'CourseFees', 'PaidStatus', 'GstNo'
+  ];
+
   const renderInput = (name, label, type = 'text', options = null) => (
     <div className="form-group">
       <label className="form-label" htmlFor={name}>{label}</label>
@@ -266,6 +272,7 @@ const CollegeForm = () => {
           value={values[name] ?? ''}
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
+          disabled={step === 1 && readOnlyFields.includes(name)}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
@@ -288,7 +295,7 @@ const CollegeForm = () => {
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
           placeholder={`Enter ${label}`}
-          readOnly={name === 'ColgId'} // Make ColgId input uneditable
+          readOnly={step === 1 && readOnlyFields.includes(name)}
         />
       )}
       {errors[name] && <div className="error-message">{errors[name]}</div>}
