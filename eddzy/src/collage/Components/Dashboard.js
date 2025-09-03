@@ -14,28 +14,6 @@ function Dashboard() {
   const [adminData, setAdminData] = useState(null);
   const navigate = useNavigate();
   
-  // Mock data for fallback
-  const mockUsersSummary = [
-    { label: "Total Users", value: 1200 },
-    { label: "Active Users", value: 950 },
-    { label: "Admins", value: 12 },
-    { label: "Faculty", value: 80 },
-    { label: "Students", value: 1050 },
-  ];
-  
-  const mockProgramsSummary = [
-    { label: "Total Programs", value: 18 },
-    { label: "Undergraduate", value: 10 },
-    { label: "Postgraduate", value: 6 },
-    { label: "Diploma", value: 2 },
-  ];
-  
-  const mockNotifications = [
-    { title: "Welcome to Eddze!", date: "Jan 1, 2025" },
-    { title: "New Program: BSc Data Science", date: "Feb 15, 2025" },
-    { title: "Profile Update Available", date: "Mar 10, 2025" },
-  ];
-  
   // Font Awesome CDN
   useEffect(() => {
     const link = document.createElement("link");
@@ -105,28 +83,18 @@ function Dashboard() {
           } else {
             console.error("No colg_id found in admin data");
             setCollegeName("Eddze College");
-            // Use mock data as fallback
-            setUsersSummary(mockUsersSummary);
-            setProgramsSummary(mockProgramsSummary);
-            setNotifications(mockNotifications);
+            setError("College ID not found. Please contact support.");
             setLoading(false);
           }
         } else {
           console.error("No admin profile found in localStorage");
           setCollegeName("Eddze College");
-          // Use mock data as fallback
-          setUsersSummary(mockUsersSummary);
-          setProgramsSummary(mockProgramsSummary);
-          setNotifications(mockNotifications);
+          setError("Admin profile not found. Please log in again.");
           setLoading(false);
         }
       } catch (err) {
         console.error('Error fetching data:', err);
-        setError('Failed to load dashboard data. Using mock data instead.');
-        // Use mock data as fallback
-        setUsersSummary(mockUsersSummary);
-        setProgramsSummary(mockProgramsSummary);
-        setNotifications(mockNotifications);
+        setError('Failed to load dashboard data. Please try again later.');
         
         // Try to get college name from localStorage as fallback
         const adminProfile = localStorage.getItem('adminProfile');
@@ -303,12 +271,18 @@ function Dashboard() {
                   <i className="fa-solid fa-users"></i>
                 </div>
                 <div className="dashboard-stats">
-                  {usersSummary.map((item, idx) => (
-                    <div className="dashboard-stat-card" key={idx}>
-                      <span className="dashboard-stat-value">{item.value}</span>
-                      <span className="dashboard-stat-label">{item.label}</span>
+                  {usersSummary.length > 0 ? (
+                    usersSummary.map((item, idx) => (
+                      <div className="dashboard-stat-card" key={idx}>
+                        <span className="dashboard-stat-value">{item.value}</span>
+                        <span className="dashboard-stat-label">{item.label}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="no-data-message">
+                      <p>No user data available</p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
               
@@ -319,21 +293,27 @@ function Dashboard() {
                   <i className="fa-solid fa-bell"></i>
                 </div>
                 <ul className="dashboard-notification-list">
-                  {notifications.map((n, idx) => (
-                    <li key={idx}>
-                      <div className="notification-content">
-                        <span className="dashboard-notification-title">
-                          {n.title}
-                        </span>
-                        <span className="dashboard-notification-date">
-                          {n.date}
-                        </span>
-                      </div>
-                      <div className="notification-icon">
-                        <i className="fa-solid fa-circle-chevron-right"></i>
-                      </div>
-                    </li>
-                  ))}
+                  {notifications.length > 0 ? (
+                    notifications.map((n, idx) => (
+                      <li key={idx}>
+                        <div className="notification-content">
+                          <span className="dashboard-notification-title">
+                            {n.title}
+                          </span>
+                          <span className="dashboard-notification-date">
+                            {n.date}
+                          </span>
+                        </div>
+                        <div className="notification-icon">
+                          <i className="fa-solid fa-circle-chevron-right"></i>
+                        </div>
+                      </li>
+                    ))
+                  ) : (
+                    <div className="no-data-message">
+                      <p>No notifications available</p>
+                    </div>
+                  )}
                 </ul>
               </div>
               
@@ -344,14 +324,20 @@ function Dashboard() {
                   <i className="fa-solid fa-layer-group"></i>
                 </div>
                 <div className="dashboard-stats">
-                  {programsSummary.map((item, idx) => (
-                    <div className="dashboard-stat-card" key={idx}>
-                      <span className="dashboard-stat-value">{item.value}</span>
-                      <span className="dashboard-program-label">
-                        {item.label}
-                      </span>
+                  {programsSummary.length > 0 ? (
+                    programsSummary.map((item, idx) => (
+                      <div className="dashboard-stat-card" key={idx}>
+                        <span className="dashboard-stat-value">{item.value}</span>
+                        <span className="dashboard-program-label">
+                          {item.label}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="no-data-message">
+                      <p>No program data available</p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
               
