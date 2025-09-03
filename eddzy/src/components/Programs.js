@@ -214,10 +214,11 @@ export default function Programs() {
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+      gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", // changed from auto-fit to auto-fill
       gap: "18px 12px",
       maxWidth: "1200px",
       margin: "0 auto",
+      justifyContent: "start", // added to align cards to the left
     },
     courseCard: {
       background: "#fff",
@@ -228,6 +229,8 @@ export default function Programs() {
       padding: "15px",
       textAlign: "center",
       transition: "transform 0.2s ease",
+      maxWidth: "220px", // added to prevent stretching
+      margin: "0 auto",  // optional: center card if only one
     },
     courseImage: {
       position: "relative",
