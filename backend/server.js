@@ -12,6 +12,7 @@ const institueDetailsRoutes = require('./routes/institue_details');
 const notificationsRoutes = require('./routes/notifications');
 const fileUpload = require('express-fileupload');
 const path = require('path');
+const dashboardRoutes = require('./routes/dashboard');
 
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -50,6 +51,9 @@ app.use('/api', institutesRoutes(db));
 app.use('/api', paymentsRoutes(db));
 app.use('/api', institueDetailsRoutes(db));
 app.use('/api', notificationsRoutes(db));
+
+
+app.use('/api/dashboard', dashboardRoutes(db));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

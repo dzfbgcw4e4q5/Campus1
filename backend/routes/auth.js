@@ -305,5 +305,30 @@ module.exports = (db) => {
     });
   });
 
+
+// Get admin by ID
+router.get('/admin/:id', (req, res) => {
+  const { id } = req.params;
+  
+  db.query('SELECT id, name, email, phone_no, colg_id FROM admin WHERE id = ?', [id], (err, results) => {
+    if (err) {
+      console.error('Error fetching admin details:', err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    
+    if (results.length === 0) {
+      console.log('Admin not found for ID:', id);
+      return res.status(404).json({ error: 'Admin not found' });
+    }
+    
+    const admin = results[0];
+    console.log('Admin details found:', admin);
+    res.json({
+      ...admin,
+      image_url: `/api/auth/admin/photo/${admin.id}`
+    });
+  });
+});
+
   return router;
 };
