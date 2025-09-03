@@ -11,6 +11,8 @@ const College = ({ setCollegesListForParent }) => {
   const [activeTab, setActiveTab] = useState("colleges");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
+  const [selectedColgId, setSelectedColgId] = useState(null);
+  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
 
   const emptyForm = {
     id: null,
@@ -203,9 +205,18 @@ const handleStatusToggle = async (programId, currentStatus) => {
     setColgIdMode('create');
   };
 
-  const handleViewCourses = (universityName) => {
+  const handleViewCourses = (universityName, colgId, specialization) => {
     setSelectedUniversity(universityName);
+    setSelectedColgId(colgId ?? null);
+    setSelectedSpecialization(specialization ?? null);
     setActiveTab("courses");
+  };
+
+  const handleViewSpecializations = (universityName, colgId) => {
+    setSelectedUniversity(universityName);
+    setSelectedColgId(colgId ?? null);
+    setSelectedSpecialization(null);
+    setActiveTab("specializations");
   };
 
   const courseImgPreview = useMemo(() => {
@@ -228,9 +239,64 @@ const handleStatusToggle = async (programId, currentStatus) => {
 
   const filteredPrograms = programs.filter(program =>
     (!selectedUniversity || activeTab !== "courses" || program.university_name === selectedUniversity) &&
+    (!selectedColgId || activeTab !== "courses" || String(program.colg_id || '') === String(selectedColgId || '')) &&
+    (!selectedSpecialization || activeTab !== "courses" || String(program.specialization || '') === String(selectedSpecialization || '')) &&
     (program.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
      program.course_name.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const uniqueColleges = useMemo(() => {
+    const map = new Map();
+    programs.forEach(p => {
+      const key = `${p.university_name}||${p.colg_id || ''}`;
+      if (!map.has(key)) {
+        map.set(key, { key, university_name: p.university_name, colg_id: p.colg_id || '', program: p });
+      }
+    });
+    return Array.from(map.values());
+  }, [programs]);
+
+  const uniqueCollegesFiltered = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return uniqueColleges.filter(c =>
+      c.university_name.toLowerCase().includes(q) ||
+      String(c.colg_id || '').toLowerCase().includes(q)
+    );
+  }, [uniqueColleges, searchQuery]);
+
+  const specializationsForSelected = useMemo(() => {
+    const list = programs.filter(p =>
+      (!selectedUniversity || p.university_name === selectedUniversity) &&
+      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+    );
+    const map = new Map();
+    list.forEach(p => {
+      const name = p.specialization || '';
+      const uni = p.university_name;
+      const colg = p.colg_id || '';
+      const key = `${uni}||${colg}||${name}`;
+      if (!map.has(key)) {
+        map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
+      }
+      map.get(key).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const u = String(a.university_name).localeCompare(String(b.university_name));
+      if (u !== 0) return u;
+      const c = String(a.colg_id).localeCompare(String(b.colg_id));
+      if (c !== 0) return c;
+      return String(a.name).localeCompare(String(b.name));
+    });
+  }, [programs, selectedUniversity, selectedColgId]);
+
+  const specializationsFiltered = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return specializationsForSelected.filter(s =>
+      String(s.name || '').toLowerCase().includes(q) ||
+      String(s.university_name || '').toLowerCase().includes(q) ||
+      String(s.colg_id || '').toLowerCase().includes(q)
+    );
+  }, [specializationsForSelected, searchQuery]);
 
   return (
     <div className="programs-container">
@@ -530,48 +596,78 @@ const handleStatusToggle = async (programId, currentStatus) => {
                 <tr>
                   <th>ID</th>
                   <th>University Name</th>
-                  <th>Amount</th>
+                  <th>College ID</th>
                   <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredPrograms.map((program) => (
-                  <tr key={program.id}>
-                    <td>{program.id}</td>
-                    <td>{program.university_name}</td>
-                    <td>{program.currency} {program.price_amount} / {program.price_period}</td>
+                {uniqueCollegesFiltered.map((group) => (
+                  <tr key={group.key}>
+                    <td>{group.program.id}</td>
+                    <td>{group.university_name}</td>
+                    <td>{group.colg_id}</td>
                     <td>
-                      <Badge bg={program.status === "Active" ? "success" : "warning"}>
-                        {program.status}
+                      <Badge bg={group.program.status === "Active" ? "success" : "warning"}>
+                        {group.program.status}
                       </Badge>
                     </td>
                     <td className="text-center">
-                      <Button variant="outline-primary" size="sm" onClick={() => handleEdit(program)} className="me-2">
+                      <Button variant="outline-primary" size="sm" onClick={() => handleEdit(group.program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
-                      <Button
-                        variant={program.status === "Active" ? "warning" : "success"}
+                                            <Button
+                        variant="outline-info"
                         size="sm"
-                        onClick={() => handleStatusToggle(program.id, program.status)}
-                        className="me-2"
+                        onClick={() => handleViewSpecializations(group.university_name, group.colg_id)}
                       >
-                        {program.status === "Active" ? <FaPauseCircle className="me-1" /> : <FaPlayCircle className="me-1" />}
-                        {program.status === "Active" ? "Hold" : "Activate"}
+                        <FaGraduationCap className="me-1" /> Specializations
                       </Button>
+                    </td>
+                  </tr>
+                ))}
+                {!uniqueCollegesFiltered.length && (
+                  <tr>
+                    <td colSpan={5} className="text-center text-muted">No colleges found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </Table>
+          </Card>
+        </Tab>
+        <Tab eventKey="specializations" title={<><FaGraduationCap className="me-2" /> Specializations</>}>
+          <Card className="shadow-sm border-0">
+            <Table striped hover responsive className="mb-0">
+              <thead className="bg-light">
+                <tr>
+                  <th>Specialization</th>
+                  <th>University</th>
+                  <th>College ID</th>
+                  <th>Programs</th>
+                  <th className="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {specializationsFiltered.map((spec) => (
+                  <tr key={`${spec.university_name}||${spec.colg_id}||${spec.name || 'General'}`}>
+                    <td>{spec.name || 'General'}</td>
+                    <td>{spec.university_name}</td>
+                    <td>{spec.colg_id}</td>
+                    <td>{spec.count}</td>
+                    <td className="text-center">
                       <Button
                         variant="outline-info"
                         size="sm"
-                        onClick={() => handleViewCourses(program.university_name)}
+                        onClick={() => handleViewCourses(spec.university_name, spec.colg_id, spec.name || '')}
                       >
                         <FaBook className="me-1" /> Courses
                       </Button>
                     </td>
                   </tr>
                 ))}
-                {!filteredPrograms.length && (
+                {!specializationsFiltered.length && (
                   <tr>
-                    <td colSpan={5} className="text-center text-muted">No colleges found.</td>
+                    <td colSpan={5} className="text-center text-muted">No specializations found.</td>
                   </tr>
                 )}
               </tbody>
