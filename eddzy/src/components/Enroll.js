@@ -149,7 +149,6 @@ const CollegeForm = () => {
   };
 
   const handleNext = (e) => {
-    // Prevent any accidental form submission due to DOM re-render timing
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
     let requiredKeys = [];
@@ -160,7 +159,6 @@ const CollegeForm = () => {
       requiredKeys = ['SscYear', 'SscPercentage', 'SscInstitution'];
       if (!validate(requiredKeys)) return;
     }
-    // Defer state change so the original click finishes before Submit button appears
     setTimeout(() => {
       setStep((s) => Math.min(s + 1, steps.length - 1));
     }, 0);
@@ -179,7 +177,6 @@ const CollegeForm = () => {
     e.preventDefault();
     setSubmitted(false);
 
-    // If not on the last step, treat Enter/submit as "Next"
     if (step < steps.length - 1) {
       handleNext(e);
       return;
@@ -223,7 +220,6 @@ const CollegeForm = () => {
       const data = await resp.json();
       console.log('Enrollment success:', data);
 
-      // After enrollment is saved, open Razorpay for payment
       const amountNumber = Number(values.CourseFees || 0);
       try {
         const payResult = await processRazorpayPayment({
@@ -292,6 +288,7 @@ const CollegeForm = () => {
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
           placeholder={`Enter ${label}`}
+          readOnly={name === 'ColgId'} // Make ColgId input uneditable
         />
       )}
       {errors[name] && <div className="error-message">{errors[name]}</div>}
@@ -488,5 +485,3 @@ const CollegeForm = () => {
 };
 
 export default CollegeForm;
-
-
