@@ -16,7 +16,7 @@ export default function Programs() {
   const [filtersChanged, setFiltersChanged] = useState(false);
   const [error, setError] = useState(""); // Add error state
 
-  // Sync filters from URL query on initial load
+  // Sync filters from URL query on initial load and trigger a fetch
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const universityParam = params.get('university') || '';
@@ -26,6 +26,9 @@ export default function Programs() {
     setSelectedUniversity(universityParam);
     setSelectedCourse(courseParam);
     setSelectedSpecialization(specParam);
+
+    // Trigger initial fetch based on URL params (or lack thereof)
+    setFiltersChanged(true);
   }, [location.search]);
 
   // Fetch initial filter options
@@ -83,8 +86,7 @@ export default function Programs() {
       setCourses(courseData);
       setSpecializations(specData);
       
-      // Fetch programs after initial filter options are loaded
-      fetchPrograms();
+      // Do not fetch programs here; initial fetch is triggered by URL effect
     } catch (error) {
       setError('Failed to load filter options. Please try again later.');
       console.error('Error fetching filter options:', error);
