@@ -44,6 +44,8 @@ const College = ({ setCollegesListForParent }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // Controls how College Id is provided: create new or select existing
+  const [colgIdMode, setColgIdMode] = useState('create');
 
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
@@ -152,6 +154,7 @@ const College = ({ setCollegesListForParent }) => {
       status: program.status || "Active" // Add status to edit form
     });
     setIsEditing(true);
+    setColgIdMode(program.colg_id ? "select" : "create");
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -197,6 +200,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
     setErrors({});
     setIsEditing(false);
     setShowForm(false);
+    setColgIdMode('create');
   };
 
   const handleViewCourses = (universityName) => {
@@ -213,6 +217,14 @@ const handleStatusToggle = async (programId, currentStatus) => {
     if (formData.university_logo instanceof File) return URL.createObjectURL(formData.university_logo);
     return formData.university_logo_url || null;
   }, [formData.university_logo, formData.university_logo_url]);
+
+  // Unique list of existing College IDs from programs (include current form value if not present)
+  const existingCollegeIds = useMemo(() => {
+    const ids = programs.map(p => p.colg_id).filter(Boolean);
+    const unique = Array.from(new Set(ids));
+    if (formData.colg_id && !unique.includes(formData.colg_id)) unique.push(formData.colg_id);
+    return unique.sort();
+  }, [programs, formData.colg_id]);
 
   const filteredPrograms = programs.filter(program =>
     (!selectedUniversity || activeTab !== "courses" || program.university_name === selectedUniversity) &&
@@ -264,7 +276,47 @@ const handleStatusToggle = async (programId, currentStatus) => {
                 <Col md={4}>
                   <Form.Group controlId="colg_id">
                     <Form.Label>College Id</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., COL-123" name="colg_id" value={formData.colg_id} onChange={handleChange} />
+                    <div className="mb-2">
+                      <Form.Check
+                        inline
+                        type="radio"
+                        id="colg-id-mode-create"
+                        name="colg_id_mode"
+                        label="Create new"
+                        checked={colgIdMode === 'create'}
+                        onChange={() => setColgIdMode('create')}
+                      />
+                      <Form.Check
+                        inline
+                        type="radio"
+                        id="colg-id-mode-select"
+                        name="colg_id_mode"
+                        label="Select existing"
+                        checked={colgIdMode === 'select'}
+                        onChange={() => setColgIdMode('select')}
+                      />
+                    </div>
+                    {colgIdMode === 'create' ? (
+                      <Form.Control
+                        type="text"
+                        placeholder="e.g., COL-123"
+                        name="colg_id"
+                        value={formData.colg_id}
+                        onChange={handleChange}
+                      />
+                    ) : (
+                      <Form.Select
+                        name="colg_id"
+                        value={formData.colg_id || ''}
+                        onChange={handleChange}
+                        disabled={!existingCollegeIds.length}
+                      >
+                        <option value="">{existingCollegeIds.length ? 'Select an existing ID' : 'No IDs available'}</option>
+                        {existingCollegeIds.map((id) => (
+                          <option key={id} value={id}>{id}</option>
+                        ))}
+                      </Form.Select>
+                    )}
                   </Form.Group>
                 </Col>
                 <Col md={4}>

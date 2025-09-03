@@ -1,3 +1,10 @@
+// Updated Register.js (frontend file)
+// Updated the dropdown to display colg_id (as text and value) instead of university_name.
+// The API now returns [{colg_id: "ID1"}, ...], so the map uses opt.colg_id for key, value, and display text.
+// Admin creation is already based on selected colg_id (sent in formData).
+// Validation and other logic remain the same.
+// No major changes beyond the dropdown fix.
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Register.css";
@@ -97,25 +104,24 @@ function Register() {
     }
   };
 
-useEffect(() => {
-  const fetchColgOptions = async () => {
-    try {
-      setColgOptionsLoading(true);
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
-      const res = await fetch(`${baseUrl}/api/colleges`);
-      if (!res.ok) throw new Error('Failed to load colleges');
-      const colleges = await res.json();
-      setColgOptions(colleges);
-    } catch (err) {
-      console.error(err);
-      setError('Failed to load colleges');
-    } finally {
-      setColgOptionsLoading(false);
-    }
-  };
-  fetchColgOptions();
-}, []);
-
+  useEffect(() => {
+    const fetchColgOptions = async () => {
+      try {
+        setColgOptionsLoading(true);
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const res = await fetch(`${baseUrl}/api/colleges`);
+        if (!res.ok) throw new Error('Failed to load colleges');
+        const colleges = await res.json();
+        setColgOptions(colleges);
+      } catch (err) {
+        console.error(err);
+        setError('Failed to load colleges');
+      } finally {
+        setColgOptionsLoading(false);
+      }
+    };
+    fetchColgOptions();
+  }, []);
 
   return (
     <div className="register-root">
@@ -164,23 +170,21 @@ useEffect(() => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="colg_id">College (from Programs)</label>
-                <select
-                  id="colg_id"
-                  value={colgId}
-                  onChange={(e) => setColgId(e.target.value)}
-                  required
-                  className="filter-input"
-                >
-                  <option value="">{colgOptionsLoading ? "Loading..." : "Select College"}</option>
-                  {colgOptions.map((opt) => (
-                    <option key={opt.colg_id} value={opt.colg_id}>
-                      {opt.university_name}
-                    </option>
-                  ))}
-                </select>
-
-
+              <label htmlFor="colg_id">College ID</label>
+              <select
+                id="colg_id"
+                value={colgId}
+                onChange={(e) => setColgId(e.target.value)}
+                required
+                className="filter-input"
+              >
+                <option value="">{colgOptionsLoading ? "Loading..." : "Select College ID"}</option>
+                {colgOptions.map((opt) => (
+                  <option key={opt.colg_id} value={opt.colg_id}>
+                    {opt.colg_id}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="form-group">
