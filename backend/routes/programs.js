@@ -1,3 +1,8 @@
+// Updated programs.js (backend API file)
+// Only the /colleges route is updated to fetch distinct colg_id instead of university_name.
+// This allows the dropdown to display colg_id as requested.
+// The rest of the file remains unchanged.
+
 const express = require('express');
 const router = express.Router();
 module.exports = (db) => {
@@ -357,27 +362,26 @@ module.exports = (db) => {
     });
   });
 
-// Fetch distinct active colleges
-router.get('/colleges', (req, res) => {
-  const query = `
-    SELECT DISTINCT  university_name 
-    FROM programs 
-    WHERE status = "Active"
-    ORDER BY university_name
-  `;
+  // Fetch distinct active colleges (updated to fetch distinct colg_id and display colg_id in dropdown)
+  router.get('/colleges', (req, res) => {
+    const query = `
+      SELECT DISTINCT colg_id 
+      FROM programs 
+      WHERE status = "Active" AND colg_id IS NOT NULL
+      ORDER BY colg_id
+    `;
 
-  db.query(query, (err, results) => {
-    if (err) {
-      console.error('Error fetching colleges:', err);
-      return res.status(500).json({ msg: 'Server error' });
-    }
-    res.json(results);
+    db.query(query, (err, results) => {
+      if (err) {
+        console.error('Error fetching colleges:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(results);
+    });
   });
-});
 
 
-
-// Fetch distinct courses for a college
+  // Fetch distinct courses for a college
 router.get('/admin/courses', (req, res) => {
   const { colg_id } = req.query;
   if (!colg_id) {
@@ -404,6 +408,7 @@ router.get('/admin/specializations', (req, res) => {
     res.json(results.map(row => row.specialization));
   });
 });
+
   
   return router;
 }
