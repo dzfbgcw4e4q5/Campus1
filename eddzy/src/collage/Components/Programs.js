@@ -4,8 +4,6 @@ import "../Styles/Programs.css";
 import Sidebar from "./Sidebar";
 import { FaTrashAlt } from "react-icons/fa";
 
-// NOTE: data now comes from backend /api/admin/programs?colg_id=...
-
 function Programs() {
   const [courseFilter, setCourseFilter] = useState("All");
   const [specializationFilter, setSpecializationFilter] = useState("All");
@@ -19,6 +17,7 @@ function Programs() {
     duration: "",
     mode: "",
     fees: "",
+    price_period: "total",
     image: null,
     totalSeats: "",
     filledSeats: "",
@@ -29,6 +28,8 @@ function Programs() {
   const [universityName, setUniversityName] = useState("");
   const [colgId, setColgId] = useState("");
   const [imageFile, setImageFile] = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [specializations, setSpecializations] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -44,7 +45,7 @@ function Programs() {
     const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
     if (!adminProfile || !adminProfile.colg_id) {
       setError('No admin profile or college ID found. Please log in again.');
-      navigate('/login'); // Assuming a login route
+      navigate('/login');
       return;
     }
     const colg_id = adminProfile.colg_id;
@@ -90,7 +91,7 @@ function Programs() {
           filledSeats: Number(p.filled_seats ?? 0),
           status: p.status || 'Active',
           currency: p.currency || '₹',
-          pricePeriod: p.price_period || 'Entire',
+          price_period: p.price_period || 'total',
           university_name: p.university_name || '',
         };
       });
@@ -103,8 +104,48 @@ function Programs() {
     }
   };
 
+  // Load distinct courses for the college
+  const loadCourses = async () => {
+    const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
+    if (!adminProfile || !adminProfile.colg_id) {
+      setError('No admin profile or college ID found. Please log in again.');
+      return;
+    }
+    const colg_id = adminProfile.colg_id;
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    try {
+      const res = await fetch(`${baseUrl}/api/admin/courses?colg_id=${colg_id}`);
+      if (!res.ok) throw new Error('Failed to load courses');
+      const results = await res.json();
+      setCourses(results);
+    } catch (e) {
+      setError('Failed to load courses: ' + e.message);
+    }
+  };
+
+  // Load distinct specializations for the college
+  const loadSpecializations = async () => {
+    const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
+    if (!adminProfile || !adminProfile.colg_id) {
+      setError('No admin profile or college ID found. Please log in again.');
+      return;
+    }
+    const colg_id = adminProfile.colg_id;
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    try {
+      const res = await fetch(`${baseUrl}/api/admin/specializations?colg_id=${colg_id}`);
+      if (!res.ok) throw new Error('Failed to load specializations');
+      const results = await res.json();
+      setSpecializations(results);
+    } catch (e) {
+      setError('Failed to load specializations: ' + e.message);
+    }
+  };
+
   useEffect(() => {
     loadPrograms();
+    loadCourses();
+    loadSpecializations();
   }, []);
 
   const handleInputChange = (e) => {
@@ -126,17 +167,18 @@ function Programs() {
     const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     const formDataSend = new FormData();
     formDataSend.append('course_name', formData.title);
+    // Use specialization as course for new programs
+    formDataSend.append('course', formData.specialization || 'Certification');
     formDataSend.append('specialization', formData.specialization);
     formDataSend.append('description', formData.description);
     formDataSend.append('duration_value', formData.duration);
     formDataSend.append('duration_unit', 'months');
-    formDataSend.append('schedule_type', 'Full Time');
+    formDataSend.append('schedule_type', 'weekdays');
     formDataSend.append('mode_of_program', formData.mode);
     formDataSend.append('price_amount', formData.fees);
-    formDataSend.append('price_period', 'Entire');
+    formDataSend.append('price_period', formData.price_period);
     formDataSend.append('currency', 'INR');
-    formDataSend.append('total_seats', formData.totalSeats);
-    formDataSend.append('filled_seats', formData.filledSeats);
+    formDataSend.append('status', 'Active');
     if (imageFile) {
       formDataSend.append('course_image', imageFile);
     }
@@ -152,7 +194,6 @@ function Programs() {
       formDataSend.append('eligibility', 'Graduate');
       formDataSend.append('language', 'English');
       formDataSend.append('deadline', '');
-      formDataSend.append('course', formData.specialization || 'Certification');
     }
     const url = formData.id ? `${baseUrl}/api/programs/${formData.id}` : `${baseUrl}/api/programs`;
     const method = formData.id ? 'PUT' : 'POST';
@@ -163,6 +204,8 @@ function Programs() {
         throw new Error(data.msg || 'Operation failed');
       }
       loadPrograms();
+      loadCourses();
+      loadSpecializations();
       setShowForm(false);
       setEditMode(false);
       setFormData({
@@ -173,6 +216,7 @@ function Programs() {
         duration: "",
         mode: "",
         fees: "",
+        price_period: "total",
         image: null,
         totalSeats: "",
         filledSeats: "",
@@ -193,11 +237,12 @@ function Programs() {
         duration: program.duration,
         mode: program.mode,
         fees: program.fees,
+        price_period: program.price_period,
         image: program.image,
         totalSeats: program.totalSeats,
         filledSeats: program.filledSeats,
       });
-      setImageFile(null); // Reset file for edit
+      setImageFile(null);
       setEditMode(true);
       setShowForm(false);
     }
@@ -212,6 +257,7 @@ function Programs() {
       duration: "",
       mode: "",
       fees: "",
+      price_period: "total",
       image: null,
       totalSeats: "",
       filledSeats: "",
@@ -226,6 +272,8 @@ function Programs() {
       const response = await fetch(`${baseUrl}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
       loadPrograms();
+      loadCourses();
+      loadSpecializations();
     } catch (err) {
       setError(err.message);
     }
@@ -244,6 +292,19 @@ function Programs() {
       loadPrograms();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const getPricePeriodDisplay = (period) => {
+    switch (period) {
+      case 'per_semester':
+        return 'Per Semester';
+      case 'per_year':
+        return 'Per Year';
+      case 'total':
+        return 'Entire Course';
+      default:
+        return period;
     }
   };
 
@@ -290,35 +351,15 @@ function Programs() {
           <div className="filter-bar">
             <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="filter-select">
               <option value="All">Course</option>
-              <option value="BBA">BBA</option>
-              <option value="MBA">MBA</option>
-              <option value="BCA">BCA</option>
-              <option value="MCA">MCA</option>
-              <option value="B.Com">B.Com</option>
-              <option value="M.Com">M.Com</option>
-              <option value="M.Sc">M.Sc</option>
-              <option value="BA">BA</option>
-              <option value="Certification">Certification</option>
-              <option value="PGCP">PGCP</option>
-              <option value="PGDM">PGDM</option>
-              <option value="Diploma">Diploma</option>
-              <option value="Executive MBA">Executive MBA</option>
+              {courses.map(course => (
+                <option key={course} value={course}>{course}</option>
+              ))}
             </select>
             <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
               <option value="All">Specialization</option>
-              <option value="Finance">Finance</option>
-              <option value="HR">HR</option>
-              <option value="Marketing">Marketing</option>
-              <option value="Computer Science">Computer Science</option>
-              <option value="Data Analytics">Data Analytics</option>
-              <option value="Cybersecurity">Cybersecurity</option>
-              <option value="Operations">Operations</option>
-              <option value="AI/ML">AI/ML</option>
-              <option value="Blockchain">Blockchain</option>
-              <option value="Digital Marketing">Digital Marketing</option>
-              <option value="Supply Chain">Supply Chain</option>
-              <option value="Healthcare Management">Healthcare Management</option>
-              <option value="Design Thinking">Design Thinking</option>
+              {specializations.map(spec => (
+                <option key={spec} value={spec}>{spec}</option>
+              ))}
             </select>
             <button onClick={() => setShowForm(true)} className="add-program-btn">
               Add Program
@@ -373,6 +414,11 @@ function Programs() {
                   placeholder="Fees (e.g., 50400)"
                   required
                 />
+                <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
+                  <option value="per_semester">Per Semester</option>
+                  <option value="per_year">Per Year</option>
+                  <option value="total">Entire Course</option>
+                </select>
                 <input
                   type="number"
                   name="totalSeats"
@@ -480,6 +526,11 @@ function Programs() {
                               placeholder="Fees (e.g., 50400)"
                               required
                             />
+                            <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
+                              <option value="per_semester">Per Semester</option>
+                              <option value="per_year">Per Year</option>
+                              <option value="total">Entire Course</option>
+                            </select>
                             <input
                               type="number"
                               name="totalSeats"
@@ -519,7 +570,7 @@ function Programs() {
                               <span className="detail-items"><strong>Description:</strong> {program.description}</span>
                               <span className="detail-items"><strong>Duration:</strong> {program.duration} Month</span>
                               <span className="detail-items"><strong>Mode:</strong> {program.mode}</span>
-                              <span className="detail-items fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{program.pricePeriod}</span>
+                              <span className="detail-items fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
                               <div className="seats-info-line">
                                 <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
                               </div>
@@ -578,7 +629,7 @@ function Programs() {
                         <span className="detail-item"><strong></strong> {program.description}</span>
                         <span className="detail-item"><strong>Duration:</strong> {program.duration} Month</span>
                         <span className="detail-item"><strong>Mode:</strong> {program.mode}</span>
-                        <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{program.pricePeriod}</span>
+                        <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
                       </div>
                     </div>
                   </div>

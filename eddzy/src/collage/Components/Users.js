@@ -12,7 +12,6 @@ const pickPhone = (row) => {
     row.phone_no ?? row.mobile_no ?? row.PhoneNo ?? row.MobileNo ??
     row.contactnumber ?? row.Contact_Number;
   if (direct) return String(direct);
-
   // Scan object keys to catch variants like 'Mobile No', 'Phone No'
   for (const [key, val] of Object.entries(row)) {
     if (val == null || val === '') continue;
@@ -31,29 +30,11 @@ const pickPhone = (row) => {
 };
 
 const users = [
-  { id: 1, CustomerId: "CUST001", ColgId: 101, CourseId: 1, Fname: "John", Mname: "A.", Lname: "Smith", Phone: "+91-9876543210", Phone2: "+91-9876543211", EmailId: "john.smith@email.com", Password: "hashed_password_1", CountryId: 1, StateId: "MH", CityId: 101, Address: "123 Main St, Mumbai", Pincode: "400001", Photo: "photo1.jpg", Photo2: "photo2.jpg", Photo3: null, GstNo: "27AAAAA0000A1Z5", Roll: 1, Status: 1, CreatedBy: 1, ModifiedBy: 2, CreatedDate: "2022-01-01", ModifiedDate: "2022-02-01", Options: "Option1,Option2", CatId: 1, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: "102", CourseId2: "2", PartnerId: 1, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1995-05-10", Gender: "Male", StudChoice: "Science", ExpertRating: "4.2", Tokens: "token1,token2", latitude: "19.0760", longitude: "72.8777", AadharCard: "1234-5678-9012", AadharCard2: null, Religion: "Hindu", Cast: "General", Nationality: "Indian", FatherName: "Robert Smith", FatherOccupation: "Engineer", FatherPhone: "+91-9876543200", Address2: "456 Secondary St, Mumbai", SscYear: "2010", SscPercentage: "85%", SscInstitution: "XYZ School", SscMarksheet: "ssc_marksheet.jpg", SscLeaving: "ssc_leaving.jpg", HsscYear: "2012", HsscPercentage: "88%", HsscInstitution: "ABC College", HsscMarksheet: "hssc_marksheet.jpg", HsscLeaving: "hssc_leaving.jpg", GradYear: "2016", GradPercentage: "75%", GradInstitution: "PQR University", GradMarksheet: "grad_marksheet.jpg", GradLeaving: "grad_leaving.jpg", PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 1, CreatedTime: "10:00:00", url: "http://example.com", ContactPersonName: "Jane Doe", Designation: "Manager" },
-  { id: 2, CustomerId: "CUST002", ColgId: 102, CourseId: 2, Fname: "Emily", Mname: "", Lname: "Davis", Phone: "+91-9988776655", Phone2: "+91-9001122334", EmailId: "emily.davis@email.com", Password: "hashed_password_2", CountryId: 1, StateId: "MH", CityId: 101, Address: "789 Pine St, Mumbai", Pincode: "400002", Photo: "photo_emily.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2022-03-01", ModifiedDate: "2022-03-01", Options: null, CatId: 6, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "MSc Data Science", Approval: "Approved", Dob: "1996-07-15", Gender: "Female", StudChoice: "Artificial Intelligence", ExpertRating: "4.2", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "2345-6789-0123", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "William Davis", FatherOccupation: "Doctor", FatherPhone: "+91-9988776656", Address2: null, SscYear: "2012", SscPercentage: "87%", SscInstitution: "City High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "89%", HsscInstitution: "City College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "91%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 101, CreatedTime: "12:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 3, CustomerId: "CUST003", ColgId: 103, CourseId: 3, Fname: "Sarah", Mname: "", Lname: "Wilson", Phone: "+91-9123456789", Phone2: "+91-9123987654", EmailId: "sarah.wilson@email.com", Password: "hashed_password_3", CountryId: 1, StateId: "MH", CityId: 101, Address: "303 Cedar St, Mumbai", Pincode: "400003", Photo: "photo_sarah.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2022-06-01", ModifiedDate: "2022-06-01", Options: null, CatId: 9, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Data Science", Approval: "Approved", Dob: "1994-09-25", Gender: "Female", StudChoice: "Data Analytics", ExpertRating: "4.1", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "5678-9012-3456", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Thomas Wilson", FatherOccupation: "Professor", FatherPhone: "+91-9123456790", Address2: null, SscYear: "2010", SscPercentage: "85%", SscInstitution: "East High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2012", HsscPercentage: "87%", HsscInstitution: "East College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2016", GradPercentage: "90%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 104, CreatedTime: "18:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 4, CustomerId: "CUST004", ColgId: 104, CourseId: 4, Fname: "Emma", Mname: "", Lname: "Taylor", Phone: "+91-9345678901", Phone2: "+91-9345678902", EmailId: "emma.taylor@email.com", Password: "hashed_password_4", CountryId: 1, StateId: "MH", CityId: 101, Address: "505 Elm St, Mumbai", Pincode: "400004", Photo: "photo_emma.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2022-08-01", ModifiedDate: "2022-08-01", Options: null, CatId: 11, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Data Science", Approval: "Approved", Dob: "1996-04-20", Gender: "Female", StudChoice: "Data Analytics", ExpertRating: "4.3", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "7890-1234-5678", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Charles Taylor", FatherOccupation: "Manager", FatherPhone: "+91-9345678903", Address2: null, SscYear: "2012", SscPercentage: "87%", SscInstitution: "North High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "90%", HsscInstitution: "North College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "91%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 106, CreatedTime: "11:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 5, CustomerId: "CUST005", ColgId: 105, CourseId: 5, Fname: "Olivia", Mname: "", Lname: "Martinez", Phone: "+91-9567890123", Phone2: "+91-9567890124", EmailId: "olivia.martinez@email.com", Password: "hashed_password_5", CountryId: 1, StateId: "MH", CityId: 101, Address: "707 Oak St, Mumbai", Pincode: "400005", Photo: "photo_olivia.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2022-10-01", ModifiedDate: "2022-10-01", Options: null, CatId: 13, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1996-08-05", Gender: "Female", StudChoice: "Full Stack Development", ExpertRating: "4.4", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "9012-3456-7890", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Joseph Martinez", FatherOccupation: "Engineer", FatherPhone: "+91-9567890125", Address2: null, SscYear: "2012", SscPercentage: "89%", SscInstitution: "East High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "91%", HsscInstitution: "East College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "92%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 108, CreatedTime: "15:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 6, CustomerId: "CUST006", ColgId: 106, CourseId: 6, Fname: "Sophia", Mname: "", Lname: "Garcia", Phone: "+91-9789012345", Phone2: "+91-9789012346", EmailId: "sophia.garcia@email.com", Password: "hashed_password_6", CountryId: 1, StateId: "MH", CityId: 101, Address: "909 Cedar St, Mumbai", Pincode: "400006", Photo: "photo_sophia.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2022-12-01", ModifiedDate: "2022-12-01", Options: null, CatId: 15, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1996-01-25", Gender: "Female", StudChoice: "Cloud Computing", ExpertRating: "4.2", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "1234-5678-9013", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Henry Garcia", FatherOccupation: "Engineer", FatherPhone: "+91-9789012347", Address2: null, SscYear: "2012", SscPercentage: "88%", SscInstitution: "North High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "91%", HsscInstitution: "North College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "92%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 110, CreatedTime: "19:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 7, CustomerId: "CUST007", ColgId: 107, CourseId: 7, Fname: "Isabella", Mname: "", Lname: "Hernandez", Phone: "+91-9901234567", Phone2: "+91-9901234568", EmailId: "isabella.hernandez@email.com", Password: "hashed_password_7", CountryId: 1, StateId: "MH", CityId: 101, Address: "1111 Pine St, Mumbai", Pincode: "400007", Photo: "photo_isabella.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2023-02-01", ModifiedDate: "2023-02-01", Options: null, CatId: 17, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Data Science", Approval: "Approved", Dob: "1996-05-20", Gender: "Female", StudChoice: "Machine Learning", ExpertRating: "4.3", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "3456-7890-1235", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Daniel Hernandez", FatherOccupation: "Doctor", FatherPhone: "+91-9901234569", Address2: null, SscYear: "2012", SscPercentage: "87%", SscInstitution: "North High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "90%", HsscInstitution: "North College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "91%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 112, CreatedTime: "12:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 8, CustomerId: "CUST008", ColgId: 108, CourseId: 8, Fname: "Ava", Mname: "", Lname: "Gonzalez", Phone: "+91-9123456780", Phone2: "+91-9123456781", EmailId: "ava.gonzalez@email.com", Password: "hashed_password_8", CountryId: 1, StateId: "MH", CityId: 101, Address: "1313 Maple St, Mumbai", Pincode: "400008", Photo: "photo_ava.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2023-04-01", ModifiedDate: "2023-04-01", Options: null, CatId: 19, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1996-09-20", Gender: "Female", StudChoice: "Natural Language Processing", ExpertRating: "4.3", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "5678-9012-3457", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Mark Gonzalez", FatherOccupation: "Professor", FatherPhone: "+91-9123456782", Address2: null, SscYear: "2012", SscPercentage: "89%", SscInstitution: "East High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "91%", HsscInstitution: "East College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "92%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 114, CreatedTime: "16:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 9, CustomerId: "CUST009", ColgId: 109, CourseId: 9, Fname: "Mia", Mname: "", Lname: "Davis", Phone: "+91-9345678902", Phone2: "+91-9345678903", EmailId: "mia.davis@email.com", Password: "hashed_password_9", CountryId: 1, StateId: "MH", CityId: 101, Address: "1515 Elm St, Mumbai", Pincode: "400009", Photo: "photo_mia.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2023-06-01", ModifiedDate: "2023-06-01", Options: null, CatId: 21, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1996-02-10", Gender: "Female", StudChoice: "Python Programming", ExpertRating: "4.3", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "7890-1234-5679", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Robert Davis", FatherOccupation: "Professor", FatherPhone: "+91-9345678904", Address2: null, SscYear: "2012", SscPercentage: "88%", SscInstitution: "North High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "91%", HsscInstitution: "North College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "92%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 116, CreatedTime: "10:00:00", url: null, ContactPersonName: null, Designation: null },
-  { id: 10, CustomerId: "CUST010", ColgId: 110, CourseId: 10, Fname: "Charlotte", Mname: "", Lname: "Lewis", Phone: "+91-9567890124", Phone2: "+91-9567890125", EmailId: "charlotte.lewis@email.com", Password: "hashed_password_10", CountryId: 1, StateId: "MH", CityId: 101, Address: "1717 Oak St, Mumbai", Pincode: "400010", Photo: "photo_charlotte.jpg", Photo2: null, Photo3: null, GstNo: null, Roll: 2, Status: 1, CreatedBy: 1, ModifiedBy: 1, CreatedDate: "2023-08-01", ModifiedDate: "2023-08-01", Options: null, CatId: 23, Details: "Additional details here", CourseFees: 50400, Period: "2022", PaidStatus: 1, ColgId2: null, CourseId2: null, PartnerId: null, DegreeCourses: "BSc Computer Science", Approval: "Approved", Dob: "1996-03-15", Gender: "Female", StudChoice: "Computer Vision", ExpertRating: "4.2", Tokens: null, latitude: "19.0760", longitude: "72.8777", AadharCard: "9012-3456-7891", AadharCard2: null, Religion: "Christian", Cast: "General", Nationality: "Indian", FatherName: "Edward Lewis", FatherOccupation: "Engineer", FatherPhone: "+91-9567890126", Address2: null, SscYear: "2012", SscPercentage: "88%", SscInstitution: "South High School", SscMarksheet: null, SscLeaving: null, HsscYear: "2014", HsscPercentage: "90%", HsscInstitution: "South College", HsscMarksheet: null, HsscLeaving: null, GradYear: "2018", GradPercentage: "91%", GradInstitution: "IIT Bombay", GradMarksheet: null, GradLeaving: null, PgYear: null, PgPercentage: null, PgInstitution: null, PgMarksheet: null, PgLeaving: null, UniversityId: 118, CreatedTime: "12:00:00", url: null, ContactPersonName: null, Designation: null },
+  // ... existing user data ...
 ];
 
 const programs = [
-  { id: 1, title: "Microsoft Dynamics 365" },
-  { id: 2, title: "Artificial Intelligence" },
-  { id: 3, title: "Power BI" },
-  { id: 4, title: "Microsoft Azure Data Factory" },
-  { id: 5, title: "Java Full Stack Program" },
-  { id: 6, title: "Microsoft Azure" },
-  { id: 7, title: "Artificial Intelligence and Machine Learning" },
-  { id: 8, title: "NLP Natural Language Processing" },
-  { id: 9, title: "Python" },
-  { id: 10, title: "Computer Vision" },
+  // ... existing program data ...
 ];
 
 function highlightMatch(text, searchTerm) {
@@ -74,6 +55,7 @@ function Users() {
   const [userData, setUserData] = useState([]);
   const [statusFilter, setStatusFilter] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const programTitle = location.state?.programTitle || null;
@@ -92,7 +74,6 @@ function Users() {
     const load = async () => {
       try {
         const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
-
         // Read admin profile from localStorage to get registered colg_id
         let adminColgId = null;
         try {
@@ -102,12 +83,10 @@ function Users() {
             adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
           }
         } catch {}
-
         // Fetch enrollments from backend
         const res = await fetch(`${baseUrl}/api/enroll`);
         if (!res.ok) return;
         const rows = await res.json();
-
         // Filter by admin's colg_id if available
         const filtered = Array.isArray(rows) && adminColgId != null
           ? rows.filter((r) => {
@@ -116,12 +95,10 @@ function Users() {
               return String(val).trim() === String(adminColgId).trim();
             })
           : rows;
-
         const mapped = filtered.map((s) => {
           // Try multiple possible schema keys
           const email = s.email || s.Email || s.EmailId || s.email_id || '-';
           const contact = pickPhone(s);
-
           // Name handling: prefer separate fields, otherwise split a combined name
           const Fname = s.Fname || s.fname || s.first_name || s.firstname || s.firstName || s.FirstName || '';
           const Lname = s.Lname || s.lname || s.last_name || s.lastname || s.lastName || s.LastName || '';
@@ -143,7 +120,16 @@ function Users() {
               s.name || s.Name || s.full_name || s.FullName ||
               s.username || s.user_name || s.UserName || s.student_name || s.StudentName || ''
             ).trim() || `ID ${s.id}`;
-
+          
+          // Handle status conversion
+          let status = s.Status ?? s.status ?? 1;
+          if (typeof status === 'string') {
+            if (status === 'Active') status = 1;
+            else if (status === 'Blocked') status = 0;
+            else if (status === 'On Hold') status = 2;
+            else status = 1; // Default to Active
+          }
+          
           return {
             id: s.id,
             ColgId: s.ColgId ?? s.colg_id ?? null,
@@ -156,29 +142,48 @@ function Users() {
             Phone: contact || '-',
             Phone2: '-',
             EmailId: email,
-            Status: s.Status ?? s.status ?? 1, // default Active
+            Status: status,
             _source: 'enroll',
           };
         });
         setUserData(mapped);
       } catch (e) {
-        // swallow error; keep empty list
+        console.error('Error loading users:', e);
+        setError('Failed to load users');
       }
     };
     load();
   }, []);
 
-  const handleStatusChange = (userId, newStatus) => {
-    setUserData((prevUsers) =>
-      prevUsers.map((user) =>
-        user.id === userId ? { ...user, Status: newStatus } : user
-      )
-    );
+  const handleStatusChange = async (userId, newStatus) => {
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+      const response = await fetch(`${baseUrl}/api/enroll/${userId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: newStatus === 1 ? 'Active' : newStatus === 0 ? 'Blocked' : 'On Hold' }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update status');
+      }
+      
+      // Update local state on success
+      setUserData((prevUsers) =>
+        prevUsers.map((user) =>
+          user.id === userId ? { ...user, Status: newStatus } : user
+        )
+      );
+    } catch (error) {
+      console.error('Error updating status:', error);
+      setError('Failed to update user status');
+    }
   };
 
   const selectedProgram = programTitle ? programs.find(p => p.title === programTitle) : null;
   const programId = selectedProgram ? selectedProgram.id : null;
-
   const filteredUsers = userData.filter((user) => {
     // Show students even if a specific program was selected when they have no CourseId mapping
     const programMatch = !programId || user.CourseId === programId || user.CourseId == null;
@@ -233,6 +238,7 @@ function Users() {
           </div>
         </header>
         <section className="users-section">
+          {error && <div className="error-message">{error}</div>}
           <div className="users-management-card">
             <div className="users-management-header">
               <div className="users-management-title">
@@ -241,33 +247,25 @@ function Users() {
               </div>
               <div className="status-filter">
                 <button
-                  className={`${
-                    statusFilter === 1 ? "active active-active" : ""
-                  }`}
+                  className={`${statusFilter === 1 ? "active active-active" : ""}`}
                   onClick={() => setStatusFilter(1)}
                 >
                   Active
                 </button>
                 <button
-                  className={`${
-                    statusFilter === 0 ? "active active-blocked" : ""
-                  }`}
+                  className={`${statusFilter === 0 ? "active active-blocked" : ""}`}
                   onClick={() => setStatusFilter(0)}
                 >
                   Blocked
                 </button>
                 <button
-                  className={`${
-                    statusFilter === 2 ? "active active-hold" : ""
-                  }`}
+                  className={`${statusFilter === 2 ? "active active-hold" : ""}`}
                   onClick={() => setStatusFilter(2)}
                 >
                   Hold
                 </button>
                 <button
-                  className={`${
-                    statusFilter === null ? "active active-all" : ""
-                  }`}
+                  className={`${statusFilter === null ? "active active-all" : ""}`}
                   onClick={() => setStatusFilter(null)}
                 >
                   All
@@ -294,7 +292,6 @@ function Users() {
                 <thead>
                   <tr>
                     <th># ID</th>
-
                     <th>
                       <i className="fa-solid fa-user"></i> Name
                     </th>
@@ -351,11 +348,7 @@ function Users() {
                           <td>{highlightMatch(user.EmailId, tableSearchTerm)}</td>
                           <td>{highlightMatch(user.Contact, tableSearchTerm)}</td>
                           <td className="status-column">
-                            {user.Status === 1
-                              ? "Active"
-                              : user.Status === 0
-                              ? "Blocked"
-                              : "Hold"}
+                            {user.Status === 1 ? "Active" : user.Status === 0 ? "Blocked" : "On Hold"}
                           </td>
                           <td className="actions-column">
                             <button
@@ -378,16 +371,8 @@ function Users() {
                               value={user.Status}
                               onChange={(e) => {
                                 const newStatus = parseInt(e.target.value);
-                                // Only allow switching to Active if currently Hold/Blocked
-                                if (
-                                  (isHold || isBlocked)
-                                    ? newStatus === 1
-                                    : true
-                                ) {
-                                  handleStatusChange(user.id, newStatus);
-                                }
+                                handleStatusChange(user.id, newStatus);
                               }}
-                              // Always enabled
                               style={{
                                 ...(isBlocked
                                   ? { background: "#f44336", color: "#fff" }
@@ -398,8 +383,8 @@ function Users() {
                               }}
                             >
                               <option value={1}>Active</option>
-                              <option value={0} disabled={isHold || isBlocked} title="Only Active allowed from Hold/Blocked">Blocked</option>
-                              <option value={2} disabled={isHold || isBlocked} title="Only Active allowed from Hold/Blocked">Hold</option>
+                              <option value={0}>Blocked</option>
+                              <option value={2}>Hold</option>
                             </select>
                           </td>
                         </tr>
@@ -443,7 +428,7 @@ function Users() {
                       <div><span className="user-details-label">Stud Choice:</span><span>{selectedUser.StudChoice}</span></div>
                       <div><span className="user-details-label">Expert Rating:</span><span>{selectedUser.ExpertRating}</span></div>
                       <div><span className="user-details-label">Tokens:</span><span>{selectedUser.Tokens}</span></div>
-                      <div><span className="user-details-label">Status:</span><span>{selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "Hold"}</span></div>
+                      <div><span className="user-details-label">Status:</span><span>{selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold"}</span></div>
                       <div><span className="user-details-label">Approval:</span><span>{selectedUser.Approval}</span></div>
                       <div><span className="user-details-label">Roll:</span><span>{selectedUser.Roll}</span></div>
                       <div><span className="user-details-label">Created By:</span><span>{selectedUser.CreatedBy}</span></div>

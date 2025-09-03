@@ -285,24 +285,32 @@ module.exports = (db) => {
   });
 
   // PUT /api/enroll/:id/status - update status of an enroll record
-  router.put('/enroll/:id/status', (req, res) => {
-    const { id } = req.params;
-    const { status } = req.body;
-    if (!status || !['Active', 'On Hold'].includes(status)) {
-      return res.status(400).json({ msg: 'Invalid status' });
+router.put('/enroll/:id/status', (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  
+  // Convert numeric status to string if needed
+  let statusValue = status;
+  if (status === 1) statusValue = 'Active';
+  else if (status === 0) statusValue = 'Blocked';
+  else if (status === 2) statusValue = 'On Hold';
+  
+  if (!statusValue || !['Active', 'Blocked', 'On Hold'].includes(statusValue)) {
+    return res.status(400).json({ msg: 'Invalid status' });
+  }
+  
+  const sql = 'UPDATE enroll SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?';
+  db.query(sql, [statusValue, id], (err, result) => {
+    if (err) {
+      console.error('Update error:', err);
+      return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
     }
-    const sql = 'UPDATE enroll SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?';
-    db.query(sql, [status, id], (err, result) => {
-      if (err) {
-        console.error('Update error:', err);
-        return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
-      }
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ msg: 'Student not found' });
-      }
-      res.json({ msg: 'Status updated successfully' });
-    });
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ msg: 'Student not found' });
+    }
+    res.json({ msg: 'Status updated successfully' });
   });
+});
 
   return router;
 };
