@@ -1,1 +1,1 @@
-export const BASE_URL='http://13.202.103.156:5000'
+export const BASE_URL='http://localhost:5000'
