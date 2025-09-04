@@ -274,7 +274,7 @@ module.exports = (db) => {
       const ok = await bcrypt.compare(password, admin.password);
       if (!ok) return res.status(400).json({ error: 'Invalid credentials' });
 
-      const token = jwt.sign({ adminId: admin.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '12h' });
+      const token = jwt.sign({ adminId: admin.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '2h' });
       res.json({
         msg: 'Login successful',
         token,

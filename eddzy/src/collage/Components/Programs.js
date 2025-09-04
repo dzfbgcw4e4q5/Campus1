@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "../Styles/Programs.css";
 import Sidebar from "./Sidebar";
 import { FaTrashAlt } from "react-icons/fa";
+import { BASE_URL } from "../../config";
 
 function Programs() {
   const [courseFilter, setCourseFilter] = useState("All");
@@ -50,7 +51,7 @@ function Programs() {
     }
     const colg_id = adminProfile.colg_id;
     setColgId(colg_id);
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
       const res = await fetch(`${baseUrl}/api/admin/programs?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load programs');
@@ -112,7 +113,7 @@ function Programs() {
       return;
     }
     const colg_id = adminProfile.colg_id;
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
       const res = await fetch(`${baseUrl}/api/admin/courses?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load courses');
@@ -131,7 +132,7 @@ function Programs() {
       return;
     }
     const colg_id = adminProfile.colg_id;
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
       const res = await fetch(`${baseUrl}/api/admin/specializations?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load specializations');
@@ -164,7 +165,7 @@ function Programs() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     const formDataSend = new FormData();
     formDataSend.append('course_name', formData.title);
     // Use specialization as course for new programs
@@ -267,7 +268,7 @@ function Programs() {
   };
 
   const handleDelete = async (id) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL ||  `${BASE_URL}`;
     try {
       const response = await fetch(`${baseUrl}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
@@ -280,7 +281,7 @@ function Programs() {
   };
 
   const handleHold = async (id, currentStatus) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     const newStatus = currentStatus === 'Active' ? 'On Hold' : 'Active';
     try {
       const response = await fetch(`${baseUrl}/api/programs/${id}/status`, {

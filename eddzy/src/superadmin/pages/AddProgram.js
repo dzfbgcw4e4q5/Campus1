@@ -14,14 +14,15 @@ import {
 } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../css/AddProgram.css";
+import { BASE_URL } from "../../config";
 
 // Institutes Manager inside existing AddProgram page (no new page)
 // - List institutes
 // - Create, Edit, Delete
 // - Upload image as base64 -> backend stores as BLOB
 
-const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
-const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://localhost:5000";
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
 const toAbsolute = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 const emptyForm = {
@@ -252,7 +253,7 @@ const AddProgram = () => {
                           <td>
                             {row.image_url ? (
                               <img
-                                src={(row.image_url || "").startsWith("http") ? row.image_url : `http://localhost:5000${row.image_url}`}
+                                src={(row.image_url || "").startsWith("http") ? row.image_url : `${BASE_URL}${row.image_url}`}
                                 alt={row.title}
                                 className="thumb"
                               />

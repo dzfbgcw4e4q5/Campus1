@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import './Enroll.css';
 import { processRazorpayPayment } from '../utils/razorpayService';
+import { BASE_URL } from '../config';
 
 const CollegeForm = () => {
   const initialState = {
@@ -206,7 +207,7 @@ const CollegeForm = () => {
         if (f instanceof File) formData.append(k, f);
       });
 
-      const resp = await fetch('http://localhost:5000/api/students/enroll', {
+      const resp = await fetch(`${BASE_URL}/api/students/enroll`, {
         method: 'POST',
         body: formData,
       });

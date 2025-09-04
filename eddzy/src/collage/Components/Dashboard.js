@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Dashboard.css";
 import Sidebar from "./Sidebar";
+import { BASE_URL } from "../../config";
 
 function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -40,7 +41,7 @@ function Dashboard() {
             
             // Fetch college name from programs table
             console.log("Fetching college name for colg_id:", parsedAdminData.colg_id);
-            const response = await fetch(`http://localhost:5000/api/dashboard/college-name/${parsedAdminData.colg_id}`);
+            const response = await fetch(`${BASE_URL}/api/dashboard/college-name/${parsedAdminData.colg_id}`);
             
             if (response.ok) {
               const data = await response.json();
@@ -53,9 +54,9 @@ function Dashboard() {
             
             // Fetch dashboard data with college ID
             const [usersResponse, programsResponse, notificationsResponse] = await Promise.all([
-              fetch(`http://localhost:5000/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch(`http://localhost:5000/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch('http://localhost:5000/api/dashboard/notifications')
+              fetch(`${BASE_URL}/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
+              fetch(`${BASE_URL}/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`),
+              fetch(`${BASE_URL}/api/dashboard/notifications`)
             ]);
             
             if (usersResponse.ok) {

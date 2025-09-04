@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { BASE_URL } from "../../config";
 
+// Manage Jobs page for Superadmin
 // Superadmin page to manage Jobs (CRUD) using existing /api/jobs endpoints
 // - No new backend tables or pages required
 // - Uses POST /api/jobs, PUT /api/jobs/:id, DELETE /api/jobs/:id, GET /api/jobs
 // - Simple Bootstrap UI with table + modal form
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = `${BASE_URL}/api`;
 
 const defaultJob = {
   title: "",

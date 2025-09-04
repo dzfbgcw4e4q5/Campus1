@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaAngleDown } from "react-icons/fa"; // Import FaAngleDown for dropdown arrow
+import { BASE_URL } from "../config";
 
 export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -28,7 +29,7 @@ export default function Navbar() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/programs/courses');
+        const res = await fetch(`${BASE_URL}/api/programs/courses`);
         const data = await res.json();
         setCourses(Array.isArray(data) ? data : []);
       } catch (e) {

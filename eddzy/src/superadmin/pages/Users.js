@@ -3,6 +3,7 @@ import { Table, Button, Modal, Form } from "react-bootstrap";
 import { Eye, PencilSquare, PauseCircle, PlayCircle, Trash } from "react-bootstrap-icons";
 import { useLocation } from "react-router-dom";
 import "../css/UsersPage.css";
+import { BASE_URL } from "../../config";
 
 const Users = () => {
   const visibleColumns = ["id", "Fname", "Lname", "Phone", "Status"];
@@ -27,7 +28,7 @@ const Users = () => {
 
   useEffect(() => {
     // Fetch data from the backend
-    fetch('http://localhost:5000/api/enroll')
+    fetch(`${BASE_URL}/api/enroll`)
       .then((response) => response.json())
       .then((data) => {
         // Map backend data to match frontend field names
@@ -67,7 +68,7 @@ const Users = () => {
 
   const handleDelete = async (id) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/enroll/${id}`, {
+      const response = await fetch(`${BASE_URL}/api/enroll/${id}`, {
         method: 'DELETE',
       });
       const result = await response.json();
@@ -87,7 +88,7 @@ const Users = () => {
     const user = users.find((s) => s.id === id);
     const newStatus = user.Status === "Active" ? "On Hold" : "Active";
     try {
-      const response = await fetch(`http://localhost:5000/api/enroll/${id}/status`, {
+      const response = await fetch(`${BASE_URL}/api/enroll/${id}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -126,7 +127,7 @@ const Users = () => {
 
   const handleEditSave = async () => {
     try {
-      const response = await fetch(`http://localhost:5000/api/enroll/${editData.id}`, {
+      const response = await fetch(`${BASE_URL}/api/enroll/${editData.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

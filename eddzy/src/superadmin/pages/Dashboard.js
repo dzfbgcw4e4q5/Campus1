@@ -14,6 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import "../css/Dashboard.css";
+import { BASE_URL } from "../../config";
 
 
 const Dashboard = () => {
@@ -22,7 +23,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     // Fetch data from the backend
-    fetch('http://localhost:5000/api/enroll')
+    fetch(`${BASE_URL}/api/enroll`)
       .then((response) => response.json())
       .then((data) => {
         // Map backend data to match frontend field names
@@ -58,7 +59,7 @@ const Dashboard = () => {
       })
       .catch((error) => console.error('Error fetching students:', error));
 
-      fetch('http://localhost:5000/api/admin/programs')
+      fetch(`${BASE_URL}/api/admin/programs`)
       .then((response) => response.json())
       .then((data) => {
         setCollegesList(data);
