@@ -116,3 +116,71 @@ margin-top: -34px;
     padding: 10px;
     text-align: center;
 }
+
+
+
+@media screen and (max-width: 1024px) {
+  .main-block {
+    flex-direction: column;
+    padding: 20px;
+    align-items: center;
+  }
+  
+  .task-summary,
+  .calendar-section {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .main-block {
+    padding: 16px;
+    gap: 16px;
+  }
+  
+  .task-summary {
+    height: auto;
+    padding: 20px;
+  }
+  
+  .task-summary h2 {
+    margin-top: 0;
+    font-size: 1.4rem;
+  }
+  
+  .calendar-section {
+    padding: 20px;
+  }
+  
+  .contact-form {
+    max-width: 100%;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .main-block {
+    padding: 12px;
+  }
+  
+  .task-summary,
+  .calendar-section {
+    padding: 16px;
+    border-radius: 32px;
+  }
+  
+  .task-summary h2,
+  .calendar-section h2 {
+    font-size: 1.3rem;
+  }
+  
+  .contact-form input,
+  .contact-form textarea {
+    font-size: 0.95rem;
+  }
+  
+  .contact-submit {
+    font-size: 0.95rem;
+    padding: 12px;
+  }
+}

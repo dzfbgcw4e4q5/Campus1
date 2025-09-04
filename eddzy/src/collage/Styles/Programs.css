@@ -464,3 +464,82 @@
         padding: 8px 10px;
     }
 }
+
+
+@media screen and (max-width: 1024px) {
+  .programs-container {
+    padding: 12px 16px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .programs-container {
+    padding: 12px;
+  }
+  
+  .filter-bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .filter-select,
+  .add-program-btn {
+    width: 100%;
+  }
+  
+  .programs-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  
+  .program-form-container {
+    padding: 16px;
+    margin: 16px 0;
+  }
+  
+  .program-form {
+    max-width: 100%;
+  }
+  
+  .form-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .form-actions button {
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .programs-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .program-card {
+    min-height: 250px;
+  }
+  
+  .program-image-container {
+    height: 160px;
+  }
+  
+  .program-details-hover {
+    padding: 12px;
+  }
+  
+  .program-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .program-actions button {
+    width: 100%;
+    font-size: 0.9rem;
+  }
+  
+  .seats-info-line {
+    font-size: 0.9rem;
+  }
+}

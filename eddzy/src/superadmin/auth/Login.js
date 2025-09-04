@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Login.css';
+import { BASE_URL } from "../../config";
+
 
 const Login = () => {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
@@ -25,7 +27,7 @@ const Login = () => {
     setError('');
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/superadmin/login', { email, password });
+      const res = await axios.post(`${BASE_URL}/api/auth/superadmin/login`, { email, password });
       const { token, admin } = res.data;
       localStorage.setItem('adminToken', token);
       localStorage.setItem('adminUsername', admin?.username || 'Admin');
@@ -54,12 +56,12 @@ const Login = () => {
       form.append('password', password);
       if (profileFile) form.append('profile', profileFile);
 
-      await axios.post('http://localhost:5000/api/auth/superadmin/register', form, {
+      await axios.post(`${BASE_URL}/api/auth/superadmin/register`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
       // Auto-login after successful registration
-      const res = await axios.post('http://localhost:5000/api/auth/superadmin/login', { email, password });
+      const res = await axios.post(`${BASE_URL}/api/auth/superadmin/login`, { email, password });
       const { token, admin } = res.data;
       localStorage.setItem('adminToken', token);
       localStorage.setItem('adminUsername', admin?.username || 'Admin');

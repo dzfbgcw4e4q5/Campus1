@@ -144,17 +144,7 @@ function Dashboard() {
         <div className="frame-root">
           <header className="main-header">
             <h1>Dashboard</h1>
-            <div className="main-search">
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              <button>
-                <i className="fa-solid fa-magnifying-glass"></i>
-              </button>
-            </div>
+            
             <div className="main-actions">
               <button>
                 <i className="fa-solid fa-bell"></i>
@@ -182,17 +172,7 @@ function Dashboard() {
         <div className="frame-root">
           <header className="main-header">
             <h1>Dashboard</h1>
-            <div className="main-search">
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              <button>
-                <i className="fa-solid fa-magnifying-glass"></i>
-              </button>
-            </div>
+            
             <div className="main-actions">
               <button>
                 <i className="fa-solid fa-bell"></i>
@@ -221,17 +201,7 @@ function Dashboard() {
         {/* Header */}
         <header className="main-header">
           <h1>Dashboard</h1>
-          <div className="main-search">
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <button>
-              <i className="fa-solid fa-magnifying-glass"></i>
-            </button>
-          </div>
+          
           <div className="main-actions">
             <button>
               <i className="fa-solid fa-bell"></i>

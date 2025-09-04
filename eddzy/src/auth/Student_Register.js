@@ -5,6 +5,8 @@ import { faUser, faEnvelope, faLock, faEye, faEyeSlash, faExclamationCircle, faC
 import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
 import './Student_Register.css';
+import { BASE_URL } from "../config";
+
 
 const StudentRegister = () => {
   const [formData, setFormData] = useState({
@@ -108,7 +110,7 @@ const StudentRegister = () => {
     
     try {
       const username = `${formData.firstName} ${formData.lastName}`.trim();
-      const response = await axios.post('http://localhost:5000/api/auth/register', {
+      const response = await axios.post(`${BASE_URL}/api/auth/register`, {
         username,
         email: formData.email,
         password: formData.password,

@@ -246,15 +246,7 @@ function Notifications() {
             <main className="main-content">
                 <header className="main-header">
                     <h1 className="notif-heading">Notifications</h1>
-                    <div className="main-search ">
-                        <input
-                            type="text"
-                            placeholder="Search ....."
-                            value={mainSearch}
-                            onChange={e => setMainSearch(e.target.value)}
-                        />
-                        <button><i className="fa-solid fa-magnifying-glass"></i></button>
-                    </div>
+
                     <div className="main-actions">
                         <button>
                             <i className="fa-solid fa-bell"></i>
