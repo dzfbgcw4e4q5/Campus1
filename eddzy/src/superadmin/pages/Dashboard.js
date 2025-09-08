@@ -1,87 +1,116 @@
 import React, { useState, useEffect } from "react";
-import { Card, Row, Col, Table } from "react-bootstrap";
-import { FaUsers, FaUniversity, FaCheckCircle, FaUserClock, FaPauseCircle } from "react-icons/fa";
+import { Card, Row, Col, Table, Button, Spinner } from "react-bootstrap";
+import { FaUsers, FaUniversity, FaCheckCircle, FaUserClock, FaPauseCircle, FaSyncAlt, FaChartBar, FaChartPie } from "react-icons/fa";
 import {
   PieChart,
   Pie,
   Cell,
   Tooltip,
+  Legend,
   BarChart,
   Bar,
   XAxis,
   YAxis,
-  Legend,
   ResponsiveContainer,
+  LineChart,
+  Line,
+  CartesianGrid,
 } from "recharts";
-import "../css/Dashboard.css";
-
+import "../css/Dashboard.css"; // Assume enhanced CSS is in this file
 
 const Dashboard = () => {
   const [users, setUsers] = useState([]);
   const [collegesList, setCollegesList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Fetch students
+      const studentsRes = await fetch('http://localhost:5000/api/enroll');
+      const studentsData = await studentsRes.json();
+      const mappedStudents = studentsData.map((item) => ({
+        id: item.id,
+        CustomerId: item.customer_id,
+        ColgId: item.colg_id,
+        Fname: item.fname,
+        Mname: item.mname,
+        Lname: item.lname,
+        Phone: item.phone,
+        Phone2: item.phone2,
+        EmailId: item.email,
+        CountryId: item.country_id,
+        StateId: item.state_id,
+        CityId: item.city_id,
+        Address: item.address,
+        Pincode: item.pincode,
+        Status: item.status,
+        CreatedDate: item.created_time,
+        ModifiedDate: item.updated_at,
+        CourseId: item.course_id,
+        CourseFees: item.course_fees,
+        Period: item.period,
+        Dob: item.dob,
+        Gender: item.gender,
+        StudChoice: item.degree_courses,
+        UniversityName: item.university_id,
+        FatherName: item.father_name,
+        FatherPhone: item.father_phone,
+      }));
+      setUsers(mappedStudents.sort((a, b) => a.id - b.id));
+
+      // Fetch programs (colleges/universities)
+      const programsRes = await fetch('http://localhost:5000/api/admin/programs');
+      const programsData = await programsRes.json();
+      setCollegesList(programsData);
+    } catch (err) {
+      setError('Failed to fetch data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Fetch data from the backend
-    fetch('http://localhost:5000/api/enroll')
-      .then((response) => response.json())
-      .then((data) => {
-        // Map backend data to match frontend field names
-        const mappedData = data.map((item) => ({
-          id: item.id,
-          CustomerId: item.customer_id,
-          ColgId: item.colg_id,
-          Fname: item.fname,
-          Mname: item.mname,
-          Lname: item.lname,
-          Phone: item.phone,
-          Phone2: item.phone2,
-          EmailId: item.email,
-          CountryId: item.country_id,
-          StateId: item.state_id,
-          CityId: item.city_id,
-          Address: item.address,
-          Pincode: item.pincode,
-          Status: item.status,
-          CreatedDate: item.created_time,
-          ModifiedDate: item.updated_at,
-          CourseId: item.course_id,
-          CourseFees: item.course_fees,
-          Period: item.period,
-          Dob: item.dob,
-          Gender: item.gender,
-          StudChoice: item.degree_courses,
-          UniversityName: item.university_id, // Adjust based on actual university name mapping
-          FatherName: item.father_name,
-          FatherPhone: item.father_phone,
-        }));
-        setUsers(mappedData);
-      })
-      .catch((error) => console.error('Error fetching students:', error));
-
-      fetch('http://localhost:5000/api/admin/programs')
-      .then((response) => response.json())
-      .then((data) => {
-        setCollegesList(data);
-      })
-      .catch((error) => console.error('Error fetching colleges:', error));
+    fetchData();
   }, []);
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center vh-100">
+        <Spinner animation="border" variant="primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="alert alert-danger m-4">{error}</div>
+    );
+  }
 
   // === DATA CALCULATIONS ===
   const totalStudents = users.length;
   const activeStudents = users.filter((u) => u.Status === "Active").length;
   const onHoldStudents = users.filter((u) => u.Status === "On Hold").length;
-  const activeColleges = collegesList ? collegesList.filter((c) => c.status === "Active").length : 0;
-  const onHoldColleges = collegesList ? collegesList.filter((c) => c.status === "On Hold").length : 0;
+  const totalRevenue = users.reduce((sum, u) => sum + (parseFloat(u.CourseFees) || 0), 0);
+  const averageFees = totalStudents ? (totalRevenue / totalStudents).toFixed(2) : 0;
+
+  const totalUniversities = [...new Set(collegesList.map(c => c.university_name))].length;
+  const totalPrograms = collegesList.length;
+  const activePrograms = collegesList.filter((c) => c.status === "Active").length;
+  const onHoldPrograms = collegesList.filter((c) => c.status === "On Hold").length;
 
   // Students by University
   const studentsByUniversity = users.reduce((acc, u) => {
     acc[u.UniversityName] = (acc[u.UniversityName] || 0) + 1;
     return acc;
   }, {});
-  const universityChartData = Object.keys(studentsByUniversity).map((name) => ({
-    name,
-    students: studentsByUniversity[name],
-  }));
+  const universityChartData = Object.keys(studentsByUniversity)
+    .map((name) => ({ name, students: studentsByUniversity[name] }))
+    .sort((a, b) => b.students - a.students)
+    .slice(0, 10); // Top 10
 
   // Gender Ratio
   const maleCount = users.filter((u) => u.Gender === "Male").length;
@@ -92,59 +121,116 @@ const Dashboard = () => {
   ];
   const COLORS = ["#0d6efd", "#e83e8c"];
 
-  return (
-    <div className="super-admin-dashboard">
-      {/* Page Title */}
-      <h2 className="dashboard-title">📊 Super Admin Dashboard</h2>
+  // Student Status Distribution
+  const statusChartData = [
+    { name: "Active", value: activeStudents },
+    { name: "On Hold", value: onHoldStudents },
+  ];
+  const STATUS_COLORS = ["#28a745", "#ffc107"];
 
-      {/* ==== Top Stats ==== */}
-      <Row className="mb-4">
-        <Col md={3} sm={6} className="mb-3">
-          <Card className="stat-card shadow-sm">
+  // Enrollments Over Time (Monthly)
+  const enrollmentsByMonth = users.reduce((acc, u) => {
+    if (u.CreatedDate) {
+      const date = new Date(u.CreatedDate);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      acc[monthKey] = (acc[monthKey] || 0) + 1;
+    }
+    return acc;
+  }, {});
+  const enrollmentChartData = Object.keys(enrollmentsByMonth)
+    .sort()
+    .map((month) => ({ month, enrollments: enrollmentsByMonth[month] }));
+
+  // Top Courses
+  const coursesCount = users.reduce((acc, u) => {
+    acc[u.StudChoice] = (acc[u.StudChoice] || 0) + 1;
+    return acc;
+  }, {});
+  const topCourses = Object.keys(coursesCount)
+    .map((course) => ({ course, count: coursesCount[course] }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  return (
+    <div className="super-admin-dashboard p-4">
+      {/* Header with Refresh */}
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h2 className="dashboard-title">📊 Super Admin Dashboard</h2>
+        <Button variant="outline-primary" onClick={fetchData} size="sm">
+          <FaSyncAlt className="me-2" /> Refresh Data
+        </Button>
+      </div>
+
+      {/* Key Metrics Cards */}
+      <Row className="mb-4 g-3">
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
             <FaUsers className="stat-icon text-primary" />
             <h6>Total Students</h6>
-            <h3>{totalStudents}</h3>
+            <h3 className="count-up">{totalStudents}</h3>
           </Card>
         </Col>
-        <Col md={3} sm={6} className="mb-3">
-          <Card className="stat-card shadow-sm">
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
             <FaCheckCircle className="stat-icon text-success" />
             <h6>Active Students</h6>
-            <h3>{activeStudents}</h3>
+            <h3 className="count-up">{activeStudents}</h3>
           </Card>
         </Col>
-        <Col md={3} sm={6} className="mb-3">
-          <Card className="stat-card shadow-sm">
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
             <FaUserClock className="stat-icon text-warning" />
             <h6>On Hold Students</h6>
-            <h3>{onHoldStudents}</h3>
+            <h3 className="count-up">{onHoldStudents}</h3>
           </Card>
         </Col>
-        <Col md={3} sm={6} className="mb-3">
-          <Card className="stat-card shadow-sm">
-            <FaUniversity className="stat-icon text-purple" />
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
+            <FaUniversity className="stat-icon text-info" />
             <h6>Total Universities</h6>
-            <h3>{collegesList.length}</h3>
+            <h3 className="count-up">{totalUniversities}</h3>
           </Card>
         </Col>
-        <Col md={3} sm={6} className="mb-3">
-          <Card className="stat-card shadow-sm">
-            <FaPauseCircle className="stat-icon text-info" />
-            <h6>College Status</h6>
-            <h3>Active: {activeColleges} | On Hold: {onHoldColleges}</h3>
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
+            <FaChartBar className="stat-icon text-purple" />
+            <h6>Total Programs</h6>
+            <h3 className="count-up">{totalPrograms}</h3>
+          </Card>
+        </Col>
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
+            <FaPauseCircle className="stat-icon text-danger" />
+            <h6>Active Programs</h6>
+            <h3 className="count-up">{activePrograms}</h3>
+          </Card>
+        </Col>
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
+            <FaChartPie className="stat-icon text-success" />
+            <h6>Total Revenue</h6>
+            <h3 className="count-up">₹{totalRevenue.toLocaleString()}</h3>
+          </Card>
+        </Col>
+        <Col md={3} sm={6}>
+          <Card className="stat-card shadow-lg border-0 hover-scale">
+            <FaSyncAlt className="stat-icon text-warning" />
+            <h6>Avg. Course Fees</h6>
+            <h3 className="count-up">₹{averageFees}</h3>
           </Card>
         </Col>
       </Row>
 
-      {/* ==== Charts ==== */}
-      <Row className="mb-4">
-        {/* Bar Chart */}
-        <Col md={6} className="mb-3">
-          <Card className="chart-card shadow-sm">
-            <h5 className="chart-title">🎓 Students by University</h5>
+      {/* Charts Section */}
+      <Row className="mb-4 g-3">
+        {/* Bar Chart: Students by University */}
+        <Col md={6}>
+          <Card className="chart-card shadow-lg border-0">
+            <h5 className="chart-title">🎓 Top Universities by Students</h5>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={universityChartData}>
-                <XAxis dataKey="name" />
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} />
                 <YAxis />
                 <Tooltip />
                 <Legend />
@@ -154,35 +240,92 @@ const Dashboard = () => {
           </Card>
         </Col>
 
-        {/* Pie Chart */}
-        <Col md={6} className="mb-3">
-          <Card className="chart-card shadow-sm">
-            <h5 className="chart-title">⚧ Gender Ratio</h5>
+        {/* Pie Chart: Gender Ratio */}
+        <Col md={3}>
+          <Card className="chart-card shadow-lg border-0">
+            <h5 className="chart-title">⚧ Gender Distribution</h5>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
-                <Pie
-                  data={genderChartData}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label
-                  dataKey="value"
-                >
+                <Pie data={genderChartData} dataKey="value" cx="50%" cy="50%" outerRadius={100} label>
                   {genderChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
+                <Legend />
               </PieChart>
             </ResponsiveContainer>
           </Card>
         </Col>
+
+        {/* Pie Chart: Student Status */}
+        <Col md={3}>
+          <Card className="chart-card shadow-lg border-0">
+            <h5 className="chart-title">📊 Student Status</h5>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie data={statusChartData} dataKey="value" cx="50%" cy="50%" innerRadius={60} outerRadius={100} label>
+                  {statusChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+
+        {/* Line Chart: Enrollments Over Time */}
+        <Col md={6}>
+          <Card className="chart-card shadow-lg border-0">
+            <h5 className="chart-title">📈 Enrollments Trend</h5>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={enrollmentChartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="enrollments" stroke="#28a745" strokeWidth={2} dot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+
+        {/* Top Courses Table */}
+        <Col md={6}>
+          <Card className="table-card shadow-lg border-0">
+            <h5 className="table-title">🏆 Top Courses</h5>
+            <Table responsive hover striped>
+              <thead className="table-header">
+                <tr>
+                  <th>Course</th>
+                  <th>Enrollments</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topCourses.map((course, index) => (
+                  <tr key={index}>
+                    <td>{course.course}</td>
+                    <td>{course.count}</td>
+                  </tr>
+                ))}
+                {!topCourses.length && (
+                  <tr>
+                    <td colSpan={2} className="text-center text-muted">No data available.</td>
+                  </tr>
+                )}
+              </tbody>
+            </Table>
+          </Card>
+        </Col>
       </Row>
 
-      {/* ==== Recent Students Table ==== */}
-      <Card className="table-card shadow-sm">
+      {/* Recent Students Table */}
+      <Card className="table-card shadow-lg border-0">
         <h5 className="table-title">📝 Recent Students</h5>
-        <Table responsive hover>
+        <Table responsive hover striped>
           <thead className="table-header">
             <tr>
               <th>Name</th>
