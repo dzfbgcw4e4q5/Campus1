@@ -1,160 +1,169 @@
 import React, { useState, useEffect } from "react";
+import {
+  Container,
+  Row,
+  Col,
+  Card,
+  Form,
+  Button,
+  Spinner,
+  Alert,
+  ListGroup,
+  Badge,
+} from "react-bootstrap";
 import Select from "react-select";
-import { Form, Button, Container, Card, ListGroup, Badge, Row, Col, Spinner } from "react-bootstrap";
-import "bootstrap/dist/css/bootstrap.min.css";
-import axios from "axios";
 import { BASE_URL } from "../../config";
 
 const NotificationPage = () => {
+  const [universities, setUniversities] = useState([]);
   const [selectedUniversities, setSelectedUniversities] = useState([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [notifications, setNotifications] = useState([]);
-  const [universityOptions, setUniversityOptions] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [notifications, setNotifications] = useState([]);
 
-  // Load universities from backend
   useEffect(() => {
     fetchUniversities();
     fetchNotifications();
   }, []);
 
   const fetchUniversities = async () => {
-    setLoading(true);
     try {
-      const response = await axios.get(`${BASE_URL}/api/notifications/universities`);
-      setUniversityOptions(response.data);
-    } catch (error) {
-      console.error('Error fetching universities:', error);
-      alert('Failed to load universities. Please check if the server is running.');
-    } finally {
-      setLoading(false);
+      const response = await fetch(`${BASE_URL}/api/notifications/universities`);
+      if (!response.ok) throw new Error("Failed to fetch universities");
+      const data = await response.json();
+      setUniversities(data);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
   const fetchNotifications = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/notifications`);
-      setNotifications(response.data);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
+      const response = await fetch(`${BASE_URL}/api/notifications`);
+      if (!response.ok) throw new Error("Failed to fetch notifications");
+      const data = await response.json();
+      setNotifications(data);
+    } catch (err) {
+      console.error("Fetch notifications error:", err);
     }
   };
 
-  const handleSend = async () => {
-    if (!selectedUniversities.length || !subject || !body) {
-      alert('Please fill all fields');
-      return;
-    }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
 
-    setSending(true);
+    const notificationData = {
+      universities: selectedUniversities.map((u) => u.value),
+      subject,
+      body,
+    };
+
     try {
-      const universitiesToSend = selectedUniversities.map(u => u.value);
-      
-      const response = await axios.post(`${BASE_URL}/api/notifications/send`, {
-        universities: universitiesToSend,
-        subject,
-        body
+      const response = await fetch(`${BASE_URL}/api/notifications/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(notificationData),
       });
 
-      alert(`Notification sent to ${response.data.totalRecipients} institutes!`);
-      
-      // Refresh notifications
-      fetchNotifications();
-      
-      // Clear form
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.msg || "Failed to send notification");
+      }
+
+      setSuccess(
+        `${result.msg}. Total Recipients: ${result.totalRecipients}`
+      );
       setSelectedUniversities([]);
       setSubject("");
       setBody("");
-
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      alert('Failed to send notification');
+      fetchNotifications(); // Refresh list
+    } catch (err) {
+      setError(err.message);
     } finally {
-      setSending(false);
+      setLoading(false);
     }
   };
-
-  // Helper function to safely parse universities data
-  const parseUniversities = (universitiesData) => {
+  
+  const parseJsonField = (jsonString) => {
     try {
-      // If it's already a string (single university), return as array
-      if (typeof universitiesData === 'string') {
-        return [universitiesData];
-      }
-      // If it's JSON string, parse it
-      if (typeof universitiesData === 'string' && universitiesData.startsWith('[')) {
-        return JSON.parse(universitiesData);
-      }
-      // If it's already an array, return it
-      if (Array.isArray(universitiesData)) {
-        return universitiesData;
-      }
-      return [];
-    } catch (error) {
-      console.error('Error parsing universities:', error, universitiesData);
+      return JSON.parse(jsonString) || [];
+    } catch {
       return [];
     }
   };
 
   return (
-    <Container className="mt-5">
-      <Row className="g-4">
-        {/* Send Notification Form */}
+    <Container fluid className="p-4">
+      <Row>
         <Col xs={12} md={6}>
-          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%" }}>
-            <h3 className="text-center mb-4">Send Notification</h3>
-
-            <Form.Group className="mb-3">
-              <Form.Label className="fw-bold">Select Universities</Form.Label>
-              <Select
-                isMulti
-                options={universityOptions}
-                value={selectedUniversities}
-                onChange={setSelectedUniversities}
-                placeholder="Select universities..."
-                className="basic-multi-select"
-                classNamePrefix="select"
-                isLoading={loading}
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-3">
-              <Form.Label className="fw-bold">Subject</Form.Label>
-              <Form.Control
-                type="text"
-                placeholder="Enter subject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-3">
-              <Form.Label className="fw-bold">Body</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={4}
-                placeholder="Enter message body"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-              />
-            </Form.Group>
-
-            <div className="text-center">
-              <Button 
-                variant="primary" 
-                className="px-4 py-2" 
-                onClick={handleSend}
-                disabled={sending || loading}
-              >
-                {sending ? <Spinner animation="border" size="sm" /> : 'Send Notification'}
+          <Card className="shadow p-4" style={{ borderRadius: "15px" }}>
+            <h4 className="mb-4 text-center">Send New Notification</h4>
+            {error && <Alert variant="danger">{error}</Alert>}
+            {success && <Alert variant="success">{success}</Alert>}
+            <Form onSubmit={handleSubmit}>
+              <Form.Group className="mb-3">
+                <Form.Label>
+                  <strong>Select Universities</strong>
+                </Form.Label>
+                <Select
+                  isMulti
+                  options={universities}
+                  value={selectedUniversities}
+                  onChange={setSelectedUniversities}
+                  placeholder="Select universities to notify..."
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>
+                  <strong>Subject</strong>
+                </Form.Label>
+                <Form.Control
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  required
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>
+                  <strong>Message Body</strong>
+                </Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={5}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  required
+                />
+              </Form.Group>
+              <Button type="submit" disabled={loading} className="w-100">
+                {loading ? <Spinner animation="border" size="sm" /> : "Send Notification"}
               </Button>
-            </div>
+            </Form>
+            {/* Email Preview Section */}
+            {subject && body && (
+              <Card className="mt-4 p-3" style={{ borderRadius: "10px", backgroundColor: "#f8f9fa" }}>
+                <h5 className="mb-3" style={{ color: "#1a73e8" }}>Email Preview</h5>
+                <div style={{ padding: "15px", border: "1px solid #ddd", borderRadius: "5px", backgroundColor: "#fff" }}>
+                  <h2 style={{ color: "#202124" }}>{subject}</h2>
+                  <p style={{ color: "#5f6368", lineHeight: "1.5" }}>{body}</p>
+                  <p style={{ fontSize: "12px", color: "#5f6368" }}>
+                    Sent from: praveencyetechnology@gmail.com
+                  </p>
+                  <p style={{ fontSize: "12px", color: "#5f6368" }}>
+                    To: Selected Universities
+                  </p>
+                </div>
+              </Card>
+            )}
           </Card>
         </Col>
-
-        {/* Sent Notifications */}
         <Col xs={12} md={6}>
           <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%", overflowY: "auto" }}>
             <h4 className="mb-3 text-center">Sent Notifications</h4>
@@ -163,22 +172,34 @@ const NotificationPage = () => {
             ) : (
               <ListGroup variant="flush">
                 {notifications.map((n) => {
-                  const universitiesList = parseUniversities(n.universities);
+                  const universitiesList = parseJsonField(n.universities);
+                  const recipients = parseJsonField(n.recipients);
+                  const sentCount = recipients.filter(r => r.status === 'sent').length;
+                  const failedCount = recipients.filter(r => r.status === 'failed').length;
+
                   return (
-                    <ListGroup.Item key={n.id}>
-                      <strong>Subject:</strong> {n.subject}<br />
-                      <strong>Body:</strong> {n.body}<br />
-                      <strong>Universities:</strong>{" "}
-                      {universitiesList.map((u) => (
-                        <Badge key={u} bg="info" className="me-1 mb-1">{u}</Badge>
-                      ))}<br />
-                      <small className="text-muted">
-                        Sent to {n.sent_count || 0} institutes, {n.failed_count || 0} failed
-                      </small>
-                      <br />
-                      <small className="text-muted">
-                        {new Date(n.created_at).toLocaleString()}
-                      </small>
+                    <ListGroup.Item key={n.id} className="p-3">
+                      <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "10px" }}>
+                        <strong style={{ color: "#202124" }}>Subject:</strong> {n.subject}<br />
+                        <p style={{ color: "#5f6368", margin: "5px 0" }}>
+                          <strong>Message:</strong> {n.body}
+                        </p>
+                        <div>
+                          <strong style={{ color: "#202124" }}>Universities:</strong>{" "}
+                          {universitiesList.map((u) => (
+                            <Badge key={u} bg="info" className="me-1 mb-1" style={{ fontSize: "12px" }}>
+                              {u}
+                            </Badge>
+                          ))}
+                        </div>
+                        <small className="text-muted">
+                          Sent to {sentCount} institutes, {failedCount} failed
+                        </small>
+                        <br />
+                        <small className="text-muted">
+                          {new Date(n.created_at).toLocaleString()}
+                        </small>
+                      </div>
                     </ListGroup.Item>
                   );
                 })}

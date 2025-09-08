@@ -1,6 +1,6 @@
-const express = require('express');
-const nodemailer = require('nodemailer');
+const express = require("express");
 const router = express.Router();
+const nodemailer = require("nodemailer");
 
 module.exports = (db) => {
   // GET /notifications/universities - fetch universities from programs table
@@ -26,15 +26,10 @@ module.exports = (db) => {
   // GET /notifications - fetch all sent notifications
   router.get('/notifications', (req, res) => {
     const sql = `
-      SELECT n.*, 
-             COUNT(nr.id) as total_recipients,
-             COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
-             COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
-      FROM notifications n
-      LEFT JOIN notification_recipients nr ON n.id = nr.notification_id
-      WHERE n.status = 'sent'
-      GROUP BY n.id
-      ORDER BY n.created_at DESC
+      SELECT id, subject, body, universities, recipients, status, created_at
+      FROM notifications
+      WHERE status = 'sent'
+      ORDER BY created_at DESC
     `;
     
     db.query(sql, (err, results) => {
@@ -49,34 +44,17 @@ module.exports = (db) => {
   // POST /notifications/send - send notification to institutes
   router.post('/notifications/send', async (req, res) => {
     const { universities, subject, body } = req.body;
-
     if (!universities || !subject || !body) {
       return res.status(400).json({ msg: 'Universities, subject, and body are required' });
     }
 
     try {
-      // 1. Create notification record
-      const notificationSql = `
-        INSERT INTO notifications (subject, body, universities, status)
-        VALUES (?, ?, ?, 'sent')
-      `;
-      
-      const notificationResult = await new Promise((resolve, reject) => {
-        db.query(notificationSql, [subject, body, JSON.stringify(universities)], (err, result) => {
-          if (err) reject(err);
-          else resolve(result);
-        });
-      });
-
-      const notificationId = notificationResult.insertId;
-
-      // 2. Get institute emails for selected universities
-      let instituteSql = `
-        SELECT DISTINCT contact_no, whatsapp_no, university_name 
+      // 1. Get institute details for selected universities
+      const instituteSql = `
+        SELECT DISTINCT email, university_name, colg_id, university_logo 
         FROM programs 
-        WHERE university_name IN (?)
+        WHERE university_name IN (?) AND email IS NOT NULL AND email != ''
       `;
-      
       const institutes = await new Promise((resolve, reject) => {
         db.query(instituteSql, [universities], (err, results) => {
           if (err) reject(err);
@@ -84,30 +62,101 @@ module.exports = (db) => {
         });
       });
 
-      // 3. Create recipient records
-      const recipientPromises = institutes.map(institute => {
-        const email = institute.whatsapp_no || institute.contact_no;
-        return new Promise((resolve, reject) => {
-          const recipientSql = `
-            INSERT INTO notification_recipients 
-            (notification_id, institute_name, institute_email, status)
-            VALUES (?, ?, ?, 'pending')
-          `;
-          db.query(recipientSql, [notificationId, institute.university_name, email], (err) => {
-            if (err) reject(err);
-            else resolve();
-          });
+      if (institutes.length === 0) {
+        return res.status(400).json({ msg: 'No valid email addresses found for the selected universities' });
+      }
+
+      // 2. Prepare recipient data and send emails in the background
+      const recipients = [];
+      const emailPromises = institutes.map(async (institute) => {
+        const recipient = {
+          name: institute.university_name,
+          email: institute.email,
+          status: 'pending',
+          sent_at: null,
+          error: null
+        };
+
+        try {
+          if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+            const transporter = nodemailer.createTransport({
+              service: 'gmail',
+              auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS,
+              },
+            });
+
+            // Prepare email with inline logo
+            const mailOptions = {
+              from: process.env.EMAIL_USER,
+              to: institute.email,
+              subject: subject,
+              html: `
+                <h2>${subject}</h2>
+                <p>${body.replace(/\n/g, '<br>')}</p>
+                <hr>
+                <p><strong>Institute:</strong> ${institute.university_name}</p>
+                ${institute.colg_id ? `<p><strong>College ID:</strong> ${institute.colg_id}</p>` : ''}
+                ${institute.university_logo ? `
+                  <img src="cid:university_logo_${institute.university_name.replace(/[^a-zA-Z0-9]/g, '_')}" alt="University Logo" style="max-width: 200px; height: auto;" />
+                ` : ''}
+              `,
+              attachments: []
+            };
+
+            // Add logo as attachment with CID if it exists
+            if (institute.university_logo) {
+              const logoBuffer = Buffer.from(institute.university_logo);
+              console.log(`Logo data length for ${institute.university_name}: ${logoBuffer.length} bytes`);
+              mailOptions.attachments.push({
+                filename: 'university_logo.png',
+                content: logoBuffer,
+                cid: `university_logo_${institute.university_name.replace(/[^a-zA-Z0-9]/g, '_')}`,
+                encoding: 'base64'
+              });
+            }
+
+            await transporter.sendMail(mailOptions);
+            recipient.status = 'sent';
+            recipient.sent_at = new Date().toISOString();
+          } else {
+            console.log(`Skipping email to ${institute.email} (credentials not configured)`);
+            recipient.status = 'sent'; // Mark as sent for demo
+            recipient.sent_at = new Date().toISOString();
+          }
+        } catch (error) {
+          console.error(`Failed to send email to ${institute.email}:`, error);
+          recipient.status = 'failed';
+          recipient.error = error.message.substring(0, 255);
+        }
+        recipients.push(recipient);
+      });
+
+      await Promise.all(emailPromises);
+
+      // 3. Create notification record with recipient statuses
+      const notificationSql = `
+        INSERT INTO notifications (subject, body, universities, recipients, status)
+        VALUES (?, ?, ?, ?, 'sent')
+      `;
+      const notificationParams = [
+        subject,
+        body,
+        JSON.stringify(universities),
+        JSON.stringify(recipients)
+      ];
+
+      const notificationResult = await new Promise((resolve, reject) => {
+        db.query(notificationSql, notificationParams, (err, result) => {
+          if (err) reject(err);
+          else resolve(result);
         });
       });
 
-      await Promise.all(recipientPromises);
-
-      // 4. Send emails (in background, don't wait for completion)
-      sendEmailsInBackground(db, notificationId, institutes, subject, body);
-
       res.json({ 
-        msg: 'Notification sent successfully', 
-        notificationId,
+        msg: 'Notification processed successfully', 
+        notificationId: notificationResult.insertId,
         totalRecipients: institutes.length 
       });
 
@@ -119,64 +168,3 @@ module.exports = (db) => {
 
   return router;
 };
-
-// Background email sending function
-async function sendEmailsInBackground(db, notificationId, institutes, subject, body) {
-  // Only send emails if email credentials are configured
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('Email credentials not configured. Skipping email sending.');
-    
-    // Mark all as sent for demo purposes
-    institutes.forEach(institute => {
-      const email = institute.whatsapp_no || institute.contact_no;
-      db.query(
-        'UPDATE notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND institute_email = ?',
-        [notificationId, email]
-      );
-    });
-    return;
-  }
-
-  const transporter = nodemailer.createTransporter({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  });
-
-  for (const institute of institutes) {
-    const email = institute.whatsapp_no || institute.contact_no;
-    
-    try {
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: email,
-        subject: subject,
-        html: `
-          <h2>${subject}</h2>
-          <p>${body.replace(/\n/g, '<br>')}</p>
-          <hr>
-          <p><strong>Institute:</strong> ${institute.university_name}</p>
-        `
-      };
-
-      await transporter.sendMail(mailOptions);
-      
-      // Update recipient status to sent
-      db.query(
-        'UPDATE notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND institute_email = ?',
-        [notificationId, email]
-      );
-
-    } catch (error) {
-      console.error(`Failed to send email to ${email}:`, error);
-      
-      // Update recipient status to failed
-      db.query(
-        'UPDATE notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND institute_email = ?',
-        [error.message.substring(0, 255), notificationId, email]
-      );
-    }
-  }
-}
