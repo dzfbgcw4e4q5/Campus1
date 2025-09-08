@@ -10,6 +10,8 @@ import {
   Alert,
   ListGroup,
   Badge,
+  FormControl,
+  InputGroup,
 } from "react-bootstrap";
 import Select from "react-select";
 import { BASE_URL } from "../../config";
@@ -23,11 +25,13 @@ const NotificationPage = () => {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterUniversity, setFilterUniversity] = useState(null);
 
   useEffect(() => {
     fetchUniversities();
     fetchNotifications();
-  }, []);
+  }, [filterStatus, filterUniversity]);
 
   const fetchUniversities = async () => {
     try {
@@ -42,7 +46,13 @@ const NotificationPage = () => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/notifications`);
+      let url = `${BASE_URL}/api/notifications`;
+      const params = [];
+      if (filterStatus !== "all") params.push(`status=${filterStatus}`);
+      if (filterUniversity) params.push(`university=${filterUniversity.value}`);
+      if (params.length > 0) url += `?${params.join('&')}`;
+
+      const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch notifications");
       const data = await response.json();
       setNotifications(data);
@@ -89,7 +99,7 @@ const NotificationPage = () => {
       setLoading(false);
     }
   };
-  
+
   const parseJsonField = (jsonString) => {
     try {
       return JSON.parse(jsonString) || [];
@@ -100,7 +110,7 @@ const NotificationPage = () => {
 
   return (
     <Container fluid className="p-4">
-      <Row>
+      <Row className="mb-4">
         <Col xs={12} md={6}>
           <Card className="shadow p-4" style={{ borderRadius: "15px" }}>
             <h4 className="mb-4 text-center">Send New Notification</h4>
@@ -108,9 +118,7 @@ const NotificationPage = () => {
             {success && <Alert variant="success">{success}</Alert>}
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Select Universities</strong>
-                </Form.Label>
+                <Form.Label><strong>Select Universities</strong></Form.Label>
                 <Select
                   isMulti
                   options={universities}
@@ -120,9 +128,7 @@ const NotificationPage = () => {
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Subject</strong>
-                </Form.Label>
+                <Form.Label><strong>Subject</strong></Form.Label>
                 <Form.Control
                   type="text"
                   value={subject}
@@ -131,9 +137,7 @@ const NotificationPage = () => {
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Message Body</strong>
-                </Form.Label>
+                <Form.Label><strong>Message Body</strong></Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={5}
@@ -146,29 +150,33 @@ const NotificationPage = () => {
                 {loading ? <Spinner animation="border" size="sm" /> : "Send Notification"}
               </Button>
             </Form>
-            {/* Email Preview Section */}
-            {subject && body && (
-              <Card className="mt-4 p-3" style={{ borderRadius: "10px", backgroundColor: "#f8f9fa" }}>
-                <h5 className="mb-3" style={{ color: "#1a73e8" }}>Email Preview</h5>
-                <div style={{ padding: "15px", border: "1px solid #ddd", borderRadius: "5px", backgroundColor: "#fff" }}>
-                  <h2 style={{ color: "#202124" }}>{subject}</h2>
-                  <p style={{ color: "#5f6368", lineHeight: "1.5" }}>{body}</p>
-                  <p style={{ fontSize: "12px", color: "#5f6368" }}>
-                    Sent from: praveencyetechnology@gmail.com
-                  </p>
-                  <p style={{ fontSize: "12px", color: "#5f6368" }}>
-                    To: Selected Universities
-                  </p>
-                </div>
-              </Card>
-            )}
           </Card>
         </Col>
         <Col xs={12} md={6}>
-          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%", overflowY: "auto" }}>
+          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%" }}>
+            <h4 className="mb-3 text-center">Notification Filters</h4>
+            <InputGroup className="mb-3">
+              <FormControl
+                as="select"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+              >
+                <option value="all">All Statuses</option>
+                <option value="sent">Sent</option>
+                <option value="failed">Failed</option>
+              </FormControl>
+              <Select
+                className="ms-2"
+                options={universities}
+                value={filterUniversity}
+                onChange={setFilterUniversity}
+                placeholder="Filter by University..."
+                isClearable
+              />
+            </InputGroup>
             <h4 className="mb-3 text-center">Sent Notifications</h4>
             {notifications.length === 0 ? (
-              <p className="text-center">No notifications sent yet.</p>
+              <p className="text-center">No notifications found.</p>
             ) : (
               <ListGroup variant="flush">
                 {notifications.map((n) => {
@@ -178,24 +186,16 @@ const NotificationPage = () => {
                   const failedCount = recipients.filter(r => r.status === 'failed').length;
 
                   return (
-                    <ListGroup.Item key={n.id} className="p-3">
-                      <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "10px" }}>
-                        <strong style={{ color: "#202124" }}>Subject:</strong> {n.subject}<br />
-                        <p style={{ color: "#5f6368", margin: "5px 0" }}>
-                          <strong>Message:</strong> {n.body}
-                        </p>
-                        <div>
-                          <strong style={{ color: "#202124" }}>Universities:</strong>{" "}
-                          {universitiesList.map((u) => (
-                            <Badge key={u} bg="info" className="me-1 mb-1" style={{ fontSize: "12px" }}>
-                              {u}
-                            </Badge>
-                          ))}
-                        </div>
+                    <ListGroup.Item key={n.id} className="d-flex justify-content-between align-items-start">
+                      <div>
+                        <strong>Subject:</strong> {n.subject}<br />
+                        <strong>Universities:</strong>{" "}
+                        {universitiesList.map((u) => (
+                          <Badge key={u} bg="info" className="me-1 mb-1">{u}</Badge>
+                        ))}<br />
                         <small className="text-muted">
-                          Sent to {sentCount} institutes, {failedCount} failed
-                        </small>
-                        <br />
+                          Sent: {sentCount}, Failed: {failedCount}
+                        </small><br />
                         <small className="text-muted">
                           {new Date(n.created_at).toLocaleString()}
                         </small>
