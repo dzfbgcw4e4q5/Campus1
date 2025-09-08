@@ -16,13 +16,10 @@ import {
   Line,
   CartesianGrid,
 } from "recharts";
-<<<<<<< HEAD
+
 import "../css/Dashboard.css"; // Assume enhanced CSS is in this file
-=======
 import "../css/Dashboard.css";
 import { BASE_URL } from "../../config";
-
->>>>>>> 654343873a91de3c4dbbdec0fb2cf7404270fd74
 
 const Dashboard = () => {
   const [users, setUsers] = useState([]);
@@ -79,9 +76,8 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-<<<<<<< HEAD
     fetchData();
-=======
+
     // Fetch data from the backend
     fetch(`${BASE_URL}/api/enroll`)
       .then((response) => response.json())
@@ -103,7 +99,7 @@ const Dashboard = () => {
           Address: item.address,
           Pincode: item.pincode,
           Status: item.status,
-          CreatedDate: item.created_time,
+          CreatedDate: item.created_at,
           ModifiedDate: item.updated_at,
           CourseId: item.course_id,
           CourseFees: item.course_fees,
@@ -125,7 +121,7 @@ const Dashboard = () => {
         setCollegesList(data);
       })
       .catch((error) => console.error('Error fetching colleges:', error));
->>>>>>> 654343873a91de3c4dbbdec0fb2cf7404270fd74
+
   }, []);
 
   if (loading) {
@@ -282,7 +278,8 @@ const Dashboard = () => {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={universityChartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} />
+                <XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={80} tick={{ fontSize: 12, fill: "#555", fontWeight: 500, wordBreak: "break-word" }} />
+
                 <YAxis />
                 <Tooltip />
                 <Legend />
