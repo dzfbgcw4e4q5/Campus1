@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../Styles/Users.css";
 import Sidebar from "./Sidebar";
+import { BASE_URL } from "../../config";
 
 // Helper: find a phone/mobile/contact field in arbitrary schemas
 const pickPhone = (row) => {
@@ -73,7 +74,7 @@ function Users() {
   useEffect(() => {
     const load = async () => {
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL ||`${BASE_URL}`;
         // Read admin profile from localStorage to get registered colg_id
         let adminColgId = null;
         try {
@@ -157,7 +158,7 @@ function Users() {
 
   const handleStatusChange = async (userId, newStatus) => {
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
       const response = await fetch(`${baseUrl}/api/enroll/${userId}/status`, {
         method: 'PUT',
         headers: {
@@ -217,17 +218,7 @@ function Users() {
       <main className="main-content">
         <header className="main-header">
           <h1>{programTitle ? `${programTitle} - Users` : "Users"}</h1>
-          <div className="main-search">
-            <input
-              type="text"
-              placeholder="Search....."
-              value={mainSearch}
-              onChange={(e) => setMainSearch(e.target.value)}
-            />
-            <button>
-              <i className="fa-solid fa-magnifying-glass"></i>
-            </button>
-          </div>
+
           <div className="main-actions">
             <button>
               <i className="fa-solid fa-bell"></i>

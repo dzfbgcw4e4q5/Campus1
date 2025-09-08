@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
+import { BASE_URL } from "../config";
 
 export default function Programs() {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export default function Programs() {
         course: selectedCourse,
         specialization: selectedSpecialization,
       }).toString();
-      const response = await fetch(`http://localhost:5000/api/programs?${queryParams}`);
+      const response = await fetch(`${BASE_URL}/api/programs?${queryParams}`);
       if (!response.ok) {
         throw new Error(`Server error: ${response.status}`);
       }
@@ -73,9 +74,9 @@ export default function Programs() {
     try {
       // Fetch all options without filters initially
       const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch("http://localhost:5000/api/programs/university-names"),
-        fetch("http://localhost:5000/api/programs/courses"),
-        fetch("http://localhost:5000/api/programs/specializations"),
+        fetch(`${BASE_URL}/api/programs/university-names`),
+        fetch(`${BASE_URL}/api/programs/courses`),
+        fetch(`${BASE_URL}/api/programs/specializations`),
       ]);
       const [uniData, courseData, specData] = await Promise.all([
         uniRes.json(),
@@ -115,9 +116,9 @@ export default function Programs() {
       }).toString();
       
       const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch(`http://localhost:5000/api/programs/university-names?${uniQueryParams}`),
-        fetch(`http://localhost:5000/api/programs/courses?${courseQueryParams}`),
-        fetch(`http://localhost:5000/api/programs/specializations?${specQueryParams}`),
+        fetch(`${BASE_URL}/api/programs/university-names?${uniQueryParams}`),
+        fetch(`${BASE_URL}/api/programs/courses?${courseQueryParams}`),
+        fetch(`${BASE_URL}/api/programs/specializations?${specQueryParams}`),
       ]);
       
       const [uniData, courseData, specData] = await Promise.all([

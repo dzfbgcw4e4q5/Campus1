@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import { BASE_URL } from "../../config";
 
 import "../Styles/Profile.css";
 
@@ -44,7 +45,7 @@ function Profile() {
     const fetchProfile = async () => {
       if (!adminProfile?.id) return;
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
         const res = await fetch(`${baseUrl}/api/admin/${adminProfile.id}`);
         if (!res.ok) return; // silent fallback to local data
         const data = await res.json();
@@ -64,17 +65,7 @@ function Profile() {
       <main className="main-content">
         <header className="main-header">
           <h1>Profile</h1>
-          <div className="main-search">
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <button>
-              <i className="fa-solid fa-magnifying-glass"></i>
-            </button>
-          </div>
+
           <div className="main-actions">
             <button>
               <i className="fa-solid fa-bell"></i>

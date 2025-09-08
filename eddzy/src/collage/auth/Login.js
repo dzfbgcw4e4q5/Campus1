@@ -7,6 +7,8 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "./Login.css";
+import { BASE_URL } from "../../config";
+
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -18,7 +20,7 @@ function Login() {
     e.preventDefault();
     setError("");
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || "http://localhost:5000";
+      const baseUrl = BASE_URL;
       const response = await fetch(`${baseUrl}/api/auth/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

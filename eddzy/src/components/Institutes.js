@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Institutes.css";
 import Footer from "./Footer";
+import { BASE_URL } from "../config";
 
-const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
-const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || "http://localhost:5000";
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
 const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 const Institutes = () => {

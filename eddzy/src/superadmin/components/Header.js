@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { BASE_URL } from "../../config";
 
 // Backend base URL – change via REACT_APP_API_BASE if needed
-const BACKEND_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000";
+const BACKEND_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}`;
 
 // Inline default avatar icon (self-contained, no extra assets)
 const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,\

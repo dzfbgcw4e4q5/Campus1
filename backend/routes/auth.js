@@ -274,7 +274,7 @@ module.exports = (db) => {
       const ok = await bcrypt.compare(password, admin.password);
       if (!ok) return res.status(400).json({ error: 'Invalid credentials' });
 
-      const token = jwt.sign({ adminId: admin.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '12h' });
+      const token = jwt.sign({ adminId: admin.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '2h' });
       res.json({
         msg: 'Login successful',
         token,
@@ -304,6 +304,31 @@ module.exports = (db) => {
       return res.send(rows[0].profile_photo);
     });
   });
+
+
+// Get admin by ID
+router.get('/admin/:id', (req, res) => {
+  const { id } = req.params;
+  
+  db.query('SELECT id, name, email, phone_no, colg_id FROM admin WHERE id = ?', [id], (err, results) => {
+    if (err) {
+      console.error('Error fetching admin details:', err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    
+    if (results.length === 0) {
+      console.log('Admin not found for ID:', id);
+      return res.status(404).json({ error: 'Admin not found' });
+    }
+    
+    const admin = results[0];
+    console.log('Admin details found:', admin);
+    res.json({
+      ...admin,
+      image_url: `/api/auth/admin/photo/${admin.id}`
+    });
+  });
+});
 
   return router;
 };

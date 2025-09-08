@@ -8,6 +8,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Register.css";
+import { BASE_URL } from "../../config";
+
 
 function Register() {
   const navigate = useNavigate();
@@ -71,7 +73,7 @@ function Register() {
     try {
       setLoading(true);
 
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+      const baseUrl = BASE_URL;
 
       const formData = new FormData();
       formData.append('name', name.trim());

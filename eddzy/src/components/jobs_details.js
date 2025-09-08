@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { BASE_URL } from "../config";
 
 export default function JobsDetails() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export default function JobsDetails() {
         try {
           setLoading(true);
           setError("");
-          const res = await fetch(`http://localhost:5000/api/jobs?action=details&id=${job.id}`);
+          const res = await fetch(`${BASE_URL}/api/jobs?action=details&id=${job.id}`);
           if (!res.ok) throw new Error("Failed to load job details");
           const data = await res.json();
           setFullJob(data);

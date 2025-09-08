@@ -730,3 +730,115 @@ margin-left: 10px;
     border: 1px solid #1976d2;
 }
 
+
+
+@media screen and (max-width: 1024px) {
+  .notif-card {
+    width: 95vw;
+    margin-left: 2.5vw;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .notif-card {
+    width: calc(100vw - 20px);
+    margin: 10px;
+    padding: 20px 16px;
+  }
+  
+  .notif-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .notif-tabs {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  
+  .notif-list-search-plus {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .notif-search {
+    width: 100%;
+    max-width: none;
+  }
+  
+  .gmail-style-item {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+  
+  .notif-gmail-avatar {
+    align-self: flex-start;
+    margin-bottom: 8px;
+  }
+  
+  .notif-gmail-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  
+  .notif-send-inline-container {
+    width: calc(100% - 20px);
+    margin: 10px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .notif-card {
+    width: calc(100vw - 16px);
+    margin: 8px;
+    padding: 16px 12px;
+  }
+  
+  .notif-title {
+    font-size: 1.1rem;
+  }
+  
+  .notif-tabs button {
+    font-size: 0.9rem;
+    padding: 8px 12px;
+  }
+  
+  .notif-send-modal-content {
+    width: 90vw;
+    max-width: none;
+    padding: 16px;
+  }
+  
+  .gmail-style-item {
+    padding: 10px;
+  }
+  
+  .notif-gmail-title strong {
+    font-size: 1rem;
+  }
+  
+  .notif-send-inline-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+  }
+  
+  .notif-send-inline-label {
+    min-width: auto;
+    margin-bottom: 4px;
+  }
+  
+  .notif-send-inline-to-options {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  
+  .notif-send-inline-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}

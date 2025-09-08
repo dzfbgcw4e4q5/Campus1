@@ -3,6 +3,7 @@ import Select from "react-select";
 import { Form, Button, Container, Card, ListGroup, Badge, Row, Col, Spinner } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import axios from "axios";
+import { BASE_URL } from "../../config";
 
 const NotificationPage = () => {
   const [selectedUniversities, setSelectedUniversities] = useState([]);
@@ -22,7 +23,7 @@ const NotificationPage = () => {
   const fetchUniversities = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://localhost:5000/api/notifications/universities');
+      const response = await axios.get(`${BASE_URL}/api/notifications/universities`);
       setUniversityOptions(response.data);
     } catch (error) {
       console.error('Error fetching universities:', error);
@@ -34,7 +35,7 @@ const NotificationPage = () => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/notifications');
+      const response = await axios.get(`${BASE_URL}/api/notifications`);
       setNotifications(response.data);
     } catch (error) {
       console.error('Error fetching notifications:', error);
@@ -51,7 +52,7 @@ const NotificationPage = () => {
     try {
       const universitiesToSend = selectedUniversities.map(u => u.value);
       
-      const response = await axios.post('http://localhost:5000/api/notifications/send', {
+      const response = await axios.post(`${BASE_URL}/api/notifications/send`, {
         universities: universitiesToSend,
         subject,
         body

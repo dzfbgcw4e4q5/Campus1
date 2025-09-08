@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { BASE_URL } from "../config";
 
 export default function UploadProgram() {
   const navigate = useNavigate();
@@ -45,7 +46,7 @@ export default function UploadProgram() {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/programs");
+      const response = await fetch(`${BASE_URL}/api/programs`);
       const data = await response.json();
       setPrograms(data);
     } catch (error) {
@@ -94,7 +95,7 @@ export default function UploadProgram() {
 
     try {
       setSubmitting(true);
-      const url = isEditing ? `http://localhost:5000/api/programs/${formData.id}` : "http://localhost:5000/api/programs";
+      const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditing ? "PUT" : "POST";
 
       const response = await fetch(url, { method, body: data });

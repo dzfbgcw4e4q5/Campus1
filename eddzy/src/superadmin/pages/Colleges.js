@@ -4,6 +4,7 @@ import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge } fr
 import "bootstrap/dist/css/bootstrap.min.css";
 import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle } from "react-icons/fa";
 import "../css/CoursesPage.css";
+import { BASE_URL } from "../../config";
 
 const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ const College = ({ setCollegesListForParent }) => {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/admin/programs");
+      const response = await fetch(`${BASE_URL}/api/admin/programs`);
       const data = await response.json();
       setPrograms(data);
       if (setCollegesListForParent) {
@@ -105,7 +106,7 @@ const College = ({ setCollegesListForParent }) => {
 
     try {
       setSubmitting(true);
-      const url = isEditing ? `http://localhost:5000/api/programs/${formData.id}` : "http://localhost:5000/api/programs";
+      const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditing ? "PUT" : "POST";
 
       const response = await fetch(url, { method, body: data });
@@ -166,7 +167,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
   const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
   
   try {
-    const response = await fetch(`http://localhost:5000/api/programs/${programId}/status`, {
+    const response = await fetch(`${BASE_URL}/api/programs/${programId}/status`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

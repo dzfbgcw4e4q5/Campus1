@@ -16,7 +16,13 @@ import {
   Line,
   CartesianGrid,
 } from "recharts";
+<<<<<<< HEAD
 import "../css/Dashboard.css"; // Assume enhanced CSS is in this file
+=======
+import "../css/Dashboard.css";
+import { BASE_URL } from "../../config";
+
+>>>>>>> 654343873a91de3c4dbbdec0fb2cf7404270fd74
 
 const Dashboard = () => {
   const [users, setUsers] = useState([]);
@@ -73,7 +79,53 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
+<<<<<<< HEAD
     fetchData();
+=======
+    // Fetch data from the backend
+    fetch(`${BASE_URL}/api/enroll`)
+      .then((response) => response.json())
+      .then((data) => {
+        // Map backend data to match frontend field names
+        const mappedData = data.map((item) => ({
+          id: item.id,
+          CustomerId: item.customer_id,
+          ColgId: item.colg_id,
+          Fname: item.fname,
+          Mname: item.mname,
+          Lname: item.lname,
+          Phone: item.phone,
+          Phone2: item.phone2,
+          EmailId: item.email,
+          CountryId: item.country_id,
+          StateId: item.state_id,
+          CityId: item.city_id,
+          Address: item.address,
+          Pincode: item.pincode,
+          Status: item.status,
+          CreatedDate: item.created_time,
+          ModifiedDate: item.updated_at,
+          CourseId: item.course_id,
+          CourseFees: item.course_fees,
+          Period: item.period,
+          Dob: item.dob,
+          Gender: item.gender,
+          StudChoice: item.degree_courses,
+          UniversityName: item.university_id, // Adjust based on actual university name mapping
+          FatherName: item.father_name,
+          FatherPhone: item.father_phone,
+        }));
+        setUsers(mappedData);
+      })
+      .catch((error) => console.error('Error fetching students:', error));
+
+      fetch(`${BASE_URL}/api/admin/programs`)
+      .then((response) => response.json())
+      .then((data) => {
+        setCollegesList(data);
+      })
+      .catch((error) => console.error('Error fetching colleges:', error));
+>>>>>>> 654343873a91de3c4dbbdec0fb2cf7404270fd74
   }, []);
 
   if (loading) {

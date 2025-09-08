@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import image from "../assets/ai.jpg";
 import "../Styles/Sidebar.css";
@@ -6,20 +6,38 @@ import "../Styles/Sidebar.css";
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const sidebarRef = useRef(null);
+  
+  // Handle clicks outside sidebar to close it
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (sidebarRef.current && 
+          !sidebarRef.current.contains(event.target) && 
+          !event.target.closest('.colg_toggle_btn')) {
+        sidebarRef.current.classList.remove('active');
+      }
+    };
 
+    document.addEventListener('mousedown', handleClickOutside);
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+  
   const handleSidebarNav = (route) => () => {
     if (route) {
       navigate(`/collage${route}`);
       document.querySelector(".colg_menu")?.classList.remove("active");
     }
   };
-
+  
   const handleSignOut = () => {
-    localStorage.removeItem("isLoggedIn"); // Clear authentication flag
+    localStorage.removeItem("isLoggedIn");
     alert("You have been signed out.");
     navigate("/collage/login");
   };
-
+  
   return (
     <>
       <button
@@ -30,7 +48,7 @@ function Sidebar() {
       >
         <i className="fa-solid fa-bars"></i>
       </button>
-      <aside className="colg_menu">
+      <aside ref={sidebarRef} className="colg_menu">
         <div className="colg_logo">
           <img src={image} alt="Eddze Logo" />
         </div>

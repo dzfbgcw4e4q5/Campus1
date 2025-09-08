@@ -5,8 +5,9 @@
 // - Sends verification to backend after success
 
 import axios from 'axios';
+import { BASE_URL } from "../config";
 
-const BACKEND_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000/api';
+const BACKEND_BASE = BASE_URL;
 
 export function loadRazorpayScript() {
   return new Promise((resolve) => {
