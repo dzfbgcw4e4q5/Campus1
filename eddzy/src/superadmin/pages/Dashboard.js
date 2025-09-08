@@ -16,7 +16,8 @@ import {
   Line,
   CartesianGrid,
 } from "recharts";
-import "../css/Dashboard.css";
+
+import "../css/Dashboard.css"; // Assume enhanced CSS is in this file
 import { BASE_URL } from "../../config";
 
 const Dashboard = () => {
@@ -230,7 +231,8 @@ const Dashboard = () => {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={universityChartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} />
+                <XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={80} tick={{ fontSize: 12, fill: "#555", fontWeight: 500, wordBreak: "break-word" }} />
+
                 <YAxis />
                 <Tooltip />
                 <Legend />

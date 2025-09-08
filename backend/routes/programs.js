@@ -1,14 +1,10 @@
-// Updated programs.js (backend API file)
-// Only the /colleges route is updated to fetch distinct colg_id instead of university_name.
-// This allows the dropdown to display colg_id as requested.
-// The rest of the file remains unchanged.
-
 const express = require('express');
 const router = express.Router();
+
 module.exports = (db) => {
   // Fetch all programs with filters (only active ones)
   router.get('/programs', (req, res) => {
-    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, colg_id } = req.query;
+    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, colg_id, email } = req.query;
     let query = 'SELECT * FROM programs';
     const params = [];
     let conditions = [];
@@ -57,6 +53,10 @@ module.exports = (db) => {
       conditions.push('colg_id = ?');
       params.push(colg_id);
     }
+    if (email) {
+      conditions.push('email LIKE ?');
+      params.push(`%${email}%`);
+    }
     if (conditions.length > 0) {
       query += ' WHERE ' + conditions.join(' AND ');
     }
@@ -72,7 +72,7 @@ module.exports = (db) => {
   });
 
   router.get('/admin/programs', (req, res) => {
-    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, colg_id } = req.query;
+    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, colg_id, email } = req.query;
     let query = 'SELECT * FROM programs';
     const params = [];
     let conditions = [];
@@ -120,6 +120,10 @@ module.exports = (db) => {
       conditions.push('colg_id = ?');
       params.push(colg_id);
     }
+    if (email) {
+      conditions.push('email LIKE ?');
+      params.push(`%${email}%`);
+    }
     if (conditions.length > 0) {
       query += ' WHERE ' + conditions.join(' AND ');
     }
@@ -133,7 +137,7 @@ module.exports = (db) => {
       res.json(programs);
     });
   });
-  
+
   // Fetch unique university names (only active programs)
   router.get('/programs/university-names', (req, res) => {
     const { course, specialization } = req.query;
@@ -155,7 +159,7 @@ module.exports = (db) => {
       res.json(results.map(row => row.university_name));
     });
   });
-  
+
   // Fetch unique courses (only active programs)
   router.get('/programs/courses', (req, res) => {
     const { university, specialization } = req.query;
@@ -177,7 +181,7 @@ module.exports = (db) => {
       res.json(results.map(row => row.course));
     });
   });
-  
+
   // Fetch unique specializations (only active programs)
   router.get('/programs/specializations', (req, res) => {
     const { university, course } = req.query;
@@ -199,12 +203,12 @@ module.exports = (db) => {
       res.json(results.map(row => row.specialization));
     });
   });
-  
+
   // Upload new program
   router.post('/programs', (req, res) => {
     try {
       const {
-        university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no,
+        university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
         duration_value, duration_unit, schedule_type, mode_of_program, price_amount,
         price_period, currency, eligibility, language, deadline, description, status = 'Active'
       } = req.body;
@@ -218,15 +222,15 @@ module.exports = (db) => {
 
       const query = `
         INSERT INTO programs (
-          university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no,
+          university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
           course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
           price_amount, price_period, currency, eligibility, language, deadline, description, status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
-        university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no,
+        university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
         course_image ? course_image.data : null, university_logo ? university_logo.data : null,
         parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
         eligibility || null, language || null, deadline || null, description || null, status
@@ -257,7 +261,7 @@ module.exports = (db) => {
       res.status(500).json({ msg: 'Server error' });
     }
   });
-  
+
   // Update existing program
   router.put('/programs/:id', (req, res) => {
     try {
@@ -268,7 +272,7 @@ module.exports = (db) => {
 
       // Only allow known columns to be updated.
       const allowed = new Set([
-        'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no',
+        'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
         'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
         'eligibility','language','deadline','description','status'
       ]);
@@ -362,7 +366,7 @@ module.exports = (db) => {
     });
   });
 
-  // Fetch distinct active colleges (updated to fetch distinct colg_id and display colg_id in dropdown)
+  // Fetch distinct active colleges
   router.get('/colleges', (req, res) => {
     const query = `
       SELECT DISTINCT colg_id 
@@ -380,35 +384,33 @@ module.exports = (db) => {
     });
   });
 
-
   // Fetch distinct courses for a college
-router.get('/admin/courses', (req, res) => {
-  const { colg_id } = req.query;
-  if (!colg_id) {
-    return res.status(400).json({ msg: 'College ID is required' });
-  }
-  
-  const query = 'SELECT DISTINCT course FROM programs WHERE colg_id = ? AND course IS NOT NULL';
-  db.query(query, [colg_id], (err, results) => {
-    if (err) return res.status(500).json({ msg: 'Server error' });
-    res.json(results.map(row => row.course));
+  router.get('/admin/courses', (req, res) => {
+    const { colg_id } = req.query;
+    if (!colg_id) {
+      return res.status(400).json({ msg: 'College ID is required' });
+    }
+    
+    const query = 'SELECT DISTINCT course FROM programs WHERE colg_id = ? AND course IS NOT NULL';
+    db.query(query, [colg_id], (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json(results.map(row => row.course));
+    });
   });
-});
 
-// Fetch distinct specializations for a college
-router.get('/admin/specializations', (req, res) => {
-  const { colg_id } = req.query;
-  if (!colg_id) {
-    return res.status(400).json({ msg: 'College ID is required' });
-  }
-  
-  const query = 'SELECT DISTINCT specialization FROM programs WHERE colg_id = ? AND specialization IS NOT NULL';
-  db.query(query, [colg_id], (err, results) => {
-    if (err) return res.status(500).json({ msg: 'Server error' });
-    res.json(results.map(row => row.specialization));
+  // Fetch distinct specializations for a college
+  router.get('/admin/specializations', (req, res) => {
+    const { colg_id } = req.query;
+    if (!colg_id) {
+      return res.status(400).json({ msg: 'College ID is required' });
+    }
+    
+    const query = 'SELECT DISTINCT specialization FROM programs WHERE colg_id = ? AND specialization IS NOT NULL';
+    db.query(query, [colg_id], (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json(results.map(row => row.specialization));
+    });
   });
-});
 
-  
   return router;
-}
+};

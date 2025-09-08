@@ -1,5 +1,3 @@
-
-
 DROP TABLE IF EXISTS `programs`;
 
 CREATE TABLE `programs` (
@@ -11,6 +9,7 @@ CREATE TABLE `programs` (
   `specialization` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contact_no` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `whatsapp_no` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `course_image` longblob,
   `university_logo` longblob,
   `duration_value` int unsigned NOT NULL,
@@ -38,6 +37,6 @@ CREATE TABLE `programs` (
   KEY `idx_eligibility` (`eligibility`),
   KEY `idx_language` (`language`),
   KEY `idx_deadline` (`deadline`),
-  FULLTEXT KEY `ftx_names` (`university_name`,`course_name`,`specialization`)
+  KEY `idx_email` (`email`),
+  FULLTEXT KEY `ftx_names` (`university_name`,`course_name`,`specialization`,`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-

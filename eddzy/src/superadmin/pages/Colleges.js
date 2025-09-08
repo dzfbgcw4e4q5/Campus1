@@ -13,6 +13,7 @@ const College = ({ setCollegesListForParent }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
   const [selectedColgId, setSelectedColgId] = useState(null);
+  const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedSpecialization, setSelectedSpecialization] = useState(null);
 
   const emptyForm = {
@@ -24,6 +25,7 @@ const College = ({ setCollegesListForParent }) => {
     specialization: "",
     contact_no: "",
     whatsapp_no: "",
+    email: "",
     duration_value: "",
     duration_unit: "months",
     schedule_type: "weekdays",
@@ -39,7 +41,7 @@ const College = ({ setCollegesListForParent }) => {
     language: "ENGLISH",
     deadline: "",
     description: "",
-    status: "Active" // Add status to form
+    status: "Active"
   };
 
   const [formData, setFormData] = useState(emptyForm);
@@ -47,7 +49,6 @@ const College = ({ setCollegesListForParent }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  // Controls how College Id is provided: create new or select existing
   const [colgIdMode, setColgIdMode] = useState('create');
 
   useEffect(() => {
@@ -87,10 +88,11 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const validate = () => {
-    const req = ['university_name','course','course_name','contact_no','whatsapp_no','duration_value','price_amount']; // colg_id optional
+    const req = ['university_name', 'course', 'course_name', 'contact_no', 'whatsapp_no', 'duration_value', 'price_amount'];
     const newErrors = {};
     req.forEach((k) => { if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required'; });
     if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -139,6 +141,7 @@ const College = ({ setCollegesListForParent }) => {
       specialization: program.specialization || "",
       contact_no: program.contact_no,
       whatsapp_no: program.whatsapp_no,
+      email: program.email || "",
       duration_value: program.duration_value,
       duration_unit: program.duration_unit,
       schedule_type: program.schedule_type,
@@ -154,7 +157,7 @@ const College = ({ setCollegesListForParent }) => {
       language: program.language || "ENGLISH",
       deadline: program.deadline || "",
       description: program.description || "",
-      status: program.status || "Active" // Add status to edit form
+      status: program.status || "Active"
     });
     setIsEditing(true);
     setColgIdMode(program.colg_id ? "select" : "create");
@@ -162,41 +165,38 @@ const College = ({ setCollegesListForParent }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleStatusToggle = async (programId, currentStatus) => {
+    const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/${programId}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
 
-const handleStatusToggle = async (programId, currentStatus) => {
-  const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
-  
-  try {
-    const response = await fetch(`${BASE_URL}/api/programs/${programId}/status`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${localStorage.getItem('adminToken')}` // Add auth if needed
-      },
-      body: JSON.stringify({ status: newStatus }),
-    });
-
-    if (response.ok) {
-      // Update local state
-      setPrograms(programs.map(program => 
-        program.id === programId ? { ...program, status: newStatus } : program
-      ));
-      alert(`Status updated to ${newStatus}`);
-    } else {
-      let errorMsg = "Failed to update status: Server error";
-      try {
-        const error = await response.json();
-        errorMsg = error.msg || errorMsg;
-      } catch {
-        // If response is not JSON or has no msg, keep default errorMsg
+      if (response.ok) {
+        setPrograms(programs.map(program => 
+          program.id === programId ? { ...program, status: newStatus } : program
+        ));
+        alert(`Status updated to ${newStatus}`);
+      } else {
+        let errorMsg = "Failed to update status: Server error";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch {
+          // If response is not JSON or has no msg, keep default errorMsg
+        }
+        alert(errorMsg);
       }
-      alert(errorMsg);
+    } catch (error) {
+      console.error("Error updating status:", error);
+      alert("An error occurred while updating status.");
     }
-  } catch (error) {
-    console.error("Error updating status:", error);
-    alert("An error occurred while updating status.");
-  }
-};
+  };
 
   const reset = () => {
     setFormData(emptyForm);
@@ -206,18 +206,27 @@ const handleStatusToggle = async (programId, currentStatus) => {
     setColgIdMode('create');
   };
 
-  const handleViewCourses = (universityName, colgId, specialization) => {
+  const handleViewCourses = (universityName, colgId) => {
     setSelectedUniversity(universityName);
-    setSelectedColgId(colgId ?? null);
-    setSelectedSpecialization(specialization ?? null);
+    setSelectedColgId(colgId);
+    setSelectedCourse(null);
+    setSelectedSpecialization(null);
     setActiveTab("courses");
   };
 
-  const handleViewSpecializations = (universityName, colgId) => {
+  const handleViewSpecializations = (universityName, colgId, course) => {
     setSelectedUniversity(universityName);
-    setSelectedColgId(colgId ?? null);
+    setSelectedColgId(colgId);
+    setSelectedCourse(course);
     setSelectedSpecialization(null);
     setActiveTab("specializations");
+  };
+
+  const handleViewPrograms = (universityName, colgId, specialization) => {
+    setSelectedUniversity(universityName);
+    setSelectedColgId(colgId);
+    setSelectedSpecialization(specialization ?? null);
+    setActiveTab("programs");
   };
 
   const courseImgPreview = useMemo(() => {
@@ -230,7 +239,6 @@ const handleStatusToggle = async (programId, currentStatus) => {
     return formData.university_logo_url || null;
   }, [formData.university_logo, formData.university_logo_url]);
 
-  // Unique list of existing College IDs from programs (include current form value if not present)
   const existingCollegeIds = useMemo(() => {
     const ids = programs.map(p => p.colg_id).filter(Boolean);
     const unique = Array.from(new Set(ids));
@@ -239,11 +247,13 @@ const handleStatusToggle = async (programId, currentStatus) => {
   }, [programs, formData.colg_id]);
 
   const filteredPrograms = programs.filter(program =>
-    (!selectedUniversity || activeTab !== "courses" || program.university_name === selectedUniversity) &&
-    (!selectedColgId || activeTab !== "courses" || String(program.colg_id || '') === String(selectedColgId || '')) &&
-    (!selectedSpecialization || activeTab !== "courses" || String(program.specialization || '') === String(selectedSpecialization || '')) &&
+    (!selectedUniversity || program.university_name === selectedUniversity) &&
+    (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
+    (!selectedCourse || program.course === selectedCourse) &&
+    (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
     (program.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-     program.course_name.toLowerCase().includes(searchQuery.toLowerCase()))
+     program.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     String(program.email || '').toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const uniqueColleges = useMemo(() => {
@@ -261,14 +271,53 @@ const handleStatusToggle = async (programId, currentStatus) => {
     const q = searchQuery.toLowerCase();
     return uniqueColleges.filter(c =>
       c.university_name.toLowerCase().includes(q) ||
-      String(c.colg_id || '').toLowerCase().includes(q)
+      String(c.colg_id || '').toLowerCase().includes(q) ||
+      String(c.program.email || '').toLowerCase().includes(q)
     );
   }, [uniqueColleges, searchQuery]);
+
+  const uniqueCourses = useMemo(() => {
+    const list = programs.filter(p =>
+      (!selectedUniversity || p.university_name === selectedUniversity) &&
+      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+    );
+    const map = new Map();
+    list.forEach(p => {
+      const key = p.course;
+      if (!map.has(key)) {
+        map.set(key, {
+          course: p.course,
+          course_name: p.course_name,
+          university_name: p.university_name,
+          colg_id: p.colg_id,
+          specCount: 0,
+          specs: new Set(),
+          programCount: 0
+        });
+      }
+      const entry = map.get(key);
+      entry.programCount += 1;
+      entry.specs.add(p.specialization || 'General');
+      entry.specCount = entry.specs.size;
+    });
+    return Array.from(map.values()).sort((a, b) => a.course.localeCompare(b.course));
+  }, [programs, selectedUniversity, selectedColgId]);
+
+  const uniqueCoursesFiltered = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return uniqueCourses.filter(c =>
+      c.course.toLowerCase().includes(q) ||
+      c.course_name.toLowerCase().includes(q) ||
+      c.university_name.toLowerCase().includes(q) ||
+      String(c.colg_id || '').toLowerCase().includes(q)
+    );
+  }, [uniqueCourses, searchQuery]);
 
   const specializationsForSelected = useMemo(() => {
     const list = programs.filter(p =>
       (!selectedUniversity || p.university_name === selectedUniversity) &&
-      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
+      (!selectedCourse || p.course === selectedCourse)
     );
     const map = new Map();
     list.forEach(p => {
@@ -288,7 +337,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
       if (c !== 0) return c;
       return String(a.name).localeCompare(String(b.name));
     });
-  }, [programs, selectedUniversity, selectedColgId]);
+  }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
 
   const specializationsFiltered = useMemo(() => {
     const q = searchQuery.toLowerCase();
@@ -437,18 +486,25 @@ const handleStatusToggle = async (programId, currentStatus) => {
               {/* Contacts */}
               <h4 className="section-title">Contacts</h4>
               <Row className="mb-4">
-                <Col md={6}>
+                <Col md={4}>
                   <Form.Group controlId="contact_no">
                     <Form.Label>Contact No</Form.Label>
                     <Form.Control type="text" placeholder="Primary contact" name="contact_no" value={formData.contact_no} onChange={handleChange} isInvalid={!!errors.contact_no} />
                     <Form.Control.Feedback type="invalid">{errors.contact_no}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
-                <Col md={6}>
+                <Col md={4}>
                   <Form.Group controlId="whatsapp_no">
                     <Form.Label>WhatsApp No</Form.Label>
                     <Form.Control type="text" placeholder="Support WhatsApp" name="whatsapp_no" value={formData.whatsapp_no} onChange={handleChange} isInvalid={!!errors.whatsapp_no} />
                     <Form.Control.Feedback type="invalid">{errors.whatsapp_no}</Form.Control.Feedback>
+                  </Form.Group>
+                </Col>
+                <Col md={4}>
+                  <Form.Group controlId="email">
+                    <Form.Label>Email</Form.Label>
+                    <Form.Control type="email" placeholder="e.g., contact@university.edu" name="email" value={formData.email} onChange={handleChange} isInvalid={!!errors.email} />
+                    <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
               </Row>
@@ -578,7 +634,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
           <span className="input-group-text"><FaSearch /></span>
           <FormControl
             type="text"
-            placeholder="Search by university or course name..."
+            placeholder="Search by university, course name, or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -598,6 +654,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
                   <th>ID</th>
                   <th>University Name</th>
                   <th>College ID</th>
+                  <th>Email</th>
                   <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
@@ -608,6 +665,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
                     <td>{group.program.id}</td>
                     <td>{group.university_name}</td>
                     <td>{group.colg_id}</td>
+                    <td>{group.program.email || '-'}</td>
                     <td>
                       <Badge bg={group.program.status === "Active" ? "success" : "warning"}>
                         {group.program.status}
@@ -617,19 +675,60 @@ const handleStatusToggle = async (programId, currentStatus) => {
                       <Button variant="outline-primary" size="sm" onClick={() => handleEdit(group.program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
-                                            <Button
+                      <Button
                         variant="outline-info"
                         size="sm"
-                        onClick={() => handleViewSpecializations(group.university_name, group.colg_id)}
+                        onClick={() => handleViewCourses(group.university_name, group.colg_id)}
                       >
-                        <FaGraduationCap className="me-1" /> Specializations
+                        <FaBook className="me-1" /> Courses
                       </Button>
                     </td>
                   </tr>
                 ))}
                 {!uniqueCollegesFiltered.length && (
                   <tr>
-                    <td colSpan={5} className="text-center text-muted">No colleges found.</td>
+                    <td colSpan={6} className="text-center text-muted">No colleges found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </Table>
+          </Card>
+        </Tab>
+        <Tab eventKey="courses" title={<><FaBook className="me-2" /> Courses</>}>
+          <Card className="shadow-sm border-0">
+            <Table striped hover responsive className="mb-0">
+              <thead className="bg-light">
+                <tr>
+                  <th>Course</th>
+                  <th>Full Name</th>
+                  <th>University</th>
+                  <th>College ID</th>
+                  <th>Specializations</th>
+                  <th className="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {uniqueCoursesFiltered.map((cours) => (
+                  <tr key={cours.course}>
+                    <td>{cours.course}</td>
+                    <td>{cours.course_name}</td>
+                    <td>{cours.university_name}</td>
+                    <td>{cours.colg_id}</td>
+                    <td>{cours.specCount}</td>
+                    <td className="text-center">
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        onClick={() => handleViewSpecializations(cours.university_name, cours.colg_id, cours.course)}
+                      >
+                        <FaGraduationCap className="me-1" /> Specializations
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+                {!uniqueCoursesFiltered.length && (
+                  <tr>
+                    <td colSpan={6} className="text-center text-muted">No courses found.</td>
                   </tr>
                 )}
               </tbody>
@@ -659,9 +758,9 @@ const handleStatusToggle = async (programId, currentStatus) => {
                       <Button
                         variant="outline-info"
                         size="sm"
-                        onClick={() => handleViewCourses(spec.university_name, spec.colg_id, spec.name || '')}
+                        onClick={() => handleViewPrograms(spec.university_name, spec.colg_id, spec.name || '')}
                       >
-                        <FaBook className="me-1" /> Courses
+                        <FaEdit className="me-1" /> Programs
                       </Button>
                     </td>
                   </tr>
@@ -675,13 +774,14 @@ const handleStatusToggle = async (programId, currentStatus) => {
             </Table>
           </Card>
         </Tab>
-        <Tab eventKey="courses" title={<><FaBook className="me-2" /> Courses</>}>
+        <Tab eventKey="programs" title={<><FaEdit className="me-2" /> Programs</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
               <thead className="bg-light">
                 <tr>
                   <th>Course Name</th>
                   <th>University</th>
+                  <th>Email</th>
                   <th>Mode</th>
                   <th>Duration</th>
                   <th>Schedule</th>
@@ -695,6 +795,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
                   <tr key={program.id}>
                     <td>{program.course_name}</td>
                     <td>{program.university_name}</td>
+                    <td>{program.email || '-'}</td>
                     <td>{program.mode_of_program}</td>
                     <td>{program.duration_value} {program.duration_unit}</td>
                     <td>{program.schedule_type}</td>
@@ -722,7 +823,7 @@ const handleStatusToggle = async (programId, currentStatus) => {
                 ))}
                 {!filteredPrograms.length && (
                   <tr>
-                    <td colSpan={8} className="text-center text-muted">No courses found.</td>
+                    <td colSpan={9} className="text-center text-muted">No programs found.</td>
                   </tr>
                 )}
               </tbody>
