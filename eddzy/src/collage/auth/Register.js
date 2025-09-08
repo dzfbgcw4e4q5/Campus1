@@ -1,20 +1,11 @@
-// Updated Register.js (frontend file)
-// Updated the dropdown to display colg_id (as text and value) instead of university_name.
-// The API now returns [{colg_id: "ID1"}, ...], so the map uses opt.colg_id for key, value, and display text.
-// Admin creation is already based on selected colg_id (sent in formData).
-// Validation and other logic remain the same.
-// No major changes beyond the dropdown fix.
-
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import "./Register.css";
+import { useNavigate, Link } from "react-router-dom"; // Added Link import
+import "./Register.css"; // Fixed import name
 import { BASE_URL } from "../../config";
-
+import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity } from "react-icons/fa";
 
 function Register() {
   const navigate = useNavigate();
-
-  // Admin registration (admin table): name, email, phone_no, colg_id, profile_photo, password
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNo, setPhoneNo] = useState("");
@@ -32,49 +23,46 @@ function Register() {
     const emailVal = email.trim().toLowerCase();
     const phoneVal = phoneNo.trim();
     const colgVal = colgId ? String(colgId).trim() : "";
-
+    
     if (!nameVal) return "Name is required";
     if (nameVal.length > 150) return "Name must be 150 characters or fewer";
-
+    
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(emailVal)) return "Enter a valid email";
     if (emailVal.length > 255) return "Email must be 255 characters or fewer";
-
+    
     if (!colgVal) return "College ID is required";
-    // ID comes from dropdown; length check not needed, but keep a safe cap
     if (colgVal.length > 50) return "College ID must be 50 characters or fewer";
-
+    
     if (phoneVal && phoneVal.length > 20) return "Phone must be 20 characters or fewer";
-
+    
     if (password.length < 8) return "Password must be at least 8 characters";
     if (!/[A-Z]/.test(password)) return "Password must contain an uppercase letter";
     if (!/[a-z]/.test(password)) return "Password must contain a lowercase letter";
     if (!/[0-9]/.test(password)) return "Password must contain a number";
     if (password.length > 255) return "Password must be 255 characters or fewer";
+    
     if (password !== confirmPassword) return "Passwords do not match";
-
-    // Optional: restrict image types
+    
     if (profileFile && !/^image\//.test(profileFile.type)) return "Profile photo must be an image";
     if (profileFile && profileFile.size > 3 * 1024 * 1024) return "Profile photo must be <= 3MB";
-
+    
     return "";
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-
+    
     const validationError = validate();
     if (validationError) {
       setError(validationError);
       return;
     }
-
+    
     try {
       setLoading(true);
-
       const baseUrl = BASE_URL;
-
       const formData = new FormData();
       formData.append('name', name.trim());
       formData.append('email', email.trim().toLowerCase());
@@ -82,23 +70,20 @@ function Register() {
       formData.append('colg_id', String(colgId).trim());
       formData.append('password', password);
       if (profileFile) formData.append('profile_photo', profileFile);
-
+      
       const response = await fetch(`${baseUrl}/api/auth/admin/register`, {
         method: 'POST',
         body: formData,
       });
-
+      
       const data = await response.json();
+      
       if (!response.ok) {
         setError(data?.error || 'Registration failed. Please try again.');
         return;
       }
-
-      // Persist login state and admin profile returned by API
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('adminProfile', JSON.stringify(data.admin));
-
-      navigate('/collage/dashboard');
+      
+      navigate('/collage/login');
     } catch (err) {
       setError('Registration failed. Please try again.');
     } finally {
@@ -126,59 +111,71 @@ function Register() {
   }, []);
 
   return (
-    <div className="register-root">
-      <main className="register-content">
-        <div className="register-container">
-          <h2>Create Admin Account</h2>
-          {error && <p className="error-message">{error}</p>}
-
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="form-group">
-              <label htmlFor="name">Name</label>
+    <div className="new-register-page">
+      <div className="background-shapes">
+        <div className="shape shape-1"></div>
+        <div className="shape shape-2"></div>
+        <div className="shape shape-3"></div>
+      </div>
+      
+      <div className="particles"></div>
+      
+      <div className="container">
+        <div className="login-card">
+          <div className="logo">
+            <div className="icon"><FaUser /></div>
+            <h1>Create Account</h1>
+            <p>Register to get started</p>
+          </div>
+          
+          <form onSubmit={handleSubmit}>
+            {error && <p className="error-message">{error}</p>}
+            
+            <div className="input-group">
               <input
                 id="name"
                 type="text"
+                className="input-field"
                 placeholder="Enter full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="filter-input"
               />
+              <i className="input-icon"><FaUser /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="email">Email</label>
+            
+            <div className="input-group">
               <input
                 id="email"
                 type="email"
+                className="input-field"
                 placeholder="Enter email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="filter-input"
               />
+              <i className="input-icon"><FaEnvelope /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="phone_no">Phone</label>
+            
+            <div className="input-group">
               <input
                 id="phone_no"
                 type="text"
+                className="input-field"
                 placeholder="Enter phone"
                 value={phoneNo}
                 onChange={(e) => setPhoneNo(e.target.value)}
-                className="filter-input"
               />
+              <i className="input-icon"><FaPhone /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="colg_id">College ID</label>
+            
+            <div className="input-group">
               <select
                 id="colg_id"
+                className="input-field"
                 value={colgId}
                 onChange={(e) => setColgId(e.target.value)}
                 required
-                className="filter-input"
               >
                 <option value="">{colgOptionsLoading ? "Loading..." : "Select College ID"}</option>
                 {colgOptions.map((opt) => (
@@ -187,54 +184,58 @@ function Register() {
                   </option>
                 ))}
               </select>
+              <i className="input-icon"><FaUniversity /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="profile_photo">Profile Photo</label>
+            
+            <div className="input-group">
               <input
                 id="profile_photo"
                 type="file"
+                className="input-field"
                 accept="image/*"
                 onChange={(e) => setProfileFile(e.target.files?.[0] || null)}
-                className="filter-input"
               />
+              <i className="input-icon"><FaImage /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="password">Password</label>
+            
+            <div className="input-group">
               <input
                 id="password"
                 type="password"
+                className="input-field"
                 placeholder="Create password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="filter-input"
                 autoComplete="new-password"
               />
-              <small className="hint">Min 8 chars, include upper, lower, and number.</small>
+              <i className="input-icon"><FaLock /></i>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="confirmPassword">Confirm Password</label>
+            
+            <div className="input-group">
               <input
                 id="confirmPassword"
                 type="password"
+                className="input-field"
                 placeholder="Re-enter password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="filter-input"
                 autoComplete="new-password"
               />
+              <i className="input-icon"><FaLock /></i>
             </div>
-
-            <button type="submit" className="register-button" disabled={loading}>
-              {loading ? "Creating..." : "Register"}
+            
+            <button type="submit" className="login-btn" disabled={loading}>
+              {loading ? "Creating..." : "Register Now"}
             </button>
+            
+            <div className="signup-link">
+              Already have an account? <Link to="/collage/login">Login Now</Link>
+            </div>
           </form>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

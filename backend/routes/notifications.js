@@ -1,8 +1,181 @@
-const express = require("express");
-const router = express.Router();
-const nodemailer = require("nodemailer");
+const express = require('express');
+const nodemailer = require('nodemailer');
+const bcrypt = require('bcryptjs');
 
 module.exports = (db) => {
+  const router = express.Router();
+  
+  // Create tables from first file
+  db.query(`
+    CREATE TABLE IF NOT EXISTS admin_notifications (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      subject VARCHAR(255) NOT NULL,
+      body TEXT NOT NULL,
+      sender VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      status ENUM('sent', 'draft') DEFAULT 'sent'
+    )
+  `);
+  
+  db.query(`
+    CREATE TABLE IF NOT EXISTS admin_notification_recipients (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      notification_id INT NOT NULL,
+      recipient_email VARCHAR(255) NOT NULL,
+      recipient_name VARCHAR(255),
+      status ENUM('pending', 'sent', 'failed') DEFAULT 'pending',
+      sent_at TIMESTAMP NULL,
+      error_message VARCHAR(255),
+      FOREIGN KEY (notification_id) REFERENCES admin_notifications(id) ON DELETE CASCADE
+    )
+  `);
+  
+  // Create table from second file
+  db.query(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      subject VARCHAR(255) NOT NULL,
+      body TEXT NOT NULL,
+      universities JSON,
+      recipients JSON,
+      status ENUM('sent', 'draft') DEFAULT 'sent',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // ===== ROUTES FROM FIRST FILE =====
+  
+  // GET /api/enroll - list all enroll records
+  router.get('/enroll', (req, res) => {
+    const sql = 'SELECT * FROM enroll ORDER BY id ASC';
+    db.query(sql, (err, rows) => {
+      if (err) {
+        console.error('Fetch error:', err);
+        return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
+      }
+      res.json(rows);
+    });
+  });
+
+  // POST /api/send-user-notification - send notification to users
+  router.post('/send-user-notification', async (req, res) => {
+    const { recipients, subject, message, sender } = req.body;
+    
+    if (!recipients || !subject || !message || !sender) {
+      return res.status(400).json({ msg: 'Recipients, subject, message, and sender are required' });
+    }
+    
+    if (!Array.isArray(recipients) || recipients.length === 0) {
+      return res.status(400).json({ msg: 'At least one recipient is required' });
+    }
+    
+    try {
+      // 1. Create notification record
+      const notificationSql = `
+        INSERT INTO admin_notifications (subject, body, sender, status)
+        VALUES (?, ?, ?, 'sent')
+      `;
+      
+      const notificationResult = await new Promise((resolve, reject) => {
+        db.query(notificationSql, [subject, message, sender], (err, result) => {
+          if (err) reject(err);
+          else resolve(result);
+        });
+      });
+      
+      const notificationId = notificationResult.insertId;
+      
+      // 2. Create recipient records
+      const recipientPromises = recipients.map(recipient => {
+        return new Promise((resolve, reject) => {
+          const recipientSql = `
+            INSERT INTO admin_notification_recipients 
+            (notification_id, recipient_email, recipient_name, status)
+            VALUES (?, ?, ?, 'pending')
+          `;
+          db.query(recipientSql, [notificationId, recipient.email, recipient.name], (err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+      });
+      
+      await Promise.all(recipientPromises);
+      
+      // 3. Send emails in background
+      sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
+      
+      res.json({ 
+        msg: 'Notification sent successfully', 
+        notificationId,
+        totalRecipients: recipients.length 
+      });
+    } catch (error) {
+      console.error('Error sending notification:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+
+  // GET /api/admin-notifications - fetch all sent admin notifications
+  router.get('/admin-notifications', (req, res) => {
+    const sql = `
+      SELECT n.*, 
+             COUNT(nr.id) as total_recipients,
+             COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
+             COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
+      FROM admin_notifications n
+      LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
+      WHERE n.status = 'sent'
+      GROUP BY n.id
+      ORDER BY n.created_at DESC
+    `;
+    
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('Error fetching notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(results);
+    });
+  });
+
+  // Test email configuration
+  router.post('/test-email', async (req, res) => {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      return res.status(500).json({ msg: 'Email credentials not configured' });
+    }
+    
+    try {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS,
+        },
+      });
+      
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: process.env.EMAIL_USER,
+        subject: 'Test Email',
+        html: '<p>This is a test email from the notification system.</p>',
+      };
+      
+      await transporter.sendMail(mailOptions);
+      res.json({ msg: 'Test email sent successfully' });
+    } catch (error) {
+      console.error('Error sending test email:', error);
+      res.status(500).json({ msg: 'Failed to send test email' });
+    }
+  });
+
+  // Test route
+  router.get('/test', (req, res) => {
+    res.json({ msg: 'API is working correctly' });
+  });
+
+  // ===== ROUTES FROM SECOND FILE =====
+
   // GET /notifications/universities - fetch universities from programs table
   router.get('/notifications/universities', (req, res) => {
     console.log('Fetching universities from programs table...');
@@ -31,7 +204,7 @@ module.exports = (db) => {
       FROM notifications
     `;
     const params = [];
-
+    
     // Apply filters
     const conditions = [];
     if (status && status !== 'all') {
@@ -42,11 +215,13 @@ module.exports = (db) => {
       conditions.push(`JSON_CONTAINS(universities, ?)`);
       params.push(`"${university}"`);
     }
+    
     if (conditions.length > 0) {
       sql += ` WHERE ${conditions.join(' AND ')}`;
     }
+    
     sql += ` ORDER BY created_at DESC`;
-
+    
     db.query(sql, params, (err, results) => {
       if (err) {
         console.error('Error fetching notifications:', err);
@@ -59,10 +234,11 @@ module.exports = (db) => {
   // POST /notifications/send - send notification to institutes
   router.post('/notifications/send', async (req, res) => {
     const { universities, subject, body } = req.body;
+    
     if (!universities || !subject || !body) {
       return res.status(400).json({ msg: 'Universities, subject, and body are required' });
     }
-
+    
     try {
       // 1. Get institute details for selected universities
       const instituteSql = `
@@ -70,17 +246,18 @@ module.exports = (db) => {
         FROM programs 
         WHERE university_name IN (?) AND email IS NOT NULL AND email != ''
       `;
+      
       const institutes = await new Promise((resolve, reject) => {
         db.query(instituteSql, [universities], (err, results) => {
           if (err) reject(err);
           else resolve(results);
         });
       });
-
+      
       if (institutes.length === 0) {
         return res.status(400).json({ msg: 'No valid email addresses found for the selected universities' });
       }
-
+      
       // 2. Prepare recipient data and send emails in the background
       const recipients = [];
       const emailPromises = institutes.map(async (institute) => {
@@ -91,7 +268,7 @@ module.exports = (db) => {
           sent_at: null,
           error: null
         };
-
+        
         try {
           if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
             const transporter = nodemailer.createTransport({
@@ -101,7 +278,7 @@ module.exports = (db) => {
                 pass: process.env.EMAIL_PASS,
               },
             });
-
+            
             // Prepare email with inline logo
             const mailOptions = {
               from: process.env.EMAIL_USER,
@@ -119,7 +296,7 @@ module.exports = (db) => {
               `,
               attachments: []
             };
-
+            
             // Add logo as attachment with CID if it exists
             if (institute.university_logo) {
               const logoBuffer = Buffer.from(institute.university_logo);
@@ -131,7 +308,7 @@ module.exports = (db) => {
                 encoding: 'base64'
               });
             }
-
+            
             await transporter.sendMail(mailOptions);
             recipient.status = 'sent';
             recipient.sent_at = new Date().toISOString();
@@ -145,36 +322,37 @@ module.exports = (db) => {
           recipient.status = 'failed';
           recipient.error = error.message.substring(0, 255);
         }
+        
         recipients.push(recipient);
       });
-
+      
       await Promise.all(emailPromises);
-
+      
       // 3. Create notification record with recipient statuses
       const notificationSql = `
         INSERT INTO notifications (subject, body, universities, recipients, status)
         VALUES (?, ?, ?, ?, 'sent')
       `;
+      
       const notificationParams = [
         subject,
         body,
         JSON.stringify(universities),
         JSON.stringify(recipients)
       ];
-
+      
       const notificationResult = await new Promise((resolve, reject) => {
         db.query(notificationSql, notificationParams, (err, result) => {
           if (err) reject(err);
           else resolve(result);
         });
       });
-
+      
       res.json({ 
         msg: 'Notification processed successfully', 
         notificationId: notificationResult.insertId,
         totalRecipients: institutes.length 
       });
-
     } catch (error) {
       console.error('Error sending notification:', error);
       res.status(500).json({ msg: 'Server error' });
@@ -183,3 +361,60 @@ module.exports = (db) => {
 
   return router;
 };
+
+// Background email sending function for admin notifications
+async function sendAdminEmailsInBackground(db, notificationId, recipients, subject, body) {
+  // Only send emails if email credentials are configured
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    console.log('Email credentials not configured. Skipping email sending.');
+    
+    // Mark all as sent for demo purposes
+    recipients.forEach(recipient => {
+      db.query(
+        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        [notificationId, recipient.email]
+      );
+    });
+    return;
+  }
+  
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+  
+  for (const recipient of recipients) {
+    try {
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: recipient.email,
+        subject: subject,
+        html: `
+          <h2>${subject}</h2>
+          <p>${body.replace(/\n/g, '<br>')}</p>
+          <hr>
+          <p><strong>Recipient:</strong> ${recipient.name}</p>
+        `
+      };
+      
+      await transporter.sendMail(mailOptions);
+      
+      // Update recipient status to sent
+      db.query(
+        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        [notificationId, recipient.email]
+      );
+    } catch (error) {
+      console.error(`Failed to send email to ${recipient.email}:`, error);
+      
+      // Update recipient status to failed
+      db.query(
+        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        [error.message.substring(0, 255), notificationId, recipient.email]
+      );
+    }
+  }
+}
