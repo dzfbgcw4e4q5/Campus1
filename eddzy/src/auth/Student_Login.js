@@ -73,6 +73,7 @@ const StudentLogin = () => {
       
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('student', JSON.stringify({ email: formData.email }));
       
       window.dispatchEvent(new Event('loginStateChange'));
       
