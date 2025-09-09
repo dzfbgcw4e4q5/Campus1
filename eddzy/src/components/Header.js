@@ -279,7 +279,6 @@ export default function Navbar() {
             }}
             onMouseEnter={() => setHoveredItem(`${menu}-${index}`)}
             onMouseLeave={() => setHoveredItem(null)}
-            // do not auto-close on link click; outside click or button click will close it
           >
             {item}
           </Link>
@@ -434,21 +433,29 @@ export default function Navbar() {
         </div>
         <ul style={styles.navRight}>
           {isLoggedIn ? (
-            <li style={styles.navItem}>
-              <button
-                style={{
-                  ...styles.navLink,
-                  backgroundColor: '#ff4444',
-                  padding: '8px 15px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  cursor: 'pointer',
-                }}
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            </li>
+            <>
+              <li style={styles.navItem}>
+                <Link to="/user/dashboard" style={{ ...styles.navLink, backgroundColor: '#00A884', color: 'white', padding: '8px 15px', borderRadius: '6px', textDecoration: 'none' }}>
+                  Dashboard
+                </Link>
+              </li>
+              <li style={styles.navItem}>
+                <button
+                  style={{
+                    ...styles.navLink,
+                    backgroundColor: '#ff4444',
+                    padding: '8px 15px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: 'white',
+                  }}
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              </li>
+            </>
           ) : (
             <>
               <li style={styles.navItem}>

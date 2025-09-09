@@ -10,8 +10,6 @@ import {
   Alert,
   ListGroup,
   Badge,
-  FormControl,
-  InputGroup,
 } from "react-bootstrap";
 import Select from "react-select";
 import { BASE_URL } from "../../config";
@@ -25,13 +23,11 @@ const NotificationPage = () => {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [notifications, setNotifications] = useState([]);
-  const [filterStatus, setFilterStatus] = useState("all");
-  const [filterUniversity, setFilterUniversity] = useState(null);
 
   useEffect(() => {
     fetchUniversities();
     fetchNotifications();
-  }, [filterStatus, filterUniversity]);
+  }, []);
 
   const fetchUniversities = async () => {
     try {
@@ -46,13 +42,7 @@ const NotificationPage = () => {
 
   const fetchNotifications = async () => {
     try {
-      let url = `${BASE_URL}/api/notifications`;
-      const params = [];
-      if (filterStatus !== "all") params.push(`status=${filterStatus}`);
-      if (filterUniversity) params.push(`university=${filterUniversity.value}`);
-      if (params.length > 0) url += `?${params.join('&')}`;
-
-      const response = await fetch(url);
+      const response = await fetch(`${BASE_URL}/api/notifications`);
       if (!response.ok) throw new Error("Failed to fetch notifications");
       const data = await response.json();
       setNotifications(data);
@@ -99,7 +89,7 @@ const NotificationPage = () => {
       setLoading(false);
     }
   };
-
+  
   const parseJsonField = (jsonString) => {
     try {
       return JSON.parse(jsonString) || [];
@@ -110,7 +100,7 @@ const NotificationPage = () => {
 
   return (
     <Container fluid className="p-4">
-      <Row className="mb-4">
+      <Row>
         <Col xs={12} md={6}>
           <Card className="shadow p-4" style={{ borderRadius: "15px" }}>
             <h4 className="mb-4 text-center">Send New Notification</h4>
@@ -118,7 +108,9 @@ const NotificationPage = () => {
             {success && <Alert variant="success">{success}</Alert>}
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-3">
-                <Form.Label><strong>Select Universities</strong></Form.Label>
+                <Form.Label>
+                  <strong>Select Universities</strong>
+                </Form.Label>
                 <Select
                   isMulti
                   options={universities}
@@ -128,7 +120,9 @@ const NotificationPage = () => {
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label><strong>Subject</strong></Form.Label>
+                <Form.Label>
+                  <strong>Subject</strong>
+                </Form.Label>
                 <Form.Control
                   type="text"
                   value={subject}
@@ -137,7 +131,9 @@ const NotificationPage = () => {
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label><strong>Message Body</strong></Form.Label>
+                <Form.Label>
+                  <strong>Message Body</strong>
+                </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={5}
@@ -153,30 +149,10 @@ const NotificationPage = () => {
           </Card>
         </Col>
         <Col xs={12} md={6}>
-          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%" }}>
-            <h4 className="mb-3 text-center">Notification Filters</h4>
-            <InputGroup className="mb-3">
-              <FormControl
-                as="select"
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-              >
-                <option value="all">All Statuses</option>
-                <option value="sent">Sent</option>
-                <option value="failed">Failed</option>
-              </FormControl>
-              <Select
-                className="ms-2"
-                options={universities}
-                value={filterUniversity}
-                onChange={setFilterUniversity}
-                placeholder="Filter by University..."
-                isClearable
-              />
-            </InputGroup>
+          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%", overflowY: "auto" }}>
             <h4 className="mb-3 text-center">Sent Notifications</h4>
             {notifications.length === 0 ? (
-              <p className="text-center">No notifications found.</p>
+              <p className="text-center">No notifications sent yet.</p>
             ) : (
               <ListGroup variant="flush">
                 {notifications.map((n) => {
@@ -184,21 +160,60 @@ const NotificationPage = () => {
                   const recipients = parseJsonField(n.recipients);
                   const sentCount = recipients.filter(r => r.status === 'sent').length;
                   const failedCount = recipients.filter(r => r.status === 'failed').length;
+                  const totalUniversities = universitiesList.length;
 
                   return (
-                    <ListGroup.Item key={n.id} className="d-flex justify-content-between align-items-start">
-                      <div>
-                        <strong>Subject:</strong> {n.subject}<br />
-                        <strong>Universities:</strong>{" "}
-                        {universitiesList.map((u) => (
-                          <Badge key={u} bg="info" className="me-1 mb-1">{u}</Badge>
-                        ))}<br />
-                        <small className="text-muted">
-                          Sent: {sentCount}, Failed: {failedCount}
-                        </small><br />
-                        <small className="text-muted">
-                          {new Date(n.created_at).toLocaleString()}
-                        </small>
+                    <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+                      <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "15px" }}>
+                        {/* Subject */}
+                        <div className="mb-2">
+                          <h6 style={{ color: "#202124", margin: "0", fontWeight: "600" }}>
+                            {n.subject}
+                          </h6>
+                        </div>
+                        
+                        {/* Message */}
+                        <div className="mb-3">
+                          <p style={{ color: "#5f6368", margin: "0", fontSize: "14px", lineHeight: "1.4" }}>
+                            {n.body.length > 100 ? `${n.body.substring(0, 100)}...` : n.body}
+                          </p>
+                        </div>
+                        
+                        {/* Universities */}
+                        <div className="mb-3">
+                          <div className="d-flex flex-wrap align-items-center">
+                            <span style={{ color: "#202124", fontSize: "13px", fontWeight: "500", marginRight: "8px" }}>
+                              Universities:
+                            </span>
+                            {universitiesList.slice(0, 3).map((u) => (
+                              <Badge key={u} bg="secondary" className="me-1 mb-1" style={{ fontSize: "11px" }}>
+                                {u}
+                              </Badge>
+                            ))}
+                            {totalUniversities > 3 && (
+                              <Badge bg="light" text="dark" className="me-1 mb-1" style={{ fontSize: "11px" }}>
+                                +{totalUniversities - 3} more
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Status and Count */}
+                        <div className="d-flex justify-content-between align-items-center">
+                          <div className="d-flex align-items-center">
+                            <Badge bg="success" className="me-2" style={{ fontSize: "11px" }}>
+                              Sent to {sentCount} {sentCount === 1 ? 'university' : 'universities'}
+                            </Badge>
+                            {failedCount > 0 && (
+                              <Badge bg="danger" className="me-2" style={{ fontSize: "11px" }}>
+                                {failedCount} failed
+                              </Badge>
+                            )}
+                          </div>
+                          <small style={{ color: "#5f6368", fontSize: "12px" }}>
+                            {new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </small>
+                        </div>
                       </div>
                     </ListGroup.Item>
                   );

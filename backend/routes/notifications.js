@@ -23,31 +23,16 @@ module.exports = (db) => {
     });
   });
 
-  // GET /notifications - fetch all sent notifications with filters
+  // GET /notifications - fetch all sent notifications
   router.get('/notifications', (req, res) => {
-    const { status, university } = req.query;
-    let sql = `
+    const sql = `
       SELECT id, subject, body, universities, recipients, status, created_at
       FROM notifications
+      WHERE status = 'sent'
+      ORDER BY created_at DESC
     `;
-    const params = [];
-
-    // Apply filters
-    const conditions = [];
-    if (status && status !== 'all') {
-      conditions.push(`status = ?`);
-      params.push(status);
-    }
-    if (university) {
-      conditions.push(`JSON_CONTAINS(universities, ?)`);
-      params.push(`"${university}"`);
-    }
-    if (conditions.length > 0) {
-      sql += ` WHERE ${conditions.join(' AND ')}`;
-    }
-    sql += ` ORDER BY created_at DESC`;
-
-    db.query(sql, params, (err, results) => {
+    
+    db.query(sql, (err, results) => {
       if (err) {
         console.error('Error fetching notifications:', err);
         return res.status(500).json({ msg: 'Server error' });

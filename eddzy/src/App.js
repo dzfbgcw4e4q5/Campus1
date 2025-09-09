@@ -39,8 +39,14 @@ import CollageNotifications from './collage/Components/Notifications';
 import CollageProfile from './collage/Components/Profile';
 import CollageContactus from './collage/Components/Contactus';
 import CollagePrograms from './collage/Components/Programs';
+import UserDashboard from './user/pages/Dashboard';
 
 const PrivateRoute = ({ children }) => {
+  const isAuthenticated = !!localStorage.getItem('token');
+  return isAuthenticated ? children : <Navigate to="/student-login" />;
+};
+
+const UserPrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
 };
@@ -87,7 +93,7 @@ const App = () => {
           <Route path="login" element={<SuperAdminLogin />} />
 
           {/* Protected superadmin area wrapped with Layout */}
-          <Route element={<AdminProtected><Layout /></AdminProtected>}>
+          <Route element={<AdminProtected><Layout /></AdminProtected>} >
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="add-program" element={<AddProgram />} />
             <Route path="users" element={<Users />} />
@@ -102,7 +108,7 @@ const App = () => {
           <Route index element={<Navigate to="/collage/login" replace />} />
           <Route path="login" element={<CollageLoginRoute />} />
           <Route path="register" element={<CollageRegisterRoute />} />
-          <Route element={<CollageProtected><Outlet /></CollageProtected>}>
+          <Route element={<CollageProtected><Outlet /></CollageProtected>} >
             <Route path="dashboard" element={<CollageDashboard />} />
             <Route path="notifications" element={<CollageNotifications />} />
             <Route path="users" element={<CollageUsers />} />
@@ -112,6 +118,16 @@ const App = () => {
             <Route index element={<Navigate to="dashboard" replace />} />
           </Route>
         </Route>
+
+        {/* User dashboard route */}
+        <Route 
+          path="/user/dashboard" 
+          element={
+            <UserPrivateRoute>
+              <UserDashboard />
+            </UserPrivateRoute>
+          } 
+        />
 
         {/* User routes wrapped in UserLayout with Header */}
         <Route element={<UserLayout />}>
