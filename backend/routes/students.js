@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 module.exports = (db) => {
   const router = express.Router();
@@ -311,6 +312,42 @@ router.put('/enroll/:id/status', (req, res) => {
     res.json({ msg: 'Status updated successfully' });
   });
 });
+
+router.get('/enroll/check-paid-status', (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+      if (err) {
+        console.error('JWT verification error:', err);
+        return res.status(401).json({ error: 'Invalid token' });
+      }
+
+      // Get user email from token
+      const userEmail = decoded.email;
+      console.log('Checking paid status for email:', userEmail);
+      
+      // Check if user has any paid enrollment
+      db.query(
+        'SELECT COUNT(*) as count FROM enroll WHERE email = ? AND paid_status = ?',
+        [userEmail, 'paid'],
+        (error, results) => {
+          if (error) {
+            console.error('Error checking enrollment status:', error);
+            return res.status(500).json({ error: 'Server error' });
+          }
+
+          const count = results[0].count;
+          console.log('Paid enrollment count for', userEmail, ':', count);
+          res.json({ hasPaidEnrollment: count > 0 });
+        }
+      );
+    });
+  });
+
 
   return router;
 };

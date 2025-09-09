@@ -8,22 +8,71 @@ export default function Navbar() {
   const [hoveredItem, setHoveredItem] = useState(null);
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false); // Track login state
+  const [hasPaidEnrollment, setHasPaidEnrollment] = useState(false); // Track paid enrollment status
+  const [isLoading, setIsLoading] = useState(true); // Track loading state
   const [courses, setCourses] = useState([]); // Fetched courses for Programs dropdown
   const dropdownRefs = useRef({}); // Map of refs for dropdown containers
-
+  
   // Check login state on mount and when storage/login events change
   useEffect(() => {
-    const updateLoginState = () => setIsLoggedIn(!!localStorage.getItem('token'));
+    const updateLoginState = () => {
+      const loggedIn = !!localStorage.getItem('token');
+      setIsLoggedIn(loggedIn);
+      
+      // If logged in, check enrollment status
+      if (loggedIn) {
+        checkEnrollmentStatus();
+      } else {
+        setHasPaidEnrollment(false);
+        setIsLoading(false);
+      }
+    };
+    
     updateLoginState();
+    
     const handleStorageChange = () => updateLoginState();
     const handleLoginEvent = () => updateLoginState();
+    
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('loginStateChange', handleLoginEvent);
+    
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('loginStateChange', handleLoginEvent);
     };
   }, []);
+
+  // Function to check if user has paid enrollment
+  const checkEnrollmentStatus = async () => {
+    setIsLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setHasPaidEnrollment(false);
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/api/enroll/check-paid-status`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setHasPaidEnrollment(data.hasPaidEnrollment);
+      } else {
+        console.error('Failed to check enrollment status:', response.status);
+        setHasPaidEnrollment(false);
+      }
+    } catch (error) {
+      console.error('Error checking enrollment status:', error);
+      setHasPaidEnrollment(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Fetch courses for Programs dropdown
   useEffect(() => {
@@ -75,12 +124,15 @@ export default function Navbar() {
     };
     updateHeight();
     window.addEventListener("resize", updateHeight);
+    
     const applyVar = () => {
       document.documentElement.style.setProperty("--header-height", `${headerRef.current?.getBoundingClientRect().height || 0}px`);
     };
     applyVar();
+    
     const ro = new ResizeObserver(applyVar);
     if (headerRef.current) ro.observe(headerRef.current);
+    
     return () => {
       window.removeEventListener("resize", updateHeight);
       ro.disconnect();
@@ -290,6 +342,7 @@ export default function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem('token'); // Remove token
     setIsLoggedIn(false); // Update state
+    setHasPaidEnrollment(false); // Reset enrollment status
     window.location.href = '/'; // Redirect to home
   };
 
@@ -434,11 +487,21 @@ export default function Navbar() {
         <ul style={styles.navRight}>
           {isLoggedIn ? (
             <>
-              <li style={styles.navItem}>
-                <Link to="/user/dashboard" style={{ ...styles.navLink, backgroundColor: '#00A884', color: 'white', padding: '8px 15px', borderRadius: '6px', textDecoration: 'none' }}>
-                  Dashboard
-                </Link>
-              </li>
+              {/* Only show Dashboard button if user has paid enrollment */}
+              {!isLoading && hasPaidEnrollment && (
+                <li style={styles.navItem}>
+                  <Link to="/user/dashboard" style={{ 
+                    ...styles.navLink, 
+                    backgroundColor: '#00A884', 
+                    color: 'white', 
+                    padding: '8px 15px', 
+                    borderRadius: '6px', 
+                    textDecoration: 'none' 
+                  }}>
+                    Dashboard
+                  </Link>
+                </li>
+              )}
               <li style={styles.navItem}>
                 <button
                   style={{
