@@ -17,12 +17,20 @@ const dashboardRoutes = require('./routes/dashboard');
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
 
+
 const app = express();
 app.use(express.json({ limit: '10mb' }));
-app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:3001'] })); // Allow frontend origin(s)
+
+// Configure CORS to allow credentials
+app.use(cors({
+  origin: ['http://localhost:3000', 'http://localhost:3001'],
+  credentials: true, // This is crucial for session cookies
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(fileUpload());
 
-// Serve uploaded files statically (optional)
 // Support both lowercase and capitalized directory names just in case
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/uploads', express.static(path.join(__dirname, 'Uploads')));

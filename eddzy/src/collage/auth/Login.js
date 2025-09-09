@@ -1,93 +1,166 @@
-// Updated Login.js (frontend file)
-// No major functional changes needed based on your request, as login doesn't involve colg_id selection (it's email/password only).
-// The backend already returns the admin profile including colg_id on successful login, and it's stored in localStorage.
-// I added a minor update: after login, it checks the stored adminProfile's colg_id (if needed for future routing/validation), but since you didn't specify changes, it's mostly unchanged.
-// If you meant something else for login (e.g., student login or additional fields), provide more details.
-
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import "./Login.css";
+import "./Login.css"; // Fixed import name
 import { BASE_URL } from "../../config";
-
+import { FaLock, FaUser, FaKey, FaFacebookF, FaTwitter, FaGoogle } from "react-icons/fa";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
+  const particlesRef = useRef(null);
+  
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
+    
     try {
       const baseUrl = BASE_URL;
       const response = await fetch(`${baseUrl}/api/auth/admin/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json"
+        },
+        credentials: 'include',
         body: JSON.stringify({ email, password }),
       });
+      
       const data = await response.json();
+      
       if (!response.ok) {
         setError(data?.error || "Invalid email or password. Please try again.");
+        setLoading(false);
         return;
       }
+      
       localStorage.setItem("isLoggedIn", "true");
       localStorage.setItem("adminProfile", JSON.stringify(data.admin));
       
-      // Optional: You can access colg_id here if needed for custom logic
-      // const admin = data.admin;
-      // if (!admin.colg_id) {
-      //   setError("No college ID associated with this account.");
-      //   return;
-      // }
-      
       navigate("/collage/dashboard");
     } catch (err) {
+      console.error("Login error:", err);
       setError("Login failed. Please try again.");
+      setLoading(false);
     }
   };
 
+  // Create floating particles
+  useEffect(() => {
+    const createParticles = () => {
+      if (!particlesRef.current) return;
+      
+      const particlesContainer = particlesRef.current;
+      const particleCount = 50;
+      
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.classList.add('particle');
+        
+        const size = Math.random() * 20 + 5;
+        const posX = Math.random() * 100;
+        const posY = Math.random() * 100;
+        const delay = Math.random() * 15;
+        const duration = Math.random() * 10 + 15;
+        
+        particle.style.width = `${size}px`;
+        particle.style.height = `${size}px`;
+        particle.style.left = `${posX}vw`;
+        particle.style.top = `${posY}vh`;
+        particle.style.animationDelay = `${delay}s`;
+        particle.style.animationDuration = `${duration}s`;
+        
+        const colors = ['rgba(149, 102, 224, 0.5)', 'rgba(79, 172, 254, 0.5)', 'rgba(255, 138, 0, 0.5)'];
+        particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+        
+        particlesContainer.appendChild(particle);
+      }
+    };
+    
+    createParticles();
+    
+    return () => {
+      if (particlesRef.current) {
+        particlesRef.current.innerHTML = '';
+      }
+    };
+  }, []);
+
   return (
-    <div className="colg_login-body">
-      <main className="colg_login-content">
-        <div className="colg_login-container">
-          <h2>Login</h2>
-          {error && <p className="colg_login-error">{error}</p>}
+    <div className="new-login-page">
+      <div className="background-shapes">
+        <div className="shape shape-1"></div>
+        <div className="shape shape-2"></div>
+        <div className="shape shape-3"></div>
+      </div>
+      
+      <div className="particles" ref={particlesRef}></div>
+      
+      <div className="container">
+        <div className="login-card">
+          <div className="logo">
+            <div className="icon"><FaLock /></div>
+            <h1>Welcome Back</h1>
+            <p>Sign in to continue your journey</p>
+          </div>
+          
           <form onSubmit={handleLogin}>
-            <div className="colg_login-form-group">
-              <label htmlFor="email">Email</label>
-              <input
-                type="email"
-                id="email"
-                placeholder="Enter your email"
+            {error && <p className="error-message">{error}</p>}
+            
+            <div className="input-group">
+              <input 
+                type="text" 
+                className="input-field" 
+                placeholder="Username or Email" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="colg_login-input"
+                autoComplete="off"
               />
+              <i className="input-icon"><FaUser /></i>
             </div>
-            <div className="colg_login-form-group">
-              <label htmlFor="password">Password</label>
-              <input
-                type="password"
-                id="password"
-                placeholder="Enter your password"
+            
+            <div className="input-group">
+              <input 
+                type="password" 
+                className="input-field" 
+                placeholder="Password" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="colg_login-input"
               />
+              <i className="input-icon"><FaKey /></i>
             </div>
-            <button type="submit" className="colg_login-button">
-              Login
+            
+            <div className="remember-forgot">
+              <div className="remember">
+                <input type="checkbox" id="remember" />
+                <label htmlFor="remember">Remember me</label>
+              </div>
+              <a href="#" className="forgot">Forgot Password?</a>
+            </div>
+            
+            <button type="submit" className="login-btn" disabled={loading}>
+              {loading ? <span><i className="fas fa-spinner fa-spin"></i> Authenticating...</span> : "Login Now"}
             </button>
+            
+            <div className="social-login">
+              <div className="social-text">Or login with</div>
+              <div className="social-icons">
+                <a href="#" className="social-icon"><FaFacebookF /></a>
+                <a href="#" className="social-icon"><FaTwitter /></a>
+                <a href="#" className="social-icon"><FaGoogle /></a>
+              </div>
+            </div>
+            
+            <div className="signup-link">
+              Don't have an account? <Link to="/collage/register">Sign Up Now</Link>
+            </div>
           </form>
-          <div className="colg_login-alt" style={{ marginTop: 12 }}>
-            <span>Don't have an account?</span>
-            <Link to="/collage/register" style={{ marginLeft: 8 }}>Register</Link>
-          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

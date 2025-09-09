@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
@@ -16,6 +17,15 @@ export default function Programs() {
   const [loading, setLoading] = useState(true);
   const [filtersChanged, setFiltersChanged] = useState(false);
   const [error, setError] = useState(""); // Add error state
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Track viewport for responsive behavior (Android/mobile fixes)
+  useEffect(() => {
+    const compute = () => setIsMobile(window.innerWidth <= 400);
+    compute();
+    window.addEventListener('resize', compute);
+    return () => window.removeEventListener('resize', compute);
+  }, []);
 
   // Sync filters from URL query on initial load and trigger a fetch
   useEffect(() => {
@@ -182,10 +192,10 @@ export default function Programs() {
       background: "#e6fff3",
       borderRadius: "6px",
       display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr auto",
-      gap: "16px",
-      alignItems: "end",
-      padding: "16px",
+      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr auto",
+      gap: isMobile ? "12px" : "16px",
+      alignItems: isMobile ? "stretch" : "end",
+      padding: isMobile ? "12px" : "16px",
     },
     filterField: {
       display: "flex",
@@ -197,31 +207,33 @@ export default function Programs() {
       fontWeight: 600,
     },
     input: {
-      width: "90%",
-      padding: "10px 12px",
+      width: isMobile ? "100%" : "90%",
+      padding: isMobile ? "12px" : "10px 12px",
       borderRadius: "6px",
       border: "1px solid #e1e1e1",
       outline: "none",
-      fontSize: "14px",
+      fontSize: isMobile ? "16px" : "14px", // 16px to avoid Android zoom on focus
       background: "#fff",
+      WebkitAppearance: "none",
     },
     searchBtn: {
-      gridColumn: "span 1",
+      gridColumn: isMobile ? "1 / -1" : "span 1", // full width on mobile
       background: "#18a57f",
       color: "#fff",
       fontWeight: 700,
       border: "none",
       borderRadius: "8px",
-      padding: "12px 18px",
+      padding: isMobile ? "14px" : "12px 18px",
       cursor: "pointer",
+      fontSize: isMobile ? "16px" : "14px",
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", // changed from auto-fit to auto-fill
-      gap: "18px 12px",
+      gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(auto-fill, minmax(220px, 1fr))",
+      gap: isMobile ? "12px" : "18px 12px",
       maxWidth: "1200px",
       margin: "0 auto",
-      justifyContent: "start", // added to align cards to the left
+      justifyContent: "start",
     },
     courseCard: {
       background: "#fff",
@@ -229,11 +241,12 @@ export default function Programs() {
       boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
       display: "flex",
       flexDirection: "column",
-      padding: "15px",
+      padding: isMobile ? "10px" : "15px",
       textAlign: "center",
       transition: "transform 0.2s ease",
-      maxWidth: "220px", // added to prevent stretching
-      margin: "0 auto",  // optional: center card if only one
+      maxWidth: isMobile ? "unset" : "220px",
+      width: isMobile ? "100%" : "auto",
+      margin: isMobile ? 0 : "0 auto",
     },
     courseImage: {
       position: "relative",
