@@ -96,6 +96,10 @@ const CollegeForm = () => {
   // Auto-fill from navigation state (Programs -> Enroll)
   const location = useLocation();
   useEffect(() => {
+    const student = JSON.parse(localStorage.getItem('student'));
+    if (student && student.email) {
+      setValues((prev) => ({ ...prev, EmailId: student.email }));
+    }
     const program = location?.state?.program;
     if (program) {
       setValues((prev) => ({
@@ -296,7 +300,7 @@ const CollegeForm = () => {
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
           placeholder={`Enter ${label}`}
-          readOnly={step === 1 && readOnlyFields.includes(name)}
+          readOnly={(step === 1 && readOnlyFields.includes(name)) || name === 'EmailId'}
         />
       )}
       {errors[name] && <div className="error-message">{errors[name]}</div>}
