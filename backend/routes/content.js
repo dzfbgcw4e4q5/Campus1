@@ -4,7 +4,6 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const cors = require('cors');
-const jwt = require('jsonwebtoken'); // Add this import
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
@@ -40,136 +39,7 @@ module.exports = (db) => {
   // Enable CORS for all routes
   router.use(cors());
   
-  // Helper function to verify JWT token
-  const verifyToken = (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ msg: 'Unauthorized' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-      if (err) {
-        return res.status(401).json({ msg: 'Invalid token' });
-      }
-      req.user = decoded;
-      next();
-    });
-  };
-
-  // Get all courses that the user has paid for
-  router.get('/user/courses', verifyToken, (req, res) => {
-    const userEmail = req.user.email;
-    
-    const query = `
-      SELECT e.course_id, p.course, p.course_name, p.duration_value, p.duration_unit, p.specialization
-      FROM enroll e
-      JOIN programs p ON e.course_id = p.id
-      WHERE e.email = ? AND e.paid_status = 'paid'
-    `;
-    
-    db.query(query, [userEmail], (err, results) => {
-      if (err) {
-        console.error('Error fetching paid courses:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      res.json(results);
-    });
-  });
-
-  // Get course content (videos, documents, materials) grouped by semester
-  router.get('/user/courses/:courseId/content', verifyToken, (req, res) => {
-    const userEmail = req.user.email;
-    const courseId = req.params.courseId;
-    
-    // First verify the user has paid for this course
-    const verifyQuery = `
-      SELECT e.colg_id, p.course, p.specialization
-      FROM enroll e
-      JOIN programs p ON e.course_id = p.id
-      WHERE e.email = ? AND e.course_id = ? AND e.paid_status = 'paid'
-    `;
-    
-    db.query(verifyQuery, [userEmail, courseId], (err, results) => {
-      if (err) {
-        console.error('Error verifying course enrollment:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      if (results.length === 0) {
-        return res.status(403).json({ msg: 'Not enrolled in this course or payment not completed' });
-      }
-      
-      const { colg_id, course, specialization } = results[0];
-      
-      // Get all content grouped by semester
-      const contentQuery = `
-        SELECT 'video' as type, id, title, url, description, semester, NULL as file_name, NULL as file_path, NULL as file_size
-        FROM videos 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        UNION ALL
-        SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size
-        FROM documents 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        UNION ALL
-        SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size
-        FROM materials 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        ORDER BY semester, type, title
-      `;
-      
-      db.query(contentQuery, [colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
-        if (err) {
-          console.error('Error fetching course content:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
-        // Group content by semester
-        const contentBySemester = {};
-        contentResults.forEach(item => {
-          const semester = item.semester || 'Semester 1';
-          if (!contentBySemester[semester]) {
-            contentBySemester[semester] = {
-              videos: [],
-              documents: [],
-              materials: []
-            };
-          }
-          
-          if (item.type === 'video') {
-            contentBySemester[semester].videos.push({
-              id: item.id,
-              title: item.title,
-              url: item.url,
-              description: item.description
-            });
-          } else if (item.type === 'document') {
-            contentBySemester[semester].documents.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          } else if (item.type === 'material') {
-            contentBySemester[semester].materials.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          }
-        });
-        
-        res.json(contentBySemester);
-      });
-    });
-  });
-
-  // Get all courses for a college (admin)
+  // Get all courses for a college
   router.get('/admin/courses', (req, res) => {
     const { colg_id } = req.query;
     if (!colg_id) {
@@ -183,7 +53,7 @@ module.exports = (db) => {
     });
   });
   
-  // Get all specializations for a course in a college (admin)
+  // Get all specializations for a course in a college
   router.get('/admin/specializations', (req, res) => {
     const { colg_id, course } = req.query;
     if (!colg_id || !course) {
@@ -241,19 +111,19 @@ module.exports = (db) => {
     console.log('POST /videos endpoint called');
     console.log('Request body:', req.body);
     
-    const { title, url, description, college_id, course, specialization, semester } = req.body;
+    const { title, url, description, college_id, course, specialization } = req.body;
     
-    if (!title || !url || !college_id || !course || !specialization || !semester) {
+    if (!title || !url || !college_id || !course || !specialization) {
       console.log('Missing required fields');
       return res.status(400).json({ msg: 'All required fields must be filled' });
     }
     
     const query = `
       INSERT INTO videos (title, url, description, college_id, course, specialization, semester, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+      VALUES (?, ?, ?, ?, ?, ?, "Semester 1", NOW())
     `;
     
-    const values = [title, url, description, college_id, course, specialization, semester];
+    const values = [title, url, description, college_id, course, specialization];
     console.log('Query values:', values);
     
     db.query(query, values, (err, result) => {
@@ -269,15 +139,15 @@ module.exports = (db) => {
   
   router.put('/videos/:id', (req, res) => {
     const { id } = req.params;
-    const { title, url, description, semester } = req.body;
+    const { title, url, description } = req.body;
     
     const query = `
       UPDATE videos 
-      SET title = ?, url = ?, description = ?, semester = ?, updated_at = NOW()
+      SET title = ?, url = ?, description = ?, updated_at = NOW()
       WHERE id = ?
     `;
     
-    db.query(query, [title, url, description, semester, id], (err, result) => {
+    db.query(query, [title, url, description, id], (err, result) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
       if (result.affectedRows === 0) return res.status(404).json({ msg: 'Video not found' });
       res.json({ msg: 'Video updated successfully' });
@@ -339,16 +209,16 @@ module.exports = (db) => {
     console.log('Request body:', req.body);
     console.log('Request file:', req.file);
     
-    const { title, description, college_id, course, specialization, semester } = req.body;
+    const { title, description, college_id, course, specialization } = req.body;
     
-    if (!title || !req.file || !college_id || !course || !specialization || !semester) {
+    if (!title || !req.file || !college_id || !course || !specialization) {
       console.log('Missing required fields');
       return res.status(400).json({ msg: 'All required fields must be filled' });
     }
     
     const query = `
       INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, "Semester 1", NOW())
     `;
     
     const documentData = [
@@ -359,8 +229,7 @@ module.exports = (db) => {
       `${(req.file.size / (1024 * 1024)).toFixed(1)} MB`,
       college_id,
       course,
-      specialization,
-      semester
+      specialization
     ];
     
     console.log('Document data:', documentData);
@@ -378,13 +247,13 @@ module.exports = (db) => {
   
   router.put('/documents/:id', upload.single('file'), (req, res) => {
     const { id } = req.params;
-    const { title, description, semester } = req.body;
+    const { title, description } = req.body;
     
     // If a new file is uploaded, update file info as well
     if (req.file) {
       const query = `
         UPDATE documents 
-        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, updated_at = NOW()
+        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, updated_at = NOW()
         WHERE id = ?
       `;
       
@@ -394,7 +263,6 @@ module.exports = (db) => {
         req.file.originalname,
         req.file.path,
         `${(req.file.size / (1024 * 1024)).toFixed(1)} MB`,
-        semester,
         id
       ];
       
@@ -406,11 +274,11 @@ module.exports = (db) => {
     } else {
       const query = `
         UPDATE documents 
-        SET title = ?, description = ?, semester = ?, updated_at = NOW()
+        SET title = ?, description = ?, updated_at = NOW()
         WHERE id = ?
       `;
       
-      db.query(query, [title, description, semester, id], (err, result) => {
+      db.query(query, [title, description, id], (err, result) => {
         if (err) return res.status(500).json({ msg: 'Server error' });
         if (result.affectedRows === 0) return res.status(404).json({ msg: 'Document not found' });
         res.json({ msg: 'Document updated successfully' });
@@ -486,16 +354,16 @@ module.exports = (db) => {
     console.log('Request body:', req.body);
     console.log('Request file:', req.file);
     
-    const { title, description, college_id, course, specialization, semester } = req.body;
+    const { title, description, college_id, course, specialization } = req.body;
     
-    if (!title || !req.file || !college_id || !course || !specialization || !semester) {
+    if (!title || !req.file || !college_id || !course || !specialization) {
       console.log('Missing required fields');
       return res.status(400).json({ msg: 'All required fields must be filled' });
     }
     
     const query = `
       INSERT INTO materials (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, "Semester 1", NOW())
     `;
     
     const materialData = [
@@ -506,8 +374,7 @@ module.exports = (db) => {
       `${(req.file.size / (1024 * 1024)).toFixed(1)} MB`,
       college_id,
       course,
-      specialization,
-      semester
+      specialization
     ];
     
     console.log('Material data:', materialData);
@@ -525,13 +392,13 @@ module.exports = (db) => {
   
   router.put('/materials/:id', upload.single('file'), (req, res) => {
     const { id } = req.params;
-    const { title, description, semester } = req.body;
+    const { title, description } = req.body;
     
     // If a new file is uploaded, update file info as well
     if (req.file) {
       const query = `
         UPDATE materials 
-        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, updated_at = NOW()
+        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, updated_at = NOW()
         WHERE id = ?
       `;
       
@@ -541,7 +408,6 @@ module.exports = (db) => {
         req.file.originalname,
         req.file.path,
         `${(req.file.size / (1024 * 1024)).toFixed(1)} MB`,
-        semester,
         id
       ];
       
@@ -553,11 +419,11 @@ module.exports = (db) => {
     } else {
       const query = `
         UPDATE materials 
-        SET title = ?, description = ?, semester = ?, updated_at = NOW()
+        SET title = ?, description = ?, updated_at = NOW()
         WHERE id = ?
       `;
       
-      db.query(query, [title, description, semester, id], (err, result) => {
+      db.query(query, [title, description, id], (err, result) => {
         if (err) return res.status(500).json({ msg: 'Server error' });
         if (result.affectedRows === 0) return res.status(404).json({ msg: 'Material not found' });
         res.json({ msg: 'Material updated successfully' });
@@ -585,6 +451,139 @@ module.exports = (db) => {
         if (deleteErr) return res.status(500).json({ msg: 'Server error' });
         res.json({ msg: 'Material deleted successfully' });
       });
+    });
+  });
+  
+  // ===== NEW USER PANEL ENDPOINTS =====
+  
+  // Get videos by course for user panel
+  router.get('/user/videos/:courseName', (req, res) => {
+    const courseName = req.params.courseName;
+    
+    if (!courseName) {
+      return res.status(400).json({ msg: 'Course name is required' });
+    }
+    
+    // Query to get videos for this course, grouped by semester
+    const query = `
+      SELECT v.*, p.semester 
+      FROM videos v
+      JOIN programs p ON v.course = p.course AND v.college_id = p.colg_id
+      WHERE v.course = ? AND p.status = 'Active'
+      ORDER BY p.semester, v.title
+    `;
+    
+    db.query(query, [courseName], (err, results) => {
+      if (err) {
+        console.error('Error fetching course videos:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Group videos by semester
+      const videosBySemester = {};
+      results.forEach(video => {
+        const semester = video.semester || 'Semester 1';
+        if (!videosBySemester[semester]) {
+          videosBySemester[semester] = [];
+        }
+        videosBySemester[semester].push({
+          id: video.id,
+          title: video.title,
+          url: video.url,
+          description: video.description,
+          duration: video.duration || 'N/A'
+        });
+      });
+      
+      res.json(videosBySemester);
+    });
+  });
+  
+  // Get documents by course for user panel
+  router.get('/user/documents/:courseName', (req, res) => {
+    const courseName = req.params.courseName;
+    
+    if (!courseName) {
+      return res.status(400).json({ msg: 'Course name is required' });
+    }
+    
+    // Query to get documents for this course, grouped by semester
+    const query = `
+      SELECT d.*, p.semester 
+      FROM documents d
+      JOIN programs p ON d.course = p.course AND d.college_id = p.colg_id
+      WHERE d.course = ? AND p.status = 'Active'
+      ORDER BY p.semester, d.title
+    `;
+    
+    db.query(query, [courseName], (err, results) => {
+      if (err) {
+        console.error('Error fetching course documents:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Group documents by semester
+      const documentsBySemester = {};
+      results.forEach(doc => {
+        const semester = doc.semester || 'Semester 1';
+        if (!documentsBySemester[semester]) {
+          documentsBySemester[semester] = [];
+        }
+        documentsBySemester[semester].push({
+          id: doc.id,
+          title: doc.title,
+          description: doc.description,
+          file_name: doc.file_name,
+          file_path: doc.file_path,
+          file_size: doc.file_size
+        });
+      });
+      
+      res.json(documentsBySemester);
+    });
+  });
+  
+  // Get materials by course for user panel
+  router.get('/user/materials/:courseName', (req, res) => {
+    const courseName = req.params.courseName;
+    
+    if (!courseName) {
+      return res.status(400).json({ msg: 'Course name is required' });
+    }
+    
+    // Query to get materials for this course, grouped by semester
+    const query = `
+      SELECT m.*, p.semester 
+      FROM materials m
+      JOIN programs p ON m.course = p.course AND m.college_id = p.colg_id
+      WHERE m.course = ? AND p.status = 'Active'
+      ORDER BY p.semester, m.title
+    `;
+    
+    db.query(query, [courseName], (err, results) => {
+      if (err) {
+        console.error('Error fetching course materials:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Group materials by semester
+      const materialsBySemester = {};
+      results.forEach(material => {
+        const semester = material.semester || 'Semester 1';
+        if (!materialsBySemester[semester]) {
+          materialsBySemester[semester] = [];
+        }
+        materialsBySemester[semester].push({
+          id: material.id,
+          title: material.title,
+          description: material.description,
+          file_name: material.file_name,
+          file_path: material.file_path,
+          file_size: material.file_size
+        });
+      });
+      
+      res.json(materialsBySemester);
     });
   });
   

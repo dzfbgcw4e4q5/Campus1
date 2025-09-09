@@ -42,7 +42,7 @@ const ContentPage = () => {
   
   // Video states
   const [videos, setVideos] = useState([]);
-  const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '' });
+  const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '' });
   const [showVideoForm, setShowVideoForm] = useState(false);
   const [editingVideo, setEditingVideo] = useState(null);
   const [videoSearchTerm, setVideoSearchTerm] = useState('');
@@ -50,7 +50,7 @@ const ContentPage = () => {
   
   // Document states
   const [documents, setDocuments] = useState([]);
-  const [newDocument, setNewDocument] = useState({ title: '', description: '' });
+  const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '' });
   const [documentFile, setDocumentFile] = useState(null);
   const [showDocumentForm, setShowDocumentForm] = useState(false);
   const [editingDocument, setEditingDocument] = useState(null);
@@ -59,7 +59,7 @@ const ContentPage = () => {
   
   // Material states
   const [materials, setMaterials] = useState([]);
-  const [newMaterial, setNewMaterial] = useState({ title: '', description: '' });
+  const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '' });
   const [materialFile, setMaterialFile] = useState(null);
   const [showMaterialForm, setShowMaterialForm] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState(null);
@@ -248,8 +248,8 @@ const ContentPage = () => {
     console.log('selectedCourse:', selectedCourse);
     console.log('selectedSpecialization:', selectedSpecialization);
     
-    if (!newVideo.title || !newVideo.url) {
-      setUploadError('Title and URL are required');
+    if (!newVideo.title || !newVideo.url || !newVideo.semester) {
+      setUploadError('Title, URL, and Semester are required');
       return;
     }
     
@@ -264,7 +264,8 @@ const ContentPage = () => {
         description: newVideo.description || '',
         college_id: collegeId,
         course: selectedCourse,
-        specialization: selectedSpecialization
+        specialization: selectedSpecialization,
+        semester: newVideo.semester
       };
       
       console.log('videoData to be sent:', videoData);
@@ -316,7 +317,7 @@ const ContentPage = () => {
         }
       }
       
-      setNewVideo({ title: '', url: '', description: '' });
+      setNewVideo({ title: '', url: '', description: '', semester: '' });
       setShowVideoForm(false);
       fetchContent();
     } catch (error) {
@@ -331,7 +332,8 @@ const ContentPage = () => {
     setNewVideo({
       title: video.title,
       url: video.url,
-      description: video.description
+      description: video.description,
+      semester: video.semester || ''
     });
     setEditingVideo(video);
     setShowVideoForm(true);
@@ -359,7 +361,7 @@ const ContentPage = () => {
   };
   
   const handleCancelVideoForm = () => {
-    setNewVideo({ title: '', url: '', description: '' });
+    setNewVideo({ title: '', url: '', description: '', semester: '' });
     setShowVideoForm(false);
     setEditingVideo(null);
     setUploadError('');
@@ -374,8 +376,8 @@ const ContentPage = () => {
   };
   
   const handleAddDocument = async () => {
-    if (!newDocument.title || !documentFile) {
-      setUploadError('Title and file are required');
+    if (!newDocument.title || !documentFile || !newDocument.semester) {
+      setUploadError('Title, file, and semester are required');
       return;
     }
     
@@ -391,6 +393,7 @@ const ContentPage = () => {
       formData.append('college_id', collegeId);
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newDocument.semester);
       
       console.log('FormData entries:');
       for (let pair of formData.entries()) {
@@ -428,7 +431,7 @@ const ContentPage = () => {
         }
       }
       
-      setNewDocument({ title: '', description: '' });
+      setNewDocument({ title: '', description: '', semester: '' });
       setDocumentFile(null);
       setShowDocumentForm(false);
       fetchContent();
@@ -443,7 +446,8 @@ const ContentPage = () => {
   const handleEditDocument = (document) => {
     setNewDocument({
       title: document.title,
-      description: document.description
+      description: document.description,
+      semester: document.semester || ''
     });
     setEditingDocument(document);
     setShowDocumentForm(true);
@@ -471,7 +475,7 @@ const ContentPage = () => {
   };
   
   const handleCancelDocumentForm = () => {
-    setNewDocument({ title: '', description: '' });
+    setNewDocument({ title: '', description: '', semester: '' });
     setDocumentFile(null);
     setShowDocumentForm(false);
     setEditingDocument(null);
@@ -487,8 +491,8 @@ const ContentPage = () => {
   };
   
   const handleAddMaterial = async () => {
-    if (!newMaterial.title || !materialFile) {
-      setUploadError('Title and file are required');
+    if (!newMaterial.title || !materialFile || !newMaterial.semester) {
+      setUploadError('Title, file, and semester are required');
       return;
     }
     
@@ -504,6 +508,7 @@ const ContentPage = () => {
       formData.append('college_id', collegeId);
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newMaterial.semester);
       
       console.log('FormData entries:');
       for (let pair of formData.entries()) {
@@ -541,7 +546,7 @@ const ContentPage = () => {
         }
       }
       
-      setNewMaterial({ title: '', description: '' });
+      setNewMaterial({ title: '', description: '', semester: '' });
       setMaterialFile(null);
       setShowMaterialForm(false);
       fetchContent();
@@ -556,7 +561,8 @@ const ContentPage = () => {
   const handleEditMaterial = (material) => {
     setNewMaterial({
       title: material.title,
-      description: material.description
+      description: material.description,
+      semester: material.semester || ''
     });
     setEditingMaterial(material);
     setShowMaterialForm(true);
@@ -584,7 +590,7 @@ const ContentPage = () => {
   };
   
   const handleCancelMaterialForm = () => {
-    setNewMaterial({ title: '', description: '' });
+    setNewMaterial({ title: '', description: '', semester: '' });
     setMaterialFile(null);
     setShowMaterialForm(false);
     setEditingMaterial(null);
@@ -661,6 +667,17 @@ const ContentPage = () => {
                     />
                   </div>
                   <div className="form-group">
+                    <label htmlFor="video-semester">Semester *</label>
+                    <input 
+                      type="text" 
+                      id="video-semester"
+                      className="form-control" 
+                      placeholder="e.g., Semester 1"
+                      value={newVideo.semester}
+                      onChange={(e) => setNewVideo({...newVideo, semester: e.target.value})}
+                    />
+                  </div>
+                  <div className="form-group">
                     <label htmlFor="video-description">Description</label>
                     <textarea 
                       id="video-description"
@@ -675,7 +692,7 @@ const ContentPage = () => {
                     <button 
                       className="btn btn-success" 
                       onClick={handleAddVideo}
-                      disabled={!newVideo.title || !newVideo.url || uploading}
+                      disabled={!newVideo.title || !newVideo.url || !newVideo.semester || uploading}
                     >
                       {uploading ? <FaSpinner className="spinner" /> : <FaSave />} 
                       {editingVideo ? 'Update Video' : 'Add Video'}
@@ -745,6 +762,9 @@ const ContentPage = () => {
                         <span className="badge badge-secondary">
                           {video.specialization}
                         </span>
+                        <span className="badge badge-primary">
+                          {video.semester || 'Semester 1'}
+                        </span>
                       </div>
                       <div className="video-actions">
                         <button 
@@ -806,6 +826,17 @@ const ContentPage = () => {
                     />
                   </div>
                   <div className="form-group">
+                    <label htmlFor="document-semester">Semester *</label>
+                    <input 
+                      type="text" 
+                      id="document-semester"
+                      className="form-control" 
+                      placeholder="e.g., Semester 1"
+                      value={newDocument.semester}
+                      onChange={(e) => setNewDocument({...newDocument, semester: e.target.value})}
+                    />
+                  </div>
+                  <div className="form-group">
                     <label htmlFor="document-description">Description</label>
                     <textarea 
                       id="document-description"
@@ -839,7 +870,7 @@ const ContentPage = () => {
                     <button 
                       className="btn btn-success" 
                       onClick={handleAddDocument}
-                      disabled={!newDocument.title || !documentFile || uploading}
+                      disabled={!newDocument.title || !documentFile || !newDocument.semester || uploading}
                     >
                       {uploading ? <FaSpinner className="spinner" /> : <FaSave />} 
                       {editingDocument ? 'Update Document' : 'Add Document'}
@@ -899,6 +930,7 @@ const ContentPage = () => {
                     <tr>
                       <th>Title</th>
                       <th>Description</th>
+                      <th>Semester</th>
                       <th>File Name</th>
                       <th>File Size</th>
                       <th>Course</th>
@@ -911,6 +943,7 @@ const ContentPage = () => {
                       <tr key={doc.id}>
                         <td>{doc.title}</td>
                         <td>{doc.description}</td>
+                        <td>{doc.semester || 'Semester 1'}</td>
                         <td>{doc.file_name}</td>
                         <td>{doc.file_size}</td>
                         <td>{doc.course}</td>
@@ -978,6 +1011,17 @@ const ContentPage = () => {
                     />
                   </div>
                   <div className="form-group">
+                    <label htmlFor="material-semester">Semester *</label>
+                    <input 
+                      type="text" 
+                      id="material-semester"
+                      className="form-control" 
+                      placeholder="e.g., Semester 1"
+                      value={newMaterial.semester}
+                      onChange={(e) => setNewMaterial({...newMaterial, semester: e.target.value})}
+                    />
+                  </div>
+                  <div className="form-group">
                     <label htmlFor="material-description">Description</label>
                     <textarea 
                       id="material-description"
@@ -1011,7 +1055,7 @@ const ContentPage = () => {
                     <button 
                       className="btn btn-success" 
                       onClick={handleAddMaterial}
-                      disabled={!newMaterial.title || !materialFile || uploading}
+                      disabled={!newMaterial.title || !materialFile || !newMaterial.semester || uploading}
                     >
                       {uploading ? <FaSpinner className="spinner" /> : <FaSave />} 
                       {editingMaterial ? 'Update Material' : 'Add Material'}
@@ -1080,6 +1124,9 @@ const ContentPage = () => {
                         </span>
                         <span className="badge badge-secondary">
                           {material.specialization}
+                        </span>
+                        <span className="badge badge-primary">
+                          {material.semester || 'Semester 1'}
                         </span>
                         <span className="file-size">{material.file_size}</span>
                       </div>
