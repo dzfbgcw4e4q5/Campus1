@@ -13,28 +13,31 @@ const notificationsRoutes = require('./routes/notifications');
 const fileUpload = require('express-fileupload');
 const path = require('path');
 const dashboardRoutes = require('./routes/dashboard');
+const contentRouter = require('./routes/content');
+const contentRoutes = require('./routes/content');
+
 
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
 
-
+// Initialize Express app
 const app = express();
-app.use(express.json({ limit: '10mb' }));
 
-// Configure CORS to allow credentials
+// Configure middleware
+app.use(express.json({ limit: '10mb' }));
 app.use(cors({
   origin: ['http://localhost:3000', 'http://localhost:3001'],
-  credentials: true, // This is crucial for session cookies
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-
 app.use(fileUpload());
 
 // Support both lowercase and capitalized directory names just in case
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/uploads', express.static(path.join(__dirname, 'Uploads')));
 
+// Create database connection
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -42,26 +45,28 @@ const db = mysql.createConnection({
   database: process.env.DB_NAME,
 });
 
+// Connect to database
 db.connect((err) => {
   if (err) {
     console.error('Error connecting to MySQL:', err);
     process.exit(1);
   }
   console.log('MySQL Connected');
+  
+  // Now that db is connected, set up routes
+  app.use('/api/auth', authRoutes(db));
+  app.use('/api', programsRoutes(db));
+  app.use('/api', studentsRoutes(db));
+  app.use('/api', jobsRoutes(db));
+  app.use('/api', institutesRoutes(db));
+  app.use('/api', paymentsRoutes(db));
+  app.use('/api', institueDetailsRoutes(db));
+  app.use('/api', notificationsRoutes(db));
+  app.use('/api', contentRouter(db));
+  app.use('/api/content', contentRoutes(db));
+  app.use('/api/dashboard', dashboardRoutes(db));
+  
+  // Start server
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 });
-
-// Pass db to routes
-app.use('/api/auth', authRoutes(db));
-app.use('/api', programsRoutes(db));
-app.use('/api', studentsRoutes(db));
-app.use('/api', jobsRoutes(db));
-app.use('/api', institutesRoutes(db));
-app.use('/api', paymentsRoutes(db));
-app.use('/api', institueDetailsRoutes(db));
-app.use('/api', notificationsRoutes(db));
-
-
-app.use('/api/dashboard', dashboardRoutes(db));
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Container,
@@ -205,14 +206,14 @@ const AddProgram = () => {
   const tableEmpty = useMemo(() => !loading && (!items || items.length === 0), [loading, items]);
 
   return (
-    <Container className="course-form-container">
+    <Container fluid className="px-4 py-3 course-form-container">
       <Row className="justify-content-center">
         <Col lg={12}>
-          <Card className="course-form-card shadow-lg">
-            <Card.Body>
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h2 className="mb-0">🏫 Manage Institutes</h2>
-                <Button variant="primary" className="btn-submit" onClick={openCreate}>
+          <Card className="course-form-card shadow-lg border-0">
+            <Card.Body className="p-4">
+              <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                <h2 className="mb-0 fw-bold text-dark">🏫 Manage Institutes</h2>
+                <Button variant="primary" className="btn-submit px-4" onClick={openCreate}>
                   + Add Institute
                 </Button>
               </div>
@@ -225,55 +226,61 @@ const AddProgram = () => {
 
               {loading ? (
                 <div className="text-center py-5">
-                  <Spinner animation="border" />
+                  <Spinner animation="border" className="me-2" />
+                  <span>Loading...</span>
                 </div>
               ) : tableEmpty ? (
-                <div className="text-center text-muted py-5">No institutes found. Click "Add Institute" to create one.</div>
+                <div className="text-center text-muted py-5">
+                  No institutes found. Click "Add Institute" to create one.
+                </div>
               ) : (
                 <div className="table-responsive">
-                  <Table hover bordered className="institutes-table align-middle">
-                    <thead>
+                  <Table hover bordered responsive className="institutes-table align-middle mb-0">
+                    <thead className="table-light">
                       <tr>
-                        <th>#</th>
-                        <th>Image</th>
-                        <th>Title</th>
-                        <th>Duration (hrs)</th>
-                        <th>Schedule</th>
-                        <th>Mode</th>
-                        <th>Price</th>
-                        <th>Currency</th>
-                        <th>Order</th>
-                        <th style={{ width: 140 }}>Actions</th>
+                        <th className="text-center" style={{ width: "5%" }}>#</th>
+                        <th className="text-center" style={{ width: "10%" }}>Image</th>
+                        <th style={{ width: "20%" }}>Title</th>
+                        <th className="text-center" style={{ width: "8%" }}>Duration (hrs)</th>
+                        <th style={{ width: "10%" }}>Schedule</th>
+                        <th style={{ width: "8%" }}>Mode</th>
+                        <th className="text-end" style={{ width: "10%" }}>Price</th>
+                        <th className="text-center" style={{ width: "8%" }}>Currency</th>
+                        <th className="text-center" style={{ width: "8%" }}>Order</th>
+                        <th className="text-center" style={{ width: "13%" }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.map((row, idx) => (
                         <tr key={row.id}>
-                          <td>{idx + 1}</td>
-                          <td>
+                          <td className="text-center fw-medium">{idx + 1}</td>
+                          <td className="text-center">
                             {row.image_url ? (
                               <img
-                                src={(row.image_url || "").startsWith("http") ? row.image_url : `${BASE_URL}${row.image_url}`}
+                                src={toAbsolute(row.image_url)}
                                 alt={row.title}
-                                className="thumb"
+                                className="thumb rounded"
+                                style={{ width: "50px", height: "50px", objectFit: "cover" }}
                               />
                             ) : (
-                              <div className="thumb placeholder">No Image</div>
+                              <div className="thumb placeholder bg-light d-flex align-items-center justify-content-center rounded" style={{ width: "50px", height: "50px" }}>
+                                No Image
+                              </div>
                             )}
                           </td>
-                          <td>{row.title}</td>
-                          <td>{row.duration_hours ?? "-"}</td>
-                          <td>{row.schedule}</td>
-                          <td>{row.mode}</td>
-                          <td>{Number(row.price_amount || 0).toFixed(2)}</td>
-                          <td>{row.currency}</td>
-                          <td>{row.order_index ?? "-"}</td>
-                          <td>
-                            <div className="d-flex gap-2">
-                              <Button size="sm" variant="outline-secondary" onClick={() => openEdit(row)}>
+                          <td className="align-middle">{row.title}</td>
+                          <td className="text-center align-middle fw-medium">{row.duration_hours ?? "-"}</td>
+                          <td className="align-middle">{row.schedule}</td>
+                          <td className="text-center align-middle">{row.mode}</td>
+                          <td className="text-end align-middle fw-bold">₹{Number(row.price_amount || 0).toFixed(2)}</td>
+                          <td className="text-center align-middle">{row.currency}</td>
+                          <td className="text-center align-middle">{row.order_index ?? "-"}</td>
+                          <td className="text-center align-middle">
+                            <div className="d-flex gap-2 justify-content-center">
+                              <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openEdit(row)}>
                                 Edit
                               </Button>
-                              <Button size="sm" variant="outline-danger" onClick={() => handleDelete(row)}>
+                              <Button size="sm" variant="outline-danger" className="px-3" onClick={() => handleDelete(row)}>
                                 Delete
                               </Button>
                             </div>
@@ -290,33 +297,34 @@ const AddProgram = () => {
       </Row>
 
       {/* Create/Edit Modal */}
-      <Modal show={showModal} onHide={closeModal} centered size="lg">
+      <Modal show={showModal} onHide={closeModal} centered size="lg" className="add-program-modal">
         <Form onSubmit={handleSubmit} noValidate>
-          <Modal.Header closeButton>
-            <Modal.Title>{isEditing ? "Edit Institute" : "Add Institute"}</Modal.Title>
+          <Modal.Header closeButton className="border-bottom-0 pb-0">
+            <Modal.Title className="fw-bold">{isEditing ? "Edit Institute" : "Add Institute"}</Modal.Title>
           </Modal.Header>
-          <Modal.Body>
+          <Modal.Body className="p-4">
             {formErrors.submit && (
               <Alert variant="danger" className="mb-3">
                 {formErrors.submit}
               </Alert>
             )}
-            <Row>
+            <Row className="g-4">
               <Col md={8}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Title</Form.Label>
+                  <Form.Label className="fw-medium">Title <span className="text-danger">*</span></Form.Label>
                   <Form.Control
                     name="title"
                     value={form.title}
                     onChange={handleChange}
                     isInvalid={!!formErrors.title}
                     placeholder="Institute title"
+                    className="rounded-3"
                   />
-                  <Form.Control.Feedback type="invalid">{formErrors.title}</Form.Control.Feedback>
+                  <Form.Control.Feedback type="invalid" className="d-block">{formErrors.title}</Form.Control.Feedback>
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Description</Form.Label>
+                  <Form.Label className="fw-medium">Description</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={3}
@@ -324,43 +332,48 @@ const AddProgram = () => {
                     value={form.description}
                     onChange={handleChange}
                     placeholder="Description"
+                    className="rounded-3"
                   />
                 </Form.Group>
 
-                <Row>
+                <Row className="g-3">
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Duration (hours)</Form.Label>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Duration (hours)</Form.Label>
                       <Form.Control
                         name="duration_hours"
+                        type="number"
                         value={form.duration_hours}
                         onChange={handleChange}
                         isInvalid={!!formErrors.duration_hours}
-                        placeholder="e.g. 40"
+                        placeholder="e.g. 45"
+                        className="rounded-3"
                       />
-                      <Form.Control.Feedback type="invalid">{formErrors.duration_hours}</Form.Control.Feedback>
+                      <Form.Control.Feedback type="invalid" className="d-block">{formErrors.duration_hours}</Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Order Index</Form.Label>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Order Index</Form.Label>
                       <Form.Control
                         name="order_index"
+                        type="number"
                         value={form.order_index}
                         onChange={handleChange}
                         isInvalid={!!formErrors.order_index}
                         placeholder="Sort order"
+                        className="rounded-3"
                       />
-                      <Form.Control.Feedback type="invalid">{formErrors.order_index}</Form.Control.Feedback>
+                      <Form.Control.Feedback type="invalid" className="d-block">{formErrors.order_index}</Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                 </Row>
 
-                <Row>
+                <Row className="g-3 mt-2">
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Schedule</Form.Label>
-                      <Form.Select name="schedule" value={form.schedule} onChange={handleChange}>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Schedule</Form.Label>
+                      <Form.Select name="schedule" value={form.schedule} onChange={handleChange} className="rounded-3">
                         {schedules.map((s) => (
                           <option key={s} value={s}>
                             {s}
@@ -370,9 +383,9 @@ const AddProgram = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Mode</Form.Label>
-                      <Form.Select name="mode" value={form.mode} onChange={handleChange}>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Mode</Form.Label>
+                      <Form.Select name="mode" value={form.mode} onChange={handleChange} className="rounded-3">
                         {modes.map((m) => (
                           <option key={m} value={m}>
                             {m}
@@ -383,29 +396,32 @@ const AddProgram = () => {
                   </Col>
                 </Row>
 
-                <Row>
+                <Row className="g-3 mt-2">
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Price Amount</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Price Amount</Form.Label>
+                      <InputGroup className="rounded-3 overflow-hidden">
+                        <InputGroup.Text className="bg-light border-end-0">
                           {form.currency === "USD" ? "$" : form.currency === "EUR" ? "€" : form.currency === "GBP" ? "£" : form.currency === "JPY" ? "¥" : "₹"}
                         </InputGroup.Text>
                         <Form.Control
                           name="price_amount"
+                          type="number"
+                          step="0.01"
                           value={form.price_amount}
                           onChange={handleChange}
                           isInvalid={!!formErrors.price_amount}
                           placeholder="e.g. 1999.00"
+                          className="border-start-0"
                         />
-                        <Form.Control.Feedback type="invalid">{formErrors.price_amount}</Form.Control.Feedback>
+                        <Form.Control.Feedback type="invalid" className="d-block">{formErrors.price_amount}</Form.Control.Feedback>
                       </InputGroup>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Currency</Form.Label>
-                      <Form.Select name="currency" value={form.currency} onChange={handleChange}>
+                    <Form.Group>
+                      <Form.Label className="fw-medium">Currency</Form.Label>
+                      <Form.Select name="currency" value={form.currency} onChange={handleChange} className="rounded-3">
                         <option value="INR">INR - Indian Rupee</option>
                         <option value="USD">USD - US Dollar</option>
                         <option value="EUR">EUR - Euro</option>
@@ -417,26 +433,31 @@ const AddProgram = () => {
                 </Row>
               </Col>
 
-              <Col md={4}>
-                <Form.Group className="mb-2">
-                  <Form.Label>Image (optional)</Form.Label>
-                  <Form.Control type="file" accept="image/*" onChange={handleImageChange} />
+              <Col md={4} className="d-flex flex-column">
+                <Form.Group className="mb-3">
+                  <Form.Label className="fw-medium">Image (optional)</Form.Label>
+                  <Form.Control type="file" accept="image/*" onChange={handleImageChange} className="rounded-3" />
+                  {formErrors.image_base64 && (
+                    <div className="text-danger small mt-1">{formErrors.image_base64}</div>
+                  )}
                 </Form.Group>
-                <div className="image-preview-wrapper">
+                <div className="image-preview-wrapper flex-grow-1 d-flex align-items-start justify-content-center mt-3">
                   {imagePreview ? (
-                    <img src={imagePreview} alt="preview" className="image-preview" />
+                    <img src={imagePreview} alt="preview" className="image-preview rounded shadow" style={{ maxWidth: "100%", maxHeight: "300px", objectFit: "contain" }} />
                   ) : (
-                    <div className="image-preview placeholder">No Image Selected</div>
+                    <div className="image-preview placeholder bg-light d-flex align-items-center justify-content-center rounded shadow" style={{ width: "200px", height: "200px" }}>
+                      <span className="text-muted">No Image Selected</span>
+                    </div>
                   )}
                 </div>
               </Col>
             </Row>
           </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={closeModal} disabled={submitting}>
+          <Modal.Footer className="border-top pt-3">
+            <Button variant="secondary" onClick={closeModal} disabled={submitting} className="px-4 rounded-3">
               Cancel
             </Button>
-            <Button type="submit" variant="primary" className="btn-submit" disabled={submitting}>
+            <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={submitting}>
               {submitting ? (
                 <>
                   <Spinner size="sm" className="me-2" animation="border" /> Saving...

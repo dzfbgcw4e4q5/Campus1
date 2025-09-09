@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect } from "react";
-import { Table, Button, Modal, Form } from "react-bootstrap";
+import { Container, Row, Col, Table, Button, Modal, Form } from "react-bootstrap";
 import { Eye, PencilSquare, PauseCircle, PlayCircle, Trash } from "react-bootstrap-icons";
 import { useLocation } from "react-router-dom";
 import "../css/UsersPage.css";
@@ -27,11 +28,9 @@ const Users = () => {
   const [showEdit, setShowEdit] = useState(false);
 
   useEffect(() => {
-    // Fetch data from the backend
     fetch(`${BASE_URL}/api/enroll`)
       .then((response) => response.json())
       .then((data) => {
-        // Map backend data to match frontend field names
         const mappedData = data.map((item) => ({
           id: item.id,
           CustomerId: item.customer_id,
@@ -60,7 +59,6 @@ const Users = () => {
           FatherName: item.father_name,
           FatherPhone: item.father_phone,
         }));
-        // Sort by ID in ascending order
         setUsers(mappedData.sort((a, b) => a.id - b.id));
       })
       .catch((error) => console.error('Error fetching students:', error));
@@ -90,18 +88,12 @@ const Users = () => {
     try {
       const response = await fetch(`${BASE_URL}/api/enroll/${id}/status`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
       const result = await response.json();
       if (response.ok) {
-        setUsers(
-          users.map((s) =>
-            s.id === id ? { ...s, Status: newStatus } : s
-          )
-        );
+        setUsers(users.map((s) => (s.id === id ? { ...s, Status: newStatus } : s)));
       } else {
         console.error('Update error:', result.msg);
         alert(`Failed to update status: ${result.msg}`);
@@ -129,9 +121,7 @@ const Users = () => {
     try {
       const response = await fetch(`${BASE_URL}/api/enroll/${editData.id}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fname: editData.Fname,
           lname: editData.Lname,
@@ -153,17 +143,13 @@ const Users = () => {
           colg_id: editData.ColgId,
           country_id: editData.CountryId,
           state_id: editData.StateId,
-          city_id: editData.CityId,
+ city_id: editData.CityId,
           mname: editData.Mname,
         }),
       });
       const result = await response.json();
       if (response.ok) {
-        setUsers(
-          users.map((s) =>
-            s.id === editData.id ? { ...s, ...editData } : s
-          )
-        );
+        setUsers(users.map((s) => (s.id === editData.id ? { ...s, ...editData } : s)));
         handleEditClose();
       } else {
         console.error('Edit error:', result.msg);
@@ -188,10 +174,7 @@ const Users = () => {
   const filteredData = users
     .filter((u) => {
       if (selectedCollege && selectedSpec) {
-        return (
-          u.UniversityName === selectedCollege &&
-          u.StudChoice.toLowerCase().startsWith(selectedSpec.toLowerCase())
-        );
+        return u.UniversityName === selectedCollege && u.StudChoice.toLowerCase().startsWith(selectedSpec.toLowerCase());
       }
       return true;
     })
@@ -202,301 +185,379 @@ const Users = () => {
     );
 
   return (
-    <div className="container mt-4">
-      <h3 className="text-center mb-4 text-primary">
-        {selectedCollege && selectedSpec
-          ? `🎓 Students in ${selectedSpec} (${selectedCollege})`
-          : "🎓 All Students"}
-      </h3>
+    <Container fluid className="px-3 py-2">
+      <Row className="justify-content-center">
+        <Col lg={12}>
+          <h3 className="text-center mb-3 text-primary fw-bold">
+            {selectedCollege && selectedSpec
+              ? `🎓 Students in ${selectedSpec} (${selectedCollege})`
+              : "🎓 All Students"}
+          </h3>
 
-      {!selectedCollege && !selectedSpec && (
-        <Form.Control
-          type="text"
-          placeholder="🔍 Search by any field..."
-          className="mb-3 shadow-sm"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      )}
-
-      <Table striped bordered hover responsive className="shadow-sm">
-        <thead className="table-dark">
-          <tr>
-            {visibleColumns.map((col) => (
-              <th key={col}>{col}</th>
-            ))}
-            <th>University</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredData.length > 0 ? (
-            filteredData.map((student) => (
-              <tr key={student.id}>
-                {visibleColumns.map((col) => (
-                  <td key={col}>{student[col]}</td>
-                ))}
-                <td>{student.UniversityName}</td>
-                <td className="text-center">
-                  <Button
-                    variant="info"
-                    size="sm"
-                    className="me-2"
-                    onClick={() => handlePreview(student)}
-                  >
-                    <Eye />
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="me-2"
-                    onClick={() => handleEdit(student)}
-                  >
-                    <PencilSquare />
-                  </Button>
-                  <Button
-                    variant={student.Status === "Active" ? "warning" : "success"}
-                    size="sm"
-                    className="me-2"
-                    onClick={() => handleHold(student.id)}
-                  >
-                    {student.Status === "Active" ? <PauseCircle /> : <PlayCircle />}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => handleDelete(student.id)}
-                  >
-                    <Trash />
-                  </Button>
-                </td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="8" className="text-center text-danger">
-                No students found for "{selectedSpec}" in "{selectedCollege}"
-              </td>
-            </tr>
+          {!selectedCollege && !selectedSpec && (
+            <Row className="mb-3">
+              <Col md={4} className="text-start">
+                <Form.Control
+                  type="text"
+                  placeholder="🔍 Search by any field..."
+                  className="shadow-sm rounded-3"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </Col>
+            </Row>
           )}
-        </tbody>
-      </Table>
+
+          <Table striped bordered hover responsive className="shadow-sm rounded-3 compact-table">
+            <thead className="table-dark">
+              <tr>
+                {visibleColumns.map((col) => (
+                  <th key={col} className="text-center" style={{ width: col === "id" ? "4%" : col === "Phone" ? "12%" : col === "Status" ? "10%" : "18%" }}>
+                    {col}
+                  </th>
+                ))}
+                <th className="text-center" style={{ width: "18%" }}>University</th>
+                <th className="text-center" style={{ width: "20%" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredData.length > 0 ? (
+                filteredData.map((student) => (
+                  <tr key={student.id}>
+                    {visibleColumns.map((col) => (
+                      <td key={col} className="align-middle text-center">
+                        {student[col]}
+                      </td>
+                    ))}
+                    <td className="align-middle text-center">{student.UniversityName}</td>
+                    <td className="align-middle text-center">
+                      <Button
+                        variant="info"
+                        size="sm"
+                        className="me-1 rounded-3"
+                        onClick={() => handlePreview(student)}
+                      >
+                        <Eye />
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="me-1 rounded-3"
+                        onClick={() => handleEdit(student)}
+                      >
+                        <PencilSquare />
+                      </Button>
+                      <Button
+                        variant={student.Status === "Active" ? "warning" : "success"}
+                        size="sm"
+                        className="me-1 rounded-3"
+                        onClick={() => handleHold(student.id)}
+                      >
+                        {student.Status === "Active" ? <PauseCircle /> : <PlayCircle />}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="rounded-3"
+                        onClick={() => handleDelete(student.id)}
+                      >
+                        <Trash />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="8" className="text-center text-danger py-2">
+                    No students found for "{selectedSpec}" in "{selectedCollege}"
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </Table>
+        </Col>
+      </Row>
 
       {/* Preview Modal */}
-      <Modal show={show} onHide={handleClose} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>👁️ Student Preview</Modal.Title>
+      <Modal show={show} onHide={handleClose} size="lg" centered className="rounded-3">
+        <Modal.Header closeButton className="border-bottom-0 pb-0">
+          <Modal.Title className="fw-bold">👁️ Student Preview</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="p-3">
           {previewData && (
-            <Table bordered responsive>
+            <Table bordered responsive className="shadow-sm compact-table">
               <tbody>
                 {allColumns.map((col) => (
                   <tr key={col}>
-                    <th style={{ width: "30%" }}>{col}</th>
-                    <td>{previewData[col]}</td>
+                    <th className="fw-medium" style={{ width: "25%" }}>{col}</th>
+                    <td className="align-middle">{previewData[col]}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleClose}>
+        <Modal.Footer className="border-top pt-2">
+          <Button variant="secondary" onClick={handleClose} className="px-3 rounded-3">
             Close
           </Button>
         </Modal.Footer>
       </Modal>
 
       {/* Edit Modal */}
-      <Modal show={showEdit} onHide={handleEditClose} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>✏️ Edit Student</Modal.Title>
+      <Modal show={showEdit} onHide={handleEditClose} size="md" centered className="rounded-3">
+        <Modal.Header closeButton className="border-bottom-0 pb-0">
+          <Modal.Title className="fw-bold">✏️ Edit Student</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="p-3">
           {editData && (
             <Form>
-              <Form.Group className="mb-3">
-                <Form.Label>First Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Fname}
-                  onChange={(e) => setEditData({ ...editData, Fname: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Middle Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Mname || ''}
-                  onChange={(e) => setEditData({ ...editData, Mname: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Last Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Lname}
-                  onChange={(e) => setEditData({ ...editData, Lname: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Phone</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Phone}
-                  onChange={(e) => setEditData({ ...editData, Phone: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Alternate Phone</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Phone2 || ''}
-                  onChange={(e) => setEditData({ ...editData, Phone2: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Email</Form.Label>
-                <Form.Control
-                  type="email"
-                  value={editData.EmailId}
-                  onChange={(e) => setEditData({ ...editData, EmailId: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Address</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Address}
-                  onChange={(e) => setEditData({ ...editData, Address: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Pincode</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Pincode}
-                  onChange={(e) => setEditData({ ...editData, Pincode: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Date of Birth</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={editData.Dob}
-                  onChange={(e) => setEditData({ ...editData, Dob: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Gender</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Gender}
-                  onChange={(e) => setEditData({ ...editData, Gender: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Father's Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.FatherName}
-                  onChange={(e) => setEditData({ ...editData, FatherName: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Father's Phone</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.FatherPhone}
-                  onChange={(e) => setEditData({ ...editData, FatherPhone: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Course</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.StudChoice}
-                  onChange={(e) => setEditData({ ...editData, StudChoice: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>University</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.UniversityName}
-                  onChange={(e) => setEditData({ ...editData, UniversityName: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Course Fees</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={editData.CourseFees}
-                  onChange={(e) => setEditData({ ...editData, CourseFees: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Period</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.Period}
-                  onChange={(e) => setEditData({ ...editData, Period: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Customer ID</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.CustomerId}
-                  onChange={(e) => setEditData({ ...editData, CustomerId: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>College ID</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.ColgId}
-                  onChange={(e) => setEditData({ ...editData, ColgId: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Country ID</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.CountryId}
-                  onChange={(e) => setEditData({ ...editData, CountryId: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>State ID</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.StateId}
-                  onChange={(e) => setEditData({ ...editData, StateId: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>City ID</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editData.CityId}
-                  onChange={(e) => setEditData({ ...editData, CityId: e.target.value })}
-                />
-              </Form.Group>
+              <Row className="g-2">
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">First Name</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Fname}
+                      onChange={(e) => setEditData({ ...editData, Fname: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Last Name</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Lname}
+                      onChange={(e) => setEditData({ ...editData, Lname: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Middle Name</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Mname || ''}
+                      onChange={(e) => setEditData({ ...editData, Mname: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Phone</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Phone}
+                      onChange={(e) => setEditData({ ...editData, Phone: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Alternate Phone</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Phone2 || ''}
+                      onChange={(e) => setEditData({ ...editData, Phone2: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Email</Form.Label>
+                    <Form.Control
+                      type="email"
+                      value={editData.EmailId}
+                      onChange={(e) => setEditData({ ...editData, EmailId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={12}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Address</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Address}
+                      onChange={(e) => setEditData({ ...editData, Address: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Pincode</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Pincode}
+                      onChange={(e) => setEditData({ ...editData, Pincode: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Date of Birth</Form.Label>
+                    <Form.Control
+                      type="date"
+                      value={editData.Dob}
+                      onChange={(e) => setEditData({ ...editData, Dob: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Gender</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Gender}
+                      onChange={(e) => setEditData({ ...editData, Gender: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Father's Name</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.FatherName}
+                      onChange={(e) => setEditData({ ...editData, FatherName: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Father's Phone</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.FatherPhone}
+                      onChange={(e) => setEditData({ ...editData, FatherPhone: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Course</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.StudChoice}
+                      onChange={(e) => setEditData({ ...editData, StudChoice: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">University</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.UniversityName}
+                      onChange={(e) => setEditData({ ...editData, UniversityName: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Course Fees</Form.Label>
+                    <Form.Control
+                      type="number"
+                      value={editData.CourseFees}
+                      onChange={(e) => setEditData({ ...editData, CourseFees: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Period</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.Period}
+                      onChange={(e) => setEditData({ ...editData, Period: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Customer ID</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.CustomerId}
+                      onChange={(e) => setEditData({ ...editData, CustomerId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">College ID</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.ColgId}
+                      onChange={(e) => setEditData({ ...editData, ColgId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">Country ID</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.CountryId}
+                      onChange={(e) => setEditData({ ...editData, CountryId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">State ID</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.StateId}
+                      onChange={(e) => setEditData({ ...editData, StateId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-2">
+                    <Form.Label className="fw-medium">City ID</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={editData.CityId}
+                      onChange={(e) => setEditData({ ...editData, CityId: e.target.value })}
+                      className="rounded-3 compact-input"
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
             </Form>
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleEditClose}>
+        <Modal.Footer className="border-top pt-2">
+          <Button variant="secondary" onClick={handleEditClose} className="px-3 rounded-3">
             Close
           </Button>
-          <Button variant="primary" onClick={handleEditSave}>
+          <Button variant="primary" onClick={handleEditSave} className="px-3 rounded-3">
             Save Changes
           </Button>
         </Modal.Footer>
       </Modal>
-    </div>
+    </Container>
   );
 };
 

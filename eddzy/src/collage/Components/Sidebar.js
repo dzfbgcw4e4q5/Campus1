@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import image from "../assets/ai.jpg";
 import "../Styles/Sidebar.css";
-
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,7 +22,7 @@ function Sidebar() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-
+  
   // Session expiration check
   useEffect(() => {
     const checkSessionExpiration = () => {
@@ -35,7 +34,7 @@ function Sidebar() {
         handleLogout();
       }
     };
-
+    
     // Check immediately on component mount
     checkSessionExpiration();
     
@@ -46,7 +45,7 @@ function Sidebar() {
       clearInterval(sessionCheckInterval);
     };
   }, []);
-
+  
   // Unified logout function
   const handleLogout = async () => {
     try {
@@ -90,14 +89,14 @@ function Sidebar() {
       navigate("/collage/login");
     }
   };
-
+  
   const handleSidebarNav = (route) => () => {
     if (route) {
       navigate(`/collage${route}`);
       document.querySelector(".colg_menu")?.classList.remove("active");
     }
   };
-
+  
   return (
     <>
       <button
@@ -139,6 +138,14 @@ function Sidebar() {
               <span>Programs</span>
             </li>
             <li
+              id="contentMenu"
+              onClick={handleSidebarNav("/content")}
+              className={location.pathname === "/collage/content" ? "active" : ""}
+            >
+              <i className="fa-solid fa-book-open"></i>
+              <span>Content</span>
+            </li>
+            <li
               id="notificationsMenu"
               onClick={handleSidebarNav("/notifications")}
               className={location.pathname === "/collage/notifications" ? "active" : ""}
@@ -156,5 +163,4 @@ function Sidebar() {
     </>
   );
 }
-
 export default Sidebar;
