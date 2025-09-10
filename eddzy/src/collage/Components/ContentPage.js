@@ -242,12 +242,6 @@ const ContentPage = () => {
   };
   
   const handleAddVideo = async () => {
-    console.log('handleAddVideo called');
-    console.log('newVideo:', newVideo);
-    console.log('collegeId:', collegeId);
-    console.log('selectedCourse:', selectedCourse);
-    console.log('selectedSpecialization:', selectedSpecialization);
-    
     if (!newVideo.title || !newVideo.url || !newVideo.semester) {
       setUploadError('Title, URL, and Semester are required');
       return;
@@ -268,11 +262,7 @@ const ContentPage = () => {
         semester: newVideo.semester
       };
       
-      console.log('videoData to be sent:', videoData);
-      
       if (editingVideo) {
-        console.log('Updating existing video with ID:', editingVideo.id);
-        // Update existing video
         const response = await fetch(`${API_BASE_URL}/api/content/videos/${editingVideo.id}`, {
           method: 'PUT',
           headers: {
@@ -281,21 +271,14 @@ const ContentPage = () => {
           body: JSON.stringify(videoData),
         });
         
-        console.log('Update response status:', response.status);
-        
         if (response.ok) {
-          const result = await response.json();
-          console.log('Update response data:', result);
           setEditingVideo(null);
           setSuccessMessage('Video updated successfully');
         } else {
           const errorText = await response.text();
-          console.error('Error updating video. Response:', errorText);
           setUploadError(`Error updating video: ${errorText}`);
         }
       } else {
-        console.log('Adding new video');
-        // Add new video
         const response = await fetch(`${API_BASE_URL}/api/content/videos`, {
           method: 'POST',
           headers: {
@@ -304,15 +287,10 @@ const ContentPage = () => {
           body: JSON.stringify(videoData),
         });
         
-        console.log('Add response status:', response.status);
-        
         if (!response.ok) {
           const errorText = await response.text();
-          console.error('Error adding video. Response:', errorText);
           setUploadError(`Error adding video: ${errorText}`);
         } else {
-          const result = await response.json();
-          console.log('Add response data:', result);
           setSuccessMessage('Video added successfully');
         }
       }
@@ -376,8 +354,14 @@ const ContentPage = () => {
   };
   
   const handleAddDocument = async () => {
-    if (!newDocument.title || !documentFile || !newDocument.semester) {
-      setUploadError('Title, file, and semester are required');
+    if (!newDocument.title || !newDocument.semester) {
+      setUploadError('Title and semester are required');
+      return;
+    }
+    
+    // If adding a new document, file is required
+    if (!editingDocument && !documentFile) {
+      setUploadError('Please select a file to upload');
       return;
     }
     
@@ -387,47 +371,52 @@ const ContentPage = () => {
     
     try {
       const formData = new FormData();
-      formData.append('file', documentFile);
       formData.append('title', newDocument.title);
-      formData.append('description', newDocument.description);
+      formData.append('description', newDocument.description || '');
       formData.append('college_id', collegeId);
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
       formData.append('semester', newDocument.semester);
       
-      console.log('FormData entries:');
+      // If we have a file, append it
+      if (documentFile) {
+        formData.append('file', documentFile);
+      }
+      
+      // Log FormData contents for debugging
+      console.log('FormData contents:');
       for (let pair of formData.entries()) {
         console.log(pair[0] + ': ', pair[1]);
       }
       
-      if (editingDocument) {
-        // Update existing document
-        const response = await fetch(`${API_BASE_URL}/api/content/documents/${editingDocument.id}`, {
-          method: 'PUT',
-          body: formData,
-        });
+      const url = editingDocument 
+        ? `${API_BASE_URL}/api/content/documents/${editingDocument.id}`
+        : `${API_BASE_URL}/api/content/documents`;
         
-        if (response.ok) {
+      const method = editingDocument ? 'PUT' : 'POST';
+      
+      const response = await fetch(url, {
+        method: method,
+        body: formData,
+      });
+      
+      const responseText = await response.text();
+      console.log('Document response status:', response.status);
+      console.log('Document response text:', responseText);
+      
+      if (response.ok) {
+        if (editingDocument) {
           setEditingDocument(null);
           setSuccessMessage('Document updated successfully');
         } else {
-          const errorText = await response.text();
-          console.error('Error updating document:', errorText);
-          setUploadError(`Error updating document: ${errorText}`);
+          setSuccessMessage('Document added successfully');
         }
       } else {
-        // Add new document
-        const response = await fetch(`${API_BASE_URL}/api/content/documents`, {
-          method: 'POST',
-          body: formData,
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('Error adding document:', errorText);
-          setUploadError(`Error adding document: ${errorText}`);
-        } else {
-          setSuccessMessage('Document added successfully');
+        try {
+          const errorData = JSON.parse(responseText);
+          setUploadError(errorData.msg || 'Error saving document');
+        } catch (e) {
+          setUploadError(`Error saving document: ${responseText}`);
         }
       }
       
@@ -451,6 +440,7 @@ const ContentPage = () => {
     });
     setEditingDocument(document);
     setShowDocumentForm(true);
+    setDocumentFile(null); // Reset file when editing
   };
   
   const handleDeleteDocument = async (id) => {
@@ -491,8 +481,14 @@ const ContentPage = () => {
   };
   
   const handleAddMaterial = async () => {
-    if (!newMaterial.title || !materialFile || !newMaterial.semester) {
-      setUploadError('Title, file, and semester are required');
+    if (!newMaterial.title || !newMaterial.semester) {
+      setUploadError('Title and semester are required');
+      return;
+    }
+    
+    // If adding a new material, file is required
+    if (!editingMaterial && !materialFile) {
+      setUploadError('Please select a file to upload');
       return;
     }
     
@@ -502,47 +498,52 @@ const ContentPage = () => {
     
     try {
       const formData = new FormData();
-      formData.append('file', materialFile);
       formData.append('title', newMaterial.title);
-      formData.append('description', newMaterial.description);
+      formData.append('description', newMaterial.description || '');
       formData.append('college_id', collegeId);
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
       formData.append('semester', newMaterial.semester);
       
-      console.log('FormData entries:');
+      // If we have a file, append it
+      if (materialFile) {
+        formData.append('file', materialFile);
+      }
+      
+      // Log FormData contents for debugging
+      console.log('FormData contents:');
       for (let pair of formData.entries()) {
         console.log(pair[0] + ': ', pair[1]);
       }
       
-      if (editingMaterial) {
-        // Update existing material
-        const response = await fetch(`${API_BASE_URL}/api/content/materials/${editingMaterial.id}`, {
-          method: 'PUT',
-          body: formData,
-        });
+      const url = editingMaterial 
+        ? `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`
+        : `${API_BASE_URL}/api/content/materials`;
         
-        if (response.ok) {
+      const method = editingMaterial ? 'PUT' : 'POST';
+      
+      const response = await fetch(url, {
+        method: method,
+        body: formData,
+      });
+      
+      const responseText = await response.text();
+      console.log('Material response status:', response.status);
+      console.log('Material response text:', responseText);
+      
+      if (response.ok) {
+        if (editingMaterial) {
           setEditingMaterial(null);
           setSuccessMessage('Material updated successfully');
         } else {
-          const errorText = await response.text();
-          console.error('Error updating material:', errorText);
-          setUploadError(`Error updating material: ${errorText}`);
+          setSuccessMessage('Material added successfully');
         }
       } else {
-        // Add new material
-        const response = await fetch(`${API_BASE_URL}/api/content/materials`, {
-          method: 'POST',
-          body: formData,
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('Error adding material:', errorText);
-          setUploadError(`Error adding material: ${errorText}`);
-        } else {
-          setSuccessMessage('Material added successfully');
+        try {
+          const errorData = JSON.parse(responseText);
+          setUploadError(errorData.msg || 'Error saving material');
+        } catch (e) {
+          setUploadError(`Error saving material: ${responseText}`);
         }
       }
       
@@ -566,6 +567,7 @@ const ContentPage = () => {
     });
     setEditingMaterial(material);
     setShowMaterialForm(true);
+    setMaterialFile(null); // Reset file when editing
   };
   
   const handleDeleteMaterial = async (id) => {
@@ -848,7 +850,9 @@ const ContentPage = () => {
                     ></textarea>
                   </div>
                   <div className="form-group">
-                    <label htmlFor="document-file">Upload Document *</label>
+                    <label htmlFor="document-file">
+                      {editingDocument ? 'Upload New Document (optional)' : 'Upload Document *'}
+                    </label>
                     <div className="custom-file-upload">
                       <label htmlFor="document-file" className="custom-file-label">
                         <FaUpload /> {documentFile ? documentFile.name : 'Choose file...'}
@@ -865,12 +869,17 @@ const ContentPage = () => {
                         <span>File size: {(documentFile.size / (1024 * 1024)).toFixed(1)} MB</span>
                       </div>
                     )}
+                    {editingDocument && !documentFile && (
+                      <div className="file-info">
+                        <span>Current file: {editingDocument.file_name}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="form-actions">
                     <button 
                       className="btn btn-success" 
                       onClick={handleAddDocument}
-                      disabled={!newDocument.title || !documentFile || !newDocument.semester || uploading}
+                      disabled={!newDocument.title || !newDocument.semester || (!editingDocument && !documentFile) || uploading}
                     >
                       {uploading ? <FaSpinner className="spinner" /> : <FaSave />} 
                       {editingDocument ? 'Update Document' : 'Add Document'}
@@ -1033,7 +1042,9 @@ const ContentPage = () => {
                     ></textarea>
                   </div>
                   <div className="form-group">
-                    <label htmlFor="material-file">Upload Material *</label>
+                    <label htmlFor="material-file">
+                      {editingMaterial ? 'Upload New Material (optional)' : 'Upload Material *'}
+                    </label>
                     <div className="custom-file-upload">
                       <label htmlFor="material-file" className="custom-file-label">
                         <FaUpload /> {materialFile ? materialFile.name : 'Choose file...'}
@@ -1050,12 +1061,17 @@ const ContentPage = () => {
                         <span>File size: {(materialFile.size / (1024 * 1024)).toFixed(1)} MB</span>
                       </div>
                     )}
+                    {editingMaterial && !materialFile && (
+                      <div className="file-info">
+                        <span>Current file: {editingMaterial.file_name}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="form-actions">
                     <button 
                       className="btn btn-success" 
                       onClick={handleAddMaterial}
-                      disabled={!newMaterial.title || !materialFile || !newMaterial.semester || uploading}
+                      disabled={!newMaterial.title || !newMaterial.semester || (!editingMaterial && !materialFile) || uploading}
                     >
                       {uploading ? <FaSpinner className="spinner" /> : <FaSave />} 
                       {editingMaterial ? 'Update Material' : 'Add Material'}

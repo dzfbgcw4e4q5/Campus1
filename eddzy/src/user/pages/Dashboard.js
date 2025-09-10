@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+// src/user/pages/UserDashboard.js
+import React, { useState, useEffect, useCallback } from "react";
 import {
   MdSpaceDashboard,
   MdMenuBook,
@@ -13,40 +14,89 @@ import {
   MdBarChart,
   MdLibraryBooks,
 } from "react-icons/md";
+import { useNavigate } from "react-router-dom"; // Import useNavigate
+import {BASE_URL} from "../../config";
 import Courses from "./Courses";
 import Notifications from "./Notifications";
 import Classes from "./Classes";
 import ContactUs from "./ContactUs";
+import Programs from "./Programs";
+import Certifications from "./Certifications"; // Import the new Certifications component
 
-// Left sidebar menu config with icons (removed top Logout item)
+// Left sidebar menu config with icons
 const menuItems = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpaceDashboard /> },
   { id: "courses", label: "Courses", icon: <MdMenuBook /> },
+  { id: "programs", label: "Programs", icon: <MdLibraryBooks /> }, 
   { id: "notifications", label: "Notifications", icon: <MdNotifications /> },
   { id: "tests_exams", label: "Test/Exams", icon: <MdChecklist /> },
   { id: "certifications", label: "Certifications", icon: <MdWorkspacePremium /> },
-  { id: "classes", label: "Classes", icon: <MdCastForEducation /> },
+  // { id: "classes", label: "Classes", icon: <MdCastForEducation /> },
   { id: "contact_us", label: "Contact Us", icon: <MdMail /> },
 ];
 
 function UserDashboard() {
   const [activeItem, setActiveItem] = useState("dashboard");
-
-  // Simple mock analytics data; wire this up to real API later
-  const analytics = {
-    // core fields used across charts
-    totalCourses: 1,
-    activeCourses: 1,
-    completedCourses: 1,
-    onHoldCourses: 1,
+  const navigate = useNavigate(); // Initialize navigate function
+  const [analytics, setAnalytics] = useState({
+    totalCourses: 0,
+    activeCourses: 0,
+    completedCourses: 0,
+    onHoldCourses: 0,
     weeklyEngagement: [65, 58, 72, 61, 70, 54, 68], // Sun..Sat in %
-
-    // aliases to match updated summary card usage (safe placeholders)
-    Courses: 1, // equals totalCourses
+    // aliases to match updated summary card usage
+    Courses: 0, // equals totalCourses
     Total: 0, // total classes attended (placeholder)
-    Completed: 1, // equals completedCourses
-    Pending: 1, // equals onHoldCourses
-  };
+    Completed: 0, // equals completedCourses
+    Pending: 0, // equals onHoldCourses
+  });
+
+  // Fetch analytics data from backend
+  const fetchAnalyticsData = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        console.error("Authentication required");
+        return;
+      }
+      
+      const response = await fetch(`${BASE_URL}/api/content/user/courses`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to fetch courses");
+      }
+      
+      const coursesData = await response.json();
+      
+      // Calculate analytics
+      const totalCourses = coursesData.length;
+      const completedCourses = coursesData.filter(course => course.course_completed === 1).length;
+      const activeCourses = coursesData.filter(course => course.status === 'Active').length;
+      const onHoldCourses = totalCourses - completedCourses;
+      
+      setAnalytics({
+        totalCourses,
+        activeCourses,
+        completedCourses,
+        onHoldCourses,
+        weeklyEngagement: [65, 58, 72, 61, 70, 54, 68],
+        Courses: totalCourses,
+        Total: 0, // Placeholder for total classes attended
+        Completed: completedCourses,
+        Pending: onHoldCourses,
+      });
+    } catch (err) {
+      console.error("Error fetching analytics data:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAnalyticsData();
+  }, [fetchAnalyticsData]);
 
   // Data for pie chart breakdown (donut chart)
   const pieBreakdown = [
@@ -54,11 +104,13 @@ function UserDashboard() {
     { label: "Completed", value: analytics.completedCourses, color: "#8b5cf6" },
     { label: "Pending", value: analytics.onHoldCourses, color: "#f59e0b" },
   ];
+
   // Include any remaining as "Not Started"
   const remaining = Math.max(
     analytics.totalCourses - pieBreakdown.reduce((s, d) => s + d.value, 0),
     0
   );
+  
   if (remaining > 0) {
     pieBreakdown.push({ label: "Not Started", value: remaining, color: "#3b82f6" });
   }
@@ -68,23 +120,27 @@ function UserDashboard() {
     x: cx + r * Math.cos(angleRad),
     y: cy + r * Math.sin(angleRad),
   });
-
+  
   const arcPath = (cx, cy, r, startAngle, endAngle) => {
     const start = toPoint(cx, cy, r, startAngle);
     const end = toPoint(cx, cy, r, endAngle);
     const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
     return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y} Z`;
   };
-
+  
   const handleClick = (itemId) => {
     if (itemId === "logout") {
-      alert("Logging out...");
-      setActiveItem("dashboard");
+      // Clear authentication data
+      localStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      
+      // Navigate to home page
+      navigate("/");
       return;
     }
     setActiveItem(itemId);
   };
-
+  
   return (
     <div style={styles.appWrapper}>
       {/* Sidebar */}
@@ -92,10 +148,9 @@ function UserDashboard() {
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
             {/* Logo served from public/images */}
-            <img src="/images/logo.png" alt="EDDZE logo" style={styles.logoImg} />
+            <img src="../../public/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
           </div>
         </div>
-
         <nav>
           <ul style={styles.menuList}>
             {menuItems.map((item) => {
@@ -116,7 +171,6 @@ function UserDashboard() {
             })}
           </ul>
         </nav>
-
         {/* Logout pill at bottom (kept) */}
         <div style={styles.logoutWrap}>
           <button style={styles.logoutBtn} onClick={() => handleClick("logout")}>
@@ -124,11 +178,15 @@ function UserDashboard() {
           </button>
         </div>
       </aside>
-
+      
       {/* Main content */}
       <main style={styles.main}>
-        {activeItem === "courses" ? (
+         {activeItem === "programs" ? (
+          <Programs />
+        ) : activeItem === "courses" ? (
           <Courses />
+        ) : activeItem === "certifications" ? (
+          <Certifications />
         ) : activeItem === "notifications" ? (
           <Notifications />
         ) : activeItem === "classes" ? (
@@ -137,15 +195,6 @@ function UserDashboard() {
           <section style={styles.chartCard}>
             <div style={styles.chartHeader}>
               <div style={styles.chartTitle}>Tests/Exams</div>
-            </div>
-            <p style={{ color: "#6b7280", margin: 0 }}>
-              No data yet. Add your inputs to see content here.
-            </p>
-          </section>
-        ) : activeItem === "certifications" ? (
-          <section style={styles.chartCard}>
-            <div style={styles.chartHeader}>
-              <div style={styles.chartTitle}>Certifications</div>
             </div>
             <p style={{ color: "#6b7280", margin: 0 }}>
               No data yet. Add your inputs to see content here.
@@ -165,11 +214,11 @@ function UserDashboard() {
               </div>
               <div style={styles.headerMeta}>Updated just now</div>
             </div>
-
+            
             {/* Summary cards (theme like screenshot, same course data) */}
             <section style={styles.statsRow}>
               {[{ label: "COURSES", value: analytics.Courses, icon: <MdLibraryBooks />, bg: "#2563eb" },
-                { label: "TOTAL CLASESS ATTENDED", value: analytics.Total, icon: <MdCheckCircle />, bg: "#10b981" },
+                { label: "TOTAL CLASSES ATTENDED", value: analytics.Total, icon: <MdCheckCircle />, bg: "#10b981" },
                 { label: "COMPLETED", value: analytics.Completed, icon: <MdPauseCircle />, bg: "#f59e0b" },
                 { label: "PENDING", value: analytics.Pending, icon: <MdWorkspacePremium />, bg: "#8b5cf6" },
               ].map((card, i) => (
@@ -182,7 +231,7 @@ function UserDashboard() {
                 </div>
               ))}
             </section>
-
+            
             {/* Charts row: bar chart + donut pie chart */}
             <section style={styles.chartsRow}>
               {/* Courses distribution bar graph */}
@@ -215,10 +264,9 @@ function UserDashboard() {
                       );
                     })()}
                   </div>
-
                 </div>
               </div>
-
+              
               {/* Donut pie chart for course distribution */}
               <div style={{ ...styles.chartCard, flex: 1 }}>
                 <div style={styles.chartHeader}>
@@ -252,7 +300,7 @@ function UserDashboard() {
                       Total
                     </text>
                   </svg>
-
+                  
                   {/* Legend */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
                     {pieBreakdown.map((seg, i) => (
@@ -353,7 +401,6 @@ const styles = {
     fontWeight: 600,
   },
   main: { flex: 1, padding: 20 },
-
   // Header
   headerBlock: {
     display: "flex",
@@ -376,7 +423,6 @@ const styles = {
   },
   pageTitle: { margin: 0, fontSize: 28, fontWeight: 800 },
   headerMeta: { color: "#6b7280", fontSize: 12 },
-
   // Stats row (cards like screenshot)
   statsRow: {
     display: "grid",
@@ -406,7 +452,6 @@ const styles = {
   },
   statLabel: { color: "#6b7280", fontSize: 12, fontWeight: 700 },
   statValue: { fontSize: 24, fontWeight: 800, color: "#0f172a" },
-
   // Chart
   chartCard: {
     background: "linear-gradient(180deg, #ffffff 0%, #fafafa 100%)",
@@ -443,7 +488,6 @@ const styles = {
     height: 160,
   },
   // Simple cartesian axes plot area to mimic screenshot style
-  // Old vertical bar plot area (kept if needed later)
   plotArea: {
     position: "relative",
     display: "grid",
@@ -506,7 +550,6 @@ const styles = {
   hBarRow: { display: "none" },
   hBar: { display: "none" },
   hBarValue: { display: "none" },
-
   // New non-overlapping status list styles
   statusList: {
     display: "flex",
@@ -534,7 +577,6 @@ const styles = {
     transition: "width .25s ease",
   },
   statusValue: { textAlign: "left", color: "#111827", fontWeight: 600 },
-
   // Old numeric ticks (removed from new chart)
   yTicksWrap: { display: "none" },
   yTick: { display: "none" },
