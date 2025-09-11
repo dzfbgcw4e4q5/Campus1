@@ -4,7 +4,7 @@ import {
   MdTimer, MdStar, MdLock, MdClose, MdDownload,
   MdVideoLibrary, MdFolder, MdPerson, MdCalendarToday,
   MdRefresh, MdErrorOutline, MdBook, MdChevronRight,
-  MdOpenInFull
+  MdOpenInFull, MdFilterList, MdVideoCameraFront, MdPictureAsPdf, MdMenuBook
 } from "react-icons/md";
 import { BASE_URL } from "../../config";
 import "./Courses.css";
@@ -16,10 +16,18 @@ const Courses = () => {
   const [activeSemester, setActiveSemester] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [videoModal, setVideoModal] = useState({ open: false, url: "", isEmbed: false });
+  const [videoModal, setVideoModal] = useState({ 
+    open: false, 
+    url: "", 
+    isEmbed: false, 
+    isS3: false, 
+    isLocal: false 
+  });
   const [documentModal, setDocumentModal] = useState({ open: false, content: null });
   const [expandedSubjects, setExpandedSubjects] = useState({});
   const [previewContent, setPreviewContent] = useState(null);
+  const [activeContentType, setActiveContentType] = useState('all'); // 'all', 'video', 'document', 'material'
+  const [unlockedSemesters, setUnlockedSemesters] = useState([0]); // Initially only first semester is unlocked
 
   // Fixed buildFileUrl function to handle local paths correctly
   const buildFileUrl = (file_path_or_obj) => {
@@ -67,21 +75,72 @@ const Courses = () => {
   };
 
   const getEmbedType = (url) => {
-    if (!url) return { embedUrl: "", isEmbed: false };
+    if (!url) return { embedUrl: "", isEmbed: false, isS3: false, isLocal: false };
+    
     try {
+      // Check if it's a YouTube URL
       if (url.includes("youtube.com/watch")) {
         const videoId = url.split("v=")[1]?.split("&")[0];
-        return { embedUrl: `https://www.youtube.com/embed/${videoId}`, isEmbed: true };
+        return { 
+          embedUrl: `https://www.youtube.com/embed/${videoId}`, 
+          isEmbed: true, 
+          isS3: false, 
+          isLocal: false 
+        };
       } else if (url.includes("youtu.be/")) {
         const videoId = url.split("youtu.be/")[1]?.split("?")[0];
-        return { embedUrl: `https://www.youtube.com/embed/${videoId}`, isEmbed: true };
-      } else if (url.includes("vimeo.com/")) {
+        return { 
+          embedUrl: `https://www.youtube.com/embed/${videoId}`, 
+          isEmbed: true, 
+          isS3: false, 
+          isLocal: false 
+        };
+      } 
+      // Check if it's a Vimeo URL
+      else if (url.includes("vimeo.com/")) {
         const videoId = url.split("vimeo.com/")[1]?.split("?")[0];
-        return { embedUrl: `https://player.vimeo.com/video/${videoId}`, isEmbed: true };
+        return { 
+          embedUrl: `https://player.vimeo.com/video/${videoId}`, 
+          isEmbed: true, 
+          isS3: false, 
+          isLocal: false 
+        };
       }
-      return { embedUrl: url, isEmbed: false };
+      // Check if it's an S3 URL
+      else if (url.includes("amazonaws.com") || url.includes("s3.")) {
+        return { 
+          embedUrl: url, 
+          isEmbed: false, 
+          isS3: true, 
+          isLocal: false 
+        };
+      }
+      // Check if it's a local URL
+      else if (url.startsWith("/") || url.startsWith(BASE_URL) || 
+               url.startsWith("http://localhost") || url.startsWith("blob:")) {
+        return { 
+          embedUrl: url, 
+          isEmbed: false, 
+          isS3: false, 
+          isLocal: true 
+        };
+      }
+      // Default case - treat as direct video URL
+      else {
+        return { 
+          embedUrl: url, 
+          isEmbed: false, 
+          isS3: false, 
+          isLocal: false 
+        };
+      }
     } catch (e) {
-      return { embedUrl: url, isEmbed: false };
+      return { 
+        embedUrl: url, 
+        isEmbed: false, 
+        isS3: false, 
+        isLocal: false 
+      };
     }
   };
 
@@ -215,6 +274,7 @@ const Courses = () => {
       setSemesters(semestersArray);
       setActiveSemester(0);
       setExpandedSubjects({});
+      setUnlockedSemesters([0]); // Reset to only first semester unlocked
       
       if (semestersArray.length && semestersArray[0].subjects.length > 0) {
         setPreviewContent(semestersArray[0].subjects[0]);
@@ -234,13 +294,27 @@ const Courses = () => {
   };
 
   const openVideoModal = (url) => {
-    const { embedUrl, isEmbed } = getEmbedType(url);
-    setVideoModal({ open: true, url: embedUrl, isEmbed });
+    const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(url);
+    setVideoModal({ open: true, url: embedUrl, isEmbed, isS3, isLocal });
   };
 
   const openDocumentModal = (subject) => {
     setDocumentModal({ open: true, content: subject });
     setPreviewContent(subject);
+  };
+
+  const handleSemesterChange = (index) => {
+    // Only allow changing to unlocked semesters
+    if (unlockedSemesters.includes(index)) {
+      setActiveSemester(index);
+      // Set preview to first subject of the selected semester
+      if (semesters[index]?.subjects?.length > 0) {
+        setPreviewContent(semesters[index].subjects[0]);
+        setExpandedSubjects({ [`${index}-0`]: true });
+      } else {
+        setPreviewContent(null);
+      }
+    }
   };
 
   const renderPreview = (content) => {
@@ -255,7 +329,8 @@ const Courses = () => {
     
     if (content.type === "video") {
       const rawUrl = content.url || content.raw?.url || content.raw?.video_url || content.file_path;
-      const { embedUrl, isEmbed } = getEmbedType(rawUrl);
+      const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(rawUrl);
+      
       return (
         <div className="preview-video">
           {isEmbed ? (
@@ -267,12 +342,29 @@ const Courses = () => {
               allowFullScreen 
             />
           ) : (
-            <video src={embedUrl} controls />
+            <video 
+              src={embedUrl} 
+              controls 
+              onError={(e) => {
+                // Fallback for S3 videos that might have CORS issues
+                if (isS3) {
+                  window.open(embedUrl, "_blank");
+                }
+              }}
+            />
           )}
           <div className="preview-actions">
             <button className="btn btn-outline" onClick={() => openVideoModal(rawUrl)}>
               <MdOpenInFull /> Open Fullscreen
             </button>
+            {isS3 && (
+              <button 
+                className="btn btn-outline" 
+                onClick={() => window.open(embedUrl, "_blank")}
+              >
+                <MdDownload /> Download Video
+              </button>
+            )}
           </div>
         </div>
       );
@@ -347,6 +439,12 @@ const Courses = () => {
       </div>
     );
   };
+
+  // Filter subjects based on active content type
+  const filteredSubjects = semesters[activeSemester]?.subjects?.filter(subject => {
+    if (activeContentType === 'all') return true;
+    return subject.type === activeContentType;
+  }) || [];
 
   if (loading) {
     return <div className="loading-container"><div className="spinner" /><p>Loading your courses…</p></div>;
@@ -424,73 +522,118 @@ const Courses = () => {
             <div className="course-modal-body">
               <div className="left-col">
                 <div className="semester-tabs">
-                  {semesters.map((s, idx) => (
-                    <button
-                      key={s.name}
-                      className={`semester-tab ${activeSemester === idx ? "active" : ""}`}
-                      onClick={() => { 
-                        setActiveSemester(idx); 
-                        setPreviewContent((semesters[idx]?.subjects?.[0]) ?? null); 
-                      }}
+                  {semesters.map((s, idx) => {
+                    const isUnlocked = unlockedSemesters.includes(idx);
+                    return (
+                      <button
+                        key={s.name}
+                        className={`semester-tab ${activeSemester === idx ? "active" : ""} ${!isUnlocked ? "disabled" : ""}`}
+                        onClick={() => handleSemesterChange(idx)}
+                        disabled={!isUnlocked}
+                      >
+                        <span>{s.name}</span>
+                        {!isUnlocked && <MdLock className="lock-icon" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                
+                {/* Content Type Filter */}
+                <div className="content-filter">
+                  <div className="filter-header">
+                    <MdFilterList className="filter-icon" />
+                    <span>Filter by content type:</span>
+                  </div>
+                  <div className="filter-options">
+                    <button 
+                      className={`filter-btn ${activeContentType === 'all' ? 'active' : ''}`}
+                      onClick={() => setActiveContentType('all')}
                     >
-                      {s.name}
+                      <MdLibraryBooks /> All Content
                     </button>
-                  ))}
+                    <button 
+                      className={`filter-btn ${activeContentType === 'video' ? 'active' : ''}`}
+                      onClick={() => setActiveContentType('video')}
+                    >
+                      <MdVideoCameraFront /> Videos
+                    </button>
+                    <button 
+                      className={`filter-btn ${activeContentType === 'document' ? 'active' : ''}`}
+                      onClick={() => setActiveContentType('document')}
+                    >
+                      <MdPictureAsPdf /> Documents
+                    </button>
+                    <button 
+                      className={`filter-btn ${activeContentType === 'material' ? 'active' : ''}`}
+                      onClick={() => setActiveContentType('material')}
+                    >
+                      <MdMenuBook /> Study Materials
+                    </button>
+                  </div>
                 </div>
                 
                 <div className="subjects-list">
-                  {semesters[activeSemester]?.subjects?.map((subject, index) => {
-                    const key = `${activeSemester}-${index}`;
-                    const isExpanded = !!expandedSubjects[key];
-                    
-                    return (
-                      <div className="subject-item" key={subject.id || `${subject.title}-${index}`}>
-                        <div className="subject-row" onClick={() => toggleSubject(activeSemester, index, subject)}>
-                          <div className="subject-left">
-                            <div className="sub-icon">
-                              {subject.type === "video" ? <MdVideoLibrary /> : 
-                               subject.type === "document" ? <MdDescription /> : <MdFolder />}
+                  {filteredSubjects.length > 0 ? (
+                    filteredSubjects.map((subject, index) => {
+                      // Find the original index in the unfiltered list
+                      const originalIndex = semesters[activeSemester].subjects.findIndex(s => s.id === subject.id);
+                      const key = `${activeSemester}-${originalIndex}`;
+                      const isExpanded = !!expandedSubjects[key];
+                      
+                      return (
+                        <div className="subject-item" key={subject.id || `${subject.title}-${index}`}>
+                          <div className="subject-row" onClick={() => toggleSubject(activeSemester, originalIndex, subject)}>
+                            <div className="subject-left">
+                              <div className="sub-icon">
+                                {subject.type === "video" ? <MdVideoLibrary /> : 
+                                 subject.type === "document" ? <MdDescription /> : <MdFolder />}
+                              </div>
+                              <div className="sub-info">
+                                <div className="sub-title">{subject.title}</div>
+                                <div className="sub-meta">{subject.duration}</div>
+                              </div>
                             </div>
-                            <div className="sub-info">
-                              <div className="sub-title">{subject.title}</div>
-                              <div className="sub-meta">{subject.duration}</div>
-                            </div>
+                            <div className={`chev ${isExpanded ? "open" : ""}`}><MdChevronRight /></div>
                           </div>
-                          <div className={`chev ${isExpanded ? "open" : ""}`}><MdChevronRight /></div>
+                          
+                          {isExpanded && (
+                            <div className="subject-actions">
+                              {subject.type === "video" ? (
+                                <>
+                                  <button className="btn" onClick={() => setPreviewContent(subject)}>
+                                    <MdPlayCircle /> Preview
+                                  </button>
+                                  <button className="btn btn-outline" onClick={() => openVideoModal(subject.url || subject.raw?.url || subject.file_path)}>
+                                    <MdOpenInFull /> Fullscreen
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button className="btn" onClick={() => openDocumentModal(subject)}>
+                                    <MdDescription /> Preview
+                                  </button>
+                                  <button
+                                    className="btn btn-outline"
+                                    onClick={() => {
+                                      const url = buildFileUrl(subject.file_path || subject.raw?.file_path || subject.raw?.url || subject.raw);
+                                      downloadFile(url, (subject.title || "file").replace(/\s+/g, "_"));
+                                    }}
+                                  >
+                                    Download
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        
-                        {isExpanded && (
-                          <div className="subject-actions">
-                            {subject.type === "video" ? (
-                              <>
-                                <button className="btn" onClick={() => setPreviewContent(subject)}>
-                                  <MdPlayCircle /> Preview
-                                </button>
-                                <button className="btn btn-outline" onClick={() => openVideoModal(subject.url || subject.raw?.url || subject.file_path)}>
-                                  <MdOpenInFull /> Fullscreen
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button className="btn" onClick={() => openDocumentModal(subject)}>
-                                  <MdDescription /> Preview
-                                </button>
-                                <button
-                                  className="btn btn-outline"
-                                  onClick={() => {
-                                    const url = buildFileUrl(subject.file_path || subject.raw?.file_path || subject.raw?.url || subject.raw);
-                                    downloadFile(url, (subject.title || "file").replace(/\s+/g, "_"));
-                                  }}
-                                >
-                                  Download
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  ) : (
+                    <div className="no-content-message">
+                      <MdLibraryBooks size={36} />
+                      <p>No {activeContentType !== 'all' ? activeContentType : ''} content available in this semester</p>
+                    </div>
+                  )}
                 </div>
               </div>
               
@@ -508,7 +651,7 @@ const Courses = () => {
       {videoModal.open && (
         <div className="modal-overlay">
           <div className="modal-content video-modal">
-            <button className="close-btn" onClick={() => setVideoModal({ open: false, url: "", isEmbed: false })}>
+            <button className="close-btn" onClick={() => setVideoModal({ open: false, url: "", isEmbed: false, isS3: false, isLocal: false })}>
               <MdClose />
             </button>
             {videoModal.isEmbed ? (
@@ -519,7 +662,28 @@ const Courses = () => {
                 allowFullScreen 
               />
             ) : (
-              <video src={videoModal.url} controls autoPlay />
+              <video 
+                src={videoModal.url} 
+                controls 
+                autoPlay 
+                onError={(e) => {
+                  // Fallback for S3 videos that might have CORS issues
+                  if (videoModal.isS3) {
+                    window.open(videoModal.url, "_blank");
+                  }
+                }}
+              />
+            )}
+            {videoModal.isS3 && (
+              <div className="s3-fallback-notice">
+                <p>If the video doesn't play, try downloading it:</p>
+                <button 
+                  className="btn" 
+                  onClick={() => window.open(videoModal.url, "_blank")}
+                >
+                  <MdDownload /> Download Video
+                </button>
+              </div>
             )}
           </div>
         </div>

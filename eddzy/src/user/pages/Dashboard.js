@@ -148,7 +148,7 @@ function UserDashboard() {
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
             {/* Logo served from public/images */}
-            <img src="../../public/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
+            <img src="/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
           </div>
         </div>
         <nav>

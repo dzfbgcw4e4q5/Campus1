@@ -9,7 +9,7 @@ function Profile() {
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
-  // Load admin profile saved at login: { id, fullName, email }
+  // Load admin profile saved at login: { id, name, email, phone_no, colg_id, image_url }
   const adminProfile = useMemo(() => {
     try {
       const raw = localStorage.getItem("adminProfile");
@@ -21,16 +21,35 @@ function Profile() {
 
   const [profile, setProfile] = useState(null);
 
-  const fullName = profile?.fullName || adminProfile?.fullName || "Admin";
+  // Prefer backend profile, fallback to localStorage
+  const name = profile?.name || adminProfile?.name || "Admin";
   const email = profile?.email || adminProfile?.email || "-";
-  const phone = profile?.phone || "-";
-  const degree = profile?.degree || "-";
-  const university = profile?.university || "-";
-  const gradYear = profile?.graduation_year ? String(profile.graduation_year) : "-";
+  const phone = profile?.phone_no || adminProfile?.phone_no || "-";
+  const colgId = profile?.colg_id || adminProfile?.colg_id || "-";
+  // Prefer backend profile image, fallback to UI Avatars
+  const imageUrl = (profile?.image_url || adminProfile?.image_url)
+    ? (profile?.image_url || adminProfile?.image_url)
+    : `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`;
 
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    fullName
-  )}&background=1976d2&color=fff&size=128`;
+  // Fetch university logo from programs table by admin colg_id
+  const [universityLogo, setUniversityLogo] = useState(null);
+  useEffect(() => {
+    const adminProfile = localStorage.getItem("adminProfile") ? JSON.parse(localStorage.getItem("adminProfile")) : {};
+    const colgId = adminProfile?.colg_id;
+    if (!colgId) return;
+    const fetchLogo = async () => {
+      try {
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
+        const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
+        const data = await res.json();
+        const logo = data.find(p => p.university_logo)?.university_logo;
+        setUniversityLogo(logo || null);
+      } catch {
+        setUniversityLogo(null);
+      }
+    };
+    fetchLogo();
+  }, []);
 
   useEffect(() => {
     const link = document.createElement("link");
@@ -46,17 +65,15 @@ function Profile() {
       if (!adminProfile?.id) return;
       try {
         const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
-        const res = await fetch(`${baseUrl}/api/admin/${adminProfile.id}`);
+        const res = await fetch(`${baseUrl}/api/admin/${adminProfile.id}`, { credentials: 'include' });
         if (!res.ok) return; // silent fallback to local data
         const data = await res.json();
-        if (data?.admin) setProfile(data.admin);
+        if (data) setProfile(data);
       } catch (_) {
         // ignore and keep local profile
       }
     };
     fetchProfile();
-    // run once when admin id is available
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adminProfile?.id]);
 
   return (
@@ -77,22 +94,16 @@ function Profile() {
         </header>
         <section className="profile-section">
           <div className=" profile-card">
-            <img src={avatarUrl} alt={fullName} className="profile-avatar" />
-            <h2 className="profile-name">{fullName}</h2>
+            <img src={universityLogo || imageUrl} alt={name} className="profile-avatar" onError={e => { e.target.onerror=null; e.target.src=`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`; }} />
+            <h2 className="profile-name">{name}</h2>
             <div className="profile-detail profile-email">
               <i className="fa-solid fa-envelope"></i> {email}
             </div>
             <div className="profile-detail profile-contact">
               <i className="fa-solid fa-phone"></i> {phone}
             </div>
-            <div className="profile-detail profile-degree">
-              <i className="fa-solid fa-graduation-cap"></i> {degree}
-            </div>
             <div className="profile-detail profile-university">
-              <i className="fa-solid fa-university"></i> {university}
-            </div>
-            <div className="profile-detail profile-year">
-              <i className="fa-solid fa-calendar"></i> Year: {gradYear}
+              <i className="fa-solid fa-university"></i> College ID: {colgId}
             </div>
           </div>
         </section>

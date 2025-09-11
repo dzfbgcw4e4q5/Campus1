@@ -64,7 +64,7 @@ const Certifications = () => {
         return;
       }
       
-      const response = await fetch(`${BASE_URL}/api/content/user/courses`, {
+      const response = await fetch(`${BASE_URL}/api/content/user/courses-certificate`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser, faEnvelope, faLock, faEye, faEyeSlash, faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone } from '@fortawesome/free-solid-svg-icons';
+import { 
+  faUser, faEnvelope, faLock, faEye, faEyeSlash, 
+  faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone 
+} from '@fortawesome/free-solid-svg-icons';
 import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
 import './Student_Register.css';
 import { BASE_URL } from "../config";
-
 
 const StudentRegister = () => {
   const [formData, setFormData] = useState({
@@ -24,6 +26,12 @@ const StudentRegister = () => {
   const [errors, setErrors] = useState({});
   const [isSuccess, setIsSuccess] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
+  const [showVerification, setShowVerification] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpMessage, setOtpMessage] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
+  
   const navigate = useNavigate();
 
   const calculatePasswordStrength = (password) => {
@@ -117,27 +125,90 @@ const StudentRegister = () => {
         mobileNumber: formData.mobileNumber,
       });
       
-      setIsSuccess(true);
-      
-      setTimeout(() => {
-        setIsSuccess(false);
-        setFormData({
-          firstName: '',
-          lastName: '',
-          email: '',
-          mobileNumber: '',
-          password: '',
-          confirmPassword: '',
-          agreeTerms: false
-        });
-        setPasswordStrength(0);
-        navigate('/student-login');
-      }, 2000);
+      // Check if email was sent successfully
+      if (response.data.emailSent) {
+        setEmailSent(true);
+        setShowVerification(true);
+        setOtpMessage('A verification code has been sent to your email. Please enter it below.');
+      } else {
+        // If email failed to send, show the OTP in the message (for development only)
+        setOtpMessage(`Registration successful but email verification failed. Your verification code is: ${response.data.otp}`);
+        setShowVerification(true);
+      }
       
     } catch (error) {
       setErrors({ general: error.response?.data?.msg || 'Registration failed' });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    
+    if (!otp) {
+      setErrors({ otp: 'Please enter the verification code' });
+      return;
+    }
+    
+    setOtpLoading(true);
+    setErrors({});
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/auth/verify-otp`, {
+        email: formData.email,
+        otp: otp
+      });
+      
+      if (response.data.verified) {
+        setIsSuccess(true);
+        
+        setTimeout(() => {
+          setIsSuccess(false);
+          setFormData({
+            firstName: '',
+            lastName: '',
+            email: '',
+            mobileNumber: '',
+            password: '',
+            confirmPassword: '',
+            agreeTerms: false
+          });
+          setPasswordStrength(0);
+          setOtp('');
+          setShowVerification(false);
+          navigate('/student-login');
+        }, 2000);
+      }
+      
+    } catch (error) {
+      setErrors({ otp: error.response?.data?.msg || 'Verification failed' });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setOtpLoading(true);
+    setErrors({});
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/auth/resend-otp`, {
+        email: formData.email
+      });
+      
+      if (response.data.emailSent) {
+        setOtpMessage('A new verification code has been sent to your email.');
+        setEmailSent(true);
+      } else {
+        setOtpMessage('Failed to resend verification code. Please try again.');
+        setEmailSent(false);
+      }
+      
+    } catch (error) {
+      setErrors({ general: error.response?.data?.msg || 'Failed to resend OTP' });
+    } finally {
+      setOtpLoading(false);
     }
   };
 
@@ -157,224 +228,266 @@ const StudentRegister = () => {
             <h1>Student Registration</h1>
             <p>Create your account and start your learning journey.</p>
           </div>
-
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          
+          {!showVerification ? (
+            <form className="auth-form" onSubmit={handleSubmit}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="firstName">First Name</label>
+                  <div className="input-with-icon">
+                    <div className="form-icon">
+                      <FontAwesomeIcon icon={faUser} />
+                    </div>
+                    <input
+                      type="text"
+                      id="firstName"
+                      name="firstName"
+                      value={formData.firstName}
+                      onChange={handleInputChange}
+                      className={`form-input ${errors.firstName ? 'form-error' : formData.firstName ? 'form-success' : ''}`}
+                      placeholder="Enter your first name"
+                      required
+                    />
+                  </div>
+                  {errors.firstName && (
+                    <div className="error-message">
+                      <FontAwesomeIcon icon={faExclamationCircle} />
+                      {errors.firstName}
+                    </div>
+                  )}
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="lastName">Last Name</label>
+                  <div className="input-with-icon">
+                    <div className="form-icon">
+                      <FontAwesomeIcon icon={faUser} />
+                    </div>
+                    <input
+                      type="text"
+                      id="lastName"
+                      name="lastName"
+                      value={formData.lastName}
+                      onChange={handleInputChange}
+                      className={`form-input ${errors.lastName ? 'form-error' : formData.lastName ? 'form-success' : ''}`}
+                      placeholder="Enter your last name"
+                      required
+                    />
+                  </div>
+                  {errors.lastName && (
+                    <div className="error-message">
+                      <FontAwesomeIcon icon={faExclamationCircle} />
+                      {errors.lastName}
+                    </div>
+                  )}
+                </div>
+              </div>
               <div className="form-group">
-                <label className="form-label" htmlFor="firstName">First Name</label>
+                <label className="form-label" htmlFor="email">Email Address</label>
                 <div className="input-with-icon">
                   <div className="form-icon">
-                    <FontAwesomeIcon icon={faUser} />
+                    <FontAwesomeIcon icon={faEnvelope} />
                   </div>
                   <input
-                    type="text"
-                    id="firstName"
-                    name="firstName"
-                    value={formData.firstName}
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
                     onChange={handleInputChange}
-                    className={`form-input ${errors.firstName ? 'form-error' : formData.firstName ? 'form-success' : ''}`}
-                    placeholder="Enter your first name"
+                    className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
+                    placeholder="Enter your email address"
                     required
                   />
                 </div>
-                {errors.firstName && (
+                {errors.email && (
                   <div className="error-message">
                     <FontAwesomeIcon icon={faExclamationCircle} />
-                    {errors.firstName}
+                    {errors.email}
                   </div>
                 )}
               </div>
-
               <div className="form-group">
-                <label className="form-label" htmlFor="lastName">Last Name</label>
+                <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
                 <div className="input-with-icon">
                   <div className="form-icon">
-                    <FontAwesomeIcon icon={faUser} />
+                    <FontAwesomeIcon icon={faPhone} />
                   </div>
                   <input
-                    type="text"
-                    id="lastName"
-                    name="lastName"
-                    value={formData.lastName}
+                    type="tel"
+                    id="mobileNumber"
+                    name="mobileNumber"
+                    value={formData.mobileNumber}
                     onChange={handleInputChange}
-                    className={`form-input ${errors.lastName ? 'form-error' : formData.lastName ? 'form-success' : ''}`}
-                    placeholder="Enter your last name"
+                    className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
+                    placeholder="Enter your mobile number"
                     required
                   />
                 </div>
-                {errors.lastName && (
+                {errors.mobileNumber && (
                   <div className="error-message">
                     <FontAwesomeIcon icon={faExclamationCircle} />
-                    {errors.lastName}
+                    {errors.mobileNumber}
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">Email Address</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
+              <div className="form-group">
+                <label className="form-label" htmlFor="password">Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength >= 75 ? 'form-success' : ''}`}
+                    placeholder="Create a strong password"
+                    required
+                  />
+                  <button type="button" className="password-toggle" onClick={togglePassword}>
+                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  </button>
+                </div>
+                {errors.password && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.password}
+                  </div>
+                )}
+                <div className="password-strength">
+                  <div className="strength-bar">
+                    <div 
+                      className={`strength-fill ${
+                        passwordStrength <= 25 ? 'weak' :
+                        passwordStrength <= 50 ? 'fair' :
+                        passwordStrength <= 75 ? 'good' : 'strong'
+                      }`}
+                      style={{ width: `${passwordStrength}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
+                    placeholder="Confirm your password"
+                    required
+                  />
+                  <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
+                    <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
+                  </button>
+                </div>
+                {errors.confirmPassword && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.confirmPassword}
+                  </div>
+                )}
+              </div>
+              <div className="form-options">
+                <label className="checkbox-container">
+                  <input
+                    type="checkbox"
+                    name="agreeTerms"
+                    checked={formData.agreeTerms}
+                    onChange={handleInputChange}
+                  />
+                  <span className="checkmark"></span>
+                  I agree to the terms and conditions
+                </label>
+              </div>
+              {errors.agreeTerms && (
+                <div className="error-message">
+                  <FontAwesomeIcon icon={faExclamationCircle} />
+                  {errors.agreeTerms}
+                </div>
+              )}
+              {errors.general && (
+                <div className="error-message">
+                  <FontAwesomeIcon icon={faExclamationTriangle} />
+                  {errors.general}
+                </div>
+              )}
+              {isSuccess && (
+                <div className="success-message">
+                  <FontAwesomeIcon icon={faCheckCircle} />
+                  Registration successful! Redirecting to login...
+                </div>
+              )}
+              <button 
+                type="submit" 
+                className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Registering...' : 'Register'}
+              </button>
+            </form>
+          ) : (
+            <form className="auth-form" onSubmit={handleVerifyOtp}>
+              <div className="verification-container">
+                <div className="verification-icon">
                   <FontAwesomeIcon icon={faEnvelope} />
                 </div>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
-                  placeholder="Enter your email address"
-                  required
-                />
-              </div>
-              {errors.email && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.email}
+                <h2>Verify Your Email</h2>
+                <p className="verification-message">
+                  {otpMessage}
+                </p>
+                
+                <div className="form-group">
+                  <label className="form-label" htmlFor="otp">Verification Code</label>
+                  <input
+                    type="text"
+                    id="otp"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    className={`form-input ${errors.otp ? 'form-error' : ''}`}
+                    placeholder="Enter 6-digit code"
+                    maxLength={6}
+                  />
+                  {errors.otp && (
+                    <div className="error-message">
+                      <FontAwesomeIcon icon={faExclamationCircle} />
+                      {errors.otp}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faPhone} />
-                </div>
-                <input
-                  type="tel"
-                  id="mobileNumber"
-                  name="mobileNumber"
-                  value={formData.mobileNumber}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
-                  placeholder="Enter your mobile number"
-                  required
-                />
-              </div>
-              {errors.mobileNumber && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.mobileNumber}
-                </div>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">Password</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faLock} />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength >= 75 ? 'form-success' : ''}`}
-                  placeholder="Create a strong password"
-                  required
-                />
-                <button type="button" className="password-toggle" onClick={togglePassword}>
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-                </button>
-              </div>
-              {errors.password && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.password}
-                </div>
-              )}
-              <div className="password-strength">
-                <div className="strength-bar">
-                  <div 
-                    className={`strength-fill ${
-                      passwordStrength <= 25 ? 'weak' :
-                      passwordStrength <= 50 ? 'fair' :
-                      passwordStrength <= 75 ? 'good' : 'strong'
-                    }`}
-                    style={{ width: `${passwordStrength}%` }}
-                  ></div>
+                
+                <div className="verification-actions">
+                  <button 
+                    type="submit" 
+                    className={`btn btn-primary btn-full ${otpLoading ? 'btn-loading' : ''}`}
+                    disabled={otpLoading}
+                  >
+                    {otpLoading ? 'Verifying...' : 'Verify Email'}
+                  </button>
+                  
+                  <button 
+                    type="button" 
+                    className="btn btn-link"
+                    onClick={handleResendOtp}
+                    disabled={otpLoading}
+                  >
+                    Didn't receive the code? Resend
+                  </button>
                 </div>
               </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faLock} />
-                </div>
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
-                  placeholder="Confirm your password"
-                  required
-                />
-                <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
-                  <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
-                </button>
-              </div>
-              {errors.confirmPassword && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.confirmPassword}
-                </div>
-              )}
-            </div>
-
-            <div className="form-options">
-              <label className="checkbox-container">
-                <input
-                  type="checkbox"
-                  name="agreeTerms"
-                  checked={formData.agreeTerms}
-                  onChange={handleInputChange}
-                />
-                <span className="checkmark"></span>
-                I agree to the terms and conditions
-              </label>
-            </div>
-            {errors.agreeTerms && (
-              <div className="error-message">
-                <FontAwesomeIcon icon={faExclamationCircle} />
-                {errors.agreeTerms}
-              </div>
-            )}
-
-            {errors.general && (
-              <div className="error-message">
-                <FontAwesomeIcon icon={faExclamationTriangle} />
-                {errors.general}
-              </div>
-            )}
-
-            {isSuccess && (
-              <div className="success-message">
-                <FontAwesomeIcon icon={faCheckCircle} />
-                Registration successful! Redirecting to login...
-              </div>
-            )}
-
-            <button 
-              type="submit" 
-              className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Registering...' : 'Register'}
-            </button>
-          </form>
-
+            </form>
+          )}
+          
           <div className="auth-divider">
             <span>or</span>
           </div>
-
           <div className="social-login">
             <button className="social-button btn-google">
               <FontAwesomeIcon icon={faGoogle} />
@@ -385,7 +498,6 @@ const StudentRegister = () => {
               Continue with Facebook
             </button>
           </div>
-
           <div className="auth-footer">
             <p>
               Already have an account?{' '}
@@ -393,7 +505,6 @@ const StudentRegister = () => {
             </p>
           </div>
         </div>
-
         <div className="auth-image">
           {/* <img src="/institutes/dataanalysis.png" alt="Student Learning" /> */}
           <div className="auth-image-overlay">

@@ -1,19 +1,27 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import image from "../assets/ai.jpg";
 import "../Styles/Sidebar.css";
+
 function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const sidebarRef = useRef(null);
-  
+  const [universityLogo, setUniversityLogo] = useState(null);
+  const [showLogoEditModal, setShowLogoEditModal] = useState(false);
+  const [logoFile, setLogoFile] = useState(null);
+
   // Handle clicks outside sidebar to close it
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (sidebarRef.current && 
-          !sidebarRef.current.contains(event.target) && 
-          !event.target.closest('.colg_toggle_btn')) {
+      if (
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target) &&
+        !event.target.closest('.colg_toggle_btn') &&
+        !event.target.closest('.logo-modal')
+      ) {
         sidebarRef.current.classList.remove('active');
+        setShowLogoEditModal(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -29,16 +37,12 @@ function Sidebar() {
       const isLoggedIn = localStorage.getItem("isLoggedIn");
       const tokenExpiration = localStorage.getItem("tokenExpiration");
       
-      // If user is logged in but token has expired, perform logout
       if (isLoggedIn === "true" && tokenExpiration && new Date(tokenExpiration) <= new Date()) {
         handleLogout();
       }
     };
     
-    // Check immediately on component mount
     checkSessionExpiration();
-    
-    // Setup interval to check every minute
     const sessionCheckInterval = setInterval(checkSessionExpiration, 60000);
     
     return () => {
@@ -49,7 +53,6 @@ function Sidebar() {
   // Unified logout function
   const handleLogout = async () => {
     try {
-      // Get admin ID from localStorage to ensure we have it
       const adminProfile = JSON.parse(localStorage.getItem("adminProfile") || "{}");
       const adminId = adminProfile.id;
       
@@ -58,14 +61,13 @@ function Sidebar() {
         throw new Error("No admin ID found");
       }
       
-      // Call the backend logout endpoint to clear session token in database
       const response = await fetch(`${process.env.REACT_APP_BASE_URL || 'http://localhost:5000'}/api/auth/admin/logout`, {
         method: 'POST',
-        credentials: 'include', // Important for session cookies
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ adminId }) // Send admin ID to backend
+        body: JSON.stringify({ adminId })
       });
       
       if (!response.ok) {
@@ -79,13 +81,10 @@ function Sidebar() {
     } catch (error) {
       console.error("Error during logout:", error);
     } finally {
-      // Always clear local storage and redirect, even if backend call fails
       localStorage.removeItem("isLoggedIn");
       localStorage.removeItem("adminProfile");
       localStorage.removeItem("tokenExpiration");
       localStorage.removeItem("adminToken");
-      
-      // Redirect to login page
       navigate("/collage/login");
     }
   };
@@ -96,7 +95,50 @@ function Sidebar() {
       document.querySelector(".colg_menu")?.classList.remove("active");
     }
   };
-  
+
+  // Fetch university logo
+  useEffect(() => {
+    const adminProfile = JSON.parse(localStorage.getItem("adminProfile") || "{}");
+    const colgId = adminProfile?.colg_id;
+    if (!colgId) return;
+    const fetchLogo = async () => {
+      try {
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
+        const data = await res.json();
+        const logo = data.find(p => p.university_logo)?.university_logo;
+        setUniversityLogo(logo || null);
+      } catch {
+        setUniversityLogo(null);
+      }
+    };
+    fetchLogo();
+  }, [showLogoEditModal]);
+
+  // Handle logo upload
+  const handleLogoUpload = async (e) => {
+    e.preventDefault();
+    if (!logoFile) return;
+    const adminProfile = JSON.parse(localStorage.getItem("adminProfile") || "{}");
+    const colgId = adminProfile?.colg_id;
+    if (!colgId) return;
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+      const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
+      const data = await res.json();
+      if (!data.length) return;
+      const programId = data[0].id;
+      const formData = new FormData();
+      formData.append('university_logo', logoFile);
+      await fetch(`${baseUrl}/api/programs/${programId}`, {
+        method: 'PUT',
+        body: formData
+      });
+      setShowLogoEditModal(false);
+      setLogoFile(null);
+    } catch {}
+  };
+
   return (
     <>
       <button
@@ -109,8 +151,31 @@ function Sidebar() {
       </button>
       <aside ref={sidebarRef} className="colg_menu">
         <div className="colg_logo">
-          <img src={image} alt="Eddze Logo" />
+          <img 
+            src={universityLogo || image} 
+            alt="University Logo" 
+            style={{width: 80, height: 80, objectFit: 'contain', borderRadius: '50%'}} 
+            onClick={() => setShowLogoEditModal(true)}
+          />
         </div>
+        {showLogoEditModal && (
+          <div className="logo-modal">
+            <div className="logo-modal-content">
+              <h3>Update University Logo</h3>
+              <form onSubmit={handleLogoUpload}>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={e => setLogoFile(e.target.files[0])} 
+                />
+                <div className="logo-modal-actions">
+                  <button type="submit">Upload</button>
+                  <button type="button" onClick={() => setShowLogoEditModal(false)}>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
         <nav className="colg_menu_items">
           <ul>
             <li
@@ -163,4 +228,5 @@ function Sidebar() {
     </>
   );
 }
+
 export default Sidebar;

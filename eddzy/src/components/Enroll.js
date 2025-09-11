@@ -99,6 +99,23 @@ const CollegeForm = () => {
     const student = JSON.parse(localStorage.getItem('student'));
     if (student && student.email) {
       setValues((prev) => ({ ...prev, EmailId: student.email }));
+      // Fetch student details from backend using email
+      fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          if (data && data.username && data.mobile_number) {
+            // Split username into Fname and Lname if possible
+            const [Fname, ...rest] = data.username.split(' ');
+            const Lname = rest.join(' ');
+            setValues((prev) => ({
+              ...prev,
+              Fname: Fname || prev.Fname,
+              Lname: Lname || prev.Lname,
+              Phone: data.mobile_number || prev.Phone,
+            }));
+          }
+        })
+        .catch(() => {});
     }
     const program = location?.state?.program;
     if (program) {
@@ -113,7 +130,7 @@ const CollegeForm = () => {
       }));
     }
   }, [location]);
-
+  
   const handleChange = (e) => {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));

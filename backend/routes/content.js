@@ -760,6 +760,27 @@ router.get('/user/courses', verifyToken, (req, res) => {
       });
     });
   });
+
+  router.get('/user/courses-certificate', verifyToken, (req, res) => {
+  const userEmail = req.user.email;
+  
+  const query = `
+    SELECT e.id, e.course_id, p.course as degree_courses, p.duration_value, p.duration_unit, 
+           p.specialization, e.status, p.colg_id, p.university_name, e.course_completed,
+           e.fname, e.mname, e.lname, e.email, e.mobile_number, e.phone, e.address
+    FROM enroll e
+    JOIN programs p ON e.course_id = p.id
+    WHERE e.email = ? AND e.paid_status = 'paid' AND e.course_completed = 1
+  `;
+  
+  db.query(query, [userEmail], (err, results) => {
+    if (err) {
+      console.error('Error fetching paid courses:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    res.json(results);
+  });
+});
   
   return router;
 };

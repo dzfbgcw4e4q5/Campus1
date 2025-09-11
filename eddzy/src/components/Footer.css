@@ -1,69 +1,58 @@
+
 /* Footer Styles */
-.footer {
-  background: #f8f9fa;
-  color: #6c757d;
-  padding: 2rem 0 1rem;
-  border-top: 1px solid #e9ecef;
+.f-footer {
+  background: #1a1a1a;
+  color: #d1d5db;
+  padding: 3rem 0 1.5rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.container {
-  max-width: 1200px; /* Set a maximum width to control content spread */
-  margin: 0 auto; /* Center the container horizontally */
-  padding-left: 2rem; /* Consistent left padding */
-  padding-right: 2rem; /* Consistent right padding */
+.f-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
 }
 
-.footer-content {
+.f-footer-content {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr; /* Equal width for all columns */
-  gap: 2rem; /* Controls spacing between columns */
-  margin-bottom: 1.5rem;
-  justify-content: center; /* Center the grid content */
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin-bottom: 2rem;
 }
 
-.footer-section {
+.f-footer-section {
   display: flex;
   flex-direction: column;
 }
 
-/* Ensure no extra margin on Address column */
-/* .footer-section:first-child {
-  margin-left: 5rem;
-} */
-
-.footer-title {
-  color: #343a40;
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  text-transform: none;
+.f-footer-title {
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.025em;
 }
 
-.footer-section p {
-  color: #6c757d;
-  line-height: 1.5;
-  margin-bottom: 0.3rem;
+.f-address-content p {
+  margin: 0 0 0.75rem;
   font-size: 0.95rem;
+  line-height: 1.6;
+  color: #d1d5db;
 }
 
-.address-content p {
-  margin-bottom: 0.2rem;
-}
-
-.footer-list {
+.f-footer-list {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.footer-list li {
-  margin-bottom: 0.5rem;
+.f-footer-list li {
+  margin-bottom: 0.75rem;
 }
 
-.footer-link {
-  color: #6c757d;
+.f-footer-link {
+  color: #d1d5db;
   text-decoration: none;
-  transition: color 0.3s ease;
   background: none;
   border: none;
   padding: 0;
@@ -71,102 +60,97 @@
   cursor: pointer;
   text-align: left;
   font-family: inherit;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
-.footer-link:hover {
-  color: #007bff;
+.f-footer-link:hover {
+  color: #3b82f6;
+  transform: translateX(4px);
 }
 
-.social-links {
+.f-social-links {
   display: flex;
-  gap: 0.8rem;
-  margin-top: 0.5rem;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
-.social-link {
+.f-social-link {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: #e9ecef;
-  color: #6c757d;
-  border-radius: 4px;
+  width: 40px;
+  height: 40px;
+  background: #2d2d2d;
+  border-radius: 8px;
   border: none;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-size: 16px;
 }
 
-.social-link:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+.f-social-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+}
+
+.f-social-icon {
+  width: 20px;
+  height: 20px;
+  stroke: #d1d5db;
+  transition: stroke 0.3s ease;
+}
+
+.f-social-link:hover .f-social-icon {
+  stroke: #ffffff;
 }
 
 /* Social Media Brand Colors */
-.social-link:hover .social-icon {
-  transform: scale(1.1);
-}
-
-/* Facebook */
-.social-link.facebook:hover {
+.f-social-link.f-facebook:hover {
   background: #1877f2;
-  color: white;
 }
 
-/* Twitter */
-.social-link.twitter:hover {
+.f-social-link.f-twitter:hover {
   background: #1da1f2;
-  color: white;
 }
 
-/* LinkedIn */
-.social-link.linkedin:hover {
+.f-social-link.f-linkedin:hover {
   background: #0077b5;
-  color: white;
 }
 
-/* Instagram */
-.social-link.instagram:hover {
-  background: linear-gradient(45deg, #f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%);
-  color: white;
+.f-social-link.f-instagram:hover {
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
 }
 
-.social-icon {
-  font-size: 14px;
-  width: 18px;
-  height: 18px;
-  transition: all 0.3s ease;
-}
-
-.footer-bottom {
-  border-top: 1px solid #e9ecef;
-  padding-top: 1rem;
+.f-footer-bottom {
+  border-top: 1px solid #2d2d2d;
+  padding-top: 1.5rem;
   text-align: center;
 }
 
-.footer-bottom-content {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.footer-bottom-content p {
-  color: #6c757d;
-  font-size: 0.9rem;
+.f-footer-bottom p {
+  color: #9ca3af;
+  font-size: 0.875rem;
   margin: 0;
 }
 
 /* Responsive adjustments */
-@media (max-width: 768px) {
-  .container {
-    padding-left: 1rem; /* Adjust padding for smaller screens */
-    padding-right: 1rem;
+@media (max-width: 1024px) {
+  .f-footer-content {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .f-footer-content {
+    grid-template-columns: 1fr;
+    gap: 2rem;
   }
 
-  .footer-content {
-    grid-template-columns: 1fr; /* Stack columns on smaller screens */
-    gap: 1.5rem;
-    justify-content: center;
+  .f-container {
+    padding: 0 1rem;
+  }
+
+  .f-footer-title {
+    font-size: 1.125rem;
   }
 }

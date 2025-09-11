@@ -3,17 +3,19 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
+const nodemailer = require('nodemailer');
+
 module.exports = (db) => {
   const router = express.Router();
   
-  // Session store setup with cleanup configuration
+  // Session store setup
   const sessionStore = new MySQLStore({
     expiration: 1000 * 60 * 1, // 1 minute
     checkExpirationInterval: 1000 * 60, // Check every minute
-    clearExpired: true, // Enable automatic cleanup
+    clearExpired: true,
   }, db);
   
-  // Apply session middleware directly to the router
+  // Session middleware
   const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || 'your-secret-key',
     store: sessionStore,
@@ -36,71 +38,379 @@ module.exports = (db) => {
     return res.status(401).json({ error: 'Unauthorized' });
   };
 
-  // Session cleanup job to clear expired session_ids from admin table
-  const clearExpiredSessions = () => {
-    const now = Math.floor(Date.now() / 1000); // Current time in seconds
-    
-    // Update admin table to clear session_id for expired sessions
-    db.query(
-      `UPDATE admin 
-       SET session_id = NULL 
-       WHERE session_id IN (
-         SELECT session_id FROM sessions WHERE expires < ?
-       )`,
-      [now],
-      (err) => {
-        if (err) console.error('Error clearing expired sessions:', err);
-      }
-    );
+  // Helper function to generate OTP
+  const generateOTP = () => {
+    return Math.floor(100000 + Math.random() * 900000).toString();
   };
-  
-  // Run cleanup job every minute
-  setInterval(clearExpiredSessions, 60 * 1000);
 
-  // Register route
-  router.post('/register', async (req, res) => {
-    const { username, email, password, mobileNumber } = req.body;
-    if (!username || !email || !password || !mobileNumber) {
-      return res.status(400).json({ msg: 'All fields are required' });
-    }
-    // Check if email exists
-    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      if (results.length > 0) return res.status(400).json({ msg: 'Email already exists' });
-      // Hash password
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(password, salt);
-      // Insert user
-      db.query(
-        'INSERT INTO students (username, email, password, mobile_number) VALUES (?, ?, ?, ?)',
-        [username, email, hashedPassword, mobileNumber],
-        (err, result) => {
-          if (err) return res.status(500).json({ msg: 'Server error' });
-          res.status(201).json({ msg: 'Registration successful' });
+  // Helper function to send OTP email
+  const sendOTPEmail = async (email, otp) => {
+    try {
+      // Create a transporter object using SMTP transport
+      const transporter = nodemailer.createTransport({
+        service: 'gmail', // or your email service
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS
         }
-      );
-    });
-  });
-  
-  // Login route
-  router.post('/login', (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ msg: 'Email and password are required' });
+      });
+
+      const mailOptions = {
+        from: process.env.EMAIL_FROM,
+        to: email,
+        subject: 'Your Verification Code',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
+            <h2 style="color: #333;">Email Verification</h2>
+            <p>Thank you for registering. Please use the following OTP to verify your email address:</p>
+            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
+              ${otp}
+            </div>
+            <p>This OTP will expire in 15 minutes.</p>
+            <p>If you did not request this, please ignore this email.</p>
+            <p>Thank you,<br>Your Team</p>
+          </div>
+        `
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log('Email sent: ', info.messageId);
+      return true;
+    } catch (error) {
+      console.error('Error sending email:', error);
+      return false;
     }
-    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      if (results.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
-      const user = results[0];
-      const isMatch = await bcrypt.compare(password, user.password);
-      if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
-      // Generate JWT token
-      const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' });
-      res.json({ msg: 'Login successful', token });
+  };
+
+
+
+  // Ensure students table has OTP columns
+  const ensureStudentsTableColumns = () => {
+    return new Promise((resolve, reject) => {
+      // First check if students table exists
+      db.query(`
+        SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'students'
+      `, (err, results) => {
+        if (err) {
+          console.error('Error checking students table columns:', err);
+          return reject(err);
+        }
+        
+        const columns = results.map(col => col.COLUMN_NAME);
+        const requiredColumns = [
+          { name: 'otp', definition: 'VARCHAR(6) NULL' },
+          { name: 'otp_expires', definition: 'DATETIME NULL' },
+          { name: 'is_verified', definition: 'BOOLEAN DEFAULT 0' }
+        ];
+        
+        const alterQueries = [];
+        
+        requiredColumns.forEach(col => {
+          if (!columns.includes(col.name)) {
+            alterQueries.push(`ALTER TABLE students ADD COLUMN ${col.name} ${col.definition}`);
+          }
+        });
+        
+        if (alterQueries.length === 0) {
+          console.log('All required columns already exist in students table');
+          return resolve();
+        }
+        
+        // Execute all ALTER queries sequentially
+        const executeQuery = (index) => {
+          if (index >= alterQueries.length) {
+            console.log('All columns added successfully');
+            return resolve();
+          }
+          
+          db.query(alterQueries[index], (err) => {
+            if (err) {
+              console.error(`Error executing query: ${alterQueries[index]}`, err);
+              return reject(err);
+            }
+            console.log(`Executed: ${alterQueries[index]}`);
+            executeQuery(index + 1);
+          });
+        };
+        
+        executeQuery(0);
+      });
     });
+  };
+
+  // Call this function to ensure columns exist
+  ensureStudentsTableColumns()
+    .then(() => console.log('Students table columns verified'))
+    .catch(err => console.error('Error ensuring students table columns:', err));
+
+  // Register route with OTP
+  router.post('/register', async (req, res) => {
+    try {
+      const { username, email, password, mobileNumber } = req.body;
+      
+      console.log('Registration attempt:', { username, email, mobileNumber });
+      
+      if (!username || !email || !password || !mobileNumber) {
+        return res.status(400).json({ msg: 'All fields are required' });
+      }
+      
+      // Check if email exists
+      db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+        if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        if (results.length > 0) return res.status(400).json({ msg: 'Email already exists' });
+        
+        // Hash password
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+        
+        // Generate OTP
+        const otp = generateOTP();
+        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+        
+        console.log('Generated OTP:', otp);
+        console.log('OTP Expires:', otpExpires);
+        
+        // Insert user with OTP
+        db.query(
+          'INSERT INTO students (username, email, password, mobile_number, otp, otp_expires) VALUES (?, ?, ?, ?, ?, ?)',
+          [username, email, hashedPassword, mobileNumber, otp, otpExpires],
+          async (err, result) => {
+            if (err) {
+              console.error('Database error during insert:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log('User inserted successfully. Insert ID:', result.insertId);
+            
+            // Verify the OTP was stored by retrieving it
+            db.query('SELECT otp, otp_expires FROM students WHERE id = ?', [result.insertId], (err, rows) => {
+              if (err) {
+                console.error('Error verifying OTP storage:', err);
+              } else {
+                console.log('Stored OTP data:', rows[0]);
+              }
+            });
+            
+            // Send OTP email
+            const emailSent = await sendOTPEmail(email, otp);
+            
+            if (emailSent) {
+              res.status(201).json({ 
+                msg: 'Registration successful. Please check your email for verification code.',
+                emailSent: true,
+                userId: result.insertId
+              });
+            } else {
+              // If email fails to send, still allow registration but inform user
+              res.status(201).json({ 
+                msg: 'Registration successful but verification email could not be sent. Please contact support.',
+                emailSent: false,
+                otp: otp, // Only for development/testing - remove in production
+                userId: result.insertId
+              });
+            }
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Unexpected error in registration:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
   });
   
-  // Ensure superadmin table exists (id, username, email, password, profile_image BLOB, image_mime)
+  // Verify OTP route
+  router.post('/verify-otp', (req, res) => {
+    try {
+      const { email, otp } = req.body;
+      
+      console.log('OTP verification attempt:', { email, otp });
+      
+      if (!email || !otp) {
+        return res.status(400).json({ msg: 'Email and OTP are required' });
+      }
+      
+      // Find student by email
+      db.query('SELECT * FROM students WHERE email = ?', [email], (err, results) => {
+        if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        if (results.length === 0) return res.status(404).json({ msg: 'User not found' });
+        
+        const student = results[0];
+        console.log('Student found:', { 
+          id: student.id, 
+          email: student.email, 
+          storedOTP: student.otp, 
+          otpExpires: student.otp_expires,
+          isVerified: student.is_verified 
+        });
+        
+        // Check if OTP matches and is not expired
+        if (student.otp !== otp) {
+          console.log('OTP mismatch: provided', otp, 'stored', student.otp);
+          return res.status(400).json({ msg: 'Invalid OTP' });
+        }
+        
+        if (new Date() > new Date(student.otp_expires)) {
+          console.log('OTP expired');
+          return res.status(400).json({ msg: 'OTP expired' });
+        }
+        
+        // Update student to verified and clear OTP
+        db.query(
+          'UPDATE students SET is_verified = 1, otp = NULL, otp_expires = NULL WHERE id = ?',
+          [student.id],
+          (err) => {
+            if (err) {
+              console.error('Database error during update:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log('Student verified successfully');
+            res.status(200).json({ 
+              msg: 'Email verified successfully. You can now login.',
+              verified: true
+            });
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Unexpected error in OTP verification:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+  
+  // Resend OTP route
+  router.post('/resend-otp', (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      console.log('Resend OTP attempt:', { email });
+      
+      if (!email) {
+        return res.status(400).json({ msg: 'Email is required' });
+      }
+      
+      // Find student by email
+      db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+        if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        if (results.length === 0) return res.status(404).json({ msg: 'User not found' });
+        
+        const student = results[0];
+        console.log('Student found for resend:', { 
+          id: student.id, 
+          email: student.email, 
+          isVerified: student.is_verified 
+        });
+        
+        // Check if already verified
+        if (student.is_verified) {
+          return res.status(400).json({ msg: 'Email already verified' });
+        }
+        
+        // Generate new OTP
+        const otp = generateOTP();
+        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+        
+        console.log('New OTP generated:', otp);
+        
+        // Update student with new OTP
+        db.query(
+          'UPDATE students SET otp = ?, otp_expires = ? WHERE id = ?',
+          [otp, otpExpires, student.id],
+          async (err) => {
+            if (err) {
+              console.error('Database error during OTP update:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log('OTP updated in database');
+            
+            // Verify the OTP was stored by retrieving it
+            db.query('SELECT otp, otp_expires FROM students WHERE id = ?', [student.id], (err, rows) => {
+              if (err) {
+                console.error('Error verifying OTP storage after update:', err);
+              } else {
+                console.log('Updated OTP data:', rows[0]);
+              }
+            });
+            
+            // Send OTP email
+            const emailSent = await sendOTPEmail(email, otp);
+            
+            if (emailSent) {
+              res.status(200).json({ 
+                msg: 'OTP resent successfully. Please check your email.',
+                emailSent: true
+              });
+            } else {
+              res.status(500).json({ 
+                msg: 'Failed to send verification email. Please try again.',
+                emailSent: false,
+                otp: otp // Only for development/testing - remove in production
+              });
+            }
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Unexpected error in OTP resend:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+  
+  // Updated Login route to check verification
+  router.post('/login', (req, res) => {
+    try {
+      const { email, password } = req.body;
+      if (!email || !password) {
+        return res.status(400).json({ msg: 'Email and password are required' });
+      }
+      
+      db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+        if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        if (results.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+        
+        const user = results[0];
+        
+        // Check if user is verified
+        if (!user.is_verified) {
+          return res.status(401).json({ 
+            msg: 'Please verify your email before logging in',
+            verified: false
+          });
+        }
+        
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+        
+        // Generate JWT token
+        const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        res.json({ 
+          msg: 'Login successful', 
+          token,
+          verified: true
+        });
+      });
+    } catch (error) {
+      console.error('Unexpected error in login:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+  
+  // Ensure superadmin table exists
   db.query(`
     CREATE TABLE IF NOT EXISTS superadmin (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -381,7 +691,7 @@ module.exports = (db) => {
       });
     });
   });
-
+  
   // Serve admin photo by id - now protected
   router.get('/admin/photo/:id', requireAdminAuth, (req, res) => {
     const requestedId = parseInt(req.params.id);
@@ -463,6 +773,33 @@ module.exports = (db) => {
       res.json({ msg: 'Profile image removed', removed: true });
     });
   });
+  
+  // Debug route to check student data
+  router.get('/debug/student/:email', (req, res) => {
+    const email = req.params.email;
+    db.query('SELECT * FROM students WHERE email = ?', [email], (err, results) => {
+      if (err) {
+        return res.status(500).json({ error: 'Database error' });
+      }
+      if (results.length === 0) {
+        return res.status(404).json({ msg: 'Student not found' });
+      }
+      // Don't send password hash in response
+      const student = results[0];
+      const { password, ...studentData } = student;
+      res.json(studentData);
+    });
+  });
 
+  router.get('/student-by-email', (req, res) => {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    db.query('SELECT username, email, mobile_number FROM students WHERE email = ?', [email], (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Student not found' });
+      res.json(rows[0]);
+    });
+  });
+  
   return router;
 };
