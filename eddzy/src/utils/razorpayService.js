@@ -23,7 +23,7 @@ export function loadRazorpayScript() {
 
 export async function createRazorpayOrder(programData) {
   try {
-    const res = await axios.post(`${BACKEND_BASE}/create-payment-order`, programData);
+    const res = await axios.post(`${BACKEND_BASE}/api/create-payment-order`, programData);
     return res.data; // { success, order, key_id, mock? }
   } catch (e) {
     console.error('createRazorpayOrder failed, using mock:', e);
@@ -83,7 +83,7 @@ export async function processRazorpayPayment(programData) {
       theme: { color: '#3399cc' },
       handler: async function (response) {
         try {
-          const verify = await axios.post(`${BACKEND_BASE}/verify-payment`, {
+          const verify = await axios.post(`${BACKEND_BASE}/api/verify-payment`, {
             ...response, // razorpay_payment_id, razorpay_order_id, razorpay_signature
             program_title: programData.program_title,
             university: programData.university,

@@ -1,4 +1,3 @@
-// src/user/pages/UserDashboard.js
 import React, { useState, useEffect, useCallback } from "react";
 import {
   MdSpaceDashboard,
@@ -148,7 +147,7 @@ function UserDashboard() {
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
             {/* Logo served from public/images */}
-            <img src="/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
+            <img src="../../public/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
           </div>
         </div>
         <nav>
