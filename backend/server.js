@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const programsRoutes = require('./routes/programs');
+const studyAbroadRoutes = require('./routes/studyabroad');
 const studentsRoutes = require('./routes/students');
 const jobsRoutes = require('./routes/jobs');
 const institutesRoutes = require('./routes/institutes');
@@ -15,7 +16,6 @@ const path = require('path');
 const dashboardRoutes = require('./routes/dashboard');
 const contentRouter = require('./routes/content');
 const contentRoutes = require('./routes/content');
-
 
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -35,7 +35,7 @@ app.use(fileUpload());
 
 // Support both lowercase and capitalized directory names just in case
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use('/uploads', express.static(path.join(__dirname, 'Uploads')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Create database connection
 const db = mysql.createConnection({
@@ -56,6 +56,7 @@ db.connect((err) => {
   // Now that db is connected, set up routes
   app.use('/api/auth', authRoutes(db));
   app.use('/api', programsRoutes(db));
+  app.use('/api', studyAbroadRoutes(db));
   app.use('/api', studentsRoutes(db));
   app.use('/api', jobsRoutes(db));
   app.use('/api', institutesRoutes(db));

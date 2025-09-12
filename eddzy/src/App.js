@@ -27,10 +27,10 @@ import AddProgram from './superadmin/pages/AddProgram';
 import Users from './superadmin/pages/Users';
 import NotificationPage from './superadmin/pages/NotificationPage';
 import Colleges from './superadmin/pages/Colleges';
+import StudyAbroadAdmin from './superadmin/pages/StudyAbroad';
 import Dashboard from './superadmin/pages/Dashboard';
 import SuperAdminLogin from './superadmin/auth/Login';
 import ManageJobs from './superadmin/pages/manage_jobs';
-//Updated 11:33PM 01-09-2025
 import CollageLogin from './collage/auth/Login';
 import CollageRegister from './collage/auth/Register';
 import CollageDashboard from './collage/Components/Dashboard';
@@ -100,6 +100,7 @@ const App = () => {
             <Route path="users" element={<Users />} />
             <Route path="notifications" element={<NotificationPage />} />
             <Route path="colleges" element={<Colleges />} />
+            <Route path="study-abroad" element={<StudyAbroadAdmin />} />
             <Route path="manage-jobs" element={<ManageJobs />} />
           </Route>
         </Route>
@@ -172,7 +173,6 @@ const App = () => {
               </PrivateRoute>
             }
           />
-          {/* Add more user routes as needed */}
         </Route>
       </Routes>
     </Router>

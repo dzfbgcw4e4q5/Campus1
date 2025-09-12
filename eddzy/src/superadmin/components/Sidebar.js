@@ -14,7 +14,7 @@ export default function Sidebar({ collapsed }) {
   const handleLogout = () => {
     setShowLogoutModal(false);
     localStorage.removeItem('adminToken');
-    navigate("/superadmin/login", { replace: true }); // redirect to superadmin login
+    navigate("/superadmin/login", { replace: true });
   };
 
   return (
@@ -41,6 +41,14 @@ export default function Sidebar({ collapsed }) {
           >
             <i className="fas fa-university"></i>
             <span className="ms-2">Colleges</span>
+          </Link>
+
+          <Link
+            to="/superadmin/study-abroad"
+            className={`nav-item adminnav-item ${isActive("/superadmin/study-abroad") ? "active" : ""}`}
+          >
+            <i className="fas fa-globe"></i>
+            <span className="ms-2">Study Abroad</span>
           </Link>
 
           <Link
