@@ -1,3 +1,4 @@
+
 const express = require('express');
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
@@ -354,6 +355,93 @@ module.exports = (db) => {
       console.error('Error sending notification:', error);
       res.status(500).json({ msg: 'Server error' });
     }
+  });
+
+  // ===== USER NOTIFICATIONS TABLE AND ROUTES =====
+
+  // Create user_notifications table if not exists
+  db.query(`
+    CREATE TABLE IF NOT EXISTS user_notifications (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      recipient_email VARCHAR(255) NOT NULL,
+      recipient_name VARCHAR(255),
+      subject VARCHAR(255) NOT NULL,
+      body TEXT NOT NULL,
+      sender VARCHAR(255) NOT NULL,
+      status ENUM('sent', 'unread', 'read') DEFAULT 'unread',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // GET /api/user-notifications?email=... - fetch notifications for a user
+  router.get('/user-notifications', (req, res) => {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    db.query(
+      'SELECT id, subject, body, sender, status, created_at FROM user_notifications WHERE recipient_email = ? ORDER BY created_at DESC',
+      [email],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching user notifications:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        res.json(rows);
+      }
+    );
+  });
+
+  // POST /api/user-notifications/send - admin sends notification to users
+  router.post('/user-notifications/send', async (req, res) => {
+    const { recipients, subject, body, sender } = req.body;
+    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !body || !sender) {
+      return res.status(400).json({ msg: 'recipients, subject, body, sender required' });
+    }
+    try {
+      // Insert notifications for each recipient
+      const values = recipients.map(r => [r.email, r.name || '', subject, body, sender]);
+      db.query(
+        'INSERT INTO user_notifications (recipient_email, recipient_name, subject, body, sender) VALUES ?',
+        [values],
+        (err, result) => {
+          if (err) {
+            console.error('Error inserting user notifications:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          res.json({ msg: 'Notifications sent', count: result.affectedRows });
+        }
+      );
+    } catch (e) {
+      console.error('Error in user-notifications/send:', e);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+
+  // GET /api/admin-notifications/user?email=... - fetch admin notifications for a user
+  router.get('/admin-notifications/user', (req, res) => {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    // Join admin_notification_recipients and admin_notifications
+    const sql = `
+      SELECT 
+        nr.id,
+        n.subject,
+        n.body,
+        n.sender,
+        n.created_at,
+        nr.status,
+        nr.sent_at
+      FROM admin_notification_recipients nr
+      INNER JOIN admin_notifications n ON nr.notification_id = n.id
+      WHERE nr.recipient_email = ?
+      ORDER BY n.created_at DESC
+    `;
+    db.query(sql, [email], (err, rows) => {
+      if (err) {
+        console.error('Error fetching user admin notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(rows);
+    });
   });
 
   return router;

@@ -1,0 +1,430 @@
+// src/collage/Components/ExamPapers.js
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import Sidebar from "./Sidebar";
+import { BASE_URL } from "../../config";
+import "../Styles/ExamPapers.css";
+
+function ExamPapers() {
+  const [examPapers, setExamPapers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [file, setFile] = useState(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [courses, setCourses] = useState([]);
+  const [selectedCourse, setSelectedCourse] = useState("");
+  const [showUploadForm, setShowUploadForm] = useState(false);
+  const navigate = useNavigate();
+
+  // Fetch exam papers
+  useEffect(() => {
+    const fetchExamPapers = async () => {
+      try {
+        const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
+        const colgId = adminProfile?.colg_id;
+        
+        if (!colgId) {
+          setError("College ID not found");
+          setLoading(false);
+          return;
+        }
+
+        const response = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch exam papers');
+        }
+        
+        const data = await response.json();
+        setExamPapers(data);
+        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching exam papers:', err);
+        setError('Failed to load exam papers');
+        setLoading(false);
+      }
+    };
+
+    fetchExamPapers();
+  }, []);
+
+  // Fetch courses for the college with their IDs
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
+        const colgId = adminProfile?.colg_id;
+        
+        if (!colgId) {
+          return;
+        }
+
+        const response = await fetch(`${BASE_URL}/api/programs?colg_id=${colgId}`);
+        if (response.ok) {
+          const data = await response.json();
+          // Map to get both id and course name
+          const coursesList = data.map(program => ({
+            id: program.id,
+            name: program.course
+          }));
+          setCourses(coursesList);
+        }
+      } catch (err) {
+        console.error('Error fetching courses:', err);
+      }
+    };
+
+    fetchCourses();
+  }, []);
+
+  // Handle file change
+const handleFileChange = (e) => {
+  if (e.target.files && e.target.files[0]) {
+    const selectedFile = e.target.files[0];
+    
+    // Check file size (limit to 10MB)
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      alert("File size exceeds the limit of 10MB");
+      e.target.value = ""; // Clear the file input
+      return;
+    }
+    
+    setFile(selectedFile);
+  }
+};
+
+  // Handle form submission
+// Handle form submission
+// Handle form submission
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  if (!file || !title || !selectedCourse) {
+    alert("Please select a file, enter a title, and select a course");
+    return;
+  }
+  setUploading(true);
+  
+  try {
+    const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
+    const colgId = adminProfile?.colg_id;
+    
+    if (!colgId) {
+      throw new Error("College ID not found");
+    }
+    
+    // Convert file to base64
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    
+    reader.onload = async () => {
+      const base64Data = reader.result;
+      
+      const payload = {
+        title,
+        description: description || '',
+        colg_id: colgId,
+        course_id: selectedCourse,
+        file_data: base64Data,
+        file_name: file.name,
+        file_mime: file.type
+      };
+      
+      const response = await fetch(`${BASE_URL}/api/exam-papers`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to upload exam paper');
+      }
+      
+      // Reset form
+      setFile(null);
+      setTitle("");
+      setDescription("");
+      setSelectedCourse("");
+      setShowUploadForm(false);
+      
+      // Refresh exam papers list
+      const updatedResponse = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
+      const updatedData = await updatedResponse.json();
+      setExamPapers(updatedData);
+      
+      alert("Exam paper uploaded successfully!");
+      setUploading(false);
+    };
+    
+    reader.onerror = (error) => {
+      console.error('Error reading file:', error);
+      alert('Failed to read file');
+      setUploading(false);
+    };
+  } catch (err) {
+    console.error('Error uploading exam paper:', err);
+    alert(`Failed to upload exam paper: ${err.message}`);
+    setUploading(false);
+  }
+};
+
+  // Handle delete
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this exam paper?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BASE_URL}/api/exam-papers/${id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete exam paper');
+      }
+
+      // Remove from state
+      setExamPapers(examPapers.filter(paper => paper.id !== id));
+      alert("Exam paper deleted successfully!");
+    } catch (err) {
+      console.error('Error deleting exam paper:', err);
+      alert('Failed to delete exam paper');
+    }
+  };
+
+  // Handle download
+  const handleDownload = (paper) => {
+    const link = document.createElement('a');
+    link.href = `data:${paper.file_mime};base64,${paper.file_data}`;
+    link.download = paper.file_name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Toggle upload form
+  const toggleUploadForm = () => {
+    setShowUploadForm(!showUploadForm);
+    // Reset form when hiding
+    if (showUploadForm) {
+      setFile(null);
+      setTitle("");
+      setDescription("");
+      setSelectedCourse("");
+    }
+  };
+
+  // Get course name by ID
+  const getCourseNameById = (courseId) => {
+    const course = courses.find(c => c.id === courseId);
+    return course ? course.name : 'N/A';
+  };
+
+  if (loading) {
+    return (
+      <div className="dashboard-root">
+        <Sidebar />
+        <div className="frame-root">
+          <header className="main-header">
+            <h1>Exam Papers</h1>
+            <div className="main-actions">
+              <button>
+                <i className="fa-solid fa-bell"></i>
+              </button>
+              <button onClick={() => navigate("/collage/profile")}>
+                <i className="fa-solid fa-user"></i>
+              </button>
+            </div>
+          </header>
+          <main className="main-content">
+            <div className="loading-container">
+              <div className="spinner"></div>
+              <p>Loading exam papers...</p>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="dashboard-root">
+        <Sidebar />
+        <div className="frame-root">
+          <header className="main-header">
+            <h1>Exam Papers</h1>
+            <div className="main-actions">
+              <button>
+                <i className="fa-solid fa-bell"></i>
+              </button>
+              <button onClick={() => navigate("/collage/profile")}>
+                <i className="fa-solid fa-user"></i>
+              </button>
+            </div>
+          </header>
+          <main className="main-content">
+            <div className="error-container">
+              <i className="fa-solid fa-exclamation-triangle"></i>
+              <p>{error}</p>
+              <button onClick={() => window.location.reload()}>Try Again</button>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dashboard-root">
+      <Sidebar />
+      <div className="frame-root">
+        <header className="main-header">
+          <h1>Exam Papers</h1>
+          <div className="main-actions">
+            <button>
+              <i className="fa-solid fa-bell"></i>
+            </button>
+            <button onClick={() => navigate("/collage/profile")}>
+              <i className="fa-solid fa-user"></i>
+            </button>
+          </div>
+        </header>
+        
+        <main className="main-content">
+          <div className="exam-papers-container">
+            <div className="exam-papers-header">
+              <h1>Exam Papers Management</h1>
+              <p>Upload and manage exam papers for your institution</p>
+              <button className="btn-toggle-upload" onClick={toggleUploadForm}>
+                {showUploadForm ? "Cancel Upload" : "Upload New Exam Paper"}
+              </button>
+            </div>
+
+            {showUploadForm && (
+              <div className="upload-form">
+                <h2>Upload New Exam Paper</h2>
+                <form onSubmit={handleSubmit} encType="multipart/form-data">
+                  <div className="form-group">
+                    <label htmlFor="course">Course *</label>
+                    <select
+                      id="course"
+                      value={selectedCourse}
+                      onChange={(e) => setSelectedCourse(e.target.value)}
+                      required
+                    >
+                      <option value="">Select a course</option>
+                      {courses.map((course) => (
+                        <option key={course.id} value={course.id}>
+                          {course.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="title">Title *</label>
+                    <input
+                      type="text"
+                      id="title"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="description">Description</label>
+                    <textarea
+                      id="description"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows="3"
+                    ></textarea>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="file">File (JSON or Word) *</label>
+                    <input
+                      type="file"
+                      id="file"
+                      name="file" // Add name attribute
+                      onChange={handleFileChange}
+                      accept=".json,.doc,.docx"
+                      required
+                    />
+                    {file && (
+                      <div className="file-info">
+                        <p>Selected file: {file.name}</p>
+                        <p>Type: {file.type}</p>
+                        <p>Size: {(file.size / 1024).toFixed(2)} KB</p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <button type="submit" disabled={uploading}>
+                    {uploading ? 'Uploading...' : 'Upload Exam Paper'}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* Exam Papers List */}
+            <div className="exam-papers-list">
+              <h2>Uploaded Exam Papers</h2>
+              {examPapers.length === 0 ? (
+                <div className="no-data-message">
+                  <p>No exam papers uploaded yet.</p>
+                </div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Course</th>
+                      <th>Description</th>
+                      <th>File Name</th>
+                      <th>Upload Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {examPapers.map((paper) => (
+                      <tr key={paper.id}>
+                        <td>{paper.title}</td>
+                        <td>{getCourseNameById(paper.course_id)}</td>
+                        <td>{paper.description || 'N/A'}</td>
+                        <td>{paper.file_name}</td>
+                        <td>{new Date(paper.created_at).toLocaleDateString()}</td>
+                        <td>
+                          <button 
+                            onClick={() => handleDownload(paper)}
+                            className="download-btn"
+                          >
+                            <i className="fa-solid fa-download"></i> Download
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(paper.id)} 
+                            className="delete-btn"
+                          >
+                            <i className="fa-solid fa-trash"></i> Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default ExamPapers;

@@ -41,39 +41,35 @@ import CollageContactus from './collage/Components/Contactus';
 import CollagePrograms from './collage/Components/Programs';
 import ContentPage from './collage/Components/ContentPage';
 import UserDashboard from './user/pages/Dashboard';
+import ExamPapers from "./collage/Components/ExamPapers";
+import TakeExam from './user/pages/TakeExam'; // Import the TakeExam component
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
 };
-
 const UserPrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
 };
-
 // Protect superadmin routes with a separate admin token
 const AdminProtected = ({ children }) => {
   const isAdminAuthenticated = !!localStorage.getItem('adminToken');
   return isAdminAuthenticated ? children : <Navigate to="/superadmin/login" replace />;
 };
-
 // Collage auth protection uses localStorage flag "isLoggedIn"
 const CollageProtected = ({ children }) => {
   const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollageAuthenticated ? children : <Navigate to="/collage/login" replace />;
 };
-
 const CollageLoginRoute = () => {
   const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageLogin />;
 };
-
 const CollageRegisterRoute = () => {
   const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageRegister />;
 };
-
 const UserLayout = () => {
   return (
     <>
@@ -82,7 +78,6 @@ const UserLayout = () => {
     </>
   );
 };
-
 const App = () => {
   return (
     <Router>
@@ -92,7 +87,6 @@ const App = () => {
           {/* Show ONLY login page without admin layout */}
           <Route index element={<Navigate to="/superadmin/login" replace />} />
           <Route path="login" element={<SuperAdminLogin />} />
-
           {/* Protected superadmin area wrapped with Layout */}
           <Route element={<AdminProtected><Layout /></AdminProtected>} >
             <Route path="dashboard" element={<Dashboard />} />
@@ -104,7 +98,6 @@ const App = () => {
             <Route path="manage-jobs" element={<ManageJobs />} />
           </Route>
         </Route>
-
         {/* Collage routes (login/register public; rest protected) */}
         <Route path="/collage">
           <Route index element={<Navigate to="/collage/login" replace />} />
@@ -118,10 +111,10 @@ const App = () => {
             <Route path="profile" element={<CollageProfile />} />
             <Route path="contactus" element={<CollageContactus />} />
             <Route path="programs" element={<CollagePrograms />} />
+            <Route path="exam-papers" element={<ExamPapers />} />
             <Route index element={<Navigate to="dashboard" replace />} />
           </Route>
         </Route>
-
         {/* User dashboard route */}
         <Route 
           path="/user/dashboard" 
@@ -131,7 +124,15 @@ const App = () => {
             </UserPrivateRoute>
           } 
         />
-
+        {/* Take exam route */}
+        <Route 
+          path="/exam/take/:examId" 
+          element={
+            <UserPrivateRoute>
+              <TakeExam />
+            </UserPrivateRoute>
+          } 
+        />
         {/* User routes wrapped in UserLayout with Header */}
         <Route element={<UserLayout />}>
           <Route path="/" element={<Home />} />
@@ -178,5 +179,4 @@ const App = () => {
     </Router>
   );
 };
-
 export default App;

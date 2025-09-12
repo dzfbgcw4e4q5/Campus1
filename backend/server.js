@@ -16,6 +16,8 @@ const path = require('path');
 const dashboardRoutes = require('./routes/dashboard');
 const contentRouter = require('./routes/content');
 const contentRoutes = require('./routes/content');
+const examPapersRoutes = require('./routes/examPapers');
+
 
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -66,6 +68,7 @@ db.connect((err) => {
   app.use('/api', contentRouter(db));
   app.use('/api/content', contentRoutes(db));
   app.use('/api/dashboard', dashboardRoutes(db));
+  app.use('/api/exam-papers', examPapersRoutes(db));
   
   // Start server
   const PORT = process.env.PORT || 5000;

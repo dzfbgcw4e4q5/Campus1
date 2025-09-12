@@ -7,7 +7,6 @@ import axios from 'axios';
 import './Student_Login.css';
 import { BASE_URL } from "../config";
 
-
 const StudentLogin = () => {
   const [formData, setFormData] = useState({
     email: '',
@@ -19,7 +18,7 @@ const StudentLogin = () => {
   const [errors, setErrors] = useState({});
   const [isSuccess, setIsSuccess] = useState(false);
   const navigate = useNavigate();
-
+  
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -34,7 +33,7 @@ const StudentLogin = () => {
       }));
     }
   };
-
+  
   const validateForm = () => {
     const newErrors = {};
     
@@ -50,7 +49,7 @@ const StudentLogin = () => {
     
     return newErrors;
   };
-
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -69,11 +68,25 @@ const StudentLogin = () => {
         password: formData.password
       });
       
+      console.log("Login response:", response.data);
+      
       setIsSuccess(true);
       
+      // Store the token and user object
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('student', JSON.stringify({ email: formData.email }));
+      
+      // Store the user object with all necessary fields
+      if (response.data.user) {
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        console.log("User object stored:", response.data.user);
+      } else {
+        // Fallback if user object is not in response
+        localStorage.setItem('user', JSON.stringify({ 
+          email: formData.email,
+          id: response.data.id // Use id if available
+        }));
+      }
       
       window.dispatchEvent(new Event('loginStateChange'));
       
@@ -84,16 +97,17 @@ const StudentLogin = () => {
       }, 2000);
       
     } catch (error) {
+      console.error("Login error:", error);
       setErrors({ general: error.response?.data?.msg || 'Login failed' });
     } finally {
       setIsLoading(false);
     }
   };
-
+  
   const togglePassword = () => {
     setShowPassword(!showPassword);
   };
-
+  
   return (
     <section className="auth-section">
       <div className="auth-container">
@@ -102,7 +116,6 @@ const StudentLogin = () => {
             <h1>Student Login</h1>
             <p>Welcome back! Please sign in to your account.</p>
           </div>
-
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label" htmlFor="email">Email Address</label>
@@ -128,7 +141,6 @@ const StudentLogin = () => {
                 </div>
               )}
             </div>
-
             <div className="form-group">
               <label className="form-label" htmlFor="password">Password</label>
               <div className="input-with-icon">
@@ -156,7 +168,6 @@ const StudentLogin = () => {
                 </div>
               )}
             </div>
-
             <div className="form-options">
               <label className="checkbox-container">
                 <input
@@ -170,21 +181,18 @@ const StudentLogin = () => {
               </label>
               <a href="/#" className="forgot-password">Forgot Password?</a>
             </div>
-
             {errors.general && (
               <div className="error-message">
                 <FontAwesomeIcon icon={faExclamationTriangle} />
                 {errors.general}
               </div>
             )}
-
             {isSuccess && (
               <div className="success-message">
                 <FontAwesomeIcon icon={faCheckCircle} />
                 Login successful! Redirecting...
               </div>
             )}
-
             <button 
               type="submit" 
               className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
@@ -193,11 +201,9 @@ const StudentLogin = () => {
               {isLoading ? 'Signing In...' : 'Sign In'}
             </button>
           </form>
-
           <div className="auth-divider">
             <span>or</span>
           </div>
-
           <div className="social-login">
             <button className="social-button btn-google">
               <FontAwesomeIcon icon={faGoogle} />
@@ -208,7 +214,6 @@ const StudentLogin = () => {
               Continue with Facebook
             </button>
           </div>
-
           <div className="auth-footer">
             <p>
               Don't have an account?{' '}
@@ -216,7 +221,6 @@ const StudentLogin = () => {
             </p>
           </div>
         </div>
-
         <div className="auth-image">
           <img src="/login.png" alt="Student Learning" />
           <div className="auth-image-overlay">

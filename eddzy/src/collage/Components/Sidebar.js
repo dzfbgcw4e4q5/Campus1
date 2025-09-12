@@ -89,12 +89,17 @@ function Sidebar() {
     }
   };
   
-  const handleSidebarNav = (route) => () => {
-    if (route) {
-      navigate(`/collage${route}`);
-      document.querySelector(".colg_menu")?.classList.remove("active");
-    }
-  };
+    const handleSidebarNav = (route) => () => {
+      if (route) {
+        // Special handling for exam-papers route
+        if (route === "/exam-papers") {
+          navigate("/collage/exam-papers");
+        } else {
+          navigate(`/collage${route}`);
+        }
+        document.querySelector(".colg_menu")?.classList.remove("active");
+      }
+    };
 
   // Fetch university logo
   useEffect(() => {
@@ -210,6 +215,16 @@ function Sidebar() {
               <i className="fa-solid fa-book-open"></i>
               <span>Content</span>
             </li>
+
+            <li
+              id="examPapersMenu"
+              onClick={handleSidebarNav("/exam-papers")}
+              className={location.pathname === "/collage/exam-papers" ? "active" : ""}
+            >
+              <i className="fa-solid fa-file-lines"></i>
+              <span>Exam Papers</span>
+            </li>
+    
             <li
               id="notificationsMenu"
               onClick={handleSidebarNav("/notifications")}

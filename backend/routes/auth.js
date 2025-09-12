@@ -369,46 +369,47 @@ module.exports = (db) => {
   });
   
   // Updated Login route to check verification
-  router.post('/login', (req, res) => {
-    try {
-      const { email, password } = req.body;
-      if (!email || !password) {
-        return res.status(400).json({ msg: 'Email and password are required' });
-      }
-      
-      db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        if (results.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
-        
-        const user = results[0];
-        
-        // Check if user is verified
-        if (!user.is_verified) {
-          return res.status(401).json({ 
-            msg: 'Please verify your email before logging in',
-            verified: false
-          });
-        }
-        
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
-        
-        // Generate JWT token
-        const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' });
-        res.json({ 
-          msg: 'Login successful', 
-          token,
-          verified: true
-        });
+// In routes/auth.js, update the login route
+router.post('/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
+  
+  db.query('SELECT * FROM students WHERE email = ?', [email], async (err, rows) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+    
+    const user = rows[0];
+    
+    // Check if user is verified
+    if (!user.is_verified) {
+      return res.status(401).json({ 
+        msg: 'Please verify your email before logging in',
+        verified: false
       });
-    } catch (error) {
-      console.error('Unexpected error in login:', error);
-      res.status(500).json({ msg: 'Server error' });
     }
+    
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+    
+    // Generate JWT token
+    const token = jwt.sign({ 
+      id: user.id, 
+      email: user.email 
+    }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    
+    // Return user object with all necessary fields
+    res.json({ 
+      msg: 'Login successful', 
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        colg_id: user.colg_id // Include college ID if available
+      },
+      verified: true
+    });
   });
+});
   
   // Ensure superadmin table exists
   db.query(`

@@ -463,3 +463,76 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* User Details Actions */
+.user-details-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+  gap: 10px;
+}
+
+.user-edit-btn, .user-save-btn, .user-cancel-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-edit-btn {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.user-edit-btn:hover {
+  background-color: #45a049;
+}
+
+.user-save-btn {
+  background-color: #2196F3;
+  color: white;
+}
+
+.user-save-btn:hover {
+  background-color: #0b7dda;
+}
+
+.user-cancel-btn {
+  background-color: #f44336;
+  color: white;
+}
+
+.user-cancel-btn:hover {
+  background-color: #d32f2f;
+}
+
+/* Edit Mode Input Styles */
+.user-details-input {
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  width: 100%;
+  font-size: 14px;
+}
+
+.user-details-input:focus {
+  outline: none;
+  border-color: #2196F3;
+  box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+}
+
+/* Modal overlay when in edit mode */
+.user-details-modal.edit-mode {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+/* Edit mode indicator */
+.user-details-title.edit-mode {
+  color: #2196F3;
+}

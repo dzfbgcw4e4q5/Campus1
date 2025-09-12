@@ -48,6 +48,7 @@ module.exports = (db) => {
   
   // Get all courses that the user has paid for
 // In your content.js file, update the /user/courses endpoint
+// In routes/content.js, make sure you have this endpoint
 router.get('/user/courses', verifyToken, (req, res) => {
   const userEmail = req.user.email;
   
@@ -65,6 +66,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
       console.error('Error fetching paid courses:', err);
       return res.status(500).json({ msg: 'Server error' });
     }
+    console.log('User courses results:', results);
     res.json(results);
   });
 });

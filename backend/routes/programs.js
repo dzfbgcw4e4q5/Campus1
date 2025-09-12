@@ -412,5 +412,35 @@ module.exports = (db) => {
     });
   });
 
+  // Add this route before 'return router;'
+  // GET /api/enrollments?email=...
+  router.get('/enrollments', (req, res) => {
+    const { email } = req.query;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    db.query(
+      'SELECT * FROM enroll WHERE email = ? AND course_completed = 1',
+      [email],
+      (err, results) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        res.json(results);
+      }
+    );
+  });
+
+  // Add this route before 'return router;'
+  // GET /api/certifications?email=...
+  router.get('/certifications', (req, res) => {
+    const { email } = req.query;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    db.query(
+      'SELECT * FROM enroll WHERE email = ? AND course_completed = 1',
+      [email],
+      (err, results) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        res.json(results);
+      }
+    );
+  });
+
   return router;
 };

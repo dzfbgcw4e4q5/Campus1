@@ -1,0 +1,124 @@
+.exam-papers-container {
+  padding: 20px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.exam-papers-container h3 {
+  color: #0b1f4a;
+  margin-bottom: 20px;
+  font-size: 24px;
+}
+
+.exam-papers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.exam-paper-item {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.exam-paper-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.exam-paper-info {
+  flex: 1;
+}
+
+.exam-paper-info h4 {
+  margin: 0 0 10px 0;
+  color: #1f2937;
+  font-size: 18px;
+}
+
+.exam-paper-info p {
+  margin: 0 0 15px 0;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.exam-meta {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.exam-type {
+  background: #dbeafe;
+  color: #1e40af;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.exam-date {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.exam-paper-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.take-exam-btn {
+  background: #10b981;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.take-exam-btn:hover {
+  background: #059669;
+}
+
+.download-btn {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.download-btn:hover {
+  background: #2563eb;
+}
+
+.loading, .error, .no-exams {
+  text-align: center;
+  padding: 40px 20px;
+  font-size: 18px;
+  color: #6b7280;
+}
+
+.error {
+  color: #ef4444;
+}

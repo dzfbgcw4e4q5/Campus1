@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import "../Styles/Users.css";
 import Sidebar from "./Sidebar";
 import { BASE_URL } from "../../config";
-
 // Helper: find a phone/mobile/contact field in arbitrary schemas
 const pickPhone = (row) => {
   // Direct common keys first
@@ -29,15 +28,6 @@ const pickPhone = (row) => {
   }
   return '';
 };
-
-const users = [
-  // ... existing user data ...
-];
-
-const programs = [
-  // ... existing program data ...
-];
-
 function highlightMatch(text, searchTerm) {
   if (!searchTerm) return text;
   const regex = new RegExp(`(${searchTerm})`, "gi");
@@ -49,19 +39,19 @@ function highlightMatch(text, searchTerm) {
     />
   );
 }
-
 function Users() {
   const [mainSearch, setMainSearch] = useState("");
   const [tableSearchTerm, setTableSearchTerm] = useState("");
   const [userData, setUserData] = useState([]);
   const [statusFilter, setStatusFilter] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [editMode, setEditMode] = useState(false);
+  const [editedUser, setEditedUser] = useState(null);
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const programTitle = location.state?.programTitle || null;
   const highlightUserId = location.state?.highlightUserId || null;
-
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -69,7 +59,6 @@ function Users() {
     document.head.appendChild(link);
     return () => document.head.removeChild(link);
   }, []);
-
   // Load students/enrollments filtered by admin's registered colg_id
   useEffect(() => {
     const load = async () => {
@@ -135,16 +124,68 @@ function Users() {
             id: s.id,
             ColgId: s.ColgId ?? s.colg_id ?? null,
             CourseId: s.CourseId ?? s.course_id ?? null,
+            RollNo: s.roll_no ?? null, // Added RollNo field
             Fname: f,
             Mname: s.Mname || s.mname || '',
             Lname: l,
             DisplayName: displayName,
             Contact: contact || '-',
             Phone: contact || '-',
-            Phone2: '-',
+            Phone2: s.Phone2 || s.phone2 || '-',
             EmailId: email,
             Status: status,
+            Address: s.Address || s.address || '',
+            Address2: s.Address2 || s.address2 || '',
+            CityId: s.CityId || s.city_id || null,
+            StateId: s.StateId || s.state_id || null,
+            CountryId: s.CountryId || s.country_id || null,
+            Pincode: s.Pincode || s.pincode || '',
+            Gender: s.Gender || s.gender || '',
+            Dob: s.Dob || s.dob || '',
+            Nationality: s.Nationality || s.nationality || '',
+            Religion: s.Religion || s.religion || '',
+            Cast: s.Cast || s.caste || '',
+            FatherName: s.FatherName || s.father_name || '',
+            FatherOccupation: s.FatherOccupation || s.father_occupation || '',
+            FatherPhone: s.FatherPhone || s.father_phone || '',
+            ContactPersonName: s.ContactPersonName || s.contact_person_name || '',
+            Designation: s.Designation || s.designation || '',
+            DegreeCourses: s.DegreeCourses || s.degree_courses || '',
+            CourseFees: s.CourseFees || s.course_fees || '',
+            Period: s.Period || s.period || '',
+            PaidStatus: s.PaidStatus || s.paid_status || '',
+            ColgId2: s.ColgId2 || s.colg_id2 || null,
+            CourseId2: s.CourseId2 || s.course_id2 || null,
+            PartnerId: s.PartnerId || s.partner_id || null,
+            UniversityId: s.UniversityId || s.university_id || null,
+            SscYear: s.SscYear || s.ssc_year || '',
+            SscPercentage: s.SscPercentage || s.ssc_percentage || '',
+            SscInstitution: s.SscInstitution || s.ssc_institution || '',
+            HsscYear: s.HsscYear || s.hssc_year || '',
+            HsscPercentage: s.HsscPercentage || s.hssc_percentage || '',
+            HsscInstitution: s.HsscInstitution || s.hssc_institution || '',
+            GradYear: s.GradYear || s.grad_year || '',
+            GradPercentage: s.GradPercentage || s.grad_percentage || '',
+            GradInstitution: s.GradInstitution || s.grad_institution || '',
+            PgYear: s.PgYear || s.pg_year || '',
+            PgPercentage: s.PgPercentage || s.pg_percentage || '',
+            PgInstitution: s.PgInstitution || s.pg_institution || '',
+            latitude: s.latitude || '',
+            longitude: s.longitude || '',
+            Approval: s.Approval || s.approval || '',
+            CreatedBy: s.CreatedBy || s.created_by || '',
+            ModifiedBy: s.ModifiedBy || s.modified_by || '',
+            CreatedDate: s.CreatedDate || '',
+            ModifiedDate: s.ModifiedDate || '',
+            CreatedTime: s.CreatedTime || s.created_time || '',
+            CatId: s.CatId || s.cat_id || null,
+            ExpertRating: s.ExpertRating || s.expert_rating || '',
+            Tokens: s.Tokens || s.tokens || '',
+            Options: s.Options || s.options || '',
+            url: s.url || '',
             _source: 'enroll',
+            // Include all fields for editing
+            ...s
           };
         });
         setUserData(mapped);
@@ -155,7 +196,6 @@ function Users() {
     };
     load();
   }, []);
-
   const handleStatusChange = async (userId, newStatus) => {
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
@@ -177,28 +217,362 @@ function Users() {
           user.id === userId ? { ...user, Status: newStatus } : user
         )
       );
+      
+      // Also update selectedUser if it's the one being edited
+      if (selectedUser && selectedUser.id === userId) {
+        setSelectedUser(prev => ({ ...prev, Status: newStatus }));
+      }
     } catch (error) {
       console.error('Error updating status:', error);
       setError('Failed to update user status');
     }
   };
-
-  const selectedProgram = programTitle ? programs.find(p => p.title === programTitle) : null;
-  const programId = selectedProgram ? selectedProgram.id : null;
+  const handleEditClick = () => {
+    // Create a deep copy of the selected user object to avoid reference issues
+    const userCopy = JSON.parse(JSON.stringify(selectedUser));
+    setEditedUser(userCopy);
+    setEditMode(true);
+  };
+  const handleSaveClick = async () => {
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
+      
+      // Prepare the data for the API - we need to convert the field names to match the backend expectations
+      const updateData = { ...editedUser };
+      
+      // Check if roll_no was updated from null to a value
+      const originalRollNo = selectedUser.roll_no;
+      const newRollNo = editedUser.RollNo; // Use RollNo (camelCase) from editedUser
+      
+      let statusChangedDueToRollNo = false;
+      
+      if (newRollNo && newRollNo.trim() !== '' && 
+          (!originalRollNo || originalRollNo.trim() === '')) {
+        // Set status to Active (1) in the updateData
+        updateData.status = 'Active';
+        statusChangedDueToRollNo = true;
+      }
+      
+      // Convert frontend field names to backend field names
+      if (updateData.EmailId !== undefined) {
+        updateData.email = updateData.EmailId;
+        delete updateData.EmailId;
+      }
+      if (updateData.Fname !== undefined) {
+        updateData.fname = updateData.Fname;
+        delete updateData.Fname;
+      }
+      if (updateData.Mname !== undefined) {
+        updateData.mname = updateData.Mname;
+        delete updateData.Mname;
+      }
+      if (updateData.Lname !== undefined) {
+        updateData.lname = updateData.Lname;
+        delete updateData.Lname;
+      }
+      if (updateData.Address !== undefined) {
+        updateData.address = updateData.Address;
+        delete updateData.Address;
+      }
+      if (updateData.Address2 !== undefined) {
+        updateData.address2 = updateData.Address2;
+        delete updateData.Address2;
+      }
+      if (updateData.Phone !== undefined) {
+        updateData.phone = updateData.Phone;
+        delete updateData.Phone;
+      }
+      if (updateData.Phone2 !== undefined) {
+        updateData.phone2 = updateData.Phone2;
+        delete updateData.Phone2;
+      }
+      if (updateData.ColgId !== undefined) {
+        updateData.colg_id = updateData.ColgId;
+        delete updateData.ColgId;
+      }
+      if (updateData.CourseId !== undefined) {
+        updateData.course_id = updateData.CourseId;
+        delete updateData.CourseId;
+      }
+      if (updateData.CityId !== undefined) {
+        updateData.city_id = updateData.CityId;
+        delete updateData.CityId;
+      }
+      if (updateData.StateId !== undefined) {
+        updateData.state_id = updateData.StateId;
+        delete updateData.StateId;
+      }
+      if (updateData.CountryId !== undefined) {
+        updateData.country_id = updateData.CountryId;
+        delete updateData.CountryId;
+      }
+      if (updateData.Pincode !== undefined) {
+        updateData.pincode = updateData.Pincode;
+        delete updateData.Pincode;
+      }
+      if (updateData.Gender !== undefined) {
+        updateData.gender = updateData.Gender;
+        delete updateData.Gender;
+      }
+      if (updateData.Dob !== undefined) {
+        updateData.dob = updateData.Dob;
+        delete updateData.Dob;
+      }
+      if (updateData.Nationality !== undefined) {
+        updateData.nationality = updateData.Nationality;
+        delete updateData.Nationality;
+      }
+      if (updateData.Religion !== undefined) {
+        updateData.religion = updateData.Religion;
+        delete updateData.Religion;
+      }
+      if (updateData.Cast !== undefined) {
+        updateData.caste = updateData.Cast;
+        delete updateData.Cast;
+      }
+      if (updateData.FatherName !== undefined) {
+        updateData.father_name = updateData.FatherName;
+        delete updateData.FatherName;
+      }
+      if (updateData.FatherOccupation !== undefined) {
+        updateData.father_occupation = updateData.FatherOccupation;
+        delete updateData.FatherOccupation;
+      }
+      if (updateData.FatherPhone !== undefined) {
+        updateData.father_phone = updateData.FatherPhone;
+        delete updateData.FatherPhone;
+      }
+      if (updateData.ContactPersonName !== undefined) {
+        updateData.contact_person_name = updateData.ContactPersonName;
+        delete updateData.ContactPersonName;
+      }
+      if (updateData.Designation !== undefined) {
+        updateData.designation = updateData.Designation;
+        delete updateData.Designation;
+      }
+      if (updateData.DegreeCourses !== undefined) {
+        updateData.degree_courses = updateData.DegreeCourses;
+        delete updateData.DegreeCourses;
+      }
+      if (updateData.CourseFees !== undefined) {
+        updateData.course_fees = updateData.CourseFees;
+        delete updateData.CourseFees;
+      }
+      if (updateData.Period !== undefined) {
+        updateData.period = updateData.Period;
+        delete updateData.Period;
+      }
+      if (updateData.PaidStatus !== undefined) {
+        updateData.paid_status = updateData.PaidStatus;
+        delete updateData.PaidStatus;
+      }
+      if (updateData.ColgId2 !== undefined) {
+        updateData.colg_id2 = updateData.ColgId2;
+        delete updateData.ColgId2;
+      }
+      if (updateData.CourseId2 !== undefined) {
+        updateData.course_id2 = updateData.CourseId2;
+        delete updateData.CourseId2;
+      }
+      if (updateData.PartnerId !== undefined) {
+        updateData.partner_id = updateData.PartnerId;
+        delete updateData.PartnerId;
+      }
+      if (updateData.UniversityId !== undefined) {
+        updateData.university_id = updateData.UniversityId;
+        delete updateData.UniversityId;
+      }
+      if (updateData.SscYear !== undefined) {
+        updateData.ssc_year = updateData.SscYear;
+        delete updateData.SscYear;
+      }
+      if (updateData.SscPercentage !== undefined) {
+        updateData.ssc_percentage = updateData.SscPercentage;
+        delete updateData.SscPercentage;
+      }
+      if (updateData.SscInstitution !== undefined) {
+        updateData.ssc_institution = updateData.SscInstitution;
+        delete updateData.SscInstitution;
+      }
+      if (updateData.HsscYear !== undefined) {
+        updateData.hssc_year = updateData.HsscYear;
+        delete updateData.HsscYear;
+      }
+      if (updateData.HsscPercentage !== undefined) {
+        updateData.hssc_percentage = updateData.HsscPercentage;
+        delete updateData.HsscPercentage;
+      }
+      if (updateData.HsscInstitution !== undefined) {
+        updateData.hssc_institution = updateData.HsscInstitution;
+        delete updateData.HsscInstitution;
+      }
+      if (updateData.GradYear !== undefined) {
+        updateData.grad_year = updateData.GradYear;
+        delete updateData.GradYear;
+      }
+      if (updateData.GradPercentage !== undefined) {
+        updateData.grad_percentage = updateData.GradPercentage;
+        delete updateData.GradPercentage;
+      }
+      if (updateData.GradInstitution !== undefined) {
+        updateData.grad_institution = updateData.GradInstitution;
+        delete updateData.GradInstitution;
+      }
+      if (updateData.PgYear !== undefined) {
+        updateData.pg_year = updateData.PgYear;
+        delete updateData.PgYear;
+      }
+      if (updateData.PgPercentage !== undefined) {
+        updateData.pg_percentage = updateData.PgPercentage;
+        delete updateData.PgPercentage;
+      }
+      if (updateData.PgInstitution !== undefined) {
+        updateData.pg_institution = updateData.PgInstitution;
+        delete updateData.PgInstitution;
+      }
+      if (updateData.latitude !== undefined) {
+        updateData.latitude = updateData.latitude;
+      }
+      if (updateData.longitude !== undefined) {
+        updateData.longitude = updateData.longitude;
+      }
+      if (updateData.Approval !== undefined) {
+        updateData.approval = updateData.Approval;
+        delete updateData.Approval;
+      }
+      if (updateData.CreatedBy !== undefined) {
+        updateData.created_by = updateData.CreatedBy;
+        delete updateData.CreatedBy;
+      }
+      if (updateData.ModifiedBy !== undefined) {
+        updateData.modified_by = updateData.ModifiedBy;
+        delete updateData.ModifiedBy;
+      }
+      if (updateData.CreatedDate !== undefined) {
+        updateData.created_date = updateData.CreatedDate;
+        delete updateData.CreatedDate;
+      }
+      if (updateData.ModifiedDate !== undefined) {
+        updateData.modified_date = updateData.ModifiedDate;
+        delete updateData.ModifiedDate;
+      }
+      if (updateData.CreatedTime !== undefined) {
+        updateData.created_time = updateData.CreatedTime;
+        delete updateData.CreatedTime;
+      }
+      if (updateData.CatId !== undefined) {
+        updateData.cat_id = updateData.CatId;
+        delete updateData.CatId;
+      }
+      if (updateData.ExpertRating !== undefined) {
+        updateData.expert_rating = updateData.ExpertRating;
+        delete updateData.ExpertRating;
+      }
+      if (updateData.Tokens !== undefined) {
+        updateData.tokens = updateData.Tokens;
+        delete updateData.Tokens;
+      }
+      if (updateData.Options !== undefined) {
+        updateData.options = updateData.Options;
+        delete updateData.Options;
+      }
+      if (updateData.url !== undefined) {
+        updateData.url = updateData.url;
+      }
+      // Convert RollNo to roll_no for backend
+      if (updateData.RollNo !== undefined) {
+        updateData.roll_no = updateData.RollNo;
+        delete updateData.RollNo;
+      }
+      if (updateData.Status !== undefined) {
+        // Convert numeric status to string
+        if (updateData.Status === 1) updateData.status = 'Active';
+        else if (updateData.Status === 0) updateData.status = 'Blocked';
+        else if (updateData.Status === 2) updateData.status = 'On Hold';
+        delete updateData.Status;
+      }
+      
+      const response = await fetch(`${baseUrl}/api/enroll/${editedUser.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updateData),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.msg || 'Failed to update user');
+      }
+      
+      // Create updated user object with new status if needed
+      let updatedUser = { ...editedUser };
+      
+      if (statusChangedDueToRollNo) {
+        updatedUser = { ...updatedUser, Status: 1 };
+      }
+      
+      // Update the selectedUser with the edited data
+      setSelectedUser(updatedUser);
+      setEditMode(false);
+      
+      // Also update the user in the table data
+      setUserData(prevUsers => 
+        prevUsers.map(user => 
+          user.id === updatedUser.id ? updatedUser : user
+        )
+      );
+      
+      // Show success message with status change notification if applicable
+      if (statusChangedDueToRollNo) {
+        alert('User updated successfully! Status has been set to Active.');
+      } else {
+        alert('User updated successfully!');
+      }
+    } catch (error) {
+      console.error('Error updating user:', error);
+      setError('Failed to update user: ' + error.message);
+      alert('Error updating user: ' + error.message);
+    }
+  };
+  const handleCancelClick = () => {
+    setEditMode(false);
+    setEditedUser(null);
+  };
+  const handleInputChange = (field, value) => {
+    setEditedUser(prev => {
+      if (!prev) return null;
+      
+      // Handle nested fields if needed
+      if (field.includes('.')) {
+        const [parent, child] = field.split('.');
+        return {
+          ...prev,
+          [parent]: {
+            ...prev[parent],
+            [child]: value
+          }
+        };
+      } else {
+        return {
+          ...prev,
+          [field]: value
+        };
+      }
+    });
+  };
+  // Filter users based on search term and status filter
   const filteredUsers = userData.filter((user) => {
-    // Show students even if a specific program was selected when they have no CourseId mapping
-    const programMatch = !programId || user.CourseId === programId || user.CourseId == null;
     const searchTerm = tableSearchTerm.toLowerCase();
     const searchMatch =
       !searchTerm ||
       user.DisplayName?.toLowerCase().includes(searchTerm) ||
       user.EmailId?.toLowerCase().includes(searchTerm) ||
       user.Contact?.toLowerCase().includes(searchTerm) ||
-      String(user.id).includes(searchTerm);
+      String(user.id).includes(searchTerm) ||
+      (user.RollNo && String(user.RollNo).toLowerCase().includes(searchTerm)); // Added RollNo to search
     const statusMatch = statusFilter === null || user.Status === statusFilter;
-    return programMatch && searchMatch && statusMatch;
+    return searchMatch && statusMatch;
   });
-
   const getStatusColorClass = () => {
     switch (statusFilter) {
       case 1:
@@ -211,14 +585,130 @@ function Users() {
         return "highlight-total-row";
     }
   };
-
+  // Render editable field with support for different field types
+  const renderEditableField = (label, value, field, type = "text") => {
+    // For display name, we need to handle it differently since it's a combination of fields
+    if (field === "DisplayName") {
+      return (
+        <div>
+          <span className="user-details-label">{label}:</span>
+          {editMode ? (
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <input
+                type="text"
+                placeholder="First Name"
+                value={editedUser?.Fname || ''}
+                onChange={(e) => handleInputChange('Fname', e.target.value)}
+                className="user-details-input"
+                style={{ width: '30%' }}
+              />
+              <input
+                type="text"
+                placeholder="Middle Name"
+                value={editedUser?.Mname || ''}
+                onChange={(e) => handleInputChange('Mname', e.target.value)}
+                className="user-details-input"
+                style={{ width: '30%' }}
+              />
+              <input
+                type="text"
+                placeholder="Last Name"
+                value={editedUser?.Lname || ''}
+                onChange={(e) => handleInputChange('Lname', e.target.value)}
+                className="user-details-input"
+                style={{ width: '30%' }}
+              />
+            </div>
+          ) : (
+            <span>{value}</span>
+          )}
+        </div>
+      );
+    }
+    
+    // For status field, use a dropdown
+    if (field === "Status") {
+      return (
+        <div>
+          <span className="user-details-label">{label}:</span>
+          {editMode ? (
+            <select
+              value={editedUser?.Status || 1}
+              onChange={(e) => handleInputChange('Status', parseInt(e.target.value))}
+              className="user-details-input"
+            >
+              <option value={1}>Active</option>
+              <option value={0}>Blocked</option>
+              <option value={2}>On Hold</option>
+            </select>
+          ) : (
+            <span>{value}</span>
+          )}
+        </div>
+      );
+    }
+    
+    // For date fields
+    if (type === "date") {
+      return (
+        <div>
+          <span className="user-details-label">{label}:</span>
+          {editMode ? (
+            <input
+              type="date"
+              value={editedUser?.[field] || ''}
+              onChange={(e) => handleInputChange(field, e.target.value)}
+              className="user-details-input"
+            />
+          ) : (
+            <span>{value}</span>
+          )}
+        </div>
+      );
+    }
+    
+    // For numeric fields
+    if (type === "number") {
+      return (
+        <div>
+          <span className="user-details-label">{label}:</span>
+          {editMode ? (
+            <input
+              type="number"
+              value={editedUser?.[field] || ''}
+              onChange={(e) => handleInputChange(field, parseFloat(e.target.value))}
+              className="user-details-input"
+            />
+          ) : (
+            <span>{value}</span>
+          )}
+        </div>
+      );
+    }
+    
+    // Default text input
+    return (
+      <div>
+        <span className="user-details-label">{label}:</span>
+        {editMode ? (
+          <input
+            type="text"
+            value={editedUser?.[field] || ''}
+            onChange={(e) => handleInputChange(field, e.target.value)}
+            className="user-details-input"
+          />
+        ) : (
+          <span>{value}</span>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="dashboard-root">
       <Sidebar />
       <main className="main-content">
         <header className="main-header">
           <h1>{programTitle ? `${programTitle} - Users` : "Users"}</h1>
-
           <div className="main-actions">
             <button>
               <i className="fa-solid fa-bell"></i>
@@ -292,6 +782,9 @@ function Users() {
                     <th>
                       <i className="fa-solid fa-phone"></i> Contact
                     </th>
+                    <th>
+                      <i className="fa-solid fa-id-card"></i> Roll No
+                    </th>
                     <th className="status-column">
                       <i className="fa-solid fa-info-circle"></i> Status
                     </th>
@@ -338,20 +831,21 @@ function Users() {
                           </td>
                           <td>{highlightMatch(user.EmailId, tableSearchTerm)}</td>
                           <td>{highlightMatch(user.Contact, tableSearchTerm)}</td>
+                          <td>{highlightMatch(user.RollNo || '-', tableSearchTerm)}</td>
                           <td className="status-column">
                             {user.Status === 1 ? "Active" : user.Status === 0 ? "Blocked" : "On Hold"}
                           </td>
                           <td className="actions-column">
                             <button
                               className="users-view-btn"
-                              onClick={() => !isHold && !isBlocked && setSelectedUser(user)}
-                              disabled={isHold || isBlocked}
+                              onClick={() => setSelectedUser(user)}
+                              disabled={isBlocked} // Only disable for blocked users, not for "On Hold"
                               style={{
-                                ...(isHold
-                                  ? { background: "#bdbdbd", color: "#fff", cursor: "not-allowed" }
-                                  : {}),
                                 ...(isBlocked
                                   ? { background: "#f44336", color: "#fff", cursor: "not-allowed" }
+                                  : {}),
+                                ...(isHold
+                                  ? { background: "#ff9800", color: "#fff" }
                                   : {}),
                               }}
                             >
@@ -392,149 +886,149 @@ function Users() {
           </div>
           {/* User Details Modal */}
           {selectedUser && (
-            <div className="user-details-modal" onClick={() => setSelectedUser(null)}>
+            <div className={`user-details-modal ${editMode ? 'edit-mode' : ''}`} onClick={() => {
+              if (!editMode) setSelectedUser(null);
+            }}>
               <div className="user-details-card" onClick={e => e.stopPropagation()}>
-                <button className="close-details-btn" onClick={() => setSelectedUser(null)}>
+                <button className="close-details-btn" onClick={() => {
+                  if (!editMode) setSelectedUser(null);
+                }}>
                   &times;
                 </button>
-                <div className="user-details-title">
+                <div className={`user-details-title ${editMode ? 'edit-mode' : ''}`}>
                   User Details - {selectedUser.Fname} {selectedUser.Lname}
+                  {editMode ? " (Edit Mode)" : ""}
                 </div>
+                
+                {/* Edit/Save/Cancel buttons */}
+                <div className="user-details-actions">
+                  {!editMode ? (
+                    <button className="user-edit-btn" onClick={handleEditClick}>
+                      <i className="fa-solid fa-edit"></i> Edit
+                    </button>
+                  ) : (
+                    <>
+                      <button className="user-save-btn" onClick={handleSaveClick}>
+                        <i className="fa-solid fa-save"></i> Save
+                      </button>
+                      <button className="user-cancel-btn" onClick={handleCancelClick}>
+                        <i className="fa-solid fa-times"></i> Cancel
+                      </button>
+                    </>
+                  )}
+                </div>
+                
                 <div className="user-details-sections">
                   {/* Basic Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Basic Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">ID:</span><span>{selectedUser.id}</span></div>
-                      <div><span className="user-details-label">Customer ID:</span><span>{selectedUser.CustomerId}</span></div>
-                      <div><span className="user-details-label">College ID:</span><span>{selectedUser.ColgId}</span></div>
-                      <div><span className="user-details-label">Course ID:</span><span>{selectedUser.CourseId}</span></div>
-                      <div><span className="user-details-label">Category ID:</span><span>{selectedUser.CatId}</span></div>
-                      <div><span className="user-details-label">Name:</span><span>{selectedUser.Fname} {selectedUser.Mname} {selectedUser.Lname}</span></div>
-                      <div><span className="user-details-label">Gender:</span><span>{selectedUser.Gender}</span></div>
-                      <div><span className="user-details-label">DOB:</span><span>{selectedUser.Dob}</span></div>
-                      <div><span className="user-details-label">Nationality:</span><span>{selectedUser.Nationality}</span></div>
-                      <div><span className="user-details-label">Religion:</span><span>{selectedUser.Religion}</span></div>
-                      <div><span className="user-details-label">Cast:</span><span>{selectedUser.Cast}</span></div>
-                      <div><span className="user-details-label">Stud Choice:</span><span>{selectedUser.StudChoice}</span></div>
-                      <div><span className="user-details-label">Expert Rating:</span><span>{selectedUser.ExpertRating}</span></div>
-                      <div><span className="user-details-label">Tokens:</span><span>{selectedUser.Tokens}</span></div>
-                      <div><span className="user-details-label">Status:</span><span>{selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold"}</span></div>
-                      <div><span className="user-details-label">Approval:</span><span>{selectedUser.Approval}</span></div>
-                      <div><span className="user-details-label">Roll:</span><span>{selectedUser.Roll}</span></div>
-                      <div><span className="user-details-label">Created By:</span><span>{selectedUser.CreatedBy}</span></div>
-                      <div><span className="user-details-label">Modified By:</span><span>{selectedUser.ModifiedBy}</span></div>
-                      <div><span className="user-details-label">Created Date:</span><span>{selectedUser.CreatedDate}</span></div>
-                      <div><span className="user-details-label">Modified Date:</span><span>{selectedUser.ModifiedDate}</span></div>
-                      <div><span className="user-details-label">Created Time:</span><span>{selectedUser.CreatedTime}</span></div>
+                      {renderEditableField("ID", selectedUser.id, "id")}
+                      {renderEditableField("Roll No", selectedUser.RollNo || '-', "RollNo")}
+                      {renderEditableField("College ID", selectedUser.ColgId, "ColgId")}
+                      {renderEditableField("Course ID", selectedUser.CourseId, "CourseId")}
+                      {renderEditableField("Category ID", selectedUser.CatId, "CatId")}
+                      {renderEditableField("Name", `${selectedUser.Fname} ${selectedUser.Mname} ${selectedUser.Lname}`, "DisplayName")}
+                      {renderEditableField("First Name", selectedUser.Fname, "Fname")}
+                      {renderEditableField("Middle Name", selectedUser.Mname, "Mname")}
+                      {renderEditableField("Last Name", selectedUser.Lname, "Lname")}
+                      {renderEditableField("Gender", selectedUser.Gender, "Gender")}
+                      {renderEditableField("DOB", selectedUser.Dob, "Dob", "date")}
+                      {renderEditableField("Nationality", selectedUser.Nationality, "Nationality")}
+                      {renderEditableField("Religion", selectedUser.Religion, "Religion")}
+                      {renderEditableField("Cast", selectedUser.Cast, "Cast")}
+                      {renderEditableField("Status", selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold", "Status")}
+                      {renderEditableField("Approval", selectedUser.Approval, "Approval")}
+                      {renderEditableField("Created By", selectedUser.CreatedBy, "CreatedBy")}
+                      {renderEditableField("Modified By", selectedUser.ModifiedBy, "ModifiedBy")}
+                      {renderEditableField("Created Date", selectedUser.CreatedDate, "CreatedDate", "date")}
+                      {renderEditableField("Modified Date", selectedUser.ModifiedDate, "ModifiedDate", "date")}
+                      {renderEditableField("Created Time", selectedUser.CreatedTime, "CreatedTime")}
                     </div>
                   </div>
+                  
                   {/* Contact Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Contact Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">Email:</span><span>{selectedUser.EmailId}</span></div>
-                      <div><span className="user-details-label">Phone:</span><span>{selectedUser.Phone}</span></div>
-                      <div><span className="user-details-label">Phone2:</span><span>{selectedUser.Phone2}</span></div>
-                      <div><span className="user-details-label">Father Name:</span><span>{selectedUser.FatherName}</span></div>
-                      <div><span className="user-details-label">Father Occupation:</span><span>{selectedUser.FatherOccupation}</span></div>
-                      <div><span className="user-details-label">Father Phone:</span><span>{selectedUser.FatherPhone}</span></div>
-                      <div><span className="user-details-label">Contact Person Name:</span><span>{selectedUser.ContactPersonName}</span></div>
-                      <div><span className="user-details-label">Designation:</span><span>{selectedUser.Designation}</span></div>
+                      {renderEditableField("Email", selectedUser.EmailId, "EmailId")}
+                      {renderEditableField("Phone", selectedUser.Phone, "Phone")}
+                      {renderEditableField("Phone2", selectedUser.Phone2, "Phone2")}
+                      {renderEditableField("Father Name", selectedUser.FatherName, "FatherName")}
+                      {renderEditableField("Father Occupation", selectedUser.FatherOccupation, "FatherOccupation")}
+                      {renderEditableField("Father Phone", selectedUser.FatherPhone, "FatherPhone")}
+                      {renderEditableField("Contact Person Name", selectedUser.ContactPersonName, "ContactPersonName")}
+                      {renderEditableField("Designation", selectedUser.Designation, "Designation")}
                     </div>
                   </div>
+                  
                   {/* Address Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Address Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">Address:</span><span>{selectedUser.Address}</span></div>
-                      <div><span className="user-details-label">Address2:</span><span>{selectedUser.Address2}</span></div>
-                      <div><span className="user-details-label">City ID:</span><span>{selectedUser.CityId}</span></div>
-                      <div><span className="user-details-label">State ID:</span><span>{selectedUser.StateId}</span></div>
-                      <div><span className="user-details-label">Country ID:</span><span>{selectedUser.CountryId}</span></div>
-                      <div><span className="user-details-label">Pincode:</span><span>{selectedUser.Pincode}</span></div>
-                      <div><span className="user-details-label">Latitude:</span><span>{selectedUser.latitude}</span></div>
-                      <div><span className="user-details-label">Longitude:</span><span>{selectedUser.longitude}</span></div>
+                      {renderEditableField("Address", selectedUser.Address, "Address")}
+                      {renderEditableField("Address2", selectedUser.Address2, "Address2")}
+                      {renderEditableField("City ID", selectedUser.CityId, "CityId")}
+                      {renderEditableField("State ID", selectedUser.StateId, "StateId")}
+                      {renderEditableField("Country ID", selectedUser.CountryId, "CountryId")}
+                      {renderEditableField("Pincode", selectedUser.Pincode, "Pincode")}
+                      {renderEditableField("Latitude", selectedUser.latitude, "latitude")}
+                      {renderEditableField("Longitude", selectedUser.longitude, "longitude")}
                     </div>
                   </div>
-                  {/* Documents */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Documents</div>
-                    <div className="user-details-grid">
-                      <div><span className="user-details-label">Aadhar Card:</span><span>{selectedUser.AadharCard}</span></div>
-                      <div><span className="user-details-label">Aadhar Card2:</span><span>{selectedUser.AadharCard2}</span></div>
-                      <div><span className="user-details-label">Photo:</span><span>{selectedUser.Photo}</span></div>
-                      <div><span className="user-details-label">Photo2:</span><span>{selectedUser.Photo2}</span></div>
-                      <div><span className="user-details-label">Photo3:</span><span>{selectedUser.Photo3}</span></div>
-                      <div><span className="user-details-label">Gst No:</span><span>{selectedUser.GstNo}</span></div>
-                      <div><span className="user-details-label">Options:</span><span>{selectedUser.Options}</span></div>
-                      <div><span className="user-details-label">Password:</span><span>{selectedUser.Password}</span></div>
-                    </div>
-                  </div>
+                  
                   {/* Academic Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Academic Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">Degree Courses:</span><span>{selectedUser.DegreeCourses}</span></div>
-                      <div><span className="user-details-label">Course Fees:</span><span>{selectedUser.CourseFees}</span></div>
-                      <div><span className="user-details-label">Period:</span><span>{selectedUser.Period}</span></div>
-                      <div><span className="user-details-label">Paid Status:</span><span>{selectedUser.PaidStatus}</span></div>
-                      <div><span className="user-details-label">ColgId2:</span><span>{selectedUser.ColgId2}</span></div>
-                      <div><span className="user-details-label">CourseId2:</span><span>{selectedUser.CourseId2}</span></div>
-                      <div><span className="user-details-label">PartnerId:</span><span>{selectedUser.PartnerId}</span></div>
-                      <div><span className="user-details-label">UniversityId:</span><span>{selectedUser.UniversityId}</span></div>
-                      <div><span className="user-details-label">Details:</span><span>{selectedUser.Details}</span></div>
+                      {renderEditableField("Degree Courses", selectedUser.DegreeCourses, "DegreeCourses")}
+                      {renderEditableField("Course Fees", selectedUser.CourseFees, "CourseFees", "number")}
+                      {renderEditableField("Period", selectedUser.Period, "Period")}
+                      {renderEditableField("Paid Status", selectedUser.PaidStatus, "PaidStatus")}
+                      {renderEditableField("ColgId2", selectedUser.ColgId2, "ColgId2")}
+                      {renderEditableField("CourseId2", selectedUser.CourseId2, "CourseId2")}
+                      {renderEditableField("PartnerId", selectedUser.PartnerId, "PartnerId")}
+                      {renderEditableField("UniversityId", selectedUser.UniversityId, "UniversityId")}
                     </div>
                   </div>
+                  
                   {/* SSC Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">SSC Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">SSC Year:</span><span>{selectedUser.SscYear}</span></div>
-                      <div><span className="user-details-label">SSC Percentage:</span><span>{selectedUser.SscPercentage}</span></div>
-                      <div><span className="user-details-label">SSC Institution:</span><span>{selectedUser.SscInstitution}</span></div>
-                      <div><span className="user-details-label">SSC Marksheet:</span><span>{selectedUser.SscMarksheet}</span></div>
-                      <div><span className="user-details-label">SSC Leaving:</span><span>{selectedUser.SscLeaving}</span></div>
+                      {renderEditableField("SSC Year", selectedUser.SscYear, "SscYear")}
+                      {renderEditableField("SSC Percentage", selectedUser.SscPercentage, "SscPercentage")}
+                      {renderEditableField("SSC Institution", selectedUser.SscInstitution, "SscInstitution")}
                     </div>
                   </div>
+                  
                   {/* HSSC Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">HSSC Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">HSSC Year:</span><span>{selectedUser.HsscYear}</span></div>
-                      <div><span className="user-details-label">HSSC Percentage:</span><span>{selectedUser.HsscPercentage}</span></div>
-                      <div><span className="user-details-label">HSSC Institution:</span><span>{selectedUser.HsscInstitution}</span></div>
-                      <div><span className="user-details-label">HSSC Marksheet:</span><span>{selectedUser.HsscMarksheet}</span></div>
-                      <div><span className="user-details-label">HSSC Leaving:</span><span>{selectedUser.HsscLeaving}</span></div>
+                      {renderEditableField("HSSC Year", selectedUser.HsscYear, "HsscYear")}
+                      {renderEditableField("HSSC Percentage", selectedUser.HsscPercentage, "HsscPercentage")}
+                      {renderEditableField("HSSC Institution", selectedUser.HsscInstitution, "HsscInstitution")}
                     </div>
                   </div>
+                  
                   {/* Graduation Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Graduation Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">Grad Year:</span><span>{selectedUser.GradYear}</span></div>
-                      <div><span className="user-details-label">Grad Percentage:</span><span>{selectedUser.GradPercentage}</span></div>
-                      <div><span className="user-details-label">Grad Institution:</span><span>{selectedUser.GradInstitution}</span></div>
-                      <div><span className="user-details-label">Grad Marksheet:</span><span>{selectedUser.GradMarksheet}</span></div>
-                      <div><span className="user-details-label">Grad Leaving:</span><span>{selectedUser.GradLeaving}</span></div>
+                      {renderEditableField("Grad Year", selectedUser.GradYear, "GradYear")}
+                      {renderEditableField("Grad Percentage", selectedUser.GradPercentage, "GradPercentage")}
+                      {renderEditableField("Grad Institution", selectedUser.GradInstitution, "GradInstitution")}
                     </div>
                   </div>
+                  
                   {/* Post Graduation Info */}
                   <div className="user-details-section">
                     <div className="user-details-section-title">Post Graduation Info</div>
                     <div className="user-details-grid">
-                      <div><span className="user-details-label">PG Year:</span><span>{selectedUser.PgYear}</span></div>
-                      <div><span className="user-details-label">PG Percentage:</span><span>{selectedUser.PgPercentage}</span></div>
-                      <div><span className="user-details-label">PG Institution:</span><span>{selectedUser.PgInstitution}</span></div>
-                      <div><span className="user-details-label">PG Marksheet:</span><span>{selectedUser.PgMarksheet}</span></div>
-                      <div><span className="user-details-label">PG Leaving:</span><span>{selectedUser.PgLeaving}</span></div>
-                    </div>
-                  </div>
-                  {/* Other Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Other Info</div>
-                    <div className="user-details-grid">
-                      <div><span className="user-details-label">URL:</span><span>{selectedUser.url}</span></div>
+                      {renderEditableField("PG Year", selectedUser.PgYear, "PgYear")}
+                      {renderEditableField("PG Percentage", selectedUser.PgPercentage, "PgPercentage")}
+                      {renderEditableField("PG Institution", selectedUser.PgInstitution, "PgInstitution")}
                     </div>
                   </div>
                 </div>
@@ -546,5 +1040,4 @@ function Users() {
     </div>
   );
 }
-
 export default Users;

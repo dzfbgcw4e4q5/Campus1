@@ -21,6 +21,7 @@ import Classes from "./Classes";
 import ContactUs from "./ContactUs";
 import Programs from "./Programs";
 import Certifications from "./Certifications"; // Import the new Certifications component
+import ExamPapersList from "./ExamPapersList";
 
 // Left sidebar menu config with icons
 const menuItems = [
@@ -147,7 +148,7 @@ function UserDashboard() {
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
             {/* Logo served from public/images */}
-            <img src="../../public/Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
+            <img src="\Eddze.png" alt="EDDZE logo" style={styles.logoImg} />
           </div>
         </div>
         <nav>
@@ -195,9 +196,9 @@ function UserDashboard() {
             <div style={styles.chartHeader}>
               <div style={styles.chartTitle}>Tests/Exams</div>
             </div>
-            <p style={{ color: "#6b7280", margin: 0 }}>
-              No data yet. Add your inputs to see content here.
-            </p>
+            <div style={{ padding: '20px' }}>
+              <ExamPapersList />
+            </div>
           </section>
         ) : activeItem === "contact_us" ? (
           <ContactUs />

@@ -23,6 +23,8 @@ function Dashboard() {
     document.head.appendChild(link);
     return () => document.head.removeChild(link);
   }, []);
+
+  
   
   // Fetch admin data and college name
   useEffect(() => {
@@ -325,6 +327,11 @@ function Dashboard() {
                   <button onClick={() => navigate("/collage/programs")}>
                     <i className="fa-solid fa-layer-group"></i> View Programs
                   </button>
+
+                  <button onClick={() => navigate("/collage/exam-papers")}>
+                    <i className="fa-solid fa-file-lines"></i> Exam Papers
+                  </button>
+
                   <button onClick={() => navigate("/collage/contactus")}>
                     <i className="fa-solid fa-envelope"></i> Contact Support
                   </button>
