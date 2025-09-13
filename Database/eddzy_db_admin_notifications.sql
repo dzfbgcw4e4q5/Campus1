@@ -7,3 +7,5 @@ CREATE TABLE IF NOT EXISTS admin_notifications (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   status ENUM('sent', 'draft') DEFAULT 'sent'
 );
+
+ALTER TABLE admin_notifications MODIFY status ENUM('sent', 'draft', 'received') DEFAULT 'sent';

@@ -23,8 +23,6 @@ function Dashboard() {
     document.head.appendChild(link);
     return () => document.head.removeChild(link);
   }, []);
-
-  
   
   // Fetch admin data and college name
   useEffect(() => {
@@ -236,7 +234,8 @@ function Dashboard() {
           )}
           
           <section className="dashboard-section">
-            <div className="dashboard-layout">
+            {/* Top Row: User Summary and Program Summary */}
+            <div className="dashboard-top-row">
               {/* Users Summary */}
               <div className="dashboard-users">
                 <div className="section-header">
@@ -259,6 +258,33 @@ function Dashboard() {
                 </div>
               </div>
               
+              {/* Programs Summary */}
+              <div className="dashboard-programs">
+                <div className="section-header">
+                  <h2>Programs Summary</h2>
+                  <i className="fa-solid fa-layer-group"></i>
+                </div>
+                <div className="dashboard-stats">
+                  {programsSummary.length > 0 ? (
+                    programsSummary.map((item, idx) => (
+                      <div className="dashboard-stat-card" key={idx}>
+                        <span className="dashboard-stat-value">{item.value}</span>
+                        <span className="dashboard-program-label">
+                          {item.label}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="no-data-message">
+                      <p>No program data available</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Bottom Row: Notifications and Quick Actions */}
+            <div className="dashboard-bottom-row">
               {/* Notifications */}
               <div className="dashboard-notifications">
                 <div className="section-header">
@@ -290,30 +316,6 @@ function Dashboard() {
                 </ul>
               </div>
               
-              {/* Programs */}
-              <div className="dashboard-programs">
-                <div className="section-header">
-                  <h2>Programs Summary</h2>
-                  <i className="fa-solid fa-layer-group"></i>
-                </div>
-                <div className="dashboard-stats">
-                  {programsSummary.length > 0 ? (
-                    programsSummary.map((item, idx) => (
-                      <div className="dashboard-stat-card" key={idx}>
-                        <span className="dashboard-stat-value">{item.value}</span>
-                        <span className="dashboard-program-label">
-                          {item.label}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="no-data-message">
-                      <p>No program data available</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
               {/* Quick Actions */}
               <div className="dashboard-actions">
                 <div className="section-header">
@@ -327,11 +329,9 @@ function Dashboard() {
                   <button onClick={() => navigate("/collage/programs")}>
                     <i className="fa-solid fa-layer-group"></i> View Programs
                   </button>
-
                   <button onClick={() => navigate("/collage/exam-papers")}>
                     <i className="fa-solid fa-file-lines"></i> Exam Papers
                   </button>
-
                   <button onClick={() => navigate("/collage/contactus")}>
                     <i className="fa-solid fa-envelope"></i> Contact Support
                   </button>

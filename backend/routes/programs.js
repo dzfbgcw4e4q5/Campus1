@@ -427,20 +427,28 @@ module.exports = (db) => {
     );
   });
 
-  // Add this route before 'return router;'
-  // GET /api/certifications?email=...
-  router.get('/certifications', (req, res) => {
-    const { email } = req.query;
-    if (!email) return res.status(400).json({ msg: 'Email is required' });
+
+  // Returns: { email, name, colg_id } for the admin of the given college
+  router.get('/admin-email', (req, res) => {
+    const { colg_id } = req.query;
+    if (!colg_id) return res.status(400).json({ msg: 'colg_id is required' });
     db.query(
-      'SELECT * FROM enroll WHERE email = ? AND course_completed = 1',
-      [email],
-      (err, results) => {
-        if (err) return res.status(500).json({ msg: 'Server error' });
-        res.json(results);
+      'SELECT email, name, colg_id FROM admin WHERE colg_id = ? LIMIT 1',
+      [colg_id],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching admin email by colg_id:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        if (!rows || rows.length === 0) {
+          return res.status(404).json({ msg: 'Admin not found for this college' });
+        }
+        res.json(rows[0]);
       }
     );
   });
+
+
 
   return router;
 };

@@ -247,3 +247,93 @@
   margin: 5px 0;
   color: #4b5563;
 }
+
+
+@media (max-width: 768px) {
+  .exam-papers-container {
+    padding: 15px;
+  }
+
+  .exam-papers-header h1 {
+    font-size: 20px;
+  }
+
+  .exam-papers-header p {
+    font-size: 14px;
+  }
+
+  .btn-toggle-upload {
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .upload-form {
+    padding: 15px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .upload-form button {
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  /* 📌 Table responsiveness */
+  .exam-papers-list table {
+    display: block;
+    width: 100%;
+    overflow-x: auto; /* horizontal scroll if needed */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .exam-papers-list th,
+  .exam-papers-list td {
+    font-size: 13px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+
+  .exam-papers-list button {
+    padding: 6px 10px;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+
+  /* Stack actions vertically on very small screens */
+  .exam-papers-list td:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .exam-papers-header h1 {
+    font-size: 18px;
+  }
+
+  .exam-papers-header p {
+    font-size: 13px;
+  }
+
+  .form-group label {
+    font-size: 13px;
+  }
+
+  .exam-papers-list th,
+  .exam-papers-list td {
+    font-size: 12px;
+    padding: 6px;
+  }
+
+  .exam-papers-list button {
+    width: 100%;
+  }
+}

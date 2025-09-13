@@ -96,7 +96,7 @@ const CollegeForm = () => {
   // Auto-fill from navigation state (Programs -> Enroll)
   const location = useLocation();
   useEffect(() => {
-    const student = JSON.parse(localStorage.getItem('student'));
+    const student = JSON.parse(localStorage.getItem('user'));
     if (student && student.email) {
       setValues((prev) => ({ ...prev, EmailId: student.email }));
       // Fetch student details from backend using email

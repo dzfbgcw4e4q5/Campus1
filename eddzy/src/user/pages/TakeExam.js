@@ -16,6 +16,8 @@ function TakeExam() {
   const [examCompleted, setExamCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [examAlreadyTaken, setExamAlreadyTaken] = useState(false);
+  const [startingExam, setStartingExam] = useState(false);
+  const [score, setScore] = useState(null);
 
   useEffect(() => {
     const fetchExam = async () => {
@@ -38,7 +40,7 @@ function TakeExam() {
           const checkResponse = await fetch(`${BASE_URL}/api/exam-papers/check-exam-status?exam_id=${examId}&user_id=${user.id}`);
           if (checkResponse.ok) {
             const statusData = await checkResponse.json();
-            if (statusData.alreadyTaken) {
+            if (statusData.taken) {
               setExamAlreadyTaken(true);
               setLoading(false);
               return;
@@ -61,7 +63,6 @@ function TakeExam() {
         setLoading(false);
       }
     };
-
     fetchExam();
   }, [examId]);
 
@@ -84,14 +85,58 @@ function TakeExam() {
   }, [timeLeft, examStarted, examCompleted]);
 
   const handleAnswerChange = (questionId, answer) => {
+    if (examCompleted) return; // Prevent changes after exam completion
     setAnswers(prev => ({
       ...prev,
       [questionId]: answer
     }));
   };
 
-  const startExam = () => {
-    setExamStarted(true);
+  const startExam = async () => {
+    setStartingExam(true);
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      console.log("User data from localStorage:", user);
+      
+      if (!user.id) {
+        throw new Error("User ID not found. Please log in again.");
+      }
+      
+      const token = localStorage.getItem('token');
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+      
+      // Create an in-progress exam record
+      const startResponse = await fetch(`${BASE_URL}/api/exam-papers/start-exam`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          exam_id: exam.id,
+          user_id: user.id,
+          course_id: exam.course_id
+        })
+      });
+      
+      if (!startResponse.ok) {
+        const errorData = await startResponse.json();
+        console.error("Failed to start exam:", errorData);
+        throw new Error(errorData.error || 'Failed to start exam');
+      }
+      
+      const startData = await startResponse.json();
+      console.log("Exam started successfully:", startData);
+      
+      setExamStarted(true);
+    } catch (err) {
+      console.error('Error starting exam:', err);
+      alert(`Failed to start exam: ${err.message}`);
+    } finally {
+      setStartingExam(false);
+    }
   };
 
   const handleSubmitExam = async () => {
@@ -100,10 +145,10 @@ function TakeExam() {
       alert("Invalid exam data");
       return;
     }
-
+    
     setSubmitting(true);
     console.log("Submitting exam...");
-
+    
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       console.log("User data from localStorage:", user);
@@ -111,7 +156,10 @@ function TakeExam() {
       if (!user.id) {
         throw new Error("User ID not found. Please log in again.");
       }
-
+      
+      // Get user email
+      const userEmail = user.email || '';
+      
       const questions = exam.json_content.questions;
       let correctCount = 0;
       
@@ -122,13 +170,15 @@ function TakeExam() {
         }
       });
       
-      const score = (correctCount / questions.length) * 100;
+      const calculatedScore = (correctCount / questions.length) * 100;
+      setScore(calculatedScore.toFixed(2));
       
       const examData = {
         exam_id: exam.id,
         user_id: user.id,
         course_id: exam.course_id,
-        score: score.toFixed(2),
+        email: userEmail, // Add email to the submission data
+        score: calculatedScore.toFixed(2),
         total_questions: questions.length,
         correct_answers: correctCount,
         answers: answers
@@ -160,7 +210,7 @@ function TakeExam() {
       // Show success message and redirect after delay
       setTimeout(() => {
         navigate('/user/dashboard');
-      }, 3000);
+      }, 5000);
     } catch (err) {
       console.error('Error submitting exam:', err);
       alert(`Failed to submit exam: ${err.message}`);
@@ -178,15 +228,15 @@ function TakeExam() {
   if (loading) {
     return <div className="loading">Loading exam...</div>;
   }
-
+  
   if (error) {
     return <div className="error">{error}</div>;
   }
-
+  
   if (!exam) {
     return <div className="error">Exam not found</div>;
   }
-
+  
   if (examAlreadyTaken) {
     return (
       <div className="exam-completed">
@@ -197,19 +247,6 @@ function TakeExam() {
           <button className="btn" onClick={() => navigate('/dashboard')}>
             Back to Dashboard
           </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (examCompleted) {
-    return (
-      <div className="exam-completed">
-        <div className="success-message">
-          <div className="checkmark">✓</div>
-          <h2>Exam Submitted Successfully!</h2>
-          <p>Your results have been saved and course marked as completed.</p>
-          <p>Redirecting to dashboard...</p>
         </div>
       </div>
     );
@@ -234,12 +271,16 @@ function TakeExam() {
               <li key={index}>{instruction}</li>
             ))}
           </ul>
-          <button className="btn start-btn" onClick={startExam}>
-            Start Exam
+          <button 
+            className="btn start-btn" 
+            onClick={startExam}
+            disabled={startingExam}
+          >
+            {startingExam ? 'Starting Exam...' : 'Start Exam'}
           </button>
         </div>
       ) : (
-        <div className="exam-content">
+        <div className={`exam-content ${examCompleted ? 'disabled' : ''}`}>
           <div className="questions">
             {exam.json_content?.questions?.map((question) => (
               <div key={question.questionId} className="question">
@@ -254,6 +295,7 @@ function TakeExam() {
                         value={option}
                         checked={answers[question.questionId] === option}
                         onChange={() => handleAnswerChange(question.questionId, option)}
+                        disabled={examCompleted}
                       />
                       <label htmlFor={`q${question.questionId}_opt${index}`}>
                         {option}
@@ -268,10 +310,22 @@ function TakeExam() {
           <button 
             className="btn submit-btn" 
             onClick={handleSubmitExam}
-            disabled={submitting}
+            disabled={submitting || examCompleted}
           >
             {submitting ? 'Submitting...' : 'Submit Exam'}
           </button>
+        </div>
+      )}
+      
+      {examCompleted && (
+        <div className="exam-completion-overlay">
+          <div className="completion-message">
+            <div className="checkmark">✓</div>
+            <h2>Exam Successfully Completed!</h2>
+            <p>Your score: {score}%</p>
+            <p>Your results have been saved and course marked as completed.</p>
+            <p>Redirecting to dashboard in 5 seconds...</p>
+          </div>
         </div>
       )}
     </div>

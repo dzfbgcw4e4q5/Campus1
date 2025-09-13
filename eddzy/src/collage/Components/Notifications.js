@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Notifications.css";
@@ -46,6 +47,10 @@ function Notifications() {
   const [isSending, setIsSending] = useState(false);
   const [sendStatus, setSendStatus] = useState(null);
   const [loadingNotifications, setLoadingNotifications] = useState(true);
+  const [adminNotifications, setAdminNotifications] = useState([]);
+  const [superadminNotifications, setSuperadminNotifications] = useState([]);
+  const [studentNotifications, setStudentNotifications] = useState([]);
+  const [notifSearch, setNotifSearch] = useState("");
   const fileInputRef = React.useRef();
   const navigate = useNavigate();
 
@@ -58,46 +63,83 @@ function Notifications() {
     return () => document.head.removeChild(link);
   }, []);
 
-  // Fetch notifications from backend
-  const fetchNotifications = async () => {
+  // Fetch all notification types and store separately
+  const fetchAllNotifications = async () => {
     setLoadingNotifications(true);
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      const response = await fetch(`${baseUrl}/api/admin-notifications`);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch notifications: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      // Transform backend data to frontend format
-      const transformedNotifications = data.map(notification => ({
-        id: notification.id,
-        sender: notification.sender,
-        message: notification.subject,
-        date: new Date(notification.created_at).toLocaleString(),
-        starred: false,
-        archived: false,
-        favorite: false,
-        read: false,
-        status: notification.status,
-        totalRecipients: notification.total_recipients,
-        sentCount: notification.sent_count,
-        failedCount: notification.failed_count
-      }));
-      
-      setNotifications(transformedNotifications);
+      // Get admin email from localStorage for student→admin notifications
+      let adminEmail = "";
+      try {
+        const raw = localStorage.getItem("adminProfile");
+        if (raw) {
+          const ap = JSON.parse(raw);
+          adminEmail = ap?.email || "";
+        }
+      } catch {}
+      // Fetch all in parallel
+      const [
+        adminRes,
+        superadminRes,
+        studentRes,
+      ] = await Promise.all([
+        fetch(`${baseUrl}/api/admin-notifications?all=1`), // fetch all, not just sent
+        fetch(`${baseUrl}/api/notifications`),
+        adminEmail ? fetch(`${baseUrl}/api/user-notifications?email=${encodeURIComponent(adminEmail)}`) : Promise.resolve({ ok: false }),
+      ]);
+      const adminData = adminRes.ok ? await adminRes.json() : [];
+      const superadminData = superadminRes.ok ? await superadminRes.json() : [];
+      const studentData = studentRes.ok ? await studentRes.json() : [];
+
+      setAdminNotifications(
+        adminData
+          .filter(n => n.status === 'sent')
+          .map(n => ({
+            id: `admin-${n.id}`,
+            type: "Admin",
+            sender: n.sender,
+            subject: n.subject,
+            body: n.subject, // or n.body if you want
+            date: new Date(n.created_at).toLocaleString(),
+            totalRecipients: n.total_recipients,
+            failedCount: n.failed_count,
+          }))
+      );
+      setSuperadminNotifications(
+        superadminData.map(n => ({
+          id: `superadmin-${n.id}`,
+          type: "Superadmin",
+          sender: "Superadmin",
+          subject: n.subject,
+          body: n.body,
+          date: new Date(n.created_at).toLocaleString(),
+        }))
+      );
+      // Student tab: show admin_notifications with status 'received'
+      setStudentNotifications(
+        adminData
+          .filter(n => n.status === 'received')
+          .map(n => ({
+            id: `student-${n.id}`,
+            type: "Student",
+            sender: n.sender,
+            subject: n.subject,
+            body: n.body,
+            date: new Date(n.created_at).toLocaleString(),
+          }))
+      );
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      setAdminNotifications([]);
+      setSuperadminNotifications([]);
+      setStudentNotifications([]);
     } finally {
       setLoadingNotifications(false);
     }
   };
 
-  // Fetch notifications on component mount
+  // Fetch notifications on mount
   useEffect(() => {
-    fetchNotifications();
+    fetchAllNotifications();
   }, []);
 
   // Get current user's college and fetch users
@@ -177,28 +219,32 @@ function Notifications() {
 
   // Separate state for main search and notification container search
   const [mainSearch, setMainSearch] = useState("");
-  const [notifSearch, setNotifSearch] = useState("");
 
   // Tab filtering (use notifSearch for filtering notifications)
-  const filtered = notifications.filter(n => {
-    if (tab === "all") return true;
-    if (tab === "archive") return n.archived;
-    if (tab === "favorite") return n.favorite;
-    return true;
-  }).filter(n =>
-    n.message.toLowerCase().includes(notifSearch.toLowerCase())
-  );
+  const filteredAll = [
+    ...adminNotifications,
+    ...superadminNotifications,
+    ...studentNotifications,
+  ].filter(n =>
+    (n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+     n.body?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+     n.sender?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+     n.type?.toLowerCase().includes(notifSearch.toLowerCase()))
+  ).sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  // Notification counts for each tab
-  const allCount = notifications.filter(n =>
-    n.message.toLowerCase().includes(notifSearch.toLowerCase())
-  ).length;
-  const archiveCount = notifications.filter(n =>
-    n.archived && n.message.toLowerCase().includes(notifSearch.toLowerCase())
-  ).length;
-  const favoriteCount = notifications.filter(n =>
-    n.favorite && n.message.toLowerCase().includes(notifSearch.toLowerCase())
-  ).length;
+  const filteredSuperadmin = superadminNotifications.filter(n =>
+    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+    n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+  );
+  const filteredAdmin = adminNotifications.filter(n =>
+    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+    n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+  );
+  // Student tab now shows only admin_notifications with status 'received'
+  const filteredStudent = studentNotifications.filter(n =>
+    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+    n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+  );
 
   // Actions
   const toggleStar = id => setNotifications(notifications.map(n => n.id === id ? { ...n, starred: !n.starred } : n));
@@ -342,7 +388,7 @@ function Notifications() {
           name: `${user.Fname} ${user.Lname}`
         };
       });
-      
+
       // Filter out invalid emails
       const validRecipients = recipients.filter(user => {
         if (!user.email || user.email.trim() === '' || user.email === '-') {
@@ -356,12 +402,13 @@ function Notifications() {
         }
         return true;
       });
-      
+
       if (validRecipients.length === 0) {
         throw new Error("No valid email addresses found for selected users");
       }
-      
+
       const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+      // --- Pass toType: 'student' when admin sends to student ---
       const response = await fetch(`${baseUrl}/api/send-user-notification`, {
         method: 'POST',
         headers: {
@@ -371,18 +418,19 @@ function Notifications() {
           recipients: validRecipients,
           subject: sendSubject,
           message: sendMessage,
-          sender: sendFrom
+          sender: sendFrom,
+          toType: 'student'
         })
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.msg || `Failed to send notification (${response.status})`);
       }
-      
+
       const data = await response.json();
       setSendStatus({ success: true, message: data.msg });
-      
+
       // Reset form
       setShowSendForm(false);
       setSendFrom("");
@@ -391,9 +439,9 @@ function Notifications() {
       setSendMessage("");
       setIsPrivate(false);
       setSelectedUsers([]);
-      
+
       // Refetch notifications to get the latest
-      fetchNotifications();
+      fetchAllNotifications();
     } catch (error) {
       console.error('Error sending notification:', error);
       setSendStatus({
@@ -412,11 +460,7 @@ function Notifications() {
         <header className="main-header">
           <h1 className="notif-heading">Notifications</h1>
           <div className="main-actions">
-            <button 
-              onClick={fetchNotifications} 
-              title="Refresh Notifications"
-              disabled={loadingNotifications}
-            >
+            <button onClick={fetchAllNotifications} title="Refresh Notifications" disabled={loadingNotifications}>
               {loadingNotifications ? (
                 <i className="fa-solid fa-spinner fa-spin"></i>
               ) : (
@@ -436,21 +480,37 @@ function Notifications() {
             <div className="notif-header-row notif-heading-gap">
               <div className="notif-title">
                 <i className="fa-solid fa-bell"></i>
-                <span>List Notification</span>
+                <span>Notifications</span>
               </div>
               <span className="notif-count">
-                {filtered.length} Notification{filtered.length !== 1 ? "s" : ""}
+                {tab === "all"
+                  ? filteredAll.length
+                  : tab === "superadmin"
+                  ? filteredSuperadmin.length
+                  : tab === "admin"
+                  ? filteredAdmin.length
+                  : filteredStudent.length
+                } Notification{(tab === "all"
+                  ? filteredAll.length
+                  : tab === "superadmin"
+                  ? filteredSuperadmin.length
+                  : tab === "admin"
+                  ? filteredAdmin.length
+                  : filteredStudent.length) !== 1 ? "s" : ""}
               </span>
             </div>
             <div className="notif-tabs notif-heading-gap">
               <button className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
-                <span className="notif-tab-badge notif-tab-all">{allCount}</span> All
+                All
               </button>
-              <button className={tab === "archive" ? "active" : ""} onClick={() => setTab("archive")}>
-                <span className="notif-tab-badge notif-tab-archive">{archiveCount}</span> Archive
+              <button className={tab === "superadmin" ? "active" : ""} onClick={() => setTab("superadmin")}>
+                Superadmin
               </button>
-              <button className={tab === "favorite" ? "active" : ""} onClick={() => setTab("favorite")}>
-                <span className="notif-tab-badge notif-tab-fav">{favoriteCount}</span> Favorite
+              <button className={tab === "admin" ? "active" : ""} onClick={() => setTab("admin")}>
+                Admin
+              </button>
+              <button className={tab === "student" ? "active" : ""} onClick={() => setTab("student")}>
+                Student
               </button>
             </div>
             <div className="notif-list-header notif-heading-gap">
@@ -462,16 +522,19 @@ function Notifications() {
                   value={notifSearch}
                   onChange={e => setNotifSearch(e.target.value)}
                 />
-                <button
-                  className="notif-send-btn"
-                  title="Send Notification"
-                  onClick={() => setShowSendForm(!showSendForm)}
-                >
-                  <i className="fa-solid fa-plus"></i>
-                </button>
+                {tab === "admin" && (
+                  <button
+                    className="notif-send-btn"
+                    title="Send Notification"
+                    onClick={() => setShowSendForm(!showSendForm)}
+                  >
+                    <i className="fa-solid fa-plus"></i>
+                  </button>
+                )}
               </div>
             </div>
-            {showSendForm && (
+            {/* Compose form only in Admin tab */}
+            {tab === "admin" && showSendForm && (
               <div className="notif-send-inline-container notif-send-form-better">
                 <div className="notif-send-inline-header">
                   <span>New Message</span>
@@ -728,60 +791,55 @@ function Notifications() {
                     <p>Loading notifications...</p>
                   </div>
                 </li>
-              ) : filtered.length === 0 ? (
-                <li className="notif-empty">No notifications found.</li>
               ) : (
-                filtered.map(n => (
-                  <li
-                    className={`notif-item gmail-style-item${n.read ? " read" : " unread"}`}
-                    key={n.id}
-                  >
-                    <div className="notif-gmail-avatar">
-                      <i className="fa-solid fa-user-circle"></i>
-                    </div>
-                    <div className="notif-gmail-content">
-                      <div className="notif-gmail-header">
-                        <span className="notif-gmail-title">
-                          <strong>
-                            {n.starred ? <i className="fa-solid fa-star notif-gmail-star"></i> : null}
-                            {n.sender}
-                          </strong>
-                          <span className="notif-recipient">
-                            <i className="fa-solid fa-arrow-right"></i> {n.totalRecipients} recipients
-                          </span>
-                        </span>
-                        <span
-                          className="notif-date notif-date-hover-area"
-                          onClick={() => toggleRead(n.id)}
-                        >
-                          {n.date}
-                          <span className="notif-gmail-actions">
-                            <button className="notif-star" onClick={e => { e.stopPropagation(); toggleStar(n.id); }}>
-                              <i className={n.starred ? "fa-solid fa-star" : "fa-regular fa-star"}></i>
-                            </button>
-                            <button className="notif-fav" onClick={e => { e.stopPropagation(); toggleFavorite(n.id); }}>
-                              <i className={n.favorite ? "fa-solid fa-heart" : "fa-regular fa-heart"}></i>
-                            </button>
-                            <button className="notif-archive" onClick={e => { e.stopPropagation(); archive(n.id); }}>
-                              <i className="fa-solid fa-box-archive"></i>
-                            </button>
-                            <button className="notif-remove" onClick={e => { e.stopPropagation(); remove(n.id); }}>
-                              <i className="fa-solid fa-trash"></i>
-                            </button>
-                          </span>
-                        </span>
+                // --- FIX: Use correct filtered array for each tab ---
+                (tab === "all" ? filteredAll :
+                 tab === "superadmin" ? filteredSuperadmin :
+                 tab === "admin" ? filteredAdmin :
+                 filteredStudent
+                ).length === 0 ? (
+                  <li className="notif-empty">No notifications found.</li>
+                ) : (
+                  // --- FIX: Use correct filtered array for each tab ---
+                  (tab === "all" ? filteredAll :
+                   tab === "superadmin" ? filteredSuperadmin :
+                   tab === "admin" ? filteredAdmin :
+                   filteredStudent
+                  ).map(n => (
+                    <li className="notif-item gmail-style-item" key={n.id}>
+                      <div className="notif-gmail-avatar">
+                        {n.type === "Admin" && <i className="fa-solid fa-user-circle"></i>}
+                        {n.type === "Superadmin" && <i className="fa-solid fa-user-shield"></i>}
+                        {n.type === "Student" && <i className="fa-solid fa-user-graduate"></i>}
                       </div>
-                      <div className={`notif-message${!n.read ? " notif-gmail-unread" : ""}`}>
-                        {n.message}
-                        {n.failedCount > 0 && (
-                          <div className="notif-failed-count">
-                            <i className="fa-solid fa-exclamation-circle"></i> Failed to send to {n.failedCount} recipients
-                          </div>
-                        )}
+                      <div className="notif-gmail-content">
+                        <div className="notif-gmail-header">
+                          <span className="notif-gmail-title">
+                            <strong>{n.sender}</strong>
+                            <span className="notif-recipient" style={{ marginLeft: 8 }}>
+                              {n.type}
+                              {n.totalRecipients && (
+                                <>
+                                  <i className="fa-solid fa-arrow-right"></i> {n.totalRecipients} recipients
+                                </>
+                              )}
+                            </span>
+                          </span>
+                          <span className="notif-date">{n.date}</span>
+                        </div>
+                        <div className="notif-message">
+                          <div><strong>{n.subject}</strong></div>
+                          <div>{n.body}</div>
+                          {n.failedCount > 0 && (
+                            <div className="notif-failed-count">
+                              <i className="fa-solid fa-exclamation-circle"></i> Failed to send to {n.failedCount} recipients
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))
+                    </li>
+                  ))
+                )
               )}
             </ul>
           </div>

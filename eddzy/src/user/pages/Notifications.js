@@ -17,7 +17,8 @@ export default function Notifications() {
   const [user, setUser] = useState(null);
   const [admins, setAdmins] = useState([]);
   const [selectedAdmin, setSelectedAdmin] = useState("");
-  
+  const [colgAdmin, setColgAdmin] = useState(null);
+
   // Fetch user details on mount
   useEffect(() => {
     const fetchUser = async () => {
@@ -25,7 +26,7 @@ export default function Notifications() {
         // Try to get email from localStorage first
         let email = "";
         try {
-          const raw = localStorage.getItem("student");
+          const raw = localStorage.getItem("user");
           if (raw) {
             const u = JSON.parse(raw);
             email = (u?.email || u?.Email || u?.EmailId || "").toLowerCase().trim();
@@ -45,37 +46,67 @@ export default function Notifications() {
         setUser(data);
         // Log user details to console
         console.log("User details:", data);
+
+        // Fetch colg_id from enroll table using email
+        let colg_id = "";
+        try {
+          const enrollRes = await fetch(`${BASE_URL}/api/enroll?email=${encodeURIComponent(email)}`);
+          if (enrollRes.ok) {
+            const enrollData = await enrollRes.json();
+            // If multiple enrollments, pick the first with a colg_id
+            if (Array.isArray(enrollData) && enrollData.length > 0) {
+              const found = enrollData.find(e => e.colg_id) || enrollData[0];
+              colg_id = found.colg_id || "";
+            }
+          }
+        } catch {}
+        // Fetch admin for user's college if colg_id exists
+        if (colg_id) {
+          try {
+            const adminRes = await fetch(`${BASE_URL}/api/admin-email?colg_id=${encodeURIComponent(colg_id)}`);
+            if (adminRes.ok) {
+              const adminData = await adminRes.json();
+              setColgAdmin(adminData);
+              setAdmins([adminData]); // Only show this admin in dropdown
+              setSelectedAdmin(adminData.email);
+            }
+          } catch (e) {
+            // Ignore admin fetch error
+          }
+        }
       } catch {
         setUser(null);
       }
     };
     fetchUser();
   }, []);
-  
-  // Fetch admin list on mount
+
+  // If no colgAdmin, fallback to all admins (for non-college users)
   useEffect(() => {
-    const fetchAdmins = async () => {
-      try {
-        const res = await fetch(`${BASE_URL}/api/auth/admins`);
-        if (!res.ok) {
+    if (!colgAdmin) {
+      const fetchAdmins = async () => {
+        try {
+          const res = await fetch(`${BASE_URL}/api/auth/admins`);
+          if (!res.ok) {
+            setAdmins([]);
+            return;
+          }
+          const data = await res.json();
+          setAdmins(Array.isArray(data) ? data : []);
+          if (data && data.length > 0) setSelectedAdmin(data[0].email);
+        } catch {
           setAdmins([]);
-          return;
         }
-        const data = await res.json();
-        setAdmins(Array.isArray(data) ? data : []);
-        if (data && data.length > 0) setSelectedAdmin(data[0].email);
-      } catch {
-        setAdmins([]);
-      }
-    };
-    fetchAdmins();
-  }, []);
-  
+      };
+      fetchAdmins();
+    }
+  }, [colgAdmin]);
+
   // Helper to get user email
   function getUserEmail() {
     if (user && user.email) return user.email.toLowerCase().trim();
     try {
-      const raw = localStorage.getItem("student");
+      const raw = localStorage.getItem("user");
       if (raw) {
         const u = JSON.parse(raw);
         return (u?.email || u?.Email || u?.EmailId || "").toLowerCase().trim();
@@ -83,7 +114,7 @@ export default function Notifications() {
     } catch {}
     return "";
   }
-  
+
   // Fetch admin notifications for this user
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -96,16 +127,16 @@ export default function Notifications() {
           setLoading(false);
           return;
         }
-        
+
         // Fetch admin notifications for this user
         const res = await fetch(`${BASE_URL}/api/admin-notifications/user?email=${encodeURIComponent(email)}`);
-        
+
         if (!res.ok) {
           throw new Error('Failed to fetch notifications');
         }
-        
+
         const data = await res.json();
-        
+
         // Transform data to match component expectations
         const transformedData = data.map(n => ({
           id: n.id,
@@ -117,7 +148,7 @@ export default function Notifications() {
           status: n.status,
           sentAt: n.sent_at
         }));
-        
+
         setItems(transformedData);
       } catch (e) {
         setItems([]);
@@ -128,21 +159,25 @@ export default function Notifications() {
     };
     fetchNotifications();
   }, [user]);
-  
+
   // Derived inbox list
   const inboxItems = useMemo(() => items, [items]);
   const list = inboxItems;
   const selected = useMemo(() => list.find((n) => n.id === selectedId) || null, [list, selectedId]);
-  
+
   // When switching tabs, reset selection
   useEffect(() => {
     if (activeTab === "inbox") {
       setSelectedId(list[0]?.id ?? null);
     }
   }, [activeTab, list]);
-  
-  // Compose: send notification to selected admin
-  const canSend = senderName.trim() && subject.trim() && body.trim() && selectedAdmin;
+
+  // Compose: send notification to selected admin (send to admin notification, not user notification)
+  const canSend =
+    (user?.username || senderName.trim()) && // Ensure user name is present (readonly field)
+    subject.trim() &&
+    body.trim() &&
+    selectedAdmin;
   const handleSend = async () => {
     if (!canSend) return;
     setSendStatus(null);
@@ -156,13 +191,14 @@ export default function Notifications() {
       const adminObj = admins.find(a => a.email === selectedAdmin);
       const recipientName = adminObj?.name || "Admin";
       const recipientEmail = adminObj?.email || selectedAdmin;
+      // Use 'message' field for backend compatibility
       const payload = {
         recipients: [{ email: recipientEmail, name: recipientName }],
         subject: subject.trim(),
-        body: body.trim(),
-        sender: senderName.trim() || userEmail,
+        message: body.trim(), // <-- use 'message' not 'body'
+        sender: user?.username || senderName.trim() || userEmail,
       };
-      const res = await fetch(`${BASE_URL}/api/user-notifications/send`, {
+      const res = await fetch(`${BASE_URL}/api/send-user-notification`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -180,7 +216,7 @@ export default function Notifications() {
       setSendStatus({ error: true, message: e.message || "Failed to send notification" });
     }
   };
-  
+
   // Styles
   const styles = {
     container: {
@@ -445,7 +481,7 @@ export default function Notifications() {
       animation: 'spin 1s ease-in-out infinite'
     }
   };
-  
+
   return (
     <div style={styles.container}>
       <div style={styles.header}>
@@ -603,8 +639,9 @@ export default function Notifications() {
                   type="text"
                   style={styles.formControl}
                   placeholder="Enter your name"
-                  value={senderName}
-                  onChange={(e) => setSenderName(e.target.value)}
+                  value={user?.username || ""}
+                  disabled // User cannot change their name
+                  readOnly
                 />
               </div>
               
@@ -614,11 +651,14 @@ export default function Notifications() {
                   style={styles.formSelect}
                   value={selectedAdmin}
                   onChange={(e) => setSelectedAdmin(e.target.value)}
+                  disabled={admins.length === 1} // If only one admin, disable dropdown
                 >
                   {admins.length === 0 && <option value="">No admins found</option>}
                   {admins.map((admin) => (
                     <option key={admin.email} value={admin.email}>
-                      {admin.name || admin.email}
+                      {admin.name
+                        ? `${admin.name} (${admin.email})`
+                        : admin.email}
                     </option>
                   ))}
                 </select>

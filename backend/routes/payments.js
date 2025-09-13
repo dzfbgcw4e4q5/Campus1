@@ -1,10 +1,12 @@
 const express = require('express');
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
-module.exports = (db) => {
+const jwt = require('jsonwebtoken');
+
+module.exports = (db, authenticateToken) => {
   const router = express.Router();
   
-  // Ensure order_details table exists with the necessary columns
+  // First, check if the table exists and create it if it doesn't
   db.query(`
     CREATE TABLE IF NOT EXISTS order_details (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -29,7 +31,34 @@ module.exports = (db) => {
       INDEX idx_order (razorpay_order_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `, (err) => {
-    if (err) console.error('Failed ensuring order_details table:', err);
+    if (err) {
+      console.error('Failed ensuring order_details table exists:', err);
+      return;
+    }
+    
+    // Now check if we need to add the receipt-related columns
+    db.query("SHOW COLUMNS FROM order_details LIKE 'receipt_number'", (err, result) => {
+      if (err) {
+        console.error('Error checking for receipt_number column:', err);
+        return;
+      }
+      
+      if (result.length === 0) {
+        // Column doesn't exist, add it
+        db.query(`
+          ALTER TABLE order_details 
+          ADD COLUMN receipt_number VARCHAR(50) NULL,
+          ADD COLUMN receipt_generated BOOLEAN DEFAULT FALSE,
+          ADD COLUMN receipt_generated_at DATETIME NULL
+        `, (err) => {
+          if (err) {
+            console.error('Failed to add receipt columns:', err);
+          } else {
+            console.log('Successfully added receipt columns to order_details table');
+          }
+        });
+      }
+    });
   });
   
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -94,6 +123,20 @@ module.exports = (db) => {
     }
   };
   
+  // Helper function to extract course_id from plan_details
+  const extractCourseId = (planDetails) => {
+    if (!planDetails) return null;
+    
+    try {
+      // If planDetails is a string, parse it
+      const details = typeof planDetails === 'string' ? JSON.parse(planDetails) : planDetails;
+      return details.course_id || null;
+    } catch (e) {
+      console.error('Error parsing plan_details for course_id:', e);
+      return null;
+    }
+  };
+  
   // POST /api/create-payment-order
   router.post('/create-payment-order', async (req, res) => {
     try {
@@ -111,8 +154,9 @@ module.exports = (db) => {
         return res.status(400).json({ success: false, message: 'amount and program_title are required' });
       }
       
-      // Extract enroll_id from plan_details
+      // Extract enroll_id and course_id from plan_details
       const enroll_id = extractEnrollId(plan_details);
+      const course_id = extractCourseId(plan_details);
       
       // Set enrollment status to pending when payment is initiated
       if (enroll_id) {
@@ -177,7 +221,8 @@ module.exports = (db) => {
           order, 
           key_id: keyId, 
           order_db_id: result.insertId,
-          enroll_id
+          enroll_id,
+          course_id
         });
       });
     } catch (e) {
@@ -214,6 +259,7 @@ module.exports = (db) => {
       
       // First, get the order details from our database to retrieve plan_details
       let enroll_id = null;
+      let course_id = null;
       try {
         const orderQuery = `SELECT plan_details FROM order_details WHERE razorpay_order_id = ?`;
         const orderResult = await new Promise((resolve, reject) => {
@@ -226,7 +272,8 @@ module.exports = (db) => {
         if (orderResult && orderResult.length > 0) {
           const planDetails = orderResult[0].plan_details;
           enroll_id = extractEnrollId(planDetails);
-          console.log('Retrieved enroll_id from plan_details:', enroll_id);
+          course_id = extractCourseId(planDetails);
+          console.log('Retrieved enroll_id:', enroll_id, 'and course_id:', course_id);
         } else {
           console.warn('No order found with razorpay_order_id:', razorpay_order_id);
         }
@@ -389,5 +436,263 @@ module.exports = (db) => {
     });
   });
   
+  // GET /api/payment-history
+  // GET /api/payment-history
+// GET /api/payment-history
+router.get('/payment-history', authenticateToken, async (req, res) => {
+  try {
+    // Get user email from token
+    const userEmail = req.user.email;
+    
+    // Get student's enrollments
+    db.query(
+      `SELECT id, fname, lname, email, course_id, colg_id, university_id, course_fees, paid_status 
+       FROM enroll 
+       WHERE email = ?`,
+      [userEmail],
+      (err, enrollments) => {
+        if (err) {
+          console.error('Error fetching enrollments:', err);
+          return res.status(500).json({ error: 'Internal server error' });
+        }
+        
+        if (enrollments.length === 0) {
+          return res.status(404).json({ error: 'No enrollments found' });
+        }
+        
+        const enrollmentIds = enrollments.map(e => e.id);
+        const enrollmentIdStr = enrollmentIds.join(',');
+        
+        // Get payment history with currency and duration information
+        db.query(
+          `SELECT od.*, 
+                  e.fname, e.lname, e.email, e.phone, 
+                  p.course_name, p.university_name, p.duration_value, p.duration_unit, p.price_amount, p.currency as program_currency
+           FROM order_details od
+           LEFT JOIN enroll e ON JSON_EXTRACT(od.plan_details, '$.enroll_id') = e.id
+           LEFT JOIN programs p ON JSON_EXTRACT(od.plan_details, '$.course_id') = p.id
+           WHERE JSON_EXTRACT(od.plan_details, '$.enroll_id') IN (${enrollmentIdStr})
+           ORDER BY od.created_at DESC`,
+          (err, payments) => {
+            if (err) {
+              console.error('Error fetching payments:', err);
+              return res.status(500).json({ error: 'Internal server error' });
+            }
+            
+            // Process payments to use currency from programs table
+            const processedPayments = payments.map(payment => ({
+              ...payment,
+              currency: payment.program_currency || payment.currency || 'USD'
+            }));
+            
+            // Get upcoming payments with currency and duration information
+            db.query(
+              `SELECT e.id, e.fname, e.lname, e.course_fees, 
+                      p.course_name, p.university_name, p.duration_value, p.duration_unit, p.currency
+               FROM enroll e
+               LEFT JOIN programs p ON e.course_id = p.id
+               WHERE e.id IN (${enrollmentIdStr}) AND e.paid_status = 'Pending'`,
+              (err, upcomingPayments) => {
+                if (err) {
+                  console.error('Error fetching upcoming payments:', err);
+                  return res.status(500).json({ error: 'Internal server error' });
+                }
+                
+                res.json({
+                  payments: processedPayments,
+                  upcomingPayments,
+                  studentInfo: enrollments[0]
+                });
+              }
+            );
+          }
+        );
+      }
+    );
+  } catch (error) {
+    console.error('Error fetching payment history:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+  
+  // GET /api/receipt/:orderId
+// GET /api/receipt/:orderId
+router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
+  try {
+    // Import pdfkit only when needed to avoid issues if it's not installed
+    let PDFDocument;
+    try {
+      PDFDocument = require('pdfkit');
+    } catch (err) {
+      console.error('pdfkit module not found:', err);
+      return res.status(500).json({ error: 'PDF generation not available' });
+    }
+    
+    const orderId = req.params.orderId;
+    
+    // Get payment details with proper joins to fetch all required data
+    db.query(
+      `SELECT od.*, 
+              e.fname, e.lname, e.email, e.phone, e.address, e.city_id, e.state_id, e.country_id, e.pincode,
+              p.course_name, p.university_name, p.duration_value, p.duration_unit, p.price_amount, p.currency as program_currency
+       FROM order_details od
+       LEFT JOIN enroll e ON JSON_EXTRACT(od.plan_details, '$.enroll_id') = e.id
+       LEFT JOIN programs p ON JSON_EXTRACT(od.plan_details, '$.course_id') = p.id
+       WHERE od.id = ?`,
+      [orderId],
+      async (err, payments) => {
+        if (err) {
+          console.error('Error fetching payment details:', err);
+          return res.status(500).json({ error: 'Internal server error' });
+        }
+        
+        if (payments.length === 0) {
+          return res.status(404).json({ error: 'Payment not found' });
+        }
+        
+        const payment = payments[0];
+        
+        // Generate receipt number if not exists
+        if (!payment.receipt_number) {
+          const receiptNumber = `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          
+          // Check if the receipt_number column exists before trying to update it
+          db.query("SHOW COLUMNS FROM order_details LIKE 'receipt_number'", (err, result) => {
+            if (err) {
+              console.error('Error checking for receipt_number column:', err);
+              return;
+            }
+            
+            if (result.length > 0) {
+              // Column exists, update it
+              db.query(
+                `UPDATE order_details 
+                 SET receipt_number = ?, receipt_generated = TRUE, receipt_generated_at = NOW() 
+                 WHERE id = ?`,
+                [receiptNumber, orderId],
+                (err) => {
+                  if (err) {
+                    console.error('Error updating receipt info:', err);
+                  } else {
+                    payment.receipt_number = receiptNumber;
+                  }
+                }
+              );
+            } else {
+              // Column doesn't exist, just set the receipt_number in memory
+              payment.receipt_number = receiptNumber;
+              console.log('Receipt columns not found in database, using in-memory receipt number');
+            }
+          });
+        }
+        
+        // Use currency from programs table if available, otherwise fall back to order_details
+        const currency = payment.program_currency || payment.currency || 'USD';
+        
+        // Create PDF
+        const doc = new PDFDocument({
+          margin: 50,
+          size: 'A4',
+          bufferPages: true
+        });
+        
+        // Set response headers
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=receipt-${payment.receipt_number || orderId}.pdf`);
+        
+        // Pipe the PDF to the response
+        doc.pipe(res);
+        
+        // Helper function for adding a section header
+        const addSectionHeader = (text) => {
+          doc.fontSize(14)
+             .fillColor('#2563eb')
+             .text(text, { continued: true })
+             .fillColor('#000000')
+             .moveDown(0.5);
+        };
+        
+        // Helper function for adding a field
+        const addField = (label, value) => {
+          doc.fontSize(11)
+             .font('Helvetica-Bold')
+             .text(`${label}: `, { continued: true })
+             .font('Helvetica')
+             .text(value || 'N/A')
+             .moveDown(0.3);
+        };
+        
+        // Add header
+        doc.fontSize(24)
+           .fillColor('#2563eb')
+           .text('Eddzy Educational Services', { align: 'center' })
+           .fontSize(18)
+           .fillColor('#000000')
+           .text('Payment Receipt', { align: 'center' })
+           .moveDown(1);
+        
+        // Add receipt details
+        addSectionHeader('Receipt Details');
+        addField('Receipt Number', payment.receipt_number);
+        addField('Date', new Date().toLocaleDateString());
+        addField('Time', new Date().toLocaleTimeString());
+        addField('Payment ID', payment.razorpay_payment_id);
+        doc.moveDown(0.5);
+        
+        // Add student information
+        addSectionHeader('Student Information');
+        addField('Full Name', `${payment.fname} ${payment.lname}`);
+        addField('Email', payment.email);
+        addField('Phone', payment.phone);
+        addField('Address', `${payment.address || 'N/A'}, ${payment.city_id || 'N/A'}, ${payment.state_id || 'N/A'}, ${payment.country_id || 'N/A'} - ${payment.pincode || 'N/A'}`);
+        doc.moveDown(0.5);
+        
+        // Add program details
+        addSectionHeader('Program Details');
+        addField('Program', payment.course_name);
+        addField('University', payment.university_name);
+        addField('Duration', `${payment.duration_value || 'N/A'} ${payment.duration_unit || ''}`);
+        addField('Program Fee', `${currency} ${payment.amount || payment.price_amount || 0}`);
+        doc.moveDown(0.5);
+        
+        // Add payment details
+        addSectionHeader('Payment Details');
+        doc.fontSize(16)
+           .fillColor('#0f9d58')
+           .text(`Amount Paid: ${currency} ${payment.amount || payment.price_amount || 0}`, { align: 'center' })
+           .fillColor('#000000')
+           .moveDown(0.5);
+        
+        // Status badge
+        const statusColor = payment.status === 'paid' ? '#0f9d58' : 
+                           payment.status === 'failed' ? '#ea4335' : '#f9ab00';
+        doc.rect(doc.x, doc.y, 100, 20)
+           .fill(statusColor)
+           .fillColor('#ffffff')
+           .text(payment.status.toUpperCase(), doc.x + 25, doc.y + 3)
+           .fillColor('#000000')
+           .moveDown(1);
+        
+        addField('Payment Method', payment.payment_method || 'Online Payment');
+        addField('Transaction ID', payment.razorpay_payment_id || 'N/A');
+        addField('Payment Date', new Date(payment.created_at).toLocaleDateString());
+        doc.moveDown(1);
+        
+        // Add footer
+        doc.fontSize(10)
+           .fillColor('#6b7280')
+           .text('This is a computer-generated receipt and does not require a signature.', { align: 'center' })
+           .text('For any queries, please contact our support team.', { align: 'center' })
+           .text(`© ${new Date().getFullYear()} Eddzy Educational Services. All rights reserved.`, { align: 'center' });
+        
+        // Finalize the PDF
+        doc.end();
+      }
+    );
+  } catch (error) {
+    console.error('Error generating receipt:', error);
+    res.status(500).json({ error: 'Failed to generate receipt' });
+  }
+});
   return router;
 };

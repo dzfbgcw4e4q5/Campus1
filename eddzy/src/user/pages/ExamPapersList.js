@@ -1,7 +1,7 @@
 // src/user/pages/ExamPapersList.js
 import React, { useState, useEffect } from "react";
 import { BASE_URL } from "../../config";
-import { MdDownload, MdPlayArrow } from "react-icons/md";
+import { MdDownload, MdPlayArrow, MdCheckCircle } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import "./Exam.css";
 
@@ -11,7 +11,6 @@ function ExamPapersList() {
   const [error, setError] = useState(null);
   const [userCourses, setUserCourses] = useState([]);
   const [collegeId, setCollegeId] = useState(null);
-  const [examStatus, setExamStatus] = useState({}); // Track exam status
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -24,7 +23,6 @@ function ExamPapersList() {
           setLoading(false);
           return;
         }
-
         console.log("Fetching user courses...");
         const coursesResponse = await fetch(`${BASE_URL}/api/content/user/courses`, {
           headers: {
@@ -50,8 +48,12 @@ function ExamPapersList() {
           
           console.log("College ID:", userCollegeId);
           
-          // Fetch exam papers for user's college
-          const examResponse = await fetch(`${BASE_URL}/api/exam-papers/college/${userCollegeId}`);
+          // Get user ID for the API call
+          const user = JSON.parse(localStorage.getItem('user') || '{}');
+          const userId = user.id;
+          
+          // Fetch exam papers for user's college with user status
+          const examResponse = await fetch(`${BASE_URL}/api/exam-papers/college/${userCollegeId}?user_id=${userId}`);
           if (!examResponse.ok) {
             const errorText = await examResponse.text();
             console.error("Exam papers response error:", errorText);
@@ -61,26 +63,6 @@ function ExamPapersList() {
           const examData = await examResponse.json();
           console.log("Exam papers data:", examData);
           setExamPapers(examData);
-          
-          // Check exam status for each exam
-          const user = JSON.parse(localStorage.getItem('user') || '{}');
-          if (user.id) {
-            const statusPromises = examData.map(async (exam) => {
-              const statusResponse = await fetch(`${BASE_URL}/api/exam-papers/check-exam-status?exam_id=${exam.id}&user_id=${user.id}`);
-              if (statusResponse.ok) {
-                const statusData = await statusResponse.json();
-                return { examId: exam.id, alreadyTaken: statusData.alreadyTaken };
-              }
-              return { examId: exam.id, alreadyTaken: false };
-            });
-            
-            const statusResults = await Promise.all(statusPromises);
-            const statusMap = {};
-            statusResults.forEach(result => {
-              statusMap[result.examId] = result.alreadyTaken;
-            });
-            setExamStatus(statusMap);
-          }
         } else {
           console.log("No courses found for the user");
           setError("No courses found for the user");
@@ -93,7 +75,6 @@ function ExamPapersList() {
         setLoading(false);
       }
     };
-
     fetchUserData();
   }, []);
 
@@ -120,6 +101,26 @@ function ExamPapersList() {
   };
 
   const handleTakeExam = (examId) => {
+    console.log(`Checking if exam is taken for exam ID: ${examId}`);
+    
+    // Find the exam in the examPapers array to get its status
+    const exam = examPapers.find(paper => paper.id === examId);
+    if (exam) {
+      const isTaken = exam.is_taken;
+      console.log(`Exam ${examId} is taken: ${isTaken}`);
+      
+      if (isTaken) {
+        alert('You have already taken this exam. You cannot retake it.');
+        return;
+      }
+      
+      console.log(`Exam ${examId} is not taken, allowing take`);
+    } else {
+      console.log(`Exam ${examId} not found in exam papers, allowing take`);
+    }
+    
+    // Navigate to take exam
+    console.log(`Navigating to take exam ${examId}`);
     navigate(`/exam/take/${examId}`);
   };
 
@@ -142,16 +143,13 @@ function ExamPapersList() {
   console.log("User courses:", userCourses);
   console.log("Exam papers:", examPapers);
   console.log("Filtered exam papers:", filteredExamPapers);
-  console.log("Exam status:", examStatus);
 
   if (loading) {
     return <div className="loading">Loading exam papers...</div>;
   }
-
   if (error) {
     return <div className="error">{error}</div>;
   }
-
   if (filteredExamPapers.length === 0) {
     return <div className="no-exams">No exam papers available for your completed courses.</div>;
   }
@@ -165,8 +163,13 @@ function ExamPapersList() {
           const userCourse = userCourses.find(course => course.course_id === paper.course_id);
           const courseCompleted = userCourse && userCourse.course_completed === 1;
           
+          // Check if exam is taken from the paper object (now included in the response)
+          const examTaken = paper.is_taken;
+          
+          console.log(`Paper ${paper.id} is taken: ${examTaken}`);
+          
           return (
-            <div key={paper.id} className="exam-paper-item">
+            <div key={paper.id} className={`exam-paper-item ${examTaken ? 'completed' : ''}`}>
               <div className="exam-paper-info">
                 <h4>{paper.title}</h4>
                 <p>{paper.description || 'No description available'}</p>
@@ -180,25 +183,29 @@ function ExamPapersList() {
                   )}
                 </div>
               </div>
-              <div className="exam-paper-actions">
-                {paper.content_type === 'json' && !examStatus[paper.id] && (
-                  <button 
-                    className="take-exam-btn"
-                    onClick={() => handleTakeExam(paper.id)}
-                  >
-                    <MdPlayArrow /> Take Exam
-                  </button>
-                )}
-                {examStatus[paper.id] && (
-                  <span className="exam-completed-badge">Exam Completed</span>
-                )}
-                <button 
-                  className="download-btn"
-                  onClick={() => handleDownload(paper.id, paper.file_name)}
-                >
-                  <MdDownload /> Download
-                </button>
-              </div>
+              
+              {examTaken ? (
+                <div className="exam-completed-container">
+                  <div className="exam-completed-message">
+                    <MdCheckCircle className="completed-icon" />
+                    <div className="completed-text">
+                      <span className="completed-title">Exam Successfully Completed</span>
+                      <span className="completed-subtitle">Your results have been saved</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="exam-paper-actions">
+                  {paper.content_type === 'json' && (
+                    <button 
+                      className="take-exam-btn"
+                      onClick={() => handleTakeExam(paper.id)}
+                    >
+                      <MdPlayArrow /> Take Exam
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

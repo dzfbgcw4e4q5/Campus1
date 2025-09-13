@@ -94,7 +94,7 @@ const StudentLogin = () => {
         setIsSuccess(false);
         setFormData({ email: '', password: '', remember: false });
         navigate('/');
-      }, 2000);
+      }, 500);
       
     } catch (error) {
       console.error("Login error:", error);

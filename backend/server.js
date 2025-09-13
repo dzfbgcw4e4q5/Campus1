@@ -16,8 +16,8 @@ const path = require('path');
 const dashboardRoutes = require('./routes/dashboard');
 const contentRouter = require('./routes/content');
 const contentRoutes = require('./routes/content');
+const jwt = require('jsonwebtoken');
 const examPapersRoutes = require('./routes/examPapers');
-
 
 // Always load env from backend/.env regardless of current working directory
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -55,6 +55,24 @@ db.connect((err) => {
   }
   console.log('MySQL Connected');
   
+  // JWT Authentication Middleware
+  const authenticateToken = (req, res, next) => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+    
+    jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key', (err, user) => {
+      if (err) {
+        return res.status(403).json({ success: false, message: 'Invalid token' });
+      }
+      req.user = user;
+      next();
+    });
+  };
+
   // Now that db is connected, set up routes
   app.use('/api/auth', authRoutes(db));
   app.use('/api', programsRoutes(db));
@@ -62,7 +80,7 @@ db.connect((err) => {
   app.use('/api', studentsRoutes(db));
   app.use('/api', jobsRoutes(db));
   app.use('/api', institutesRoutes(db));
-  app.use('/api', paymentsRoutes(db));
+  app.use('/api', paymentsRoutes(db, authenticateToken)); // Pass auth middleware
   app.use('/api', institueDetailsRoutes(db));
   app.use('/api', notificationsRoutes(db));
   app.use('/api', contentRouter(db));

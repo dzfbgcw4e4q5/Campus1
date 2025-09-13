@@ -58,35 +58,40 @@ module.exports = (db) => {
     });
   });
 
-  // POST /api/send-user-notification - send notification to users
+  // POST /api/send-user-notification - send notification to admin or student and store in admin_notifications
   router.post('/send-user-notification', async (req, res) => {
-    const { recipients, subject, message, sender } = req.body;
-    
-    if (!recipients || !subject || !message || !sender) {
-      return res.status(400).json({ msg: 'Recipients, subject, message, and sender are required' });
+    const { recipients, subject, message, sender, toType } = req.body;
+    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !message || !sender) {
+      return res.status(400).json({ msg: 'recipients, subject, message, sender required' });
     }
-    
-    if (!Array.isArray(recipients) || recipients.length === 0) {
-      return res.status(400).json({ msg: 'At least one recipient is required' });
-    }
-    
     try {
-      // 1. Create notification record
+      // Determine status: if admin is sending to student, use 'sent', else 'received'
+      // If you want to control this from frontend, send a "toType" field ("student" or "admin")
+      // Otherwise, you can infer from sender or recipients, but explicit is better.
+      let status = 'received';
+      // If sender is admin (you can check sender role or pass a flag), set status = 'sent'
+      // Here, we check if a flag is passed (toType === 'student')
+      if (toType === 'student') {
+        status = 'sent';
+      }
+      // Fallback: if sender contains 'admin' (case-insensitive), treat as admin
+      if (!toType && typeof sender === 'string' && sender.toLowerCase().includes('admin')) {
+        status = 'sent';
+      }
+
       const notificationSql = `
         INSERT INTO admin_notifications (subject, body, sender, status)
-        VALUES (?, ?, ?, 'sent')
+        VALUES (?, ?, ?, ?)
       `;
-      
       const notificationResult = await new Promise((resolve, reject) => {
-        db.query(notificationSql, [subject, message, sender], (err, result) => {
+        db.query(notificationSql, [subject, message, sender, status], (err, result) => {
           if (err) reject(err);
           else resolve(result);
         });
       });
-      
       const notificationId = notificationResult.insertId;
-      
-      // 2. Create recipient records
+
+      // 2. Create admin_notification_recipients records
       const recipientPromises = recipients.map(recipient => {
         return new Promise((resolve, reject) => {
           const recipientSql = `
@@ -100,16 +105,15 @@ module.exports = (db) => {
           });
         });
       });
-      
       await Promise.all(recipientPromises);
-      
-      // 3. Send emails in background
+
+      // 3. Send emails in background (optional, can be skipped if not needed)
       sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
-      
-      res.json({ 
-        msg: 'Notification sent successfully', 
+
+      res.json({
+        msg: 'Notification sent and stored in admin database',
         notificationId,
-        totalRecipients: recipients.length 
+        totalRecipients: recipients.length
       });
     } catch (error) {
       console.error('Error sending notification:', error);
@@ -119,6 +123,9 @@ module.exports = (db) => {
 
   // GET /api/admin-notifications - fetch all sent admin notifications
   router.get('/admin-notifications', (req, res) => {
+    // Support ?all=1 to fetch all statuses
+    const showAll = req.query.all === '1' || req.query.all === 'true';
+    const whereClause = showAll ? '1' : "n.status = 'sent'";
     const sql = `
       SELECT n.*, 
              COUNT(nr.id) as total_recipients,
@@ -126,7 +133,7 @@ module.exports = (db) => {
              COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
       FROM admin_notifications n
       LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
-      WHERE n.status = 'sent'
+      WHERE ${whereClause}
       GROUP BY n.id
       ORDER BY n.created_at DESC
     `;
@@ -199,13 +206,14 @@ module.exports = (db) => {
 
   // GET /notifications - fetch all sent notifications
   router.get('/notifications', (req, res) => {
-    const sql = `
+    const { status, university } = req.query;
+    let sql = `
       SELECT id, subject, body, universities, recipients, status, created_at
       FROM notifications
     `;
     const params = [];
 
-    // Apply filters
+    // Apply filters if provided
     const conditions = [];
     if (status && status !== 'all') {
       conditions.push(`status = ?`);
@@ -213,6 +221,7 @@ module.exports = (db) => {
     }
     if (university) {
       conditions.push(`JSON_CONTAINS(universities, ?)`);
+      // JSON_CONTAINS expects a JSON string value like '"VALUE"'
       params.push(`"${university}"`);
     }
     if (conditions.length > 0) {
@@ -493,6 +502,14 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
         [notificationId, recipient.email]
       );
     } catch (error) {
+      console.error(`Failed to send email to ${recipient.email}:`, error);
+      
+      // Update recipient status to failed
+      db.query(
+        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        [error.message.substring(0, 255), notificationId, recipient.email]
+      );
+    
       console.error(`Failed to send email to ${recipient.email}:`, error);
       
       // Update recipient status to failed

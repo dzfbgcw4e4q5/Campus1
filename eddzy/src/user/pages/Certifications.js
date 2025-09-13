@@ -1,3 +1,4 @@
+// src/user/pages/Certification.js
 import React, { useState, useRef, useEffect } from "react";
 import "./Certifications.css";
 import jsPDF from "jspdf";
@@ -21,6 +22,8 @@ export default function Certification() {
   const certificateRef = useRef();
   const [completedEnroll, setCompletedEnroll] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [examResults, setExamResults] = useState([]);
+  const [resultsLoading, setResultsLoading] = useState(false);
 
   // Fetch completed enrollments for the logged-in user
   useEffect(() => {
@@ -36,7 +39,6 @@ export default function Certification() {
     )
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
-        // Use the first completed enrollment (or null)
         setCompletedEnroll(
           Array.isArray(data) && data.length > 0 ? data[0] : null
         );
@@ -45,17 +47,38 @@ export default function Certification() {
       .catch(() => setLoading(false));
   }, []);
 
+  // Fetch exam results when results tab is active
+  useEffect(() => {
+    if (activeTab === "result") {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      if (user?.email) {
+        setResultsLoading(true);
+        fetch(`${BASE_URL}/api/exam-papers/exam-results-by-email?email=${encodeURIComponent(user.email)}`)
+          .then((res) => res.json())
+          .then((data) => {
+            setExamResults(data);
+            setResultsLoading(false);
+          })
+          .catch((err) => {
+            console.error("Error fetching exam results:", err);
+            setResultsLoading(false);
+          });
+      } else {
+        setExamResults([]);
+        setResultsLoading(false);
+      }
+    }
+  }, [activeTab]);
+
   // PDF Download
   const downloadPDF = async () => {
     const input = certificateRef.current;
     const canvas = await html2canvas(input);
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF("landscape", "pt", "a4");
-
     const imgProps = pdf.getImageProperties(imgData);
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
     pdf.addImage(imgData, "PNG", 0, 40, pdfWidth, pdfHeight);
     pdf.save("Course_Completion_Certificate.pdf");
   };
@@ -142,37 +165,98 @@ export default function Certification() {
         )}
         {activeTab === "result" && (
           <div className="result-tab">
-            <div style={styles.pageWrap}>
-              <div style={styles.cardsWrap}>
-                <InfoCard
-                  icon={<MdMenuBook />}
-                  label="Exam Type"
-                  color="#ad2911ff"
-                />
-                <InfoCard
-                  icon={<MdLayers />}
-                  label="Category"
-                  color="#ce2711ff"
-                />
-                <InfoCard icon={<MdCode />} label="Domain" color="#d03411ff" />
-                <InfoCard icon={<MdEvent />} label="Date" color="#be0e0eff" />
-                <InfoCard
-                  icon={<MdEmojiEvents />}
-                  label="Score"
-                  color="#a61d0eff"
-                />
-                <InfoCard
-                  icon={<MdCheckCircle />}
-                  label="Status"
-                  color="#c21111ff"
-                />
-                <InfoCard
-                  icon={<MdPercent />}
-                  label="Percentage"
-                  color="#b11010ff"
-                />
+            {resultsLoading ? (
+              <div>Loading exam results...</div>
+            ) : examResults.length > 0 ? (
+              <div style={styles.pageWrap}>
+                <div style={styles.cardsWrap}>
+                  <InfoCard
+                    icon={<MdMenuBook />}
+                    label="Exam Type"
+                    value={examResults[0].exam_title}
+                    color="#ad2911ff"
+                  />
+                  <InfoCard
+                    icon={<MdLayers />}
+                    label="Category"
+                    value={examResults[0].course_name}
+                    color="#ce2711ff"
+                  />
+                  <InfoCard
+                    icon={<MdCode />}
+                    label="Domain"
+                    value={examResults[0].exam_description}
+                    color="#d03411ff"
+                  />
+                  <InfoCard
+                    icon={<MdEvent />}
+                    label="Date"
+                    value={examResults[0].completed_at ? new Date(examResults[0].completed_at).toLocaleDateString() : ''}
+                    color="#be0e0eff"
+                  />
+                  <InfoCard
+                    icon={<MdEmojiEvents />}
+                    label="Score"
+                    value={`${examResults[0].correct_answers}/${examResults[0].total_questions}`}
+                    color="#a61d0eff"
+                  />
+                  <InfoCard
+                    icon={<MdCheckCircle />}
+                    label="Status"
+                    value={examResults[0].status}
+                    color="#c21111ff"
+                  />
+                  <InfoCard
+                    icon={<MdPercent />}
+                    label="Percentage"
+                    value={`${examResults[0].percentage}%`}
+                    color="#b11010ff"
+                  />
+                </div>
+                
+                {/* Show all results in a table */}
+                <div style={styles.resultsTableContainer}>
+                  <h3>All Exam Results</h3>
+                  <table style={styles.resultsTable}>
+                    <thead>
+                      <tr>
+                        <th>Exam</th>
+                        <th>Course</th>
+                        <th>Date</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {examResults.map((result, index) => (
+                        <tr key={index}>
+                          <td>{result.exam_title}</td>
+                          <td>{result.course_name}</td>
+                          <td>{result.completed_at ? new Date(result.completed_at).toLocaleDateString() : ''}</td>
+                          <td>{result.percentage}%</td>
+                          <td>
+                            <span style={{
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              backgroundColor: result.status === 'completed' ? '#d4edda' : 
+                                             result.status === 'failed' ? '#f8d7da' : '#fff3cd',
+                              color: result.status === 'completed' ? '#155724' : 
+                                    result.status === 'failed' ? '#721c24' : '#856404'
+                            }}>
+                              {result.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div style={{ color: "#888", margin: "24px 0" }}>
+                No exam results available yet.
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -180,13 +264,14 @@ export default function Certification() {
   );
 }
 
-// InfoCard Component
-function InfoCard({ icon, label, color }) {
+// InfoCard Component with value prop
+function InfoCard({ icon, label, value, color }) {
   return (
     <div style={styles.card}>
       <div style={{ ...styles.cardIcon, color }}>{icon}</div>
       <div>
         <div style={styles.cardLabel}>{label}</div>
+        <div style={styles.cardValue}>{value || 'N/A'}</div>
       </div>
     </div>
   );
@@ -197,7 +282,7 @@ const styles = {
   headerRow: {
     display: "flex",
     alignItems: "center",
-    gap: "8px", // 👈 keeps buttons close, no big space
+    gap: "8px",
     margin: "12px 0",
   },
   actionBtn: {
@@ -225,12 +310,13 @@ const styles = {
     background: "#f5f7fb",
     borderRadius: 14,
     boxShadow: "0 2px 16px  #1b74e8",
+    padding: '20px',
   },
   cardsWrap: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
     gap: 20,
-    padding: 22,
+    marginBottom: '30px',
   },
   card: {
     background: "#ffffff",
@@ -254,5 +340,21 @@ const styles = {
     fontSize: 18,
     color: "#374151",
     fontWeight: 600,
+  },
+  cardValue: {
+    fontSize: 16,
+    color: "#6b7280",
+    marginTop: 4,
+  },
+  resultsTableContainer: {
+    marginTop: '30px',
+  },
+  resultsTable: {
+    width: '100%',
+    borderCollapse: 'collapse',
+    backgroundColor: '#fff',
+    borderRadius: '8px',
+    overflow: 'hidden',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
   },
 };

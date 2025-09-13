@@ -1,5 +1,4 @@
 /* Dashboard.css - Professional Design */
-
 /* Reset and base styles */
 html,
 body {
@@ -10,20 +9,17 @@ body {
   overflow-x: hidden;
   box-sizing: border-box;
 }
-
 *,
 *::before,
 *::after {
   box-sizing: inherit;
 }
-
 body {
   margin: 0;
   font-family: "Poppins", Arial, sans-serif;
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
   color: #2c3e50;
 }
-
 /* Dashboard layout */
 .dashboard-root {
   display: flex;
@@ -32,14 +28,12 @@ body {
   max-width: 100vw;
   overflow-x: hidden;
 }
-
 .frame-root {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-
 .main-content {
   flex: 1 1;
   display: flex;
@@ -51,7 +45,6 @@ body {
   margin-top: 85px;
   overflow-x: auto;
 }
-
 /* Header styles - Modern Glassmorphism */
 .main-header {
   display: flex;
@@ -70,7 +63,6 @@ body {
   box-sizing: border-box;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
-
 .main-header h1 {
   font-size: 1.8rem;
   color: #2c3e50;
@@ -80,7 +72,6 @@ body {
   font-weight: 700;
   letter-spacing: -0.5px;
 }
-
 .main-search {
   display: flex;
   align-items: center;
@@ -90,7 +81,6 @@ body {
   margin: 0 24px;
   position: relative;
 }
-
 .main-search input {
   padding: 12px 16px 12px 44px;
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -101,14 +91,12 @@ body {
   transition: all 0.3s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
-
 .main-search input:focus {
   outline: none;
   border-color: #1976d2;
   background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 4px 12px rgba(25, 118, 210, 0.15);
 }
-
 .main-search button {
   position: absolute;
   left: 12px;
@@ -122,16 +110,13 @@ body {
   align-items: center;
   transition: all 0.2s ease;
 }
-
 .main-search button:hover {
   background: rgba(25, 118, 210, 0.1);
 }
-
 .main-actions {
   display: flex;
   gap: 12px;
 }
-
 .main-actions button {
   width: 44px;
   height: 44px;
@@ -146,14 +131,12 @@ body {
   justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
-
 .main-actions button:hover {
   background: #1976d2;
   color: #fff;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(25, 118, 210, 0.25);
 }
-
 /* Welcome section - Beautiful gradient card */
 .welcome-section {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -166,7 +149,6 @@ body {
   overflow: hidden;
   width:83%;
 }
-
 .welcome-section::before {
   content: "";
   position: absolute;
@@ -177,7 +159,6 @@ body {
   background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
   z-index: 0;
 }
-
 .welcome-container {
   display: flex;
   align-items: center;
@@ -185,7 +166,6 @@ body {
   position: relative;
   z-index: 1;
 }
-
 .welcome-text h1 {
   font-size: 2.2rem;
   margin: 0 0 12px;
@@ -193,7 +173,6 @@ body {
   letter-spacing: -0.5px;
   line-height: 1.2;
 }
-
 .welcome-text p {
   font-size: 1.1rem;
   opacity: 0.9;
@@ -201,13 +180,11 @@ body {
   font-weight: 300;
   letter-spacing: 0.2px;
 }
-
 .college-name {
   font-weight: 700;
   position: relative;
   display: inline-block;
 }
-
 .college-name::after {
   content: "";
   position: absolute;
@@ -219,38 +196,38 @@ body {
   border-radius: 3px;
   z-index: -1;
 }
-
 .welcome-image {
   font-size: 5rem;
   opacity: 0.8;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
   animation: float 3s ease-in-out infinite;
 }
-
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
-
 /* Dashboard section */
 .dashboard-section {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 24px;
   padding: 15px 15px;
   max-width: 85%;
   margin-left: 20px;
-
-
 }
-
 .dashboard-layout {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 24px;
   height: 100%;
 }
-
+/* Dashboard rows */
+.dashboard-top-row,
+.dashboard-bottom-row {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+}
 /* Dashboard cards - Modern glass cards */
 .dashboard-users,
 .dashboard-notifications,
@@ -268,8 +245,8 @@ body {
   flex-direction: column;
   border: 1px solid rgba(255, 255, 255, 0.8);
   transition: all 0.3s ease;
+  flex: 1;
 }
-
 .dashboard-users:hover,
 .dashboard-notifications:hover,
 .dashboard-programs:hover,
@@ -277,7 +254,6 @@ body {
   transform: translateY(-5px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
 }
-
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -286,7 +262,6 @@ body {
   padding-bottom: 16px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
-
 .section-header h2 {
   font-size: 1.3rem;
   font-weight: 700;
@@ -294,7 +269,6 @@ body {
   margin: 0;
   letter-spacing: -0.3px;
 }
-
 .section-header i {
   color: #1976d2;
   font-size: 1.4rem;
@@ -306,14 +280,12 @@ body {
   align-items: center;
   justify-content: center;
 }
-
 /* Stats cards - Beautiful gradient cards */
 .dashboard-stats {
   display: flex;
   gap: 16px;
   flex: 1;
 }
-
 .dashboard-stat-card {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
   border-radius: 16px;
@@ -325,7 +297,6 @@ body {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.8);
 }
-
 .dashboard-stat-card::before {
   content: "";
   position: absolute;
@@ -335,12 +306,10 @@ body {
   height: 4px;
   background: linear-gradient(90deg, #1976d2, #5b5fc7);
 }
-
 .dashboard-stat-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 10px 25px rgba(25, 118, 210, 0.15);
 }
-
 .dashboard-stat-value {
   font-size: 2.2rem;
   font-weight: 700;
@@ -348,7 +317,6 @@ body {
   display: block;
   margin-bottom: 8px;
 }
-
 .dashboard-stat-label,
 .dashboard-program-label {
   font-size: 0.95rem;
@@ -356,20 +324,17 @@ body {
   margin-top: 4px;
   font-weight: 500;
 }
-
 /* Notifications - Modern list */
 .dashboard-notifications {
   height: 100%;
   overflow-y: auto;
 }
-
 .dashboard-notification-list {
   list-style: none;
   padding: 0;
   margin: 0;
   flex: 1;
 }
-
 .dashboard-notification-list li {
   display: flex;
   justify-content: space-between;
@@ -378,7 +343,6 @@ body {
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   transition: all 0.2s ease;
 }
-
 .dashboard-notification-list li:hover {
   background: rgba(25, 118, 210, 0.05);
   padding-left: 8px;
@@ -386,13 +350,11 @@ body {
   border-radius: 12px;
   margin: 0 -8px;
 }
-
 .dashboard-notification-title {
   font-size: 1rem;
   color: #2c3e50;
   font-weight: 600;
 }
-
 .dashboard-notification-date {
   font-size: 0.85rem;
   color: #78909c;
@@ -400,12 +362,10 @@ body {
   padding: 4px 10px;
   border-radius: 20px;
 }
-
 .notification-icon {
   color: #1976d2;
   font-size: 1.1rem;
 }
-
 /* Action buttons - Modern buttons */
 .dashboard-action-buttons {
   display: flex;
@@ -413,7 +373,6 @@ body {
   gap: 14px;
   flex: 1;
 }
-
 .dashboard-action-buttons button {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
   border: none;
@@ -432,7 +391,6 @@ body {
   position: relative;
   overflow: hidden;
 }
-
 .dashboard-action-buttons button::before {
   content: "";
   position: absolute;
@@ -442,14 +400,12 @@ body {
   height: 100%;
   background: linear-gradient(to bottom, #1976d2, #5b5fc7);
 }
-
 .dashboard-action-buttons button:hover {
   background: linear-gradient(135deg, #1976d2 0%, #5b5fc7 100%);
   color: #fff;
   transform: translateY(-3px);
   box-shadow: 0 10px 25px rgba(25, 118, 210, 0.2);
 }
-
 .dashboard-action-buttons i {
   font-size: 1.2rem;
   background: rgba(25, 118, 210, 0.1);
@@ -461,19 +417,16 @@ body {
   justify-content: center;
   transition: all 0.3s ease;
 }
-
 .dashboard-action-buttons button:hover i {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
-
 /* Highlight for search */
 .highlight {
   background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%) !important;
   color: #1976d2 !important;
   border-radius: 8px !important;
 }
-
 /* Loading and error states */
 .loading-container,
 .error-container {
@@ -491,7 +444,6 @@ body {
   margin: 40px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
-
 .spinner {
   width: 50px;
   height: 50px;
@@ -501,17 +453,14 @@ body {
   animation: spin 1s ease-in-out infinite;
   margin-bottom: 20px;
 }
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
-
 .error-container i {
   font-size: 3rem;
   color: #e53935;
   margin-bottom: 20px;
 }
-
 .error-container button {
   background: linear-gradient(135deg, #1976d2 0%, #5b5fc7 100%);
   color: white;
@@ -523,12 +472,10 @@ body {
   font-weight: 600;
   transition: all 0.3s ease;
 }
-
 .error-container button:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(25, 118, 210, 0.3);
 }
-
 /* API warning */
 .api-warning {
   display: flex;
@@ -542,13 +489,10 @@ body {
   box-shadow: 0 4px 15px rgba(245, 127, 23, 0.15);
   border-left: 4px solid #f57f17;
 }
-
 .api-warning i {
   font-size: 1.5rem;
 }
-
 /* Complete Mobile Responsive CSS for Dashboard */
-
 /* Base Mobile Styles - 1024px and below */
 @media screen and (max-width: 1024px) {
   .colg_toggle_btn {
@@ -603,8 +547,13 @@ body {
     width: 100%;
     max-width: 1200px;
   }
+  
+  .dashboard-top-row,
+  .dashboard-bottom-row {
+    flex-direction: column;
+    gap: 16px;
+  }
 }
-
 /* Tablet Styles - 768px and below */
 @media screen and (max-width: 768px) {
   .colg_toggle_btn {
@@ -700,8 +649,6 @@ body {
   }
   
   .dashboard-layout {
-    grid-template-columns: 1fr;
-    gap: 16px;
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
@@ -755,7 +702,6 @@ body {
     box-sizing: border-box;
   }
 }
-
 /* Small Mobile Styles - 480px and below */
 @media screen and (max-width: 480px) {
   .colg_toggle_btn {
@@ -859,8 +805,6 @@ body {
   }
   
   .dashboard-layout {
-    grid-template-columns: 1fr;
-    gap: 16px;
     width: 100%;
     max-width: 100%;
     margin: 0 auto;
@@ -944,7 +888,6 @@ body {
     box-sizing: border-box;
   }
 }
-
 /* Extra Small Mobile Styles - 360px and below */
 @media screen and (max-width: 360px) {
   .colg_toggle_btn {
@@ -1029,8 +972,6 @@ body {
   }
   
   .dashboard-layout {
-    grid-template-columns: 1fr;
-    gap: 12px;
     width: 100%;
     padding: 0 4px;
     box-sizing: border-box;
@@ -1143,7 +1084,6 @@ body {
     margin-bottom: 16px;
   }
 }
-
 /* Landscape orientation adjustments for small devices */
 @media screen and (max-width: 768px) and (orientation: landscape) {
   .welcome-section {
@@ -1166,8 +1106,8 @@ body {
     margin-top: 0;
   }
   
-  .dashboard-layout {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+  .dashboard-top-row,
+  .dashboard-bottom-row {
+    flex-direction: row;
   }
 }

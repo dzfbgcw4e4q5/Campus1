@@ -21,3 +21,8 @@
       INDEX idx_payment (razorpay_payment_id),
       INDEX idx_order (razorpay_order_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+    ALTER TABLE enroll DROP COLUMN customer_id;
+
+-- ✅ Add roll_no column in place of customer_id
+ALTER TABLE enroll ADD COLUMN roll_no VARCHAR(50) DEFAULT NULL AFTER pg_institution;

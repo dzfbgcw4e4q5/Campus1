@@ -801,6 +801,28 @@ router.post('/login', (req, res) => {
       res.json(rows[0]);
     });
   });
+
+    // POST /api/auth/admin/change-password
+router.post('/admin/change-password', requireAdminAuth, async (req, res) => {
+  const adminId = req.session.adminId;
+  const { oldPassword, newPassword } = req.body;
+  if (!oldPassword || !newPassword) {
+    return res.status(400).json({ msg: 'Old and new password are required.' });
+  }
+  db.query('SELECT password FROM admin WHERE id = ?', [adminId], async (err, rows) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Admin not found' });
+    const admin = rows[0];
+    const isMatch = await bcrypt.compare(oldPassword, admin.password);
+    if (!isMatch) return res.status(400).json({ msg: 'Old password is incorrect.' });
+    const salt = await bcrypt.genSalt(10);
+    const hashed = await bcrypt.hash(newPassword, salt);
+    db.query('UPDATE admin SET password = ? WHERE id = ?', [hashed, adminId], (err2) => {
+      if (err2) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'Password updated successfully.' });
+    });
+  });
+});
   
   return router;
 };

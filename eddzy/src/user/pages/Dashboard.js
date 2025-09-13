@@ -12,16 +12,17 @@ import {
   MdPauseCircle,
   MdBarChart,
   MdLibraryBooks,
+  MdAccountCircle,
 } from "react-icons/md";
 import { useNavigate } from "react-router-dom"; // Import useNavigate
 import {BASE_URL} from "../../config";
 import Courses from "./Courses";
 import Notifications from "./Notifications";
 import Classes from "./Classes";
-import ContactUs from "./ContactUs";
 import Programs from "./Programs";
 import Certifications from "./Certifications"; // Import the new Certifications component
 import ExamPapersList from "./ExamPapersList";
+import Payment from "./Payment";
 
 // Left sidebar menu config with icons
 const menuItems = [
@@ -31,10 +32,8 @@ const menuItems = [
   { id: "notifications", label: "Notifications", icon: <MdNotifications /> },
   { id: "tests_exams", label: "Test/Exams", icon: <MdChecklist /> },
   { id: "certifications", label: "Certifications", icon: <MdWorkspacePremium /> },
-  // { id: "classes", label: "Classes", icon: <MdCastForEducation /> },
-  { id: "contact_us", label: "Contact Us", icon: <MdMail /> },
+  { id: "profile", label: "Profile", icon: <MdAccountCircle /> },
 ];
-
 function UserDashboard() {
   const [activeItem, setActiveItem] = useState("dashboard");
   const navigate = useNavigate(); // Initialize navigate function
@@ -50,7 +49,6 @@ function UserDashboard() {
     Completed: 0, // equals completedCourses
     Pending: 0, // equals onHoldCourses
   });
-
   // Fetch analytics data from backend
   const fetchAnalyticsData = useCallback(async () => {
     try {
@@ -93,18 +91,15 @@ function UserDashboard() {
       console.error("Error fetching analytics data:", err);
     }
   }, []);
-
   useEffect(() => {
     fetchAnalyticsData();
   }, [fetchAnalyticsData]);
-
   // Data for pie chart breakdown (donut chart)
   const pieBreakdown = [
     { label: "Active", value: analytics.activeCourses, color: "#10b981" },
     { label: "Completed", value: analytics.completedCourses, color: "#8b5cf6" },
     { label: "Pending", value: analytics.onHoldCourses, color: "#f59e0b" },
   ];
-
   // Include any remaining as "Not Started"
   const remaining = Math.max(
     analytics.totalCourses - pieBreakdown.reduce((s, d) => s + d.value, 0),
@@ -114,7 +109,6 @@ function UserDashboard() {
   if (remaining > 0) {
     pieBreakdown.push({ label: "Not Started", value: remaining, color: "#3b82f6" });
   }
-
   // Helpers to draw pie slices using SVG paths
   const toPoint = (cx, cy, r, angleRad) => ({
     x: cx + r * Math.cos(angleRad),
@@ -200,8 +194,8 @@ function UserDashboard() {
               <ExamPapersList />
             </div>
           </section>
-        ) : activeItem === "contact_us" ? (
-          <ContactUs />
+          ) : activeItem === "profile" ? ( // Changed from "payment" to "profile"
+          <Payment />
         ) : (
           <>
             {/* Header */}
@@ -320,7 +314,6 @@ function UserDashboard() {
     </div>
   );
 }
-
 // Inline style theme to match the screenshot
 const styles = {
   appWrapper: {
@@ -331,6 +324,10 @@ const styles = {
     color: "#111827",
   },
   sidebar: {
+    position: "fixed", // Changed to fixed positioning
+    top: 0,
+    left: 0,
+    height: "100vh", // Full viewport height
     width: 280,
     display: "flex",
     flexDirection: "column",
@@ -338,6 +335,8 @@ const styles = {
     color: "#ffffff",
     padding: 16,
     boxShadow: "2px 0 12px rgba(0,0,0,0.08)",
+    overflowY: "auto", // Enable scrolling for sidebar content if needed
+    zIndex: 100, // Ensure sidebar stays above content
   },
   logoWrap: {
     display: "flex",
@@ -386,7 +385,10 @@ const styles = {
     boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
   },
   menuIcon: { width: 20, display: "inline-flex", justifyContent: "center" },
-  logoutWrap: { marginTop: "auto" },
+  logoutWrap: { 
+    marginTop: "auto",
+    paddingBottom: 20, // Add padding at bottom
+  },
   logoutBtn: {
     width: "100%",
     display: "flex",
@@ -400,7 +402,13 @@ const styles = {
     cursor: "pointer",
     fontWeight: 600,
   },
-  main: { flex: 1, padding: 20 },
+  main: { 
+    marginLeft: 280, // Match sidebar width
+    flex: 1, 
+    padding: 20,
+    minHeight: "100vh", // Full viewport height
+    overflowY: "auto", // Enable scrolling for main content
+  },
   // Header
   headerBlock: {
     display: "flex",
@@ -582,5 +590,4 @@ const styles = {
   yTick: { display: "none" },
   barLabel: { marginTop: 2, fontSize: 12, color: "#6b7280" },
 };
-
 export default UserDashboard;

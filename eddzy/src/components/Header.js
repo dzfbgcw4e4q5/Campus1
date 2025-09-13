@@ -1,7 +1,19 @@
+
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaAngleDown } from "react-icons/fa"; // Import FaAngleDown for dropdown arrow
 import { BASE_URL } from "../config";
+
+function isTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    // exp is in seconds, Date.now() in ms
+    return payload.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
 
 export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -16,15 +28,23 @@ export default function Navbar() {
   // Check login state on mount and when storage/login events change
   useEffect(() => {
     const updateLoginState = () => {
-      const loggedIn = !!localStorage.getItem('token');
+      const token = localStorage.getItem('token');
+      const loggedIn = !!token && !isTokenExpired(token);
       setIsLoggedIn(loggedIn);
-      
+
       // If logged in, check enrollment status
       if (loggedIn) {
         checkEnrollmentStatus();
       } else {
         setHasPaidEnrollment(false);
         setIsLoading(false);
+        // If token exists but expired, force logout
+        if (token) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('isLoggedIn');
+          localStorage.removeItem('user');
+          window.location.href = '/student-login';
+        }
       }
     };
     
@@ -35,10 +55,14 @@ export default function Navbar() {
     
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('loginStateChange', handleLoginEvent);
-    
+
+    // Add interval to check token expiry every 10 seconds
+    const interval = setInterval(updateLoginState, 10000);
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('loginStateChange', handleLoginEvent);
+      clearInterval(interval);
     };
   }, []);
 

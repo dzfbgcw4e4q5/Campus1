@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+
 module.exports = (db) => {
   const router = express.Router();
   
@@ -72,9 +73,9 @@ module.exports = (db) => {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(rawPassword, salt);
       
-      // Map of body fields to DB columns
+      // Map of body fields to DB columns - updated to match your schema
       const map = {
-        RollNo: 'roll_no', // Replaced CustomerId with RollNo
+        RollNo: 'roll_no', // Using roll_no instead of customer_id
         ColgId: 'colg_id',
         ColgId2: 'colg_id2',
         Fname: 'fname',
@@ -482,6 +483,182 @@ module.exports = (db) => {
       }
       res.json(rows[0]);
     });
+  });
+  
+  // GET /api/profile - Get student profile data
+  router.get('/profile', (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'Unauthorized: Missing or invalid token format' });
+      }
+      
+      const token = authHeader.split(' ')[1];
+      
+      jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+        if (err) {
+          console.error('JWT verification error:', err);
+          return res.status(401).json({ error: 'Invalid token' });
+        }
+        
+        if (!decoded.email) {
+          return res.status(400).json({ error: 'Token does not contain email' });
+        }
+        
+        const userEmail = decoded.email;
+        console.log('Fetching profile for email:', userEmail);
+        
+        // First, let's check if the user exists in the enroll table
+        const checkUserSql = 'SELECT * FROM enroll WHERE email = ?';
+        
+        db.query(checkUserSql, [userEmail], (error, results) => {
+          if (error) {
+            console.error('Error checking user existence:', error);
+            return res.status(500).json({ error: 'Database error', details: error.message });
+          }
+          
+          if (results.length === 0) {
+            console.log('User not found in enroll table for email:', userEmail);
+            return res.status(404).json({ error: 'Profile not found' });
+          }
+          
+          console.log('User found, fetching profile data');
+          
+          // Try a simpler query first without the JOIN
+          const simpleProfileSql = `
+            SELECT 
+              e.id,
+              e.fname,
+              e.lname,
+              e.email,
+              e.phone,
+              e.address,
+              e.city_id,
+              e.state_id,
+              e.country_id,
+              e.pincode,
+              e.dob,
+              e.gender,
+              e.nationality,
+              e.religion,
+              e.caste,
+              e.father_name,
+              e.father_occupation,
+              e.father_phone,
+              e.ssc_year,
+              e.ssc_percentage,
+              e.ssc_institution,
+              e.hssc_year,
+              e.hssc_percentage,
+              e.hssc_institution,
+              e.grad_year,
+              e.grad_percentage,
+              e.grad_institution,
+              e.pg_year,
+              e.pg_percentage,
+              e.pg_institution,
+              e.roll_no,
+              e.university_id,
+              e.course_id,
+              e.course_completed
+            FROM enroll e
+            WHERE e.email = ?
+          `;
+          
+          db.query(simpleProfileSql, [userEmail], (profileError, profileResults) => {
+            if (profileError) {
+              console.error('Error fetching profile data:', profileError);
+              return res.status(500).json({ error: 'Error fetching profile data', details: profileError.message });
+            }
+            
+            if (profileResults.length === 0) {
+              console.log('Profile data not found for email:', userEmail);
+              return res.status(404).json({ error: 'Profile not found' });
+            }
+            
+            const profileData = profileResults[0];
+            console.log('Profile data retrieved successfully');
+            
+            // Only try to get program details if course_id exists
+            if (profileData.course_id) {
+              console.log('Fetching program details for course_id:', profileData.course_id);
+              
+              // Check if programs table exists first
+              db.query("SHOW TABLES LIKE 'programs'", (tableError, tableResults) => {
+                if (tableError) {
+                  console.error('Error checking if programs table exists:', tableError);
+                  // Return the profile data without program details
+                  return res.json(profileData);
+                }
+                
+                if (tableResults.length === 0) {
+                  console.log('Programs table does not exist');
+                  // Return the profile data without program details
+                  return res.json(profileData);
+                }
+                
+                // Programs table exists, try to get program details
+                const programSql = 'SELECT university_name, course_name, duration_value, duration_unit FROM programs WHERE id = ?';
+                db.query(programSql, [profileData.course_id], (programError, programResults) => {
+                  if (programError) {
+                    console.error('Error fetching program data:', programError);
+                    // Return the profile data without program details
+                    return res.json(profileData);
+                  } else if (programResults.length > 0) {
+                    console.log('Program details found');
+                    profileData.program_name = programResults[0].course_name;
+                    profileData.university_name = programResults[0].university_name;
+                    profileData.duration_value = programResults[0].duration_value;
+                    profileData.duration_unit = programResults[0].duration_unit;
+                  } else {
+                    console.log('No program details found for course_id:', profileData.course_id);
+                  }
+                  
+                  res.json(profileData);
+                });
+              });
+            } else {
+              console.log('No course_id in profile data');
+              res.json(profileData);
+            }
+          });
+        });
+      });
+    } catch (err) {
+      console.error('Unexpected error in profile endpoint:', err);
+      return res.status(500).json({ error: 'Internal server error', details: err.message });
+    }
+  });
+  
+  // GET /api/verify-token - Verify JWT token
+  router.get('/verify-token', (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'Unauthorized: Missing or invalid token format' });
+      }
+      
+      const token = authHeader.split(' ')[1];
+      
+      jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+        if (err) {
+          console.error('JWT verification error:', err);
+          return res.status(401).json({ error: 'Invalid token' });
+        }
+        
+        res.json({ 
+          success: true, 
+          message: 'Token is valid',
+          user: {
+            email: decoded.email,
+            id: decoded.id
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Unexpected error in token verification:', err);
+      return res.status(500).json({ error: 'Internal server error' });
+    }
   });
   
   return router;

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
@@ -76,6 +77,57 @@ function Profile() {
     fetchProfile();
   }, [adminProfile?.id]);
 
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordStatus, setPasswordStatus] = useState(null);
+
+  // Change password handler
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      setPasswordStatus({ error: true, msg: "All fields are required." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordStatus({ error: true, msg: "New passwords do not match." });
+      return;
+    }
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
+      const res = await fetch(`${baseUrl}/api/auth/admin/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          oldPassword,
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 401 || data?.error === "Unauthorized") {
+        // Session expired or unauthorized, force logout
+        localStorage.removeItem("isLoggedIn");
+        localStorage.removeItem("adminProfile");
+        window.location.href = "/collage/login";
+        return;
+      }
+      if (!res.ok) {
+        setPasswordStatus({ error: true, msg: data?.msg || data?.error || "Failed to change password." });
+      } else {
+        setPasswordStatus({ error: false, msg: "Password changed successfully." });
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setShowChangePassword(false);
+      }
+    } catch (e) {
+      setPasswordStatus({ error: true, msg: "Server error. Please try again." });
+    }
+  };
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -105,6 +157,69 @@ function Profile() {
             <div className="profile-detail profile-university">
               <i className="fa-solid fa-university"></i> College ID: {colgId}
             </div>
+            {/* Change Password Button */}
+            <button
+              className="profile-change-password-btn"
+              style={{ marginTop: 20, padding: "8px 16px", borderRadius: 6, background: "#1976d2", color: "#fff", border: "none", cursor: "pointer" }}
+              onClick={() => setShowChangePassword((v) => !v)}
+            >
+              {showChangePassword ? "Cancel" : "Change Password"}
+            </button>
+            {/* Change Password Form */}
+            {showChangePassword && (
+              <form className="profile-change-password-form" style={{ marginTop: 16, width: "100%", maxWidth: 350 }} onSubmit={handleChangePassword}>
+                <div style={{ marginBottom: 10 }}>
+                  <label style={{ fontWeight: 500 }}>Old Password</label>
+                  <input
+                    type="password"
+                    value={oldPassword}
+                    onChange={e => setOldPassword(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 4, border: "1px solid #ccc" }}
+                  />
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <label style={{ fontWeight: 500 }}>New Password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 4, border: "1px solid #ccc" }}
+                  />
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <label style={{ fontWeight: 500 }}>Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 4, border: "1px solid #ccc" }}
+                  />
+                </div>
+                {passwordStatus && (
+                  <div style={{
+                    color: passwordStatus.error ? "#d32f2f" : "#388e3c",
+                    marginBottom: 10,
+                    fontWeight: 500
+                  }}>
+                    {passwordStatus.msg}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  style={{
+                    background: "#388e3c",
+                    color: "#fff",
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "none",
+                    cursor: "pointer",
+                    fontWeight: 600
+                  }}
+                >
+                  Update Password
+                </button>
+              </form>
+            )}
           </div>
         </section>
       </main>

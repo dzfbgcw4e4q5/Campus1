@@ -42,7 +42,8 @@ import CollagePrograms from './collage/Components/Programs';
 import ContentPage from './collage/Components/ContentPage';
 import UserDashboard from './user/pages/Dashboard';
 import ExamPapers from "./collage/Components/ExamPapers";
-import TakeExam from './user/pages/TakeExam'; // Import the TakeExam component
+import TakeExam from './user/pages/TakeExam';
+
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -124,7 +125,7 @@ const App = () => {
             </UserPrivateRoute>
           } 
         />
-        {/* Take exam route */}
+
         <Route 
           path="/exam/take/:examId" 
           element={

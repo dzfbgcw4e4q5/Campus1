@@ -1,19 +1,15 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BASE_URL } from "../../config";
 import { MdSchool, MdComputer, MdBusiness, MdScience, MdEngineering } from 'react-icons/md';
-
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
 const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
-
 const Programs = () => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
-
   // Mock specializations based on program titles
   const getSpecializations = (title) => {
     if (title.toLowerCase().includes("python")) {
@@ -32,7 +28,6 @@ const Programs = () => {
       return ["Specialization 1", "Specialization 2", "Specialization 3"];
     }
   };
-
   // Get icon based on program title
   const getProgramIcon = (title) => {
     if (title.toLowerCase().includes("computer") || title.toLowerCase().includes("python") || title.toLowerCase().includes("full stack")) {
@@ -47,7 +42,6 @@ const Programs = () => {
       return <MdSchool />;
     }
   };
-
   useEffect(() => {
     const loadPrograms = async () => {
       setLoading(true);
@@ -65,15 +59,12 @@ const Programs = () => {
     };
     loadPrograms();
   }, []);
-
   const goApply = (program) => {
     navigate("/institutes/apply", { state: { institute: program } });
   };
-
   const goDetails = (program) => {
     navigate("/institutes/details", { state: { institute: program } });
   };
-
   return (
     <div style={styles.container}>
       <div style={styles.header}>
@@ -85,14 +76,12 @@ const Programs = () => {
         </div>
         <div style={styles.headerMeta}>Explore our programs and specializations</div>
       </div>
-
       <div style={styles.introSection}>
         <h2 style={styles.introTitle}>Welcome to Our Programs</h2>
         <p style={styles.introText}>
           Discover our specialized programs in Python, Data Analysis, Machine Learning, Deep Learning, Computer Vision, Natural Language Processing, Full Stack Development, Cloud Technologies, Cybersecurity, and more. Each course is designed to equip you with industry-relevant skills for a successful career.
         </p>
       </div>
-
       {loading ? (
         <div style={styles.loading}>Loading programs...</div>
       ) : error ? (
@@ -175,7 +164,6 @@ const Programs = () => {
     </div>
   );
 };
-
 const styles = {
   container: {
     padding: '20px',
@@ -251,8 +239,8 @@ const styles = {
   },
   programsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '24px',
+    gridTemplateColumns: 'repeat(3, 1fr)', // Changed to fixed 3 columns
+    gap: '20px', // Reduced gap to fit more content
   },
   programCard: {
     background: '#fff',
@@ -284,12 +272,12 @@ const styles = {
   },
   programName: {
     margin: 0,
-    fontSize: '20px',
+    fontSize: '18px', // Reduced font size to fit better
     fontWeight: '700',
     color: '#111827',
   },
   programImageContainer: {
-    height: '180px',
+    height: '160px', // Reduced height to fit more content
     overflow: 'hidden',
   },
   programImage: {
@@ -306,18 +294,24 @@ const styles = {
   },
   programDescription: {
     margin: 0,
-    fontSize: '14px',
-    lineHeight: '1.5',
+    fontSize: '13px', // Reduced font size
+    lineHeight: '1.4',
     color: '#4b5563',
+    maxHeight: '60px', // Added max height with ellipsis
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    display: '-webkit-box',
+    WebkitLineClamp: 3,
+    WebkitBoxOrient: 'vertical',
   },
   programMeta: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: '8px',
+    gap: '6px', // Reduced gap
   },
   metaItem: {
-    fontSize: '12px',
-    padding: '4px 8px',
+    fontSize: '11px', // Reduced font size
+    padding: '3px 6px', // Reduced padding
     backgroundColor: '#f3f4f6',
     borderRadius: '4px',
     color: '#4b5563',
@@ -326,19 +320,19 @@ const styles = {
     marginTop: '8px',
   },
   specializationsTitle: {
-    margin: '0 0 8px 0',
-    fontSize: '16px',
+    margin: '0 0 6px 0', // Reduced margin
+    fontSize: '14px', // Reduced font size
     fontWeight: '600',
     color: '#4b5563',
   },
   specializationsList: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: '8px',
+    gap: '6px', // Reduced gap
   },
   specializationTag: {
-    fontSize: '12px',
-    padding: '4px 10px',
+    fontSize: '11px', // Reduced font size
+    padding: '3px 8px', // Reduced padding
     backgroundColor: '#e0f2fe',
     color: '#0369a1',
     borderRadius: '12px',
@@ -346,12 +340,12 @@ const styles = {
   },
   programActions: {
     display: 'flex',
-    gap: '10px',
+    gap: '8px', // Reduced gap
     marginTop: 'auto',
   },
   applyButton: {
     flex: 1,
-    padding: '10px 16px',
+    padding: '8px 12px', // Reduced padding
     backgroundColor: '#2563eb',
     color: 'white',
     border: 'none',
@@ -359,10 +353,11 @@ const styles = {
     fontWeight: '600',
     cursor: 'pointer',
     transition: 'background-color 0.2s ease',
+    fontSize: '13px', // Reduced font size
   },
   detailsButton: {
     flex: 1,
-    padding: '10px 16px',
+    padding: '8px 12px', // Reduced padding
     backgroundColor: '#f3f4f6',
     color: '#111827',
     border: 'none',
@@ -370,7 +365,7 @@ const styles = {
     fontWeight: '600',
     cursor: 'pointer',
     transition: 'background-color 0.2s ease',
+    fontSize: '13px', // Reduced font size
   },
 };
-
 export default Programs;
