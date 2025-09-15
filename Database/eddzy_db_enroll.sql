@@ -85,3 +85,9 @@ CREATE TABLE `enroll` (
 
 
 ALTER TABLE `enroll` ADD COLUMN `course_completed` BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE `enroll`
+  DROP COLUMN `photo2`,
+  DROP COLUMN `photo3`;
+
+ALTER TABLE enroll CHANGE aadhar_card2 pan_card VARCHAR(255);

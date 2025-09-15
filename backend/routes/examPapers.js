@@ -1,11 +1,9 @@
-// routes/exam-papers.js
 const express = require('express');
 const router = express.Router();
 const path = require('path');
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
 const fileUpload = require('express-fileupload');
-
 module.exports = (db) => {
   // Add file upload middleware
   router.use(fileUpload());
@@ -26,53 +24,43 @@ module.exports = (db) => {
     });
   };
   
-  // Ensure exam_papers table exists with new columns
-  db.query(`
-    CREATE TABLE IF NOT EXISTS exam_papers (
-      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-      colg_id VARCHAR(50) NOT NULL,
-      course_id VARCHAR(50) NULL,
-      title VARCHAR(255) NOT NULL,
-      description TEXT,
-      file_name VARCHAR(255) NOT NULL,
-      file_data LONGBLOB NULL,
-      file_mime VARCHAR(100) NULL,
-      json_content JSON NULL,
-      content_type ENUM('document', 'json') NOT NULL DEFAULT 'document',
-      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      PRIMARY KEY (id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-  `, (err) => {
-    if (err) console.error('Failed to ensure exam_papers table:', err);
+  // Add logging middleware to debug route issues
+  router.use((req, res, next) => {
+    console.log(`Exam Papers Route: ${req.method} ${req.url}`);
+    next();
   });
   
-  // Create exam_results table if it doesn't exist
+  // Check if course_id column exists in exam_papers table and add it if it doesn't
   db.query(`
-    CREATE TABLE IF NOT EXISTS exam_results (
-      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-      exam_id INT UNSIGNED NOT NULL,
-      user_id INT UNSIGNED NOT NULL,
-      course_id VARCHAR(50) NOT NULL,
-      email VARCHAR(255) NULL,
-      score DECIMAL(5,2) NULL,
-      total_questions INT NULL,
-      correct_answers INT NULL,
-      started_at TIMESTAMP NULL,
-      completed_at TIMESTAMP NULL,
-      status ENUM('in_progress', 'completed', 'failed') NOT NULL DEFAULT 'in_progress',
-      answers JSON NULL,
-      PRIMARY KEY (id),
-      FOREIGN KEY (exam_id) REFERENCES exam_papers(id) ON DELETE CASCADE,
-      INDEX (user_id),
-      INDEX (course_id),
-      INDEX (email)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-  `, (err) => {
-    if (err) console.error('Failed to ensure exam_results table:', err);
+    SELECT COLUMN_NAME 
+    FROM INFORMATION_SCHEMA.COLUMNS 
+    WHERE TABLE_SCHEMA = DATABASE() 
+    AND TABLE_NAME = 'exam_papers' 
+    AND COLUMN_NAME = 'course_id'
+  `, (err, results) => {
+    if (err) {
+      console.error('Error checking for course_id column:', err);
+      return;
+    }
+    
+    if (results.length === 0) {
+      // Column doesn't exist, add it
+      db.query(`
+        ALTER TABLE exam_papers 
+        ADD COLUMN course_id VARCHAR(50) NULL
+      `, (alterErr) => {
+        if (alterErr) {
+          console.error('Error adding course_id column to exam_papers:', alterErr);
+        } else {
+          console.log('course_id column added to exam_papers table');
+        }
+      });
+    } else {
+      console.log('course_id column already exists in exam_papers table');
+    }
   });
   
-  // Check if status column exists and add it if it doesn't
+  // Check if status column exists in exam_results table and add it if it doesn't
   db.query(`
     SELECT COLUMN_NAME 
     FROM INFORMATION_SCHEMA.COLUMNS 
@@ -102,9 +90,9 @@ module.exports = (db) => {
     }
   });
   
-  // Check if email column exists and add it if it doesn't
+  // Check if email column exists in exam_results table and fix it if needed
   db.query(`
-    SELECT COLUMN_NAME 
+    SELECT COLUMN_NAME, DATA_TYPE 
     FROM INFORMATION_SCHEMA.COLUMNS 
     WHERE TABLE_SCHEMA = DATABASE() 
     AND TABLE_NAME = 'exam_results' 
@@ -127,44 +115,98 @@ module.exports = (db) => {
           console.log('Email column added to exam_results table');
         }
       });
+    } else if (results[0].DATA_TYPE === 'email') {
+      // Column exists but has wrong data type, fix it
+      db.query(`
+        ALTER TABLE exam_results 
+        MODIFY COLUMN email VARCHAR(255) NULL
+      `, (alterErr) => {
+        if (alterErr) {
+          console.error('Error fixing email column type in exam_results:', alterErr);
+        } else {
+          console.log('Email column type fixed in exam_results table');
+        }
+      });
     } else {
-      console.log('Email column already exists in exam_results table');
+      console.log('Email column already exists in exam_results table with correct type');
     }
   });
   
-  // Make score, total_questions, and correct_answers columns nullable
+  // Check if user_id column exists in exam_results table and add it if it doesn't
   db.query(`
     SELECT COLUMN_NAME 
     FROM INFORMATION_SCHEMA.COLUMNS 
     WHERE TABLE_SCHEMA = DATABASE() 
     AND TABLE_NAME = 'exam_results' 
-    AND COLUMN_NAME IN ('score', 'total_questions', 'correct_answers')
-    AND IS_NULLABLE = 'NO'
+    AND COLUMN_NAME = 'user_id'
   `, (err, results) => {
     if (err) {
-      console.error('Error checking for nullable columns:', err);
+      console.error('Error checking for user_id column:', err);
       return;
     }
     
-    if (results.length > 0) {
-      // Make columns nullable
-      const columnsToModify = results.map(col => col.COLUMN_NAME);
-      
-      columnsToModify.forEach(columnName => {
-        db.query(`
-          ALTER TABLE exam_results 
-          MODIFY COLUMN ${columnName} ${columnName === 'score' ? 'DECIMAL(5,2)' : 'INT'} NULL
-        `, (alterErr) => {
-          if (alterErr) {
-            console.error(`Error making ${columnName} nullable:`, alterErr);
-          } else {
-            console.log(`${columnName} column made nullable`);
-          }
-        });
+    if (results.length === 0) {
+      // Column doesn't exist, add it
+      db.query(`
+        ALTER TABLE exam_results 
+        ADD COLUMN user_id INT UNSIGNED NULL
+      `, (alterErr) => {
+        if (alterErr) {
+          console.error('Error adding user_id column to exam_results:', alterErr);
+        } else {
+          console.log('user_id column added to exam_results table');
+          
+          // Add index for user_id
+          db.query(`
+            ALTER TABLE exam_results 
+            ADD INDEX (user_id)
+          `, (indexErr) => {
+            if (indexErr) {
+              console.error('Error adding user_id index to exam_results:', indexErr);
+            } else {
+              console.log('user_id index added to exam_results table');
+            }
+          });
+        }
       });
     } else {
-      console.log('All required columns are already nullable');
+      console.log('user_id column already exists in exam_results table');
     }
+  });
+  
+  // Check if indexes exist and add them if they don't
+  db.query(`
+    SELECT INDEX_NAME 
+    FROM INFORMATION_SCHEMA.STATISTICS 
+    WHERE TABLE_SCHEMA = DATABASE() 
+    AND TABLE_NAME = 'exam_results' 
+    AND INDEX_NAME = 'email'
+  `, (err, results) => {
+    if (err) {
+      console.error('Error checking for email index:', err);
+      return;
+    }
+    
+    if (results.length === 0) {
+      // Index doesn't exist, add it
+      db.query(`
+        ALTER TABLE exam_results 
+        ADD INDEX (email)
+      `, (alterErr) => {
+        if (alterErr) {
+          console.error('Error adding email index to exam_results:', alterErr);
+        } else {
+          console.log('Email index added to exam_results table');
+        }
+      });
+    } else {
+      console.log('Email index already exists in exam_results table');
+    }
+  });
+  
+  // Test route to verify the router is working
+  router.get('/test', (req, res) => {
+    res.json({ message: 'Exam papers router is working correctly' });
   });
   
   // Get all exam papers for a college (metadata only)
@@ -314,14 +356,14 @@ module.exports = (db) => {
     }
   });
   
-  // Get exam papers by college ID - UPDATED to check if exam is taken
+  // Get exam papers by college ID
   router.get('/college/:colgId', (req, res) => {
     const { colgId } = req.params;
     const { user_id } = req.query;
     
     let query = `
       SELECT id, title, description, file_name, content_type, course_id, created_at 
-      FROM exam_papers 
+      FROM exam_papers ep 
       WHERE colg_id = ? 
       ORDER BY created_at DESC
     `;
@@ -355,7 +397,7 @@ module.exports = (db) => {
     });
   });
   
-  // Get exam papers by course ID - UPDATED to check if exam is taken
+  // Get exam papers by course ID (which is actually program ID)
   router.get('/course/:courseId', (req, res) => {
     const { courseId } = req.params;
     const { user_id } = req.query;
@@ -364,7 +406,7 @@ module.exports = (db) => {
       SELECT ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.created_at 
       FROM exam_papers ep 
       WHERE ep.course_id = ? 
-      ORDER BY ep.created_at DESC
+      ORDER BY created_at DESC
     `;
     
     let queryParams = [courseId];
@@ -396,63 +438,18 @@ module.exports = (db) => {
     });
   });
   
-  // Get exam paper details by ID
-  router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    
-    db.query(
-      'SELECT * FROM exam_papers WHERE id = ?', 
-      [id], 
-      (err, results) => {
-        if (err) {
-          console.error('Error fetching exam paper:', err);
-          return res.status(500).json({ error: 'Server error' });
-        }
-        
-        if (results.length === 0) {
-          return res.status(404).json({ error: 'Exam paper not found' });
-        }
-        
-        const paper = results[0];
-        
-        // For JSON content, handle it properly
-        if (paper.content_type === 'json' && paper.json_content) {
-          // If json_content is a Buffer, convert to string
-          if (Buffer.isBuffer(paper.json_content)) {
-            try {
-              paper.json_content = JSON.parse(paper.json_content.toString('utf8'));
-            } catch (parseErr) {
-              console.error('Error parsing JSON content from Buffer:', parseErr);
-              paper.json_content = null;
-            }
-          } else if (typeof paper.json_content === 'string') {
-            try {
-              paper.json_content = JSON.parse(paper.json_content);
-            } catch (parseErr) {
-              console.error('Error parsing JSON content from string:', parseErr);
-              paper.json_content = null;
-            }
-          }
-          // If it's already an object, leave it as is
-        }
-        
-        res.json(paper);
-      }
-    );
-  });
-  
   // Start an exam - create an in-progress record
   router.post('/start-exam', verifyToken, (req, res) => {
-    const { exam_id, user_id, course_id } = req.body;
+    const { exam_id, user_id, course_id, email } = req.body;
     
-    if (!exam_id || !user_id || !course_id) {
-      return res.status(400).json({ error: 'Exam ID, User ID, and Course ID are required' });
+    if (!exam_id || !user_id || !course_id || !email) {
+      return res.status(400).json({ error: 'Exam ID, User ID, Course ID, and Email are required' });
     }
     
     // Check if user already has any record for this exam
     db.query(
-      'SELECT id FROM exam_results WHERE exam_id = ? AND user_id = ?',
-      [exam_id, user_id],
+      'SELECT id FROM exam_results WHERE exam_id = ? AND (user_id = ? OR email = ?)',
+      [exam_id, user_id, email],
       (err, results) => {
         if (err) {
           console.error('Error checking existing exam record:', err);
@@ -465,8 +462,8 @@ module.exports = (db) => {
         
         // Create a new in-progress record
         db.query(
-          'INSERT INTO exam_results (exam_id, user_id, course_id, status, started_at) VALUES (?, ?, ?, ?, NOW())',
-          [exam_id, user_id, course_id, 'in_progress'],
+          'INSERT INTO exam_results (exam_id, user_id, course_id, email, status, started_at) VALUES (?, ?, ?, ?, ?, NOW())',
+          [exam_id, user_id, course_id, email, 'in_progress'],
           (err, result) => {
             if (err) {
               console.error('Error creating exam record:', err);
@@ -496,8 +493,8 @@ module.exports = (db) => {
     
     // Check if user has an in-progress exam
     db.query(
-      'SELECT id FROM exam_results WHERE exam_id = ? AND user_id = ? AND status = "in_progress"',
-      [exam_id, user_id],
+      'SELECT id FROM exam_results WHERE exam_id = ? AND (user_id = ? OR email = ?) AND status = "in_progress"',
+      [exam_id, user_id, email],
       (err, results) => {
         if (err) {
           console.error('Error checking in-progress exam:', err);
@@ -539,10 +536,10 @@ module.exports = (db) => {
             const updateQuery = `
               UPDATE enroll 
               SET course_completed = 1 
-              WHERE course_id = ? AND student_id = ?
+              WHERE course_id = ? AND (student_id = ? OR email = ?)
             `;
             
-            db.query(updateQuery, [course_id, user_id], (updateErr) => {
+            db.query(updateQuery, [course_id, user_id, email], (updateErr) => {
               if (updateErr) {
                 console.error('Error updating enroll table:', updateErr);
               } else {
@@ -561,132 +558,25 @@ module.exports = (db) => {
     );
   });
   
-  // Get exam results for a user by email
-  router.get('/exam-results-by-email', (req, res) => {
-    const { email } = req.query;
-    
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
-    }
-    
-    console.log('Fetching exam results for email:', email);
-    
-    const query = `
-      SELECT 
-        er.*, 
-        ep.title as exam_title, 
-        ep.course_id,
-        c.name as course_name,
-        ep.description as exam_description
-      FROM exam_results er
-      LEFT JOIN exam_papers ep ON er.exam_id = ep.id
-      LEFT JOIN courses c ON ep.course_id = c.course_id
-      WHERE er.email = ?
-      ORDER BY er.completed_at DESC
-    `;
-    
-    db.query(query, [email], (err, results) => {
-      if (err) {
-        console.error('Error fetching exam results by email:', err);
-        return res.status(500).json({ error: 'Database error: ' + err.message });
-      }
-      
-      console.log(`Found ${results.length} exam results for email ${email}`);
-      
-      // Format the results for better frontend consumption
-      const formattedResults = results.map(result => ({
-        id: result.id,
-        exam_id: result.exam_id,
-        user_id: result.user_id,
-        course_id: result.course_id,
-        course_name: result.course_name,
-        exam_title: result.exam_title || `Exam ${result.exam_id}`,
-        exam_description: result.exam_description,
-        score: result.score ? parseFloat(result.score) : null,
-        total_questions: result.total_questions,
-        correct_answers: result.correct_answers,
-        percentage: result.total_questions > 0 && result.score 
-          ? ((parseFloat(result.score) / result.total_questions) * 100).toFixed(2)
-          : 0,
-        completed_at: result.completed_at,
-        status: result.status
-      }));
-      
-      res.json(formattedResults);
-    });
-  });
-  
-  // Get exam results for a user
-  router.get('/exam-results', (req, res) => {
-    const { user_id } = req.query;
-    
-    if (!user_id) {
-      return res.status(400).json({ error: 'User ID is required' });
-    }
-    
-    console.log('Fetching exam results for user:', user_id);
-    
-    // Updated query to handle cases where course_name might not exist
-    const query = `
-      SELECT 
-        er.*, 
-        ep.title as exam_title, 
-        ep.course_id,
-        c.name as course_name,
-        ep.description as exam_description
-      FROM exam_results er
-      LEFT JOIN exam_papers ep ON er.exam_id = ep.id
-      LEFT JOIN courses c ON ep.course_id = c.course_id
-      WHERE er.user_id = ?
-      ORDER BY er.completed_at DESC
-    `;
-    
-    db.query(query, [user_id], (err, results) => {
-      if (err) {
-        console.error('Error fetching exam results:', err);
-        return res.status(500).json({ error: 'Database error: ' + err.message });
-      }
-      
-      console.log(`Found ${results.length} exam results for user ${user_id}`);
-      
-      // Format the results for better frontend consumption
-      const formattedResults = results.map(result => ({
-        id: result.id,
-        exam_id: result.exam_id,
-        user_id: result.user_id,
-        course_id: result.course_id,
-        course_name: result.course_name,
-        exam_title: result.exam_title || `Exam ${result.exam_id}`,
-        exam_description: result.exam_description,
-        score: result.score ? parseFloat(result.score) : null,
-        total_questions: result.total_questions,
-        correct_answers: result.correct_answers,
-        percentage: result.total_questions > 0 && result.score 
-          ? ((parseFloat(result.score) / result.total_questions) * 100).toFixed(2)
-          : 0,
-        completed_at: result.completed_at,
-        status: result.status
-      }));
-      
-      res.json(formattedResults);
-    });
-  });
-  
   // Check if user has already taken an exam
   router.get('/check-exam-status', (req, res) => {
-    const { exam_id, user_id } = req.query;
+    const { exam_id, user_id, email } = req.query;
     
-    if (!exam_id || !user_id) {
-      return res.status(400).json({ error: 'Exam ID and User ID are required' });
+    if (!exam_id || (!user_id && !email)) {
+      return res.status(400).json({ error: 'Exam ID and either User ID or Email are required' });
     }
     
-    const query = `
-      SELECT COUNT(*) as count 
-      FROM exam_results 
-      WHERE exam_id = ? AND user_id = ?
-    `;
+    let query, queryParams;
     
-    db.query(query, [exam_id, user_id], (err, results) => {
+    if (user_id) {
+      query = 'SELECT COUNT(*) as count FROM exam_results WHERE exam_id = ? AND user_id = ?';
+      queryParams = [exam_id, user_id];
+    } else {
+      query = 'SELECT COUNT(*) as count FROM exam_results WHERE exam_id = ? AND email = ?';
+      queryParams = [exam_id, email];
+    }
+    
+    db.query(query, queryParams, (err, results) => {
       if (err) {
         console.error('Error checking exam status:', err);
         return res.status(500).json({ error: 'Server error' });
@@ -699,9 +589,103 @@ module.exports = (db) => {
     });
   });
   
+  // GET /api/certifications?email=...
+  router.get('/certifications', (req, res) => {
+    const { email } = req.query;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
+    
+    // Using only enroll table and joining with programs to get program name
+    const query = `
+      SELECT 
+        e.*,
+        p.name as program_name
+      FROM enroll e
+      LEFT JOIN programs p ON e.course_id = p.id
+      WHERE e.email = ? AND e.course_completed = 1
+    `;
+    
+    db.query(query, [email], (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json(results);
+    });
+  });
+  
+  // Get exam results for a user by email, grouped by course
+  router.get('/results', (req, res) => {
+    const { email } = req.query;
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+    
+    // First, get all exam results for the user with course names from programs table
+    const resultsQuery = `
+      SELECT 
+        er.id, er.exam_id, er.user_id, er.course_id, er.score, er.total_questions, 
+        er.correct_answers, er.started_at, er.completed_at, er.status,
+        ep.title as exam_title, ep.description as exam_description,
+        p.course as course_name
+      FROM exam_results er
+      LEFT JOIN exam_papers ep ON er.exam_id = ep.id
+      LEFT JOIN programs p ON er.course_id = p.id
+      WHERE er.email = ?
+      ORDER BY er.completed_at DESC
+    `;
+    
+    db.query(resultsQuery, [email], (err, results) => {
+      if (err) {
+        console.error('Error fetching exam results:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      if (results.length === 0) {
+        return res.json({ results: [] });
+      }
+      
+      // Group results by course_id
+      const groupedResults = {};
+      
+      results.forEach(result => {
+        const courseId = result.course_id;
+        
+        if (!groupedResults[courseId]) {
+          groupedResults[courseId] = {
+            course_id: courseId,
+            course_name: result.course_name || "Unknown Course",
+            exams: []
+          };
+        }
+        
+        // Add exam details to the course group
+        groupedResults[courseId].exams.push({
+          id: result.id,
+          exam_id: result.exam_id,
+          title: result.exam_title,
+          description: result.exam_description,
+          score: result.score,
+          total_questions: result.total_questions,
+          correct_answers: result.correct_answers,
+          status: result.status,
+          started_at: result.started_at,
+          completed_at: result.completed_at
+        });
+      });
+      
+      // Convert the grouped object to an array
+      const responseArray = Object.values(groupedResults);
+      
+      res.json({ results: responseArray });
+    });
+  });
+  
   // Download exam paper
   router.get('/download/:id', (req, res) => {
     const { id } = req.params;
+    
+    // Validate that id is a number
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'Invalid exam paper ID' });
+    }
     
     db.query(
       'SELECT file_name, file_data, file_mime FROM exam_papers WHERE id = ?',
@@ -733,6 +717,11 @@ module.exports = (db) => {
   router.delete('/:id', (req, res) => {
     const { id } = req.params;
     
+    // Validate that id is a number
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'Invalid exam paper ID' });
+    }
+    
     db.query('DELETE FROM exam_papers WHERE id = ?', [id], (err, result) => {
       if (err) {
         console.error('Error deleting exam paper:', err);
@@ -746,18 +735,47 @@ module.exports = (db) => {
       res.json({ message: 'Exam paper deleted successfully' });
     });
   });
-
-    // Add this route before 'return router;'
-  // GET /api/certifications?email=...
-  router.get('/certifications', (req, res) => {
-    const { email } = req.query;
-    if (!email) return res.status(400).json({ msg: 'Email is required' });
+  
+  // Get exam paper details by ID - MOVED DOWN AFTER SPECIFIC ROUTES
+  router.get('/:id', (req, res) => {
+    const { id } = req.params;
+    
     db.query(
-      'SELECT * FROM enroll WHERE email = ? AND course_completed = 1',
-      [email],
+      'SELECT * FROM exam_papers WHERE id = ?', 
+      [id], 
       (err, results) => {
-        if (err) return res.status(500).json({ msg: 'Server error' });
-        res.json(results);
+        if (err) {
+          console.error('Error fetching exam paper:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        if (results.length === 0) {
+          return res.status(404).json({ error: 'Exam paper not found' });
+        }
+        
+        const paper = results[0];
+        
+        // For JSON content, handle it properly
+        if (paper.content_type === 'json' && paper.json_content) {
+          // If json_content is a Buffer, convert to string
+          if (Buffer.isBuffer(paper.json_content)) {
+            try {
+              paper.json_content = JSON.parse(paper.json_content.toString('utf8'));
+            } catch (parseErr) {
+              console.error('Error parsing JSON content from Buffer:', parseErr);
+              paper.json_content = null;
+            }
+          } else if (typeof paper.json_content === 'string') {
+            try {
+              paper.json_content = JSON.parse(paper.json_content);
+            } catch (parseErr) {
+              console.error('Error parsing JSON content from string:', parseErr);
+              paper.json_content = null;
+            }
+          }
+        }
+        
+        res.json(paper);
       }
     );
   });

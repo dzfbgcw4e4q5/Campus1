@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom"; // Added Link import
-import "./Register.css"; // Fixed import name
+import { useNavigate, Link } from "react-router-dom";
+import "./Register.css";
 import { BASE_URL } from "../../config";
-import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity, FaShieldAlt } from "react-icons/fa";
 
 function Register() {
   const navigate = useNavigate();
@@ -17,6 +17,9 @@ function Register() {
   const [loading, setLoading] = useState(false);
   const [colgOptions, setColgOptions] = useState([]);
   const [colgOptionsLoading, setColgOptionsLoading] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [showOtpField, setShowOtpField] = useState(false);
+  const [registrationEmail, setRegistrationEmail] = useState("");
 
   const validate = () => {
     const nameVal = name.trim();
@@ -83,9 +86,88 @@ function Register() {
         return;
       }
       
+      // If registration requires OTP verification
+      if (data.requiresVerification) {
+        setRegistrationEmail(email.trim().toLowerCase());
+        setShowOtpField(true);
+        setLoading(false);
+        return;
+      }
+      
       navigate('/collage/login');
     } catch (err) {
       setError('Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError("");
+    
+    if (!otp || otp.length !== 6) {
+      setError("Please enter a valid 6-digit OTP");
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      const baseUrl = BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/auth/admin/register-verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: registrationEmail,
+          otp: otp
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setError(data?.error || 'OTP verification failed. Please try again.');
+        return;
+      }
+      
+      navigate('/collage/login');
+    } catch (err) {
+      setError('OTP verification failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setError("");
+    
+    try {
+      setLoading(true);
+      const baseUrl = BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/auth/admin/register-resend-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: registrationEmail
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setError(data?.error || 'Failed to resend OTP. Please try again.');
+        return;
+      }
+      
+      setError("OTP has been resent to your email.");
+    } catch (err) {
+      setError('Failed to resend OTP. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -124,115 +206,164 @@ function Register() {
         <div className="login-card">
           <div className="logo">
             <div className="icon"><FaUser /></div>
-            <h1>Create Account</h1>
-            <p>Register to get started</p>
+            <h1>{showOtpField ? "Verify Email" : "Create Account"}</h1>
+            <p>{showOtpField ? "Enter the verification code sent to your email" : "Register to get started"}</p>
           </div>
           
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={showOtpField ? handleVerifyOtp : handleSubmit}>
             {error && <p className="error-message">{error}</p>}
             
-            <div className="input-group">
-              <input
-                id="name"
-                type="text"
-                className="input-field"
-                placeholder="Enter full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-              <i className="input-icon"><FaUser /></i>
-            </div>
-            
-            <div className="input-group">
-              <input
-                id="email"
-                type="email"
-                className="input-field"
-                placeholder="Enter email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <i className="input-icon"><FaEnvelope /></i>
-            </div>
-            
-            <div className="input-group">
-              <input
-                id="phone_no"
-                type="text"
-                className="input-field"
-                placeholder="Enter phone"
-                value={phoneNo}
-                onChange={(e) => setPhoneNo(e.target.value)}
-              />
-              <i className="input-icon"><FaPhone /></i>
-            </div>
-            
-            <div className="input-group">
-              <select
-                id="colg_id"
-                className="input-field"
-                value={colgId}
-                onChange={(e) => setColgId(e.target.value)}
-                required
-              >
-                <option value="">{colgOptionsLoading ? "Loading..." : "Select College ID"}</option>
-                {colgOptions.map((opt) => (
-                  <option key={opt.colg_id} value={opt.colg_id}>
-                    {opt.colg_id}
-                  </option>
-                ))}
-              </select>
-              <i className="input-icon"><FaUniversity /></i>
-            </div>
-            
-            <div className="input-group">
-              <input
-                id="profile_photo"
-                type="file"
-                className="input-field"
-                accept="image/*"
-                onChange={(e) => setProfileFile(e.target.files?.[0] || null)}
-              />
-              <i className="input-icon"><FaImage /></i>
-            </div>
-            
-            <div className="input-group">
-              <input
-                id="password"
-                type="password"
-                className="input-field"
-                placeholder="Create password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="new-password"
-              />
-              <i className="input-icon"><FaLock /></i>
-            </div>
-            
-            <div className="input-group">
-              <input
-                id="confirmPassword"
-                type="password"
-                className="input-field"
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                autoComplete="new-password"
-              />
-              <i className="input-icon"><FaLock /></i>
-            </div>
-            
-            <button type="submit" className="login-btn" disabled={loading}>
-              {loading ? "Creating..." : "Register Now"}
-            </button>
-            
-            <div className="signup-link">
-              Already have an account? <Link to="/collage/login">Login Now</Link>
-            </div>
+            {showOtpField ? (
+              <>
+                <div className="input-group">
+                  <input
+                    id="otp"
+                    type="text"
+                    className="input-field"
+                    placeholder="Enter 6-digit OTP"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                    maxLength={6}
+                    required
+                  />
+                  <i className="input-icon"><FaShieldAlt /></i>
+                </div>
+                
+                <div className="otp-actions">
+                  <button 
+                    type="button" 
+                    className="resend-btn"
+                    onClick={handleResendOtp}
+                    disabled={loading}
+                  >
+                    {loading ? "Sending..." : "Resend OTP"}
+                  </button>
+                </div>
+                
+                <button type="submit" className="login-btn" disabled={loading}>
+                  {loading ? "Verifying..." : "Verify & Complete"}
+                </button>
+                
+                <div className="signup-link">
+                  <button 
+                    type="button" 
+                    className="back-btn"
+                    onClick={() => {
+                      setShowOtpField(false);
+                      setOtp("");
+                      setError("");
+                    }}
+                  >
+                    Back to Registration
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="input-group">
+                  <input
+                    id="name"
+                    type="text"
+                    className="input-field"
+                    placeholder="Enter full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                  <i className="input-icon"><FaUser /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input
+                    id="email"
+                    type="email"
+                    className="input-field"
+                    placeholder="Enter email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <i className="input-icon"><FaEnvelope /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input
+                    id="phone_no"
+                    type="text"
+                    className="input-field"
+                    placeholder="Enter phone"
+                    value={phoneNo}
+                    onChange={(e) => setPhoneNo(e.target.value)}
+                  />
+                  <i className="input-icon"><FaPhone /></i>
+                </div>
+                
+                <div className="input-group">
+                  <select
+                    id="colg_id"
+                    className="input-field"
+                    value={colgId}
+                    onChange={(e) => setColgId(e.target.value)}
+                    required
+                  >
+                    <option value="">{colgOptionsLoading ? "Loading..." : "Select College ID"}</option>
+                    {colgOptions.map((opt) => (
+                      <option key={opt.colg_id} value={opt.colg_id}>
+                        {opt.colg_id}
+                      </option>
+                    ))}
+                  </select>
+                  <i className="input-icon"><FaUniversity /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input
+                    id="profile_photo"
+                    type="file"
+                    className="input-field"
+                    accept="image/*"
+                    onChange={(e) => setProfileFile(e.target.files?.[0] || null)}
+                  />
+                  <i className="input-icon"><FaImage /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input
+                    id="password"
+                    type="password"
+                    className="input-field"
+                    placeholder="Create password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="new-password"
+                  />
+                  <i className="input-icon"><FaLock /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    className="input-field"
+                    placeholder="Re-enter password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    autoComplete="new-password"
+                  />
+                  <i className="input-icon"><FaLock /></i>
+                </div>
+                
+                <button type="submit" className="login-btn" disabled={loading}>
+                  {loading ? "Creating..." : "Register Now"}
+                </button>
+                
+                <div className="signup-link">
+                  Already have an account? <Link to="/collage/login">Login Now</Link>
+                </div>
+              </>
+            )}
           </form>
         </div>
       </div>

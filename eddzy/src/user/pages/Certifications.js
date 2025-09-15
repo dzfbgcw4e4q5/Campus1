@@ -1,4 +1,3 @@
-// src/user/pages/Certification.js
 import React, { useState, useRef, useEffect } from "react";
 import "./Certifications.css";
 import jsPDF from "jspdf";
@@ -13,75 +12,143 @@ import {
   MdPercent,
   MdRemoveRedEye,
   MdDownload,
+  MdArrowBack,
+  MdSchool,
+  MdCalendarToday,
+  MdVerified,
 } from "react-icons/md";
 import { BASE_URL } from "../../config";
 
 export default function Certification() {
   const [activeTab, setActiveTab] = useState("certifications");
-  const [showCertificate, setShowCertificate] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState(null);
   const certificateRef = useRef();
-  const [completedEnroll, setCompletedEnroll] = useState(null);
+  const [completedCourses, setCompletedCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [examResults, setExamResults] = useState([]);
   const [resultsLoading, setResultsLoading] = useState(false);
-
-  // Fetch completed enrollments for the logged-in user
+  
+  // Fetch completed courses for the logged-in user
   useEffect(() => {
-    const student = JSON.parse(localStorage.getItem("student") || "{}");
-    if (!student?.email) {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    if (!user?.email) {
       setLoading(false);
       return;
     }
-    fetch(
-      `${BASE_URL}/api/certifications?email=${encodeURIComponent(
-        student.email
-      )}`
-    )
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        setCompletedEnroll(
-          Array.isArray(data) && data.length > 0 ? data[0] : null
-        );
+    
+    // Fetch completed courses from exam_results
+    fetch(`${BASE_URL}/api/exam-papers/results?email=${encodeURIComponent(user.email)}`)
+      .then(res => res.ok ? res.json() : { results: [] })
+      .then(data => {
+        // Process courses where at least one exam is completed
+        const courses = [];
+        if (data && data.results && Array.isArray(data.results)) {
+          data.results.forEach(courseGroup => {
+            // Check if any exam in this course is completed
+            const hasCompletedExam = courseGroup.exams && 
+              courseGroup.exams.some(exam => exam.status === 'completed');
+            
+            if (hasCompletedExam) {
+              courses.push({
+                course_id: courseGroup.course_id,
+                course_name: courseGroup.course_name || "Unknown Course",
+                completed_at: courseGroup.exams
+                  .filter(exam => exam.status === 'completed')
+                  .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at))[0]?.completed_at
+              });
+            }
+          });
+        }
+        
+        setCompletedCourses(courses);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setLoading(false);
+        setCompletedCourses([]);
+      });
   }, []);
 
-  // Fetch exam results when results tab is active
+  // Existing exam results fetch logic remains unchanged
   useEffect(() => {
     if (activeTab === "result") {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
-      if (user?.email) {
-        setResultsLoading(true);
-        fetch(`${BASE_URL}/api/exam-papers/exam-results-by-email?email=${encodeURIComponent(user.email)}`)
-          .then((res) => res.json())
-          .then((data) => {
-            setExamResults(data);
-            setResultsLoading(false);
-          })
-          .catch((err) => {
-            console.error("Error fetching exam results:", err);
-            setResultsLoading(false);
-          });
-      } else {
-        setExamResults([]);
+      const email = user.email;
+      
+      if (!email) {
+        console.error("No email found in localStorage");
         setResultsLoading(false);
+        return;
       }
+      
+      setResultsLoading(true);
+      const url = `${BASE_URL}/api/exam-papers/results?email=${encodeURIComponent(email)}`;
+      
+      fetch(url)
+        .then(async (res) => {
+          if (!res.ok) {
+            try {
+              const errorData = await res.json();
+              throw new Error(errorData.error || errorData.message || 'Unknown error');
+            } catch (e) {
+              throw new Error(`HTTP error! status: ${res.status}`);
+            }
+          }
+          
+          return res.json();
+        })
+        .then((data) => {
+          let processedResults = [];
+          
+          if (data && data.results && Array.isArray(data.results)) {
+            data.results.forEach(courseGroup => {
+              if (courseGroup.exams && Array.isArray(courseGroup.exams)) {
+                courseGroup.exams.forEach(exam => {
+                  const percentage = exam.total_questions > 0 
+                    ? Math.round((exam.correct_answers / exam.total_questions) * 100) 
+                    : 0;
+                  
+                  processedResults.push({
+                    ...exam,
+                    course_id: courseGroup.course_id,
+                    course_name: courseGroup.course_name || "Unknown Course",
+                    percentage: percentage
+                  });
+                });
+              }
+            });
+          }
+          
+          setExamResults(processedResults);
+          setResultsLoading(false);
+        })
+        .catch((error) => {
+          console.error("Error fetching exam results:", error);
+          setExamResults([]);
+          setResultsLoading(false);
+        });
     }
   }, [activeTab]);
 
-  // PDF Download
+  // PDF Download function
   const downloadPDF = async () => {
     const input = certificateRef.current;
-    const canvas = await html2canvas(input);
+    const canvas = await html2canvas(input, { scale: 2 });
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF("landscape", "pt", "a4");
     const imgProps = pdf.getImageProperties(imgData);
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
     pdf.addImage(imgData, "PNG", 0, 40, pdfWidth, pdfHeight);
-    pdf.save("Course_Completion_Certificate.pdf");
+    pdf.save(`${selectedCourse.course_name.replace(/\s+/g, '_')}_Certificate.pdf`);
   };
+
+  // Reset selected course when switching tabs
+  useEffect(() => {
+    if (activeTab !== "certifications") {
+      setSelectedCourse(null);
+    }
+  }, [activeTab]);
 
   return (
     <div className="certification-page">
@@ -105,156 +172,154 @@ export default function Certification() {
       <div className="tab-content">
         {activeTab === "certifications" && (
           <div>
-            {loading ? (
-              <div>Loading...</div>
-            ) : completedEnroll ? (
-              <>
-                <div style={styles.headerRow}>
-                  <h2 style={{ margin: 0, fontWeight: "600" }}>
-                    Course Completion Certificate
-                  </h2>
-                  <button
-                    style={styles.actionBtn}
-                    onClick={() => setShowCertificate(!showCertificate)}
+            {selectedCourse ? (
+              <div className="certificate-view">
+                <div className="certificate-header">
+                  <button 
+                    className="back-button"
+                    onClick={() => setSelectedCourse(null)}
                   >
-                    <MdRemoveRedEye size={18} style={{ marginRight: 4 }} />
-                    {showCertificate ? "Hide" : "View"}
+                    <MdArrowBack size={20} /> Back to Courses
                   </button>
-                  <button style={styles.actionBtn} onClick={downloadPDF}>
-                    <MdDownload size={18} style={{ marginRight: 4 }} />
-                    Download
+                  <button className="download-button" onClick={downloadPDF}>
+                    <MdDownload size={20} /> Download Certificate
                   </button>
                 </div>
-                {showCertificate && (
-                  <div style={styles.certificate} ref={certificateRef}>
-                    <h2 style={{ color: "#2c3e50", marginBottom: 10 }}>
-                      Course Completion Certificate
-                    </h2>
-                    <p>This is to certify that</p>
-                    <h3 style={{ fontSize: 24, margin: "10px 0" }}>
-                      {completedEnroll.fname} {completedEnroll.lname}
-                    </h3>
-                    <p>has successfully completed the course</p>
-                    <h3
-                      style={{
-                        fontSize: 22,
-                        margin: "10px 0",
-                        color: "#34495e",
-                      }}
-                    >
-                      {completedEnroll.degree_courses}
-                    </h3>
-                    <p style={{ marginTop: 10 }}>
-                      on{" "}
-                      {completedEnroll.updated_at
-                        ? new Date(completedEnroll.updated_at).toLocaleDateString()
-                        : ""}
-                    </p>
-                    <p style={{ marginTop: 5 }}>
-                      Issued by {completedEnroll.university_id}
-                    </p>
+                
+                <div className="certificate-container" ref={certificateRef}>
+                  <div className="certificate-border">
+                    <div className="certificate-content">
+                      <div className="certificate-header-text">
+                        <h1>Certificate of Completion</h1>
+                        <div className="certificate-separator"></div>
+                      </div>
+                      
+                      <div className="certificate-body">
+                        <p className="certify-text">This is to certify that</p>
+                        <h2 className="student-name">
+                          {JSON.parse(localStorage.getItem("user") || "{}").fname || "Student"} {" "}
+                          {JSON.parse(localStorage.getItem("user") || "{}").lname || ""}
+                        </h2>
+                        <p className="completion-text">has successfully completed the course</p>
+                        <h3 className="course-title">{selectedCourse.course_name}</h3>
+                        
+                        <div className="certificate-details">
+                          <div className="detail-item">
+                            <MdCalendarToday className="detail-icon" />
+                            <div>
+                              <p className="detail-label">Completion Date</p>
+                              <p className="detail-value">
+                                {selectedCourse.completed_at
+                                  ? new Date(selectedCourse.completed_at).toLocaleDateString('en-US', {
+                                      year: 'numeric',
+                                      month: 'long',
+                                      day: 'numeric'
+                                    })
+                                  : ""}
+                              </p>
+                            </div>
+                          </div>
+                          
+                          <div className="detail-item">
+                            <MdVerified className="detail-icon" />
+                            <div>
+                              <p className="detail-label">Status</p>
+                              <p className="detail-value">Completed</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="certificate-footer">
+                        <div className="issuer-info">
+                          <p>Issued by</p>
+                          <p className="issuer-name">EduPlatform Academy</p>
+                        </div>
+                        
+                        <div className="certificate-id">
+                          <p>Certificate ID: {selectedCourse.course_id}-{Date.now().toString().slice(-6)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="completed-courses-container">
+                <h2 className="section-title">Your Completed Courses</h2>
+                
+                {loading ? (
+                  <div className="loading-container">
+                    <div className="loading-spinner"></div>
+                    <p>Loading your completed courses...</p>
+                  </div>
+                ) : completedCourses.length > 0 ? (
+                  <div className="courses-grid">
+                    {completedCourses.map((course) => (
+                      <div 
+                        key={course.course_id} 
+                        className="course-card"
+                        onClick={() => setSelectedCourse(course)}
+                      >
+                        <div className="course-icon">
+                          <MdSchool size={32} />
+                        </div>
+                        <div className="course-info">
+                          <h3 className="course-name">{course.course_name}</h3>
+                          <p className="course-date">
+                            Completed: {course.completed_at
+                              ? new Date(course.completed_at).toLocaleDateString()
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="course-action">
+                          <button className="view-button">
+                            View Certificate
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <div className="empty-icon">
+                      <MdEmojiEvents size={64} />
+                    </div>
+                    <h3>No completed courses yet</h3>
+                    <p>Complete your courses to earn certificates</p>
                   </div>
                 )}
-              </>
-            ) : (
-              <div style={{ color: "#888", margin: "24px 0" }}>
-                No completed certifications available yet.
               </div>
             )}
           </div>
         )}
+        
         {activeTab === "result" && (
           <div className="result-tab">
             {resultsLoading ? (
-              <div>Loading exam results...</div>
+              <div className="loading-container">
+                <div className="loading-spinner"></div>
+                <p>Loading exam results...</p>
+              </div>
             ) : examResults.length > 0 ? (
-              <div style={styles.pageWrap}>
-                <div style={styles.cardsWrap}>
-                  <InfoCard
-                    icon={<MdMenuBook />}
-                    label="Exam Type"
-                    value={examResults[0].exam_title}
-                    color="#ad2911ff"
-                  />
-                  <InfoCard
-                    icon={<MdLayers />}
-                    label="Category"
-                    value={examResults[0].course_name}
-                    color="#ce2711ff"
-                  />
-                  <InfoCard
-                    icon={<MdCode />}
-                    label="Domain"
-                    value={examResults[0].exam_description}
-                    color="#d03411ff"
-                  />
-                  <InfoCard
-                    icon={<MdEvent />}
-                    label="Date"
-                    value={examResults[0].completed_at ? new Date(examResults[0].completed_at).toLocaleDateString() : ''}
-                    color="#be0e0eff"
-                  />
-                  <InfoCard
-                    icon={<MdEmojiEvents />}
-                    label="Score"
-                    value={`${examResults[0].correct_answers}/${examResults[0].total_questions}`}
-                    color="#a61d0eff"
-                  />
-                  <InfoCard
-                    icon={<MdCheckCircle />}
-                    label="Status"
-                    value={examResults[0].status}
-                    color="#c21111ff"
-                  />
-                  <InfoCard
-                    icon={<MdPercent />}
-                    label="Percentage"
-                    value={`${examResults[0].percentage}%`}
-                    color="#b11010ff"
-                  />
-                </div>
-                
-                {/* Show all results in a table */}
-                <div style={styles.resultsTableContainer}>
-                  <h3>All Exam Results</h3>
-                  <table style={styles.resultsTable}>
-                    <thead>
-                      <tr>
-                        <th>Exam</th>
-                        <th>Course</th>
-                        <th>Date</th>
-                        <th>Score</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {examResults.map((result, index) => (
-                        <tr key={index}>
-                          <td>{result.exam_title}</td>
-                          <td>{result.course_name}</td>
-                          <td>{result.completed_at ? new Date(result.completed_at).toLocaleDateString() : ''}</td>
-                          <td>{result.percentage}%</td>
-                          <td>
-                            <span style={{
-                              padding: '4px 8px',
-                              borderRadius: '4px',
-                              backgroundColor: result.status === 'completed' ? '#d4edda' : 
-                                             result.status === 'failed' ? '#f8d7da' : '#fff3cd',
-                              color: result.status === 'completed' ? '#155724' : 
-                                    result.status === 'failed' ? '#721c24' : '#856404'
-                            }}>
-                              {result.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              <div className="results-container">
+                <h2 className="section-title">Your Exam Results</h2>
+                <div className="results-grid">
+                  {examResults.map((result) => (
+                    <ExamResultCard 
+                      key={result.id} 
+                      result={result} 
+                    />
+                  ))}
                 </div>
               </div>
             ) : (
-              <div style={{ color: "#888", margin: "24px 0" }}>
-                No exam results available yet.
+              <div className="empty-state">
+                <div className="empty-icon">
+                  <MdPercent size={64} />
+                </div>
+                <h3>No exam results available</h3>
+                <p>Take exams to see your results here</p>
               </div>
             )}
           </div>
@@ -264,97 +329,49 @@ export default function Certification() {
   );
 }
 
-// InfoCard Component with value prop
-function InfoCard({ icon, label, value, color }) {
+// Exam Result Card Component
+function ExamResultCard({ result }) {
+  const getStatusStyle = (status) => {
+    switch (status) {
+      case "completed":
+        return { color: "#28a745", background: "#d4edda" };
+      case "failed":
+        return { color: "#dc3545", background: "#f8d7da" };
+      default:
+        return { color: "#6c757d", background: "#e2e3e5" };
+    }
+  };
+
   return (
-    <div style={styles.card}>
-      <div style={{ ...styles.cardIcon, color }}>{icon}</div>
-      <div>
-        <div style={styles.cardLabel}>{label}</div>
-        <div style={styles.cardValue}>{value || 'N/A'}</div>
+    <div className="exam-result-card">
+      <div className="exam-result-header">
+        <h3 className="exam-result-title">{result.title}</h3>
+        <span className={`exam-result-status ${result.status}`}>
+          {result.status}
+        </span>
+      </div>
+      <div className="exam-result-details">
+        <div className="exam-result-item">
+          <span className="item-label">Course</span>
+          <span className="item-value">{result.course_name || "N/A"}</span>
+        </div>
+        <div className="exam-result-item">
+          <span className="item-label">Score</span>
+          <span className="item-value">{result.correct_answers} / {result.total_questions}</span>
+        </div>
+        <div className="exam-result-item">
+          <span className="item-label">Percentage</span>
+          <span className="item-value">{result.percentage}%</span>
+        </div>
+        <div className="exam-result-item">
+          <span className="item-label">Date</span>
+          <span className="item-value">
+            {result.completed_at
+              ? new Date(result.completed_at).toLocaleDateString()
+              : "N/A"}
+          </span>
+        </div>
       </div>
     </div>
   );
 }
-
-// Styles
-const styles = {
-  headerRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    margin: "12px 0",
-  },
-  actionBtn: {
-    display: "flex",
-    alignItems: "center",
-    padding: "6px 12px",
-    fontSize: 14,
-    border: "none",
-    borderRadius: 6,
-    cursor: "pointer",
-    background: "#1b74e8",
-    color: "#fff",
-  },
-  certificate: {
-    maxWidth: 600,
-    margin: "20px auto",
-    padding: 30,
-    border: "8px solid #2c3e50",
-    borderRadius: 12,
-    background: "#fff",
-    textAlign: "center",
-    boxShadow: "0 6px 20px rgba(44, 62, 80, 0.3)",
-  },
-  pageWrap: {
-    background: "#f5f7fb",
-    borderRadius: 14,
-    boxShadow: "0 2px 16px  #1b74e8",
-    padding: '20px',
-  },
-  cardsWrap: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-    gap: 20,
-    marginBottom: '30px',
-  },
-  card: {
-    background: "#ffffff",
-    borderRadius: 16,
-    padding: 22,
-    display: "flex",
-    gap: 14,
-    alignItems: "center",
-    boxShadow: "0 6px 18px  #1b74e8",
-  },
-  cardIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    background: "#eef4ff",
-    display: "grid",
-    placeItems: "center",
-    fontSize: 28,
-  },
-  cardLabel: {
-    fontSize: 18,
-    color: "#374151",
-    fontWeight: 600,
-  },
-  cardValue: {
-    fontSize: 16,
-    color: "#6b7280",
-    marginTop: 4,
-  },
-  resultsTableContainer: {
-    marginTop: '30px',
-  },
-  resultsTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    backgroundColor: '#fff',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-  },
-};

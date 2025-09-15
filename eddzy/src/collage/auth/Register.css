@@ -59,3 +59,42 @@ select.input-field {
   background-position: right 20px center;
   padding-right: 45px;
 }
+
+/* Add these styles to your Register.css file */
+
+.otp-actions {
+  display: flex;
+  justify-content: center;
+  margin: 15px 0;
+}
+
+.resend-btn {
+  background: transparent;
+  color: #3b82f6;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.resend-btn:hover {
+  background: #eff6ff;
+}
+
+.back-btn {
+  background: transparent;
+  color: #6b7280;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  color: #4b5563;
+  text-decoration: underline;
+}

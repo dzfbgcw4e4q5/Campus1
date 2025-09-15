@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Programs.css";
 import Sidebar from "./Sidebar";
-import { FaTrashAlt } from "react-icons/fa";
+import { FaTrashAlt, FaTimes } from "react-icons/fa";
 import { BASE_URL } from "../../config";
 
 function Programs() {
@@ -24,13 +24,29 @@ function Programs() {
     filledSeats: "",
   });
   const [searchTerm, setSearchTerm] = useState("");
-  const [editMode, setEditMode] = useState(false);
   const [error, setError] = useState("");
   const [universityName, setUniversityName] = useState("");
   const [colgId, setColgId] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [courses, setCourses] = useState([]);
   const [specializations, setSpecializations] = useState([]);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    id: null,
+    title: "",
+    specialization: "",
+    description: "",
+    duration: "",
+    mode: "",
+    fees: "",
+    price_period: "total",
+    image: null,
+    totalSeats: "",
+    filledSeats: "",
+  });
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -154,11 +170,24 @@ function Programs() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const handleEditInputChange = (e) => {
+    const { name, value } = e.target;
+    setEditFormData({ ...editFormData, [name]: value });
+  };
+
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
       setImageFile(file);
       setFormData({ ...formData, image: URL.createObjectURL(file) });
+    }
+  };
+
+  const handleEditImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setEditImageFile(file);
+      setEditFormData({ ...editFormData, image: URL.createObjectURL(file) });
     }
   };
 
@@ -208,7 +237,6 @@ function Programs() {
       loadCourses();
       loadSpecializations();
       setShowForm(false);
-      setEditMode(false);
       setFormData({
         id: null,
         title: "",
@@ -228,9 +256,50 @@ function Programs() {
     }
   };
 
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
+    const formDataSend = new FormData();
+    formDataSend.append('course_name', editFormData.title);
+    formDataSend.append('course', editFormData.specialization || 'Certification');
+    formDataSend.append('specialization', editFormData.specialization);
+    formDataSend.append('description', editFormData.description);
+    formDataSend.append('duration_value', editFormData.duration);
+    formDataSend.append('duration_unit', 'months');
+    formDataSend.append('schedule_type', 'weekdays');
+    formDataSend.append('mode_of_program', editFormData.mode);
+    formDataSend.append('price_amount', editFormData.fees);
+    formDataSend.append('price_period', editFormData.price_period);
+    formDataSend.append('currency', 'INR');
+    formDataSend.append('status', 'Active');
+    if (editImageFile) {
+      formDataSend.append('course_image', editImageFile);
+    }
+    try {
+      const response = await fetch(`${baseUrl}/api/programs/${editFormData.id}`, {
+        method: 'PUT',
+        body: formDataSend,
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.msg || 'Update failed');
+      }
+      loadPrograms();
+      loadCourses();
+      loadSpecializations();
+      setShowEditModal(false);
+      setLoading(false);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
   const handleEditClick = (program) => {
     if (program.status !== 'On Hold') {
-      setFormData({
+      setEditFormData({
         id: program.id,
         title: program.title,
         specialization: program.specialization,
@@ -243,32 +312,19 @@ function Programs() {
         totalSeats: program.totalSeats,
         filledSeats: program.filledSeats,
       });
-      setImageFile(null);
-      setEditMode(true);
-      setShowForm(false);
+      setEditImageFile(null);
+      setShowEditModal(true);
     }
   };
 
-  const handleCancelEdit = () => {
-    setFormData({
-      id: null,
-      title: "",
-      specialization: "",
-      description: "",
-      duration: "",
-      mode: "",
-      fees: "",
-      price_period: "total",
-      image: null,
-      totalSeats: "",
-      filledSeats: "",
-    });
-    setImageFile(null);
-    setEditMode(false);
+  const handleCloseModal = () => {
+    setShowEditModal(false);
+    setEditImageFile(null);
+    setError("");
   };
 
   const handleDelete = async (id) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL ||  `${BASE_URL}`;
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
       const response = await fetch(`${baseUrl}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
@@ -327,7 +383,6 @@ function Programs() {
       <main className="main-content">
         <header className="main-header">
           <h1>Programs</h1>
-
           <div className="main-actions">
             <button>
               <i className="fa-solid fa-bell"></i>
@@ -434,7 +489,7 @@ function Programs() {
                   name="image"
                   accept="image/*"
                   onChange={handleImageChange}
-                  required={!editMode}
+                  required={!formData.id}
                 />
                 <div className="form-actions">
                   <button type="submit">Submit</button>
@@ -448,7 +503,6 @@ function Programs() {
           <div className="programs-grid">
             {filteredPrograms.length > 0 ? (
               filteredPrograms.map((program) => {
-                const isEditing = editMode && formData.id === program.id;
                 const seatsLeft = program.totalSeats - program.filledSeats;
                 const isHeld = program.status === 'On Hold';
                 return (
@@ -464,157 +518,69 @@ function Programs() {
                       <img
                         src={program.image || "https://via.placeholder.com/150"}
                         alt={program.title}
-                        className={`program-image${isEditing ? " editing" : ""}${isHeld ? " held-image" : ""}`}
+                        className={`program-image${isHeld ? " held-image" : ""}`}
                         onError={(e) => {
                           e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title);
                         }}
                       />
                       <div className="program-details-hover">
-                        {isEditing ? (
-                          <form className="program-form" onSubmit={handleSubmit}>
-                            <input
-                              type="text"
-                              name="title"
-                              value={formData.title}
-                              onChange={handleInputChange}
-                              placeholder="Program Title"
-                              required
-                            />
-                            <input
-                              type="text"
-                              name="specialization"
-                              value={formData.specialization}
-                              onChange={handleInputChange}
-                              placeholder="Specialization (e.g., Data Science, Management)"
-                              required
-                            />
-                            <textarea
-                              name="description"
-                              value={formData.description}
-                              onChange={handleInputChange}
-                              placeholder="Description"
-                              required
-                            />
-                            <input
-                              type="text"
-                              name="duration"
-                              value={formData.duration}
-                              onChange={handleInputChange}
-                              placeholder="Duration (e.g., 6)"
-                              required
-                            />
-                            <select name="mode" value={formData.mode} onChange={handleInputChange} required>
-                              <option value="">Select Mode</option>
-                              <option value="Online">Online</option>
-                              <option value="Hybrid">Hybrid</option>
-                              <option value="Offline">Offline</option>
-                            </select>
-                            <input
-                              type="text"
-                              name="fees"
-                              value={formData.fees}
-                              onChange={handleInputChange}
-                              placeholder="Fees (e.g., 50400)"
-                              required
-                            />
-                            <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
-                              <option value="per_semester">Per Semester</option>
-                              <option value="per_year">Per Year</option>
-                              <option value="total">Entire Course</option>
-                            </select>
-                            <input
-                              type="number"
-                              name="totalSeats"
-                              value={formData.totalSeats}
-                              onChange={handleInputChange}
-                              placeholder="Total Seats"
-                              min="1"
-                              required
-                            />
-                            <input
-                              type="number"
-                              name="filledSeats"
-                              value={formData.filledSeats}
-                              onChange={handleInputChange}
-                              placeholder="Filled Seats"
-                              min="0"
-                              max={formData.totalSeats || 9999}
-                              required
-                            />
-                            <input
-                              type="file"
-                              name="image"
-                              accept="image/*"
-                              onChange={handleImageChange}
-                            />
-                            <div className="form-actions">
-                              <button type="submit">Save</button>
-                              <button type="button" onClick={handleCancelEdit}>
-                                Cancel
-                              </button>
-                            </div>
-                          </form>
-                        ) : (
-                          <>
-                            <h3 className="hover-title">{program.title}</h3>
-                            <div className="program-details">
-                              <span className="detail-items"><strong>Description:</strong> {program.description}</span>
-                              <span className="detail-items"><strong>Duration:</strong> {program.duration} Month</span>
-                              <span className="detail-items"><strong>Mode:</strong> {program.mode}</span>
-                              <span className="detail-items fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
-                              <div className="seats-info-line">
-                                <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
-                              </div>
-                            </div>
-                            <div className="program-actions">
-                              <button
-                                className={`edit-btn${isHeld ? " btn-disabled" : ""}`}
-                                onClick={() => handleEditClick(program)}
-                                disabled={isHeld}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className={`view-users-btn${isHeld ? " btn-disabled" : ""}`}
-                                onClick={() => {
-                                  if (!isHeld) {
-                                    navigate("/collage/users", {
-                                      state: {
-                                        programTitle: program.title,
-                                        highlightUserId: null,
-                                      },
-                                    });
-                                  }
-                                }}
-                                disabled={isHeld}
-                              >
-                                View Users
-                              </button>
-                              <button
-                                className="hold-btn"
-                                onClick={() => handleHold(program.id, program.status)}
-                              >
-                                {isHeld ? "Unhold" : "Hold"}
-                              </button>
-                              <button
-                                className={`delete-icon${isHeld ? " delete-icon-disabled" : ""}`}
-                                title="Delete Program"
-                                onClick={() => !isHeld && handleDelete(program.id)}
-                                disabled={isHeld}
-                              >
-                                <FaTrashAlt />
-                              </button>
-                            </div>
-                            {isHeld && (
-                              <div className="held-overlay">
-                                <span>Program Holded. Please unhold</span>
-                              </div>
-                            )}
-                          </>
+                        <h3 className="hover-title">{program.title}</h3>
+                        <div className="program-details">
+                          <span className="detail-items"><strong>Description:</strong> {program.description}</span>
+                          <span className="detail-items"><strong>Duration:</strong> {program.duration} Month</span>
+                          <span className="detail-items"><strong>Mode:</strong> {program.mode}</span>
+                          <span className="detail-items fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
+                          <div className="seats-info-line">
+                            <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
+                          </div>
+                        </div>
+                        <div className="program-actions">
+                          <button
+                            className={`edit-btn${isHeld ? " btn-disabled" : ""}`}
+                            onClick={() => handleEditClick(program)}
+                            disabled={isHeld}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className={`view-users-btn${isHeld ? " btn-disabled" : ""}`}
+                            onClick={() => {
+                              if (!isHeld) {
+                                navigate("/collage/users", {
+                                  state: {
+                                    programTitle: program.title,
+                                    highlightUserId: null,
+                                  },
+                                });
+                              }
+                            }}
+                            disabled={isHeld}
+                          >
+                            View Users
+                          </button>
+                          <button
+                            className="hold-btn"
+                            onClick={() => handleHold(program.id, program.status)}
+                          >
+                            {isHeld ? "Unhold" : "Hold"}
+                          </button>
+                          <button
+                            className={`delete-icon${isHeld ? " delete-icon-disabled" : ""}`}
+                            title="Delete Program"
+                            onClick={() => !isHeld && handleDelete(program.id)}
+                            disabled={isHeld}
+                          >
+                            <FaTrashAlt />
+                          </button>
+                        </div>
+                        {isHeld && (
+                          <div className="held-overlay">
+                            <span>Program Holded. Please unhold</span>
+                          </div>
                         )}
                       </div>
                     </div>
-                    <div className={`program-info${isEditing ? " editing" : ""}`}>
+                    <div className="program-info">
                       <h3 style={{ textAlign: "center", wordBreak: "break-word" }}>{program.title}</h3>
                       <div className="program-details-static">
                         <span className="detail-item"><strong></strong> {program.description}</span>
@@ -632,6 +598,148 @@ function Programs() {
           </div>
         </div>
       </main>
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <div className="modal-overlay">
+          <div className="modal-container">
+            <div className="modal-header">
+              <h2>Edit Program</h2>
+              <button className="modal-close-btn" onClick={handleCloseModal}>
+                <FaTimes />
+              </button>
+            </div>
+            {error && <p className="error-message">{error}</p>}
+            <form className="modal-form" onSubmit={handleEditSubmit}>
+              <div className="form-group">
+                <label>Program Title</label>
+                <input
+                  type="text"
+                  name="title"
+                  value={editFormData.title}
+                  onChange={handleEditInputChange}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Specialization</label>
+                <input
+                  type="text"
+                  name="specialization"
+                  value={editFormData.specialization}
+                  onChange={handleEditInputChange}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Description</label>
+                <textarea
+                  name="description"
+                  value={editFormData.description}
+                  onChange={handleEditInputChange}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Duration (months)</label>
+                <input
+                  type="number"
+                  name="duration"
+                  value={editFormData.duration}
+                  onChange={handleEditInputChange}
+                  min="1"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Mode</label>
+                <select
+                  name="mode"
+                  value={editFormData.mode}
+                  onChange={handleEditInputChange}
+                  required
+                >
+                  <option value="Online">Online</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="Offline">Offline</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Fees</label>
+                <input
+                  type="number"
+                  name="fees"
+                  value={editFormData.fees}
+                  onChange={handleEditInputChange}
+                  min="0"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Price Period</label>
+                <select
+                  name="price_period"
+                  value={editFormData.price_period}
+                  onChange={handleEditInputChange}
+                  required
+                >
+                  <option value="per_semester">Per Semester</option>
+                  <option value="per_year">Per Year</option>
+                  <option value="total">Entire Course</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Total Seats</label>
+                <input
+                  type="number"
+                  name="totalSeats"
+                  value={editFormData.totalSeats}
+                  onChange={handleEditInputChange}
+                  min="1"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Filled Seats</label>
+                <input
+                  type="number"
+                  name="filledSeats"
+                  value={editFormData.filledSeats}
+                  onChange={handleEditInputChange}
+                  min="0"
+                  max={editFormData.totalSeats}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Program Image</label>
+                <input
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  onChange={handleEditImageChange}
+                />
+                {editFormData.image && (
+                  <div className="image-preview">
+                    <img 
+                      src={editImageFile ? URL.createObjectURL(editImageFile) : editFormData.image} 
+                      alt="Program preview" 
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="modal-actions">
+                <button type="submit" disabled={loading}>
+                  {loading ? "Saving..." : "Save Changes"}
+                </button>
+                <button type="button" onClick={handleCloseModal}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

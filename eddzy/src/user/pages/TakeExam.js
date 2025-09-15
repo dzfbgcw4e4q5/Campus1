@@ -1,4 +1,3 @@
-// src/user/pages/TakeExam.js
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../../config";
@@ -102,6 +101,10 @@ function TakeExam() {
         throw new Error("User ID not found. Please log in again.");
       }
       
+      if (!user.email) {
+        throw new Error("User email not found. Please log in again.");
+      }
+      
       const token = localStorage.getItem('token');
       if (!token) {
         throw new Error("Authentication token not found. Please log in again.");
@@ -117,7 +120,8 @@ function TakeExam() {
         body: JSON.stringify({
           exam_id: exam.id,
           user_id: user.id,
-          course_id: exam.course_id
+          course_id: exam.course_id,
+          email: user.email // Added the missing email field
         })
       });
       
@@ -177,7 +181,7 @@ function TakeExam() {
         exam_id: exam.id,
         user_id: user.id,
         course_id: exam.course_id,
-        email: userEmail, // Add email to the submission data
+        email: userEmail,
         score: calculatedScore.toFixed(2),
         total_questions: questions.length,
         correct_answers: correctCount,
@@ -210,7 +214,7 @@ function TakeExam() {
       // Show success message and redirect after delay
       setTimeout(() => {
         navigate('/user/dashboard');
-      }, 5000);
+      }, 2000);
     } catch (err) {
       console.error('Error submitting exam:', err);
       alert(`Failed to submit exam: ${err.message}`);
@@ -322,9 +326,9 @@ function TakeExam() {
           <div className="completion-message">
             <div className="checkmark">✓</div>
             <h2>Exam Successfully Completed!</h2>
-            <p>Your score: {score}%</p>
-            <p>Your results have been saved and course marked as completed.</p>
-            <p>Redirecting to dashboard in 5 seconds...</p>
+            {/* <p>Your score: {score}%</p> */}
+            {/* <p>Your results have been saved and course marked as completed.</p> */}
+            <p>Redirecting to dashboard in 2 seconds...</p>
           </div>
         </div>
       )}

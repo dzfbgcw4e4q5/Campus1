@@ -55,7 +55,7 @@ module.exports = (db) => {
       const prefix = (body.EmailId || 'student').replace(/[^a-zA-Z0-9_.-]/g, '_');
       const savedFiles = {};
       const fileFields = [
-        'Photo', 'Photo2', 'Photo3', 'AadharCard', 'AadharCard2',
+        'Photo', 'AadharCard', 'PanCard',
         'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
         'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving',
       ];
@@ -138,7 +138,7 @@ module.exports = (db) => {
       const columns = [
         'username', 'email', 'password', 'mobile_number',
         ...Object.values(map),
-        'photo', 'photo2', 'photo3', 'aadhar_card', 'aadhar_card2',
+        'photo', 'aadhar_card', 'pan_card',
         'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
         'grad_marksheet', 'grad_leaving', 'pg_marksheet', 'pg_leaving',
       ];
@@ -178,10 +178,8 @@ module.exports = (db) => {
         // Map body keys to DB columns with normalization
         ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
         savedFiles.Photo || null,
-        savedFiles.Photo2 || null,
-        savedFiles.Photo3 || null,
         savedFiles.AadharCard || null,
-        savedFiles.AadharCard2 || null,
+        savedFiles.PanCard || null,
         savedFiles.SscMarksheet || null,
         savedFiles.SscLeaving || null,
         savedFiles.HsscMarksheet || null,
