@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import "../styles/Dashboard.css";
+import { BASE_URL } from '../../config';
 
 // LocalStorage keys
 const USERS_KEY = "users"; // array of { id, name, email, phone, partnerId, status }
@@ -14,6 +15,43 @@ const Dashboard = () => {
       return {};
     }
   });
+
+  // Dashboard data from backend
+  const [dashboardData, setDashboardData] = useState({
+    partnerId: "",
+    commission: 20 // default value
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Fetch dashboard data from backend
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const token = localStorage.getItem('partnerToken');
+        const response = await fetch(`${BASE_URL}/api/partners/dashboard`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          setDashboardData(data.dashboard);
+        } else {
+          setError(data.message || 'Failed to fetch dashboard data');
+        }
+      } catch (err) {
+        console.error(err);
+        setError('An error occurred while fetching dashboard data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchDashboardData();
+  }, []);
 
   // Users state (scoped to partner)
   const [users, setUsers] = useState(() => {
@@ -104,8 +142,8 @@ const Dashboard = () => {
     };
   }, []);
 
-  const partnerId = partner?.partnerId || "";
-  const commission = partner?.commission ?? 20; // percentage number expected (default 20%)
+  const partnerId = dashboardData.partnerId || partner?.partnerId || "";
+  const commission = dashboardData.commission ?? partner?.commission ?? 20; // percentage number expected (default 20%)
 
   // Filter by current partnerId
   const partnerUsersAll = useMemo(() => {
@@ -359,6 +397,22 @@ const Dashboard = () => {
     hold: { background: "#fff3e0", label: "On Hold", value: displayTotals.hold, hoverKey: "hold" },
     deleted: { background: "#ffebee", label: "Deleted", value: displayTotals.deleted, hoverKey: "deleted" },
   };
+
+  if (loading) {
+    return (
+      <div className="page">
+        <div className="loading-spinner">Loading dashboard...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="page">
+        <div className="error-message">{error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">

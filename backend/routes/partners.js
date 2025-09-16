@@ -5,6 +5,25 @@ const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+
+
+// Middleware to verify JWT token
+const verifyToken = (req, res, next) => {
+  const token = req.headers.authorization?.split(' ')[1]; // Bearer token
+
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Access token is required' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret');
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({ success: false, message: 'Invalid token' });
+  }
+};
+
 // Generate unique referral ID
 function generateReferralId() {
   return crypto.randomBytes(8).toString('hex');
@@ -433,6 +452,118 @@ router.post('/verify-code', (req, res) => {
     });
   });
 });
+
+// Get partner contact details
+  router.get('/contact', verifyToken, (req, res) => {
+    const partnerId = req.user.id;
+    
+    const sql = `
+      SELECT email, contact_person, contact_mobile, registered_office, branch_office 
+      FROM partners 
+      WHERE id = ?
+    `;
+    
+    db.query(sql, [partnerId], (err, results) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(404).json({ success: false, message: 'Partner not found' });
+      }
+      
+      const contactData = results[0];
+      
+      res.json({
+        success: true,
+        contact: {
+          email: contactData.email,
+          contactPerson: contactData.contact_person,
+          contactMobile: contactData.contact_mobile,
+          registeredOffice: contactData.registered_office,
+          branchOffice: contactData.branch_office
+        }
+      });
+    });
+  });
+
+  // Get partner administration details
+  router.get('/administration', verifyToken, (req, res) => {
+    const partnerId = req.user.id;
+    
+    const sql = `
+      SELECT company_name, company_type, gst, aadhaar, pan, company_pan, company_gst, 
+             bank_name, account_number, ifsc, branch
+      FROM partners 
+      WHERE id = ?
+    `;
+    
+    db.query(sql, [partnerId], (err, results) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(404).json({ success: false, message: 'Partner not found' });
+      }
+      
+      const adminData = results[0];
+      
+      res.json({
+        success: true,
+        administration: {
+          companyName: adminData.company_name,
+          companyType: adminData.company_type,
+          gst: adminData.gst,
+          aadhaar: adminData.aadhaar,
+          pan: adminData.pan,
+          companyPan: adminData.company_pan,
+          companyGst: adminData.company_gst,
+          bankName: adminData.bank_name,
+          accountNumber: adminData.account_number,
+          ifsc: adminData.ifsc,
+          branch: adminData.branch
+        }
+      });
+    });
+  });
+
+  // Get partner dashboard data (referral ID and commission)
+  router.get('/dashboard', verifyToken, (req, res) => {
+    const partnerId = req.user.id;
+    
+    const sql = `
+      SELECT referral_id, commission
+      FROM partners 
+      WHERE id = ?
+    `;
+    
+    db.query(sql, [partnerId], (err, results) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(404).json({ success: false, message: 'Partner not found' });
+      }
+      
+      const dashboardData = results[0];
+      
+      res.json({
+        success: true,
+        dashboard: {
+          partnerId: dashboardData.referral_id,
+          commission: dashboardData.commission
+        }
+      });
+    });
+  });
+
+  return router;
+
 
   return router;
 };

@@ -1,14 +1,46 @@
 import React, { useEffect, useState } from "react";
 import "../styles/Contact.css";
+import { BASE_URL } from '../../config';
 
 const Contact = () => {
-  const user = JSON.parse(localStorage.getItem("partnerUser")) || {};
+  const [contactData, setContactData] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [now, setNow] = useState(new Date());
 
   // Update time every second for the header
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  // Fetch contact data from backend
+  useEffect(() => {
+    const fetchContactData = async () => {
+      try {
+        const token = localStorage.getItem('partnerToken');
+        const response = await fetch(`${BASE_URL}/api/partners/contact`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          setContactData(data.contact);
+        } else {
+          setError(data.message || 'Failed to fetch contact data');
+        }
+      } catch (err) {
+        console.error(err);
+        setError('An error occurred while fetching contact data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchContactData();
   }, []);
 
   const formattedTime = new Intl.DateTimeFormat(undefined, {
@@ -19,6 +51,22 @@ const Contact = () => {
     minute: "2-digit",
     hour12: true,
   }).format(now);
+
+  if (loading) {
+    return (
+      <div className="contact-container">
+        <div className="loading-spinner">Loading contact details...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="contact-container">
+        <div className="error-message">{error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="contact-container">
@@ -44,23 +92,23 @@ const Contact = () => {
           <div className="contact-details">
             <div className="contact-detail">
               <i className="fa-solid fa-envelope"></i>
-              <span>Email: {user.email || "N/A"}</span>
+              <span>Email: {contactData.email || "N/A"}</span>
             </div>
             <div className="contact-detail">
               <i className="fa-solid fa-user"></i>
-              <span>Contact Person: {user.contactPerson || "N/A"}</span>
+              <span>Contact Person: {contactData.contactPerson || "N/A"}</span>
             </div>
             <div className="contact-detail">
               <i className="fa-solid fa-phone"></i>
-              <span>Contact Mobile: {user.contactMobile || "N/A"}</span>
+              <span>Contact Mobile: {contactData.contactMobile || "N/A"}</span>
             </div>
             <div className="contact-detail">
               <i className="fa-solid fa-building"></i>
-              <span>Registered Office: {user.registeredOffice || "N/A"}</span>
+              <span>Registered Office: {contactData.registeredOffice || "N/A"}</span>
             </div>
             <div className="contact-detail">
               <i className="fa-solid fa-map-marker-alt"></i>
-              <span>Branch Office: {user.branchOffice || "N/A"}</span>
+              <span>Branch Office: {contactData.branchOffice || "N/A"}</span>
             </div>
           </div>
         </div>

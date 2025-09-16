@@ -6,9 +6,9 @@ const Navbar = () => {
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
   const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn");
-    localStorage.removeItem("partnerUser");
-    navigate("/login");
+    localStorage.removeItem("partnerToken");
+    localStorage.removeItem("partnerData");
+    navigate("/partner/login");
   };
   
   if (!isLoggedIn) {
@@ -20,7 +20,7 @@ const Navbar = () => {
       <div style={styles.navContent}>
         <div style={styles.navLinks}>
           <NavLink
-            to="/dashboard"
+            to="/partner/dashboard"
             style={({ isActive }) => ({
               ...styles.navLink,
               backgroundColor: isActive ? "#b3d9ff" : "transparent",
@@ -30,7 +30,7 @@ const Navbar = () => {
             📊 Dashboard
           </NavLink>
           <NavLink
-            to="/administration"
+            to="/partner/administration"
             style={({ isActive }) => ({
               ...styles.navLink,
               backgroundColor: isActive ? "#b3d9ff" : "transparent",
@@ -40,7 +40,7 @@ const Navbar = () => {
             🏢 Administration
           </NavLink>
           <NavLink
-            to="/users"
+            to="/partner/users"
             style={({ isActive }) => ({
               ...styles.navLink,
               backgroundColor: isActive ? "#b3d9ff" : "transparent",
@@ -50,7 +50,7 @@ const Navbar = () => {
             👥 Users
           </NavLink>
           <NavLink
-            to="/contact"
+            to="/partner/contact"
             style={({ isActive }) => ({
               ...styles.navLink,
               backgroundColor: isActive ? "#b3d9ff" : "transparent",

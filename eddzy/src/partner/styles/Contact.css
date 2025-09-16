@@ -195,3 +195,44 @@
     font-size: 0.95rem;
   }
 }
+
+
+/* For Contact.css */
+.loading-spinner, .error-message {
+  padding: 20px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.error-message {
+  color: #e53935;
+  background-color: #ffebee;
+  border-radius: 4px;
+}
+
+/* For AdministrationDetails.css */
+.loading-spinner, .error-message {
+  padding: 20px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.error-message {
+  color: #e53935;
+  background-color: #ffebee;
+  border-radius: 4px;
+}
+
+/* For Dashboard.css */
+.loading-spinner, .error-message {
+  padding: 20px;
+  text-align: center;
+  font-size: 18px;
+  margin: 20px 0;
+}
+
+.error-message {
+  color: #e53935;
+  background-color: #ffebee;
+  border-radius: 4px;
+}
