@@ -91,13 +91,13 @@ const CollegeForm = () => {
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
 
-  // Auto-fill from navigation state (Programs -> Enroll)
+  // Auto-fill from navigation state and fetch referral_id for PartnerId
   const location = useLocation();
   useEffect(() => {
     const student = JSON.parse(localStorage.getItem('user'));
     if (student && student.email) {
       setValues((prev) => ({ ...prev, EmailId: student.email }));
-      // Fetch student details from backend using email
+      // Fetch student details including referral_id from backend using email
       fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
         .then((res) => res.ok ? res.json() : null)
         .then((data) => {
@@ -110,6 +110,7 @@ const CollegeForm = () => {
               Fname: Fname || prev.Fname,
               Lname: Lname || prev.Lname,
               Phone: data.mobile_number || prev.Phone,
+              PartnerId: data.referral_id || prev.PartnerId, // Set referral_id as PartnerId
             }));
           }
         })
@@ -128,7 +129,7 @@ const CollegeForm = () => {
       }));
     }
   }, [location]);
-  
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -292,7 +293,7 @@ const CollegeForm = () => {
           value={values[name] ?? ''}
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
-          disabled={step === 1 && readOnlyFields.includes(name)}
+          disabled={readOnlyFields.includes(name)}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
@@ -315,7 +316,7 @@ const CollegeForm = () => {
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
           placeholder={`Enter ${label}`}
-          readOnly={(step === 1 && readOnlyFields.includes(name)) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
+          readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
         />
       )}
       {errors[name] && <div className="error-message">{errors[name]}</div>}
@@ -344,14 +345,6 @@ const CollegeForm = () => {
         </div>
         {step === 0 && (
           <>
-            {/* <div className="form-section">
-              <h2>Primary & Identifiers</h2>
-              <div className="form-grid">
-                {renderInput('id', 'Id')}
-                {renderInput('CustomerId', 'Customer Id', 'number')}
-                {renderInput('Roll', 'Roll', 'number')}
-              </div>
-            </div> */}
             <div className="form-section">
               <h2>Personal Information</h2>
               <div className="form-grid">
@@ -449,7 +442,7 @@ const CollegeForm = () => {
                 {renderInput('DegreeCourses', 'Degree Courses')}
                 {renderInput('Period', 'Period')}
                 {renderInput('CatId', 'Cat Id')}
-                {renderInput('PartnerId', 'Partner Id', 'number')}
+                {renderInput('PartnerId', 'Partner Id')}
                 {renderInput('Approval', 'Approval')}
               </div>
             </div>
