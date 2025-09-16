@@ -51,7 +51,6 @@ const PartnerRegister = () => {
   // Email verification states
   const [emailVerified, setEmailVerified] = useState(false);
   const [showEmailVerification, setShowEmailVerification] = useState(false);
-  const [verificationCode, setVerificationCode] = useState('');
   const [userVerificationCode, setUserVerificationCode] = useState('');
   const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
 
@@ -76,10 +75,10 @@ const PartnerRegister = () => {
         setReferralEmail(data.email);
         setFormData(prev => ({
           ...prev,
-          email: data.email
+          email: data.email,
+          partnerReferenceNumber: referralId
         }));
-        // If email is from referral, mark it as verified
-        setEmailVerified(true);
+        // Removed auto verification
       }
     } catch (err) {
       setLinkExpired(true);
@@ -97,7 +96,7 @@ const PartnerRegister = () => {
       if (formData.aadhaar && !/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
       if (formData.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
       if (formData.commission && (isNaN(formData.commission) || formData.commission < 0 || formData.commission > 100)) newErrors.commission = "Commission must be a number between 0 and 100";
-      if (formData.partnerReferenceNumber && !/^[A-Z0-9]{6,12}$/.test(formData.partnerReferenceNumber)) newErrors.partnerReferenceNumber = "Partner Reference Number must be 6-12 alphanumeric characters";
+      // Removed validation for partnerReferenceNumber
       isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType;
       setIsCompanyValid(isValid);
     } else if (tab === "bank") {
@@ -157,34 +156,45 @@ const PartnerRegister = () => {
 
     setEmailVerificationLoading(true);
     try {
-      // Generate a random 6-digit code
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setVerificationCode(code);
-      
-      // In a real app, you would send this code via email
-      // For demo purposes, we'll just show it in the UI
-      setShowEmailVerification(true);
-      
-      // Simulate API call delay
-      setTimeout(() => {
-        setEmailVerificationLoading(false);
-        alert(`Verification code sent to ${formData.email}. For demo purposes, the code is: ${code}`);
-      }, 1000);
-    } catch (error) {
+      const response = await fetch(`${BASE_URL}/api/partners/verify-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: formData.email })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setShowEmailVerification(true);
+      } else {
+        setError(data.message || 'Failed to send verification email');
+      }
+    } catch (err) {
+      setError('An error occurred while sending verification email');
+    } finally {
       setEmailVerificationLoading(false);
-      setError('Failed to send verification email');
     }
   };
 
-  const verifyEmailCode = () => {
-    if (userVerificationCode === verificationCode) {
-      setEmailVerified(true);
-      setShowEmailVerification(false);
-      setUserVerificationCode('');
-      setVerificationCode('');
-      alert('Email verified successfully!');
-    } else {
-      setError('Invalid verification code');
+  const verifyEmailCode = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/verify-code`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: formData.email, code: userVerificationCode })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setEmailVerified(true);
+        setShowEmailVerification(false);
+        setUserVerificationCode('');
+      } else {
+        setError(data.message || 'Invalid verification code');
+      }
+    } catch (err) {
+      setError('An error occurred while verifying the code');
     }
   };
 
@@ -368,6 +378,7 @@ const PartnerRegister = () => {
                 value={formData.partnerReferenceNumber}
                 onChange={handleChange}
                 style={{ ...styles.input, borderColor: errors.partnerReferenceNumber ? "red" : "#ccc" }}
+                readOnly={true}
               />
               {errors.partnerReferenceNumber && <p style={styles.error}>{errors.partnerReferenceNumber}</p>}
 

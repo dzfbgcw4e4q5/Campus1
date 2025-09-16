@@ -164,7 +164,7 @@ module.exports = (db) => {
     
     // First, check if the referral link is valid and not expired
     const checkSql = 'SELECT * FROM referrals WHERE referral_id = ? AND expires_at > NOW()';
-    db.query(checkSql, [referralId], async (err, results) => {
+    db.query(checkSql, [referralId], (err, results) => {
       if (err) {
         console.error(err);
         return res.status(500).json({ success: false, message: 'Database error' });
@@ -179,71 +179,84 @@ module.exports = (db) => {
       if (email !== referral.email) {
         return res.status(400).json({ success: false, message: 'Email does not match the referral' });
       }
+
+      // Check if email is verified
+      const verifyCheckSql = 'SELECT verified FROM partner_otp_verification WHERE email = ? AND verified = 1';
+      db.query(verifyCheckSql, [email], async (verifyErr, verifyResults) => {
+        if (verifyErr) {
+          console.error(verifyErr);
+          return res.status(500).json({ success: false, message: 'Database error' });
+        }
+
+        if (verifyResults.length === 0) {
+          return res.status(400).json({ success: false, message: 'Email not verified' });
+        }
       
-      try {
-        // Hash the password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
-        
-        // Save partner details to database with all fields
-        const insertSql = `INSERT INTO partners 
-          (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
-          company_name, company_type, gst, aadhaar, pan, company_pan, company_gst, bank_name, 
-          account_number, ifsc, branch, contact_person, contact_mobile, registered_office, 
-          branch_office, commission, partner_reference_number, created_at) 
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+        try {
+          // Hash the password
+          const salt = await bcrypt.genSalt(10);
+          const hashedPassword = await bcrypt.hash(password, salt);
           
-        const params = [
-          name, 
-          email, 
-          phone, 
-          address, 
-          city, 
-          state, 
-          country, 
-          zipCode, 
-          referralId,
-          hashedPassword,
-          companyName,
-          companyType,
-          gst,
-          aadhaar,
-          pan,
-          companyPan,
-          companyGst,
-          bankName,
-          accountNumber,
-          ifsc,
-          branch,
-          contactPerson,
-          contactMobile,
-          registeredOffice,
-          branchOffice,
-          commission,
-          partnerReferenceNumber
-        ];
-        
-        db.query(insertSql, params, (err, result) => {
-          if (err) {
-            console.error(err);
-            return res.status(500).json({ success: false, message: 'Database error' });
-          }
+          // Save partner details to database with all fields
+          const insertSql = `INSERT INTO partners 
+            (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
+            company_name, company_type, gst, aadhaar, pan, company_pan, company_gst, bank_name, 
+            account_number, ifsc, branch, contact_person, contact_mobile, registered_office, 
+            branch_office, commission, partner_reference_number, created_at) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+            
+          const params = [
+            name, 
+            email, 
+            phone, 
+            address, 
+            city, 
+            state, 
+            country, 
+            zipCode, 
+            referralId,
+            hashedPassword,
+            companyName,
+            companyType,
+            gst,
+            aadhaar,
+            pan,
+            companyPan,
+            companyGst,
+            bankName,
+            accountNumber,
+            ifsc,
+            branch,
+            contactPerson,
+            contactMobile,
+            registeredOffice,
+            branchOffice,
+            commission,
+            partnerReferenceNumber
+          ];
           
-          // Mark the referral as used
-          const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
-          db.query(updateSql, [referralId], (updateErr) => {
-            if (updateErr) {
-              console.error(updateErr);
-              // Not critical, so we continue
+          db.query(insertSql, params, (err, result) => {
+            if (err) {
+              console.error(err);
+              return res.status(500).json({ success: false, message: 'Database error' });
             }
+            
+            // Mark the referral as used
+            const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
+            db.query(updateSql, [referralId], (updateErr) => {
+              if (updateErr) {
+                console.error(updateErr);
+                // Not critical, so we continue
+              }
+            });
+            
+            res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
           });
-          
-          res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
-        });
-      } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: 'Server error' });
-      }
+        } catch (error) {
+          console.error(error);
+          res.status(500).json({ success: false, message: 'Server error' });
+        }
+      });
     });
   });
 
@@ -372,8 +385,8 @@ router.post('/verify-email', async (req, res) => {
     // Store the verification code with expiration (e.g., 15 minutes)
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     
-    // Save to database (you'll need to create a table for email verifications)
-    const sql = 'INSERT INTO email_verifications (email, code, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code = ?, expires_at = ?';
+    // Save to database
+    const sql = 'INSERT INTO partner_otp_verification (email, code, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code = ?, expires_at = ?';
     db.query(sql, [email, verificationCode, expiresAt, verificationCode, expiresAt], (err) => {
       if (err) {
         console.error(err);
@@ -385,16 +398,16 @@ router.post('/verify-email', async (req, res) => {
       const mailOptions = {
         from: process.env.EMAIL_USER,
         to: email,
-        subject: 'Email Verification',
+        subject: 'Partner Email Verification',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #0d6efd;">Verify Your Email</h2>
-            <p>Please use the following verification code to complete your registration:</p>
+            <h2 style="color: #0d6efd;">Partner Email Verification</h2>
+            <p>You are almost there! Please use the verification code below to verify your email address.</p>
             <div style="text-align: center; margin: 30px 0;">
-              <span style="background-color: #f0f0f0; padding: 15px 25px; font-size: 24px; font-weight: bold; border-radius: 6px;">${verificationCode}</span>
+              <span style="background-color: #0d6efd; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">${verificationCode}</span>
             </div>
-            <p>This code will expire in 15 minutes.</p>
-            <p>If you didn't request this verification, please ignore this email.</p>
+            <p><strong>Note:</strong> This code will expire in 15 minutes.</p>
+            <p>If you did not request this, please ignore this email.</p>
             <p>Thank you,<br>The Team</p>
           </div>
         `
@@ -426,7 +439,7 @@ router.post('/verify-code', (req, res) => {
     return res.status(400).json({ success: false, message: 'Email and code are required' });
   }
 
-  const sql = 'SELECT * FROM email_verifications WHERE email = ? AND code = ? AND expires_at > NOW()';
+  const sql = 'SELECT * FROM partner_otp_verification WHERE email = ? AND code = ? AND expires_at > NOW()';
   db.query(sql, [email, code], (err, results) => {
     if (err) {
       console.error(err);
@@ -438,7 +451,7 @@ router.post('/verify-code', (req, res) => {
     }
     
     // Mark email as verified
-    const updateSql = 'UPDATE email_verifications SET verified = 1 WHERE email = ?';
+    const updateSql = 'UPDATE partner_otp_verification SET verified = 1 WHERE email = ?';
     db.query(updateSql, [email], (updateErr) => {
       if (updateErr) {
         console.error(updateErr);
@@ -561,9 +574,6 @@ router.post('/verify-code', (req, res) => {
       });
     });
   });
-
-  return router;
-
 
   return router;
 };
