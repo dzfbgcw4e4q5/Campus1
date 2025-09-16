@@ -1,27 +1,46 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { BASE_URL } from '../../config'; // Add this config file with your API base URL
 
 const PartnerLogin = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const storedUser = JSON.parse(localStorage.getItem("partnerUser"));
+    setError("");
+    setLoading(true);
 
-    if (!storedUser) {
-      alert("No user found! Please register first.");
-      navigate("/partner/register");
-      return;
-    }
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      });
 
-    if (storedUser.email === email && storedUser.password === password) {
-      localStorage.setItem("isLoggedIn", true);
-      alert("Login successful!");
-      navigate("/partner/dashboard");
-    } else {
-      alert("Invalid credentials! Please try again.");
+      const data = await response.json();
+
+      if (data.success) {
+        // Store token and partner data in localStorage
+        localStorage.setItem('partnerToken', data.token);
+        localStorage.setItem('partnerData', JSON.stringify(data.partner));
+        localStorage.setItem('isLoggedIn', 'true');
+        
+        alert("Login successful!");
+        navigate("/partner/dashboard");
+      } else {
+        setError(data.message || "Login failed");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("An error occurred. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -29,6 +48,7 @@ const PartnerLogin = () => {
     <div style={styles.page}>
       <div style={styles.card}>
         <h2 style={styles.title}>🔑 Partner Login</h2>
+        {error && <div style={styles.error}>{error}</div>}
         <form style={styles.form} onSubmit={handleLogin}>
           <input
             type="email"
@@ -46,13 +66,17 @@ const PartnerLogin = () => {
             style={styles.input}
             required
           />
-          <button type="submit" style={styles.button}>
-            Login
+          <button 
+            type="submit" 
+            style={styles.button}
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
 
         <p style={styles.text}>
-          Don’t have an account?{" "}
+          Don't have an account?{" "}
           <Link to="/partner/register" style={styles.link}>
             Register here
           </Link>
@@ -113,6 +137,13 @@ const styles = {
     color: "#2575fc",
     fontWeight: "bold",
     textDecoration: "none",
+  },
+  error: {
+    color: "red",
+    marginBottom: "15px",
+    padding: "10px",
+    backgroundColor: "#ffebee",
+    borderRadius: "4px",
   },
 };
 

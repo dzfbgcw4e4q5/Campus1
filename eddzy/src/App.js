@@ -44,7 +44,6 @@ import UserDashboard from './user/pages/Dashboard';
 import ExamPapers from "./collage/Components/ExamPapers";
 import TakeExam from './user/pages/TakeExam';
 import Partners from './superadmin/pages/Partners';
-// import PartnerRegister from './auth/PartnerRegister';
 // Partner Dashboard Components
 import PartnerLogin from './partner/auth/partner_login';
 import PartnerDashboard from './partner/components/Dashboard';
@@ -82,8 +81,14 @@ const CollageRegisterRoute = () => {
 };
 // Partner auth protection
 const PartnerProtected = ({ children }) => {
-  const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
-  return isPartnerAuthenticated ? children : <Navigate to="/partner/login" replace />;
+  const token = localStorage.getItem('partnerToken');
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+  
+  if (!token || !isLoggedIn) {
+    return <Navigate to="/partner/login" replace />;
+  }
+  
+  return children;
 };
 const PartnerLoginRoute = () => {
   const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
@@ -186,7 +191,6 @@ const App = () => {
             </UserPrivateRoute>
           } 
         />
-        {/* <Route path="/partner-register" element={<PartnerRegister />} /> */}
         
         {/* User routes wrapped in UserLayout with Header */}
         <Route element={<UserLayout />}>

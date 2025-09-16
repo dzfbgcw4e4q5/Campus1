@@ -3,6 +3,7 @@ const router = express.Router();
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 // Generate unique referral ID
 function generateReferralId() {
@@ -59,7 +60,7 @@ module.exports = (db) => {
     try {
       // Generate a unique referral ID
       const referralId = await generateUniqueReferralId();
-      const registrationLink = `http://localhost:3000/partner-register?referral=${referralId}`;
+      const registrationLink = `http://localhost:3000/partner/register?referral=${referralId}`;
       
       // Set expiration time (2 hours from now)
       const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -109,7 +110,7 @@ module.exports = (db) => {
     }
   });
 
-  // Partner registration
+  // Partner registration - Updated to handle all fields
   router.post('/register', async (req, res) => {
     const { 
       name, 
@@ -121,7 +122,25 @@ module.exports = (db) => {
       country, 
       zipCode, 
       referralId,
-      password 
+      password,
+      // New fields
+      companyName,
+      companyType,
+      gst,
+      aadhaar,
+      pan,
+      companyPan,
+      companyGst,
+      bankName,
+      accountNumber,
+      ifsc,
+      branch,
+      contactPerson,
+      contactMobile,
+      registeredOffice,
+      branchOffice,
+      commission,
+      partnerReferenceNumber
     } = req.body;
     
     // First, check if the referral link is valid and not expired
@@ -147,10 +166,13 @@ module.exports = (db) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
         
-        // Save partner details to database
+        // Save partner details to database with all fields
         const insertSql = `INSERT INTO partners 
-          (name, email, phone, address, city, state, country, zip_code, referral_id, password, created_at) 
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+          (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
+          company_name, company_type, gst, aadhaar, pan, company_pan, company_gst, bank_name, 
+          account_number, ifsc, branch, contact_person, contact_mobile, registered_office, 
+          branch_office, commission, partner_reference_number, created_at) 
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
           
         const params = [
           name, 
@@ -162,7 +184,24 @@ module.exports = (db) => {
           country, 
           zipCode, 
           referralId,
-          hashedPassword
+          hashedPassword,
+          companyName,
+          companyType,
+          gst,
+          aadhaar,
+          pan,
+          companyPan,
+          companyGst,
+          bankName,
+          accountNumber,
+          ifsc,
+          branch,
+          contactPerson,
+          contactMobile,
+          registeredOffice,
+          branchOffice,
+          commission,
+          partnerReferenceNumber
         ];
         
         db.query(insertSql, params, (err, result) => {
@@ -229,6 +268,171 @@ module.exports = (db) => {
       });
     });
   });
+
+  // Login endpoint
+  router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+  
+  if (!email || !password) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Email and password are required' 
+    });
+  }
+
+  try {
+    // Find partner by email
+    const sql = 'SELECT * FROM partners WHERE email = ?';
+    db.query(sql, [email], async (err, results) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ 
+          success: false, 
+          message: 'Database error' 
+        });
+      }
+
+      if (results.length === 0) {
+        return res.status(401).json({ 
+          success: false, 
+          message: 'Invalid email or password' 
+        });
+      }
+
+      const partner = results[0];
+      
+      // Compare password
+      const isMatch = await bcrypt.compare(password, partner.password);
+      if (!isMatch) {
+        return res.status(401).json({ 
+          success: false, 
+          message: 'Invalid email or password' 
+        });
+      }
+
+      // Create JWT token
+      const token = jwt.sign(
+        { id: partner.id, email: partner.email },
+        process.env.JWT_SECRET || 'your_jwt_secret',
+        { expiresIn: '24h' }
+      );
+
+      // Remove password from response by creating a new object without it
+      const partnerData = { ...partner };
+      delete partnerData.password;
+
+      res.json({
+        success: true,
+        message: 'Login successful',
+        token,
+        partner: partnerData
+      });
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Server error' 
+    });
+  }
+});
+
+
+  // Email verification endpoint
+router.post('/verify-email', async (req, res) => {
+  const { email } = req.body;
+  
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email is required' });
+  }
+
+  try {
+    // Generate a random 6-digit code
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Store the verification code with expiration (e.g., 15 minutes)
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    
+    // Save to database (you'll need to create a table for email verifications)
+    const sql = 'INSERT INTO email_verifications (email, code, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code = ?, expires_at = ?';
+    db.query(sql, [email, verificationCode, expiresAt, verificationCode, expiresAt], (err) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      // Send email with verification code
+      const transporter = createTransporter();
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: email,
+        subject: 'Email Verification',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h2 style="color: #0d6efd;">Verify Your Email</h2>
+            <p>Please use the following verification code to complete your registration:</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <span style="background-color: #f0f0f0; padding: 15px 25px; font-size: 24px; font-weight: bold; border-radius: 6px;">${verificationCode}</span>
+            </div>
+            <p>This code will expire in 15 minutes.</p>
+            <p>If you didn't request this verification, please ignore this email.</p>
+            <p>Thank you,<br>The Team</p>
+          </div>
+        `
+      };
+
+      transporter.sendMail(mailOptions, (error) => {
+        if (error) {
+          console.error(error);
+          return res.status(500).json({ success: false, message: 'Failed to send verification email' });
+        }
+        
+        res.json({ 
+          success: true, 
+          message: 'Verification code sent successfully'
+        });
+      });
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// Verify email code endpoint
+router.post('/verify-code', (req, res) => {
+  const { email, code } = req.body;
+  
+  if (!email || !code) {
+    return res.status(400).json({ success: false, message: 'Email and code are required' });
+  }
+
+  const sql = 'SELECT * FROM email_verifications WHERE email = ? AND code = ? AND expires_at > NOW()';
+  db.query(sql, [email, code], (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+    }
+    
+    // Mark email as verified
+    const updateSql = 'UPDATE email_verifications SET verified = 1 WHERE email = ?';
+    db.query(updateSql, [email], (updateErr) => {
+      if (updateErr) {
+        console.error(updateErr);
+        // Not critical, so we continue
+      }
+      
+      res.json({ 
+        success: true, 
+        message: 'Email verified successfully'
+      });
+    });
+  });
+});
 
   return router;
 };
