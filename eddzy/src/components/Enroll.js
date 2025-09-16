@@ -22,8 +22,6 @@ const CollegeForm = () => {
     Address: '',
     Pincode: '',
     Photo: null,
-    Photo2: null,
-    Photo3: null,
     GstNo: '',
     Roll: '',
     Status: '',
@@ -51,7 +49,7 @@ const CollegeForm = () => {
     latitude: '',
     longitude: '',
     AadharCard: null,
-    AadharCard2: null,
+    PanCard: null,
     Religion: '',
     Cast: '',
     Nationality: '',
@@ -219,7 +217,7 @@ const CollegeForm = () => {
         }
       });
       const fileKeys = [
-        'Photo', 'Photo2', 'Photo3', 'AadharCard', 'AadharCard2',
+        'Photo', 'AadharCard', 'PanCard',
         'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
         'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving'
       ];
@@ -317,7 +315,7 @@ const CollegeForm = () => {
           onChange={handleChange}
           className={`form-input ${errors[name] ? 'form-error' : ''}`}
           placeholder={`Enter ${label}`}
-          readOnly={(step === 1 && readOnlyFields.includes(name)) || name === 'EmailId'}
+          readOnly={(step === 1 && readOnlyFields.includes(name)) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
         />
       )}
       {errors[name] && <div className="error-message">{errors[name]}</div>}
@@ -346,14 +344,14 @@ const CollegeForm = () => {
         </div>
         {step === 0 && (
           <>
-            <div className="form-section">
+            {/* <div className="form-section">
               <h2>Primary & Identifiers</h2>
               <div className="form-grid">
                 {renderInput('id', 'Id')}
                 {renderInput('CustomerId', 'Customer Id', 'number')}
                 {renderInput('Roll', 'Roll', 'number')}
               </div>
-            </div>
+            </div> */}
             <div className="form-section">
               <h2>Personal Information</h2>
               <div className="form-grid">
@@ -401,10 +399,8 @@ const CollegeForm = () => {
               <h2>Documents / Identity</h2>
               <div className="form-grid">
                 {renderInput('Photo', 'Photo', 'file')}
-                {renderInput('Photo2', 'Photo 2', 'file')}
-                {renderInput('Photo3', 'Photo 3', 'file')}
                 {renderInput('AadharCard', 'Aadhar Card', 'file')}
-                {renderInput('AadharCard2', 'Aadhar Card 2', 'file')}
+                {renderInput('PanCard', 'PAN Card', 'file')}
               </div>
             </div>
           </>

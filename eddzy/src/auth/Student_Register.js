@@ -90,8 +90,8 @@ const StudentRegister = () => {
     }
     
     // Referral ID validation (optional field)
-    if (formData.referralId && !/^[A-Z0-9]{6,12}$/i.test(formData.referralId)) {
-      newErrors.referralId = 'Referral ID must be 6-12 alphanumeric characters';
+    if (formData.referralId && !/^[a-zA-Z0-9]{6,20}$/i.test(formData.referralId)) {
+      newErrors.referralId = 'Referral ID must be 6-20 alphanumeric characters';
     }
     
     if (!formData.password) {
