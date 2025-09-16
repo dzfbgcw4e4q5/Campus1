@@ -1,19 +1,35 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import "../styles/Users.css";
 
+const USERS_KEY = "users"; // LocalStorage key for users
+
 const initialUsers = [
-  { id: "P-1001", name: "Alice Johnson", email: "alice@example.com", contact: "+1 555-2010", status: "active" },
-  { id: "P-1002", name: "Bob Smith", email: "bob@example.com", contact: "+1 555-3050", status: "inactive" },
-  { id: "P-1003", name: "Carol Lee", email: "carol@example.com", contact: "+1 555-7788", status: "hold" },
-  { id: "P-1004", name: "David Kim", email: "david@example.com", contact: "+1 555-6622", status: "active" },
+  { id: "P-1001", name: "Alice Johnson", email: "alice@example.com", university: "State University", course: "Computer Science", amount: 1500 },
+  { id: "P-1002", name: "Bob Smith", email: "bob@example.com", university: "Tech Institute", course: "Data Science", amount: 1200 },
+  { id: "P-1003", name: "Carol Lee", email: "carol@example.com", university: "City College", course: "Engineering", amount: 1800 },
+  { id: "P-1004", name: "David Kim", email: "david@example.com", university: "Global University", course: "Business Analytics", amount: 2000 },
 ];
 
 const Users = () => {
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useState(() => {
+    const saved = localStorage.getItem(USERS_KEY);
+    return saved ? JSON.parse(saved) : initialUsers;
+  });
+
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(new Date());
 
-  // Update time every second for the header
+  // get partner commission % from localStorage
+  const partnerUser = JSON.parse(localStorage.getItem("partnerUser")) || {};
+  const commissionPercent = partnerUser.commission || 0;
+
+  // Save users to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }, [users]);
+
+  // Update time every second
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
@@ -28,34 +44,16 @@ const Users = () => {
     hour12: true,
   }).format(now);
 
-  // Filtered users
+  // Filter users
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return users;
     return users.filter((u) =>
-      [u.id, u.name, u.email, u.contact].some((v) => String(v).toLowerCase().includes(q))
-    );
-  }, [query, users]);
-
-  // Toggle hold/active status
-  const toggleStatus = (id) => {
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === id
-          ? { ...u, status: u.status === "hold" ? "active" : "hold" }
-          : u
+      [u.id, u.name, u.email, u.university, u.course, u.amount].some((v) =>
+        String(v).toLowerCase().includes(q)
       )
     );
-  };
-
-  // Delete user
-  const deleteUser = (id) => {
-    const user = users.find((u) => u.id === id);
-    if (!user) return;
-    if (window.confirm(`Delete user ${user.name} (${user.id})?`)) {
-      setUsers((prev) => prev.filter((u) => u.id !== id));
-    }
-  };
+  }, [query, users]);
 
   return (
     <div className="users-container">
@@ -70,7 +68,7 @@ const Users = () => {
         {/* Search bar */}
         <input
           type="text"
-          placeholder="Search by ID, name, email, contact..."
+          placeholder="Search by ID, name, email, university, course, amount..."
           className="search-bar"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -89,42 +87,35 @@ const Users = () => {
           <table className="users-table">
             <thead>
               <tr>
-                <th>Partner ID</th>
+                <th>User ID</th>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Contact</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>University</th>
+                <th>Course Name</th>
+                <th>Amount</th>
+                <th>Partner Amount ({commissionPercent}%)</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td className="no-data" colSpan={6}>No users found</td>
+                  <td className="no-data" colSpan={7}>No users found</td>
                 </tr>
               ) : (
-                filtered.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.id}</td>
-                    <td>{u.name}</td>
-                    <td>{u.email}</td>
-                    <td>{u.contact}</td>
-                    <td>
-                      <span className={`status-badge ${u.status}`}>
-                        {u.status.charAt(0).toUpperCase() + u.status.slice(1)}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        className={`action-btn ${u.status === "hold" ? "activate" : "hold"}`}
-                        onClick={() => toggleStatus(u.id)}
-                      >
-                        {u.status === "hold" ? "Activate" : "Hold"}
-                      </button>
-                      <button className="action-btn delete" onClick={() => deleteUser(u.id)}>Delete</button>
-                    </td>
-                  </tr>
-                ))
+                filtered.map((u) => {
+                  const partnerAmount = (u.amount * commissionPercent) / 100;
+                  return (
+                    <tr key={u.id}>
+                      <td>{u.id}</td>
+                      <td>{u.name}</td>
+                      <td>{u.email}</td>
+                      <td>{u.university}</td>
+                      <td>{u.course}</td>
+                      <td>${u.amount.toLocaleString()}</td>
+                      <td>${partnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

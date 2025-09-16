@@ -1,3 +1,4 @@
+
 .page {
   padding: 20px;
   margin-left: calc(15% + 40px); /* account for sidebar width + padding */
@@ -29,7 +30,7 @@
 
 .cards-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr; /* Updated to single column */
   gap: 12px;
   margin-bottom: 20px;
 }

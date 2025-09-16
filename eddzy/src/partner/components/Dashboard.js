@@ -7,15 +7,6 @@ const USERS_KEY = "users"; // array of { id, name, email, phone, partnerId, stat
 const PARTNER_USER_KEY = "partnerUser"; // registration details
 
 const Dashboard = () => {
-  // Read partner details saved during registration
-  const [partner, setPartner] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(PARTNER_USER_KEY)) || {};
-    } catch {
-      return {};
-    }
-  });
-
   // Dashboard data from backend
   const [dashboardData, setDashboardData] = useState({
     partnerId: "",
@@ -52,6 +43,15 @@ const Dashboard = () => {
     
     fetchDashboardData();
   }, []);
+
+  // Read partner details saved during registration
+  const [partner, setPartner] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(PARTNER_USER_KEY)) || {};
+    } catch {
+      return {};
+    }
+  });
 
   // Users state (scoped to partner)
   const [users, setUsers] = useState(() => {
@@ -154,10 +154,7 @@ const Dashboard = () => {
   // Metrics
   const totals = useMemo(() => {
     const t = partnerUsersAll.length;
-    const active = partnerUsersAll.filter((u) => u.status === "Active").length;
-    const hold = partnerUsersAll.filter((u) => u.status === "Hold").length;
-    const deleted = partnerUsersAll.filter((u) => u.status === "Deleted").length;
-    return { total: t, active, hold, deleted };
+    return { total: t };
   }, [partnerUsersAll]);
 
   // Hover state for cards
@@ -169,21 +166,16 @@ const Dashboard = () => {
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
   ];
 
-  // Optional overrides: provide 12 values each for total/active/hold/deleted in localStorage.chartOverrides
+  // Optional overrides: provide 12 values for total in localStorage.chartOverrides
   const defaultChartOverrides = {
     total: [120, 150, 170, 200, 230, 260, 300, 340, 380, 420, 460, 500],
-    active: [90, 110, 130, 150, 170, 190, 220, 240, 270, 300, 330, 360],
-    hold: [15, 18, 20, 22, 25, 27, 30, 32, 35, 38, 40, 45],
-    deleted: [5, 7, 10, 12, 15, 16, 18, 20, 22, 24, 25, 28],
   };
   const chartOverrides = (() => {
     try {
       const stored = JSON.parse(localStorage.getItem("chartOverrides"));
       if (
         stored &&
-        ["total", "active", "hold", "deleted"].every(
-          (k) => Array.isArray(stored[k]) && stored[k].length === 12
-        )
+        Array.isArray(stored.total) && stored.total.length === 12
       ) {
         return stored;
       }
@@ -211,53 +203,23 @@ const Dashboard = () => {
     ),
     [totals.total, chartOverrides]
   );
-  const activeTrend = useMemo(
-    () => (
-      Array.isArray(chartOverrides?.active) && chartOverrides.active.length === 12
-        ? chartOverrides.active.map(Number)
-        : makeTrend(totals.active, 12)
-    ),
-    [totals.active, chartOverrides]
-  );
-  const holdTrend = useMemo(
-    () => (
-      Array.isArray(chartOverrides?.hold) && chartOverrides.hold.length === 12
-        ? chartOverrides.hold.map(Number)
-        : makeTrend(totals.hold, 12)
-    ),
-    [totals.hold, chartOverrides]
-  );
-  const deletedTrend = useMemo(
-    () => (
-      Array.isArray(chartOverrides?.deleted) && chartOverrides.deleted.length === 12
-        ? chartOverrides.deleted.map(Number)
-        : makeTrend(totals.deleted, 12)
-    ),
-    [totals.deleted, chartOverrides]
-  );
 
   const userSeries = useMemo(
     () => [
       { label: "Total", values: usersTrend, color: "#6366f1" },
-      { label: "Active", values: activeTrend, color: "#1976d2" },
-      { label: "On Hold", values: holdTrend, color: "#fb8c00" },
-      { label: "Deleted", values: deletedTrend, color: "#e53935" },
     ],
-    [usersTrend, activeTrend, holdTrend, deletedTrend]
+    [usersTrend]
   );
 
   // Display totals: use live partner totals when present; otherwise fall back to peak chart values
   const displayTotals = useMemo(() => {
-    const hasLive = (totals.total || totals.active || totals.hold || totals.deleted) > 0;
+    const hasLive = totals.total > 0;
     if (hasLive) return totals;
     const safeMax = (arr) => (Array.isArray(arr) && arr.length ? Math.max(...arr.map((n) => Number(n) || 0)) : 0);
     return {
       total: safeMax(usersTrend),
-      active: safeMax(activeTrend),
-      hold: safeMax(holdTrend),
-      deleted: safeMax(deletedTrend),
     };
-  }, [totals, usersTrend, activeTrend, holdTrend, deletedTrend]);
+  }, [totals, usersTrend]);
 
   // Extend revenue to 12 months
   const makeRevenue = (seed, monthsCount = 12) => {
@@ -392,10 +354,7 @@ const Dashboard = () => {
   };
 
   const cardVariants = {
-    total: { background: "#e8f5e9", label: "Total Users", value: displayTotals.total, hoverKey: "total" },
-    active: { background: "#e3f2fd", label: "Active", value: displayTotals.active, hoverKey: "active" },
-    hold: { background: "#fff3e0", label: "On Hold", value: displayTotals.hold, hoverKey: "hold" },
-    deleted: { background: "#ffebee", label: "Deleted", value: displayTotals.deleted, hoverKey: "deleted" },
+    total: { background: "#e8f5e9", label: "Total Partner Users", value: displayTotals.total, hoverKey: "total" },
   };
 
   if (loading) {
