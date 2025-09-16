@@ -50,6 +50,16 @@ const Navbar = () => {
             👥 Users
           </NavLink>
           <NavLink
+            to="/partner/payment-history"
+            style={({ isActive }) => ({
+              ...styles.navLink,
+              backgroundColor: isActive ? "#b3d9ff" : "transparent",
+              color: isActive ? "#fff" : "#333",
+            })}
+          >
+            👥 Payment History
+          </NavLink>
+          <NavLink
             to="/partner/contact"
             style={({ isActive }) => ({
               ...styles.navLink,

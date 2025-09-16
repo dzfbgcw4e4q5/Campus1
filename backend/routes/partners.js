@@ -531,7 +531,7 @@ router.post('/verify-code', (req, res) => {
   });
 
   // Get partner dashboard data (referral ID and commission)
-  router.get('/dashboard', verifyToken, (req, res) => {
+router.get('/dashboard', verifyToken, (req, res) => {
     const partnerId = req.user.id;
     
     const sql = `
@@ -562,7 +562,6 @@ router.post('/verify-code', (req, res) => {
     });
   });
 
-  return router;
 
 
   return router;

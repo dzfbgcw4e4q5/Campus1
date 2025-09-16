@@ -52,6 +52,7 @@ import AdministrationDetails from './partner/components/AdministrationDetails';
 import Contact from './partner/components/Contact';
 import PartnerUsers from './partner/components/Users';
 import PartnerNavbar from './partner/components/Navbar';
+import PaymentHistory from './partner/components/PaymentHistory';
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -152,6 +153,7 @@ const App = () => {
             <Route path="dashboard" element={<PartnerDashboard />} />
             <Route path="administration" element={<AdministrationDetails />} />
             <Route path="users" element={<PartnerUsers />} />
+            <Route path="payment-history" element={<PaymentHistory />} />
             <Route path="contact" element={<Contact />} />
           </Route>
         </Route>
