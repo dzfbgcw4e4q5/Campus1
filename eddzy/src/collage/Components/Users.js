@@ -713,7 +713,7 @@ function Users() {
             <button>
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/profile")}>
+            <button onClick={() => navigate("/collage/profile")}>
               <i className="fa-solid fa-user"></i>
             </button>
           </div>

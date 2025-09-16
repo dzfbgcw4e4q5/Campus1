@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaAngleDown } from "react-icons/fa"; // Import FaAngleDown for dropdown arrow
@@ -299,6 +298,43 @@ export default function Navbar() {
       padding: 0,
       margin: 0,
     },
+    // New styles for buttons
+    loginButton: {
+      backgroundColor: "#4A90E2",
+      color: "white",
+      padding: "10px 20px",
+      borderRadius: "8px",
+      fontWeight: "600",
+      border: "none",
+      cursor: "pointer",
+      transition: "all 0.3s ease",
+      display: "flex",
+      alignItems: "center",
+      boxShadow: "0 2px 5px rgba(74, 144, 226, 0.3)",
+      textDecoration: "none",
+    },
+    loginButtonHover: {
+      backgroundColor: "#3A7BC8",
+      boxShadow: "0 4px 8px rgba(74, 144, 226, 0.4)",
+    },
+    registerButton: {
+      backgroundColor: "#00A884",
+      color: "white",
+      padding: "10px 20px",
+      borderRadius: "8px",
+      fontWeight: "600",
+      border: "none",
+      cursor: "pointer",
+      transition: "all 0.3s ease",
+      display: "flex",
+      alignItems: "center",
+      boxShadow: "0 2px 5px rgba(0, 168, 132, 0.3)",
+      textDecoration: "none",
+    },
+    registerButtonHover: {
+      backgroundColor: "#008F6F",
+      boxShadow: "0 4px 8px rgba(0, 168, 132, 0.4)",
+    },
   };
 
   const getPathForMenuItem = (menu, item) => {
@@ -320,17 +356,6 @@ export default function Navbar() {
           default:
             return "/";
         }
-      case "login":
-        switch (item) {
-          case "Student Login":
-            return "/student-login";
-          case "Superadmin Login":
-            return "/admin";
-          default:
-            return "/";
-        }
-      case "register":
-        return "/student-register";
       default:
         return "/";
     }
@@ -546,32 +571,30 @@ export default function Navbar() {
           ) : (
             <>
               <li style={styles.navItem}>
-                <span
+                <Link
+                  to="/student-login"
                   style={{
-                    ...styles.navLink,
-                    ...(hoveredItem === "login" ? styles.navLinkHover : {}),
+                    ...styles.loginButton,
+                    ...(hoveredItem === "login" ? styles.loginButtonHover : {}),
                   }}
-                  onClick={() => toggleDropdown("login")}
                   onMouseEnter={() => setHoveredItem("login")}
                   onMouseLeave={() => setHoveredItem(null)}
                 >
-                  Login <FaAngleDown style={styles.dropdownArrow} />
-                </span>
-                {openDropdown === "login" && renderDropdown("login", ["Student Login", "Superadmin Login"])}
+                  Login
+                </Link>
               </li>
               <li style={styles.navItem}>
-                <span
+                <Link
+                  to="/student-register"
                   style={{
-                    ...styles.navLink,
-                    ...(hoveredItem === "register" ? styles.navLinkHover : {}),
+                    ...styles.registerButton,
+                    ...(hoveredItem === "register" ? styles.registerButtonHover : {}),
                   }}
-                  onClick={() => toggleDropdown("register")}
                   onMouseEnter={() => setHoveredItem("register")}
                   onMouseLeave={() => setHoveredItem(null)}
                 >
-                  Register <FaAngleDown style={styles.dropdownArrow} />
-                </span>
-                {openDropdown === "register" && renderDropdown("register", ["Student Register"])}
+                  Register
+                </Link>
               </li>
             </>
           )}

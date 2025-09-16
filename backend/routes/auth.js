@@ -37,12 +37,12 @@ module.exports = (db) => {
     }
     return res.status(401).json({ error: 'Unauthorized' });
   };
-
+  
   // Helper function to generate OTP
   const generateOTP = () => {
     return Math.floor(100000 + Math.random() * 900000).toString();
   };
-
+  
   // Helper function to send OTP email
   const sendOTPEmail = async (email, otp) => {
     try {
@@ -54,7 +54,7 @@ module.exports = (db) => {
           pass: process.env.EMAIL_PASS
         }
       });
-
+      
       const mailOptions = {
         from: process.env.EMAIL_FROM,
         to: email,
@@ -72,7 +72,7 @@ module.exports = (db) => {
           </div>
         `
       };
-
+      
       const info = await transporter.sendMail(mailOptions);
       console.log('Email sent: ', info.messageId);
       return true;
@@ -81,47 +81,46 @@ module.exports = (db) => {
       return false;
     }
   };
-
+  
   // Helper function to send OTP email for admin registration
-const sendAdminOTPEmail = async (email, otp) => {
-  try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
-    });
-    
-    const mailOptions = {
-      from: process.env.EMAIL_FROM,
-      to: email,
-      subject: 'Admin Registration Verification Code',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
-          <h2 style="color: #333;">Admin Registration Verification</h2>
-          <p>Thank you for registering as an admin. Please use the following OTP to verify your email address:</p>
-          <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
-            ${otp}
+  const sendAdminOTPEmail = async (email, otp) => {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS
+        }
+      });
+      
+      const mailOptions = {
+        from: process.env.EMAIL_FROM,
+        to: email,
+        subject: 'Admin Registration Verification Code',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
+            <h2 style="color: #333;">Admin Registration Verification</h2>
+            <p>Thank you for registering as an admin. Please use the following OTP to verify your email address:</p>
+            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
+              ${otp}
+            </div>
+            <p>This OTP will expire in 15 minutes.</p>
+            <p>If you did not request this, please ignore this email.</p>
+            <p>Thank you,<br>Your Team</p>
           </div>
-          <p>This OTP will expire in 15 minutes.</p>
-          <p>If you did not request this, please ignore this email.</p>
-          <p>Thank you,<br>Your Team</p>
-        </div>
-      `
-    };
-    
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Admin OTP email sent: ', info.messageId);
-    return true;
-  } catch (error) {
-    console.error('Error sending admin OTP email:', error);
-    return false;
-  }
-};
+        `
+      };
+      
+      const info = await transporter.sendMail(mailOptions);
+      console.log('Admin OTP email sent: ', info.messageId);
+      return true;
+    } catch (error) {
+      console.error('Error sending admin OTP email:', error);
+      return false;
+    }
+  };
 
-
-  // Ensure students table has OTP columns
+  // Ensure students table has OTP columns and referral_id
   const ensureStudentsTableColumns = () => {
     return new Promise((resolve, reject) => {
       // First check if students table exists
@@ -139,7 +138,8 @@ const sendAdminOTPEmail = async (email, otp) => {
         const requiredColumns = [
           { name: 'otp', definition: 'VARCHAR(6) NULL' },
           { name: 'otp_expires', definition: 'DATETIME NULL' },
-          { name: 'is_verified', definition: 'BOOLEAN DEFAULT 0' }
+          { name: 'is_verified', definition: 'BOOLEAN DEFAULT 0' },
+          { name: 'referral_id', definition: 'VARCHAR(50) NULL' } // New referral_id column
         ];
         
         const alterQueries = [];
@@ -176,18 +176,18 @@ const sendAdminOTPEmail = async (email, otp) => {
       });
     });
   };
-
+  
   // Call this function to ensure columns exist
   ensureStudentsTableColumns()
     .then(() => console.log('Students table columns verified'))
     .catch(err => console.error('Error ensuring students table columns:', err));
-
-  // Register route with OTP
+  
+  // Register route with OTP and referral ID
   router.post('/register', async (req, res) => {
     try {
-      const { username, email, password, mobileNumber } = req.body;
+      const { username, email, password, mobileNumber, referralId } = req.body;
       
-      console.log('Registration attempt:', { username, email, mobileNumber });
+      console.log('Registration attempt:', { username, email, mobileNumber, referralId });
       
       if (!username || !email || !password || !mobileNumber) {
         return res.status(400).json({ msg: 'All fields are required' });
@@ -212,10 +212,10 @@ const sendAdminOTPEmail = async (email, otp) => {
         console.log('Generated OTP:', otp);
         console.log('OTP Expires:', otpExpires);
         
-        // Insert user with OTP
+        // Insert user with OTP and referral ID
         db.query(
-          'INSERT INTO students (username, email, password, mobile_number, otp, otp_expires) VALUES (?, ?, ?, ?, ?, ?)',
-          [username, email, hashedPassword, mobileNumber, otp, otpExpires],
+          'INSERT INTO students (username, email, password, mobile_number, referral_id, otp, otp_expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [username, email, hashedPassword, mobileNumber, referralId, otp, otpExpires],
           async (err, result) => {
             if (err) {
               console.error('Database error during insert:', err);
@@ -224,12 +224,12 @@ const sendAdminOTPEmail = async (email, otp) => {
             
             console.log('User inserted successfully. Insert ID:', result.insertId);
             
-            // Verify the OTP was stored by retrieving it
-            db.query('SELECT otp, otp_expires FROM students WHERE id = ?', [result.insertId], (err, rows) => {
+            // Verify the data was stored by retrieving it
+            db.query('SELECT otp, otp_expires, referral_id FROM students WHERE id = ?', [result.insertId], (err, rows) => {
               if (err) {
-                console.error('Error verifying OTP storage:', err);
+                console.error('Error verifying data storage:', err);
               } else {
-                console.log('Stored OTP data:', rows[0]);
+                console.log('Stored data:', rows[0]);
               }
             });
             
@@ -285,7 +285,8 @@ const sendAdminOTPEmail = async (email, otp) => {
           email: student.email, 
           storedOTP: student.otp, 
           otpExpires: student.otp_expires,
-          isVerified: student.is_verified 
+          isVerified: student.is_verified,
+          referralId: student.referral_id
         });
         
         // Check if OTP matches and is not expired
@@ -346,7 +347,8 @@ const sendAdminOTPEmail = async (email, otp) => {
         console.log('Student found for resend:', { 
           id: student.id, 
           email: student.email, 
-          isVerified: student.is_verified 
+          isVerified: student.is_verified,
+          referralId: student.referral_id
         });
         
         // Check if already verified
@@ -433,14 +435,15 @@ const sendAdminOTPEmail = async (email, otp) => {
         email: user.email 
       }, process.env.JWT_SECRET, { expiresIn: '1h' });
       
-      // Return user object with all necessary fields
+      // Return user object with all necessary fields including referral_id
       res.json({ 
         msg: 'Login successful', 
         token,
         user: {
           id: user.id,
           email: user.email,
-          colg_id: user.colg_id // Include college ID if available
+          colg_id: user.colg_id,
+          referral_id: user.referral_id // Include referral_id in response
         },
         verified: true
       });
@@ -463,26 +466,6 @@ const sendAdminOTPEmail = async (email, otp) => {
   `, (err) => {
     if (err) console.error('Failed to ensure superadmin table:', err);
   });
-  
-  // // Ensure admin table exists for collage admins
-  // db.query(`
-  //   CREATE TABLE IF NOT EXISTS admin (
-  //     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  //     name VARCHAR(150) NOT NULL,
-  //     email VARCHAR(255) NOT NULL UNIQUE,
-  //     phone_no VARCHAR(20) NULL,
-  //     colg_id VARCHAR(50) NOT NULL,
-  //     password VARCHAR(255) NOT NULL,
-  //     profile_photo LONGBLOB NULL,
-  //     photo_mime VARCHAR(100) DEFAULT 'image/jpeg',
-  //     session_id VARCHAR(255) NULL,
-  //     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  //     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  //     PRIMARY KEY (id)
-  //   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-  // `, (err) => {
-  //   if (err) console.error('Failed to ensure admin table:', err);
-  // });
   
   // Superadmin: Register (multipart/form-data)
   router.post('/superadmin/register', async (req, res) => {
@@ -599,12 +582,128 @@ const sendAdminOTPEmail = async (email, otp) => {
       res.json({ msg: 'Profile image removed', removed: true });
     });
   });
-  
 
-// Admin Registration endpoint with OTP verification
+  // Add these endpoints to your router
+
+// Check if email exists endpoint
+router.post('/admin/check-email', (req, res) => {
+  const { email } = req.body;
+  
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+  
+  // Check if email already exists in admin table
+  db.query('SELECT id FROM admin WHERE email = ?', [email.toLowerCase()], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    
+    // Return whether email exists
+    res.json({ exists: results.length > 0 });
+  });
+});
+
+// Send email OTP endpoint
+router.post('/admin/send-email-otp', async (req, res) => {
+  const { email } = req.body;
+  
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+  
+  try {
+    // Generate OTP
+    const otp = generateOTP();
+    const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+    
+    // Store OTP in temporary table or session
+    // For simplicity, we'll use a temporary table approach
+    db.query(
+      `INSERT INTO email_verification_otps (email, otp, expires_at) 
+       VALUES (?, ?, ?) 
+       ON DUPLICATE KEY UPDATE otp = ?, expires_at = ?`,
+      [email.toLowerCase(), otp, otpExpires, otp, otpExpires],
+      async (err) => {
+        if (err) {
+          console.error('Error storing OTP:', err);
+          return res.status(500).json({ error: 'Failed to generate OTP' });
+        }
+        
+        // Send OTP email
+        const emailSent = await sendAdminOTPEmail(email, otp);
+        
+        if (emailSent) {
+          res.json({ msg: 'OTP sent successfully' });
+        } else {
+          res.status(500).json({ error: 'Failed to send OTP email' });
+        }
+      }
+    );
+  } catch (error) {
+    console.error('Error in send-email-otp:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Verify email OTP endpoint
+router.post('/admin/verify-email-otp', (req, res) => {
+  const { email, otp } = req.body;
+  
+  if (!email || !otp) {
+    return res.status(400).json({ error: 'Email and OTP are required' });
+  }
+  
+  // Check if OTP exists and is valid
+  db.query(
+    'SELECT * FROM email_verification_otps WHERE email = ? AND otp = ? AND expires_at > NOW()',
+    [email.toLowerCase(), otp],
+    (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(400).json({ error: 'Invalid or expired OTP' });
+      }
+      
+      // Delete the OTP record after successful verification
+      db.query(
+        'DELETE FROM email_verification_otps WHERE email = ?',
+        [email.toLowerCase()],
+        (err) => {
+          if (err) {
+            console.error('Error deleting OTP record:', err);
+            // Continue even if delete fails
+          }
+          
+          res.json({ msg: 'Email verified successfully' });
+        }
+      );
+    }
+  );
+});
+
+// Create the email_verification_otps table if it doesn't exist
+db.query(`
+  CREATE TABLE IF NOT EXISTS email_verification_otps (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    otp VARCHAR(6) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY (email)
+  )
+`, (err) => {
+  if (err) console.error('Failed to create email_verification_otps table:', err);
+});
+
+// Update the admin registration endpoint to handle email_verified flag
 router.post('/admin/register', async (req, res) => {
   try {
-    const { name, email, phone_no, colg_id, password } = req.body;
+    const { name, email, phone_no, colg_id, password, email_verified } = req.body;
     
     if (!name || !email || !colg_id || !password) {
       return res.status(400).json({ error: 'Name, email, college ID, and password are required' });
@@ -644,10 +743,6 @@ router.post('/admin/register', async (req, res) => {
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(password, salt);
             
-            // Generate OTP
-            const otp = generateOTP();
-            const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
-            
             // Get profile photo if uploaded
             const file = req.files?.profile_photo;
             const imageBuf = file ? file.data : null;
@@ -673,9 +768,7 @@ router.post('/admin/register', async (req, res) => {
                     password = ?, 
                     profile_photo = ?, 
                     photo_mime = ?, 
-                    otp = ?, 
-                    otp_expires = ?, 
-                    is_verified = 0 
+                    is_verified = ? 
                     WHERE email = ?`,
                     [
                       name, 
@@ -684,8 +777,7 @@ router.post('/admin/register', async (req, res) => {
                       hashedPassword, 
                       imageBuf, 
                       imageMime, 
-                      otp, 
-                      otpExpires,
+                      email_verified ? 1 : 0, // Use the email_verified flag
                       email.toLowerCase()
                     ],
                     async (err4) => {
@@ -694,29 +786,53 @@ router.post('/admin/register', async (req, res) => {
                         return res.status(500).json({ error: 'Server error' });
                       }
                       
-                      // Send OTP email
-                      const emailSent = await sendAdminOTPEmail(email, otp);
-                      
-                      if (emailSent) {
+                      // If email is already verified, no need to send OTP
+                      if (email_verified) {
                         res.status(200).json({ 
-                          msg: 'Registration updated. Please check your email for verification code.',
-                          emailSent: true,
-                          requiresVerification: true
+                          msg: 'Registration successful. You can now login.',
+                          requiresVerification: false
                         });
                       } else {
-                        res.status(500).json({ 
-                          error: 'Failed to send verification email. Please try again.',
-                          emailSent: false
-                        });
+                        // Generate OTP
+                        const otp = generateOTP();
+                        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+                        
+                        // Update admin record with OTP
+                        db.query(
+                          'UPDATE admin SET otp = ?, otp_expires = ? WHERE id = ?',
+                          [otp, otpExpires, existingAdmin[0].id],
+                          async (err5) => {
+                            if (err5) {
+                              console.error('Error updating OTP:', err5);
+                              return res.status(500).json({ error: 'Server error' });
+                            }
+                            
+                            // Send OTP email
+                            const emailSent = await sendAdminOTPEmail(email, otp);
+                            
+                            if (emailSent) {
+                              res.status(200).json({ 
+                                msg: 'Registration updated. Please check your email for verification code.',
+                                emailSent: true,
+                                requiresVerification: true
+                              });
+                            } else {
+                              res.status(500).json({ 
+                                error: 'Failed to send verification email. Please try again.',
+                                emailSent: false
+                              });
+                            }
+                          }
+                        );
                       }
                     }
                   );
                 } else {
-                  // Create new admin record with is_verified = 0
+                  // Create new admin record
                   db.query(
                     `INSERT INTO admin 
-                    (name, email, phone_no, colg_id, password, profile_photo, photo_mime, otp, otp_expires, is_verified) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+                    (name, email, phone_no, colg_id, password, profile_photo, photo_mime, is_verified) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                     [
                       name, 
                       email.toLowerCase(), 
@@ -725,8 +841,7 @@ router.post('/admin/register', async (req, res) => {
                       hashedPassword, 
                       imageBuf, 
                       imageMime, 
-                      otp, 
-                      otpExpires
+                      email_verified ? 1 : 0 // Use the email_verified flag
                     ],
                     async (err5) => {
                       if (err5) {
@@ -734,20 +849,44 @@ router.post('/admin/register', async (req, res) => {
                         return res.status(500).json({ error: 'Server error' });
                       }
                       
-                      // Send OTP email
-                      const emailSent = await sendAdminOTPEmail(email, otp);
-                      
-                      if (emailSent) {
+                      // If email is already verified, no need to send OTP
+                      if (email_verified) {
                         res.status(200).json({ 
-                          msg: 'Registration initiated. Please check your email for verification code.',
-                          emailSent: true,
-                          requiresVerification: true
+                          msg: 'Registration successful. You can now login.',
+                          requiresVerification: false
                         });
                       } else {
-                        res.status(500).json({ 
-                          error: 'Failed to send verification email. Please try again.',
-                          emailSent: false
-                        });
+                        // Generate OTP
+                        const otp = generateOTP();
+                        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+                        
+                        // Update admin record with OTP
+                        db.query(
+                          'UPDATE admin SET otp = ?, otp_expires = ? WHERE id = ?',
+                          [otp, otpExpires, existingAdmin[0].id],
+                          async (err6) => {
+                            if (err6) {
+                              console.error('Error updating OTP:', err6);
+                              return res.status(500).json({ error: 'Server error' });
+                            }
+                            
+                            // Send OTP email
+                            const emailSent = await sendAdminOTPEmail(email, otp);
+                            
+                            if (emailSent) {
+                              res.status(200).json({ 
+                                msg: 'Registration initiated. Please check your email for verification code.',
+                                emailSent: true,
+                                requiresVerification: true
+                              });
+                            } else {
+                              res.status(500).json({ 
+                                error: 'Failed to send verification email. Please try again.',
+                                emailSent: false
+                              });
+                            }
+                          }
+                        );
                       }
                     }
                   );
@@ -763,53 +902,61 @@ router.post('/admin/register', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
-
-// Admin Registration Verify OTP endpoint
-router.post('/admin/register-verify', (req, res) => {
-  try {
-    const { email, otp } = req.body;
+  
+  // Update the admin login endpoint to check verification status
+  router.post('/admin/login', (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
     
-    if (!email || !otp) {
-      return res.status(400).json({ error: 'Email and OTP are required' });
-    }
-    
-    // Find admin record by email
-    db.query(
-      'SELECT * FROM admin WHERE email = ? AND is_verified = 0',
-      [email.toLowerCase()],
-      (err, results) => {
+    db.query('SELECT * FROM admin WHERE email = ?', [email.toLowerCase()], async (err, rows) => {
+      if (err) return res.status(500).json({ error: 'Server error' });
+      if (rows.length === 0) return res.status(400).json({ error: 'Invalid credentials' });
+      
+      const admin = rows[0];
+      
+      // Check if admin is verified
+      if (!admin.is_verified) {
+        return res.status(401).json({ 
+          error: 'Please verify your email before logging in',
+          verified: false
+        });
+      }
+      
+      const isMatch = await bcrypt.compare(password, admin.password);
+      if (!isMatch) return res.status(400).json({ error: 'Invalid credentials' });
+      
+      // Check if session exists
+      if (!req.session) {
+        return res.status(500).json({ error: 'Session not available' });
+      }
+      
+      // Create a new session
+      req.session.regenerate((err) => {
         if (err) {
-          console.error('Database error:', err);
+          console.error('Session regeneration error:', err);
           return res.status(500).json({ error: 'Server error' });
         }
         
-        if (results.length === 0) {
-          return res.status(404).json({ error: 'Registration not found or already verified' });
-        }
+        // Set session data
+        req.session.adminId = admin.id;
+        req.session.role = 'admin';
         
-        const admin = results[0];
-        
-        // Check if OTP matches and is not expired
-        if (admin.otp !== otp) {
-          return res.status(400).json({ error: 'Invalid OTP' });
-        }
-        
-        if (new Date() > new Date(admin.otp_expires)) {
-          return res.status(400).json({ error: 'OTP expired' });
-        }
-        
-        // Update admin record to verified and clear OTP
-        db.query(
-          'UPDATE admin SET is_verified = 1, otp = NULL, otp_expires = NULL WHERE id = ?',
-          [admin.id],
-          (err2) => {
-            if (err2) {
-              console.error('Error updating admin verification status:', err2);
+        // Update admin record with session ID
+        db.query('UPDATE admin SET session_id = ? WHERE id = ?', [req.sessionID, admin.id], (err) => {
+          if (err) {
+            console.error('Error updating session ID:', err);
+            return res.status(500).json({ error: 'Server error' });
+          }
+          
+          // Save session
+          req.session.save((err) => {
+            if (err) {
+              console.error('Session save error:', err);
               return res.status(500).json({ error: 'Server error' });
             }
             
-            res.status(200).json({
-              msg: 'Registration verified successfully. You can now login.',
+            res.json({
+              msg: 'Login successful',
               admin: {
                 id: admin.id,
                 name: admin.name,
@@ -819,147 +966,11 @@ router.post('/admin/register-verify', (req, res) => {
                 image_url: `/api/auth/admin/photo/${admin.id}`
               }
             });
-          }
-        );
-      }
-    );
-  } catch (error) {
-    console.error('Unexpected error in admin registration verification:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// Admin Registration Resend OTP endpoint
-router.post('/admin/register-resend-otp', (req, res) => {
-  try {
-    const { email } = req.body;
-    
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
-    }
-    
-    // Find admin record by email
-    db.query(
-      'SELECT * FROM admin WHERE email = ? AND is_verified = 0',
-      [email.toLowerCase()],
-      async (err, results) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ error: 'Server error' });
-        }
-        
-        if (results.length === 0) {
-          return res.status(404).json({ error: 'Registration not found or already verified' });
-        }
-        
-        const admin = results[0];
-        
-        // Generate new OTP
-        const otp = generateOTP();
-        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
-        
-        // Update admin record with new OTP
-        db.query(
-          'UPDATE admin SET otp = ?, otp_expires = ? WHERE id = ?',
-          [otp, otpExpires, admin.id],
-          async (err2) => {
-            if (err2) {
-              console.error('Error updating OTP:', err2);
-              return res.status(500).json({ error: 'Server error' });
-            }
-            
-            // Send OTP email
-            const emailSent = await sendAdminOTPEmail(email, otp);
-            
-            if (emailSent) {
-              res.status(200).json({ 
-                msg: 'OTP resent successfully. Please check your email.',
-                emailSent: true
-              });
-            } else {
-              res.status(500).json({ 
-                error: 'Failed to send verification email. Please try again.',
-                emailSent: false
-              });
-            }
-          }
-        );
-      }
-    );
-  } catch (error) {
-    console.error('Unexpected error in admin OTP resend:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// Update the admin login endpoint to check verification status
-router.post('/admin/login', (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-  
-  db.query('SELECT * FROM admin WHERE email = ?', [email.toLowerCase()], async (err, rows) => {
-    if (err) return res.status(500).json({ error: 'Server error' });
-    if (rows.length === 0) return res.status(400).json({ error: 'Invalid credentials' });
-    
-    const admin = rows[0];
-    
-    // Check if admin is verified
-    if (!admin.is_verified) {
-      return res.status(401).json({ 
-        error: 'Please verify your email before logging in',
-        verified: false
-      });
-    }
-    
-    const isMatch = await bcrypt.compare(password, admin.password);
-    if (!isMatch) return res.status(400).json({ error: 'Invalid credentials' });
-    
-    // Check if session exists
-    if (!req.session) {
-      return res.status(500).json({ error: 'Session not available' });
-    }
-    
-    // Create a new session
-    req.session.regenerate((err) => {
-      if (err) {
-        console.error('Session regeneration error:', err);
-        return res.status(500).json({ error: 'Server error' });
-      }
-      
-      // Set session data
-      req.session.adminId = admin.id;
-      req.session.role = 'admin';
-      
-      // Update admin record with session ID
-      db.query('UPDATE admin SET session_id = ? WHERE id = ?', [req.sessionID, admin.id], (err) => {
-        if (err) {
-          console.error('Error updating session ID:', err);
-          return res.status(500).json({ error: 'Server error' });
-        }
-        
-        // Save session
-        req.session.save((err) => {
-          if (err) {
-            console.error('Session save error:', err);
-            return res.status(500).json({ error: 'Server error' });
-          }
-          
-          res.json({
-            msg: 'Login successful',
-            admin: {
-              id: admin.id,
-              name: admin.name,
-              email: admin.email,
-              phone_no: admin.phone_no,
-              colg_id: admin.colg_id,
-              image_url: `/api/auth/admin/photo/${admin.id}`
-            }
           });
         });
       });
     });
   });
-});
   
   // Admin: Logout - Fixed
   router.post('/admin/logout', (req, res) => {
@@ -1087,38 +1098,97 @@ router.post('/admin/login', (req, res) => {
       res.json(studentData);
     });
   });
-
+  
   router.get('/student-by-email', (req, res) => {
     const email = req.query.email;
     if (!email) return res.status(400).json({ msg: 'Email is required' });
-    db.query('SELECT username, email, mobile_number FROM students WHERE email = ?', [email], (err, rows) => {
+    db.query('SELECT username, email, mobile_number, referral_id FROM students WHERE email = ?', [email], (err, rows) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
       if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Student not found' });
       res.json(rows[0]);
     });
   });
-
-    // POST /api/auth/admin/change-password
-router.post('/admin/change-password', requireAdminAuth, async (req, res) => {
-  const adminId = req.session.adminId;
-  const { oldPassword, newPassword } = req.body;
-  if (!oldPassword || !newPassword) {
-    return res.status(400).json({ msg: 'Old and new password are required.' });
-  }
-  db.query('SELECT password FROM admin WHERE id = ?', [adminId], async (err, rows) => {
-    if (err) return res.status(500).json({ msg: 'Server error' });
-    if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Admin not found' });
-    const admin = rows[0];
-    const isMatch = await bcrypt.compare(oldPassword, admin.password);
-    if (!isMatch) return res.status(400).json({ msg: 'Old password is incorrect.' });
-    const salt = await bcrypt.genSalt(10);
-    const hashed = await bcrypt.hash(newPassword, salt);
-    db.query('UPDATE admin SET password = ? WHERE id = ?', [hashed, adminId], (err2) => {
-      if (err2) return res.status(500).json({ msg: 'Server error' });
-      res.json({ msg: 'Password updated successfully.' });
+  
+  // POST /api/auth/admin/change-password
+  router.post('/admin/change-password', requireAdminAuth, async (req, res) => {
+    const adminId = req.session.adminId;
+    const { oldPassword, newPassword } = req.body;
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ msg: 'Old and new password are required.' });
+    }
+    db.query('SELECT password FROM admin WHERE id = ?', [adminId], async (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Admin not found' });
+      const admin = rows[0];
+      const isMatch = await bcrypt.compare(oldPassword, admin.password);
+      if (!isMatch) return res.status(400).json({ msg: 'Old password is incorrect.' });
+      const salt = await bcrypt.genSalt(10);
+      const hashed = await bcrypt.hash(newPassword, salt);
+      db.query('UPDATE admin SET password = ? WHERE id = ?', [hashed, adminId], (err2) => {
+        if (err2) return res.status(500).json({ msg: 'Server error' });
+        res.json({ msg: 'Password updated successfully.' });
+      });
     });
   });
+
+  // Add this endpoint to your auth router for superadmin password changes
+router.post('/superadmin/change-password', authAdmin, async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const adminId = req.adminId;
+    
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ msg: 'Current password and new password are required' });
+    }
+    
+    if (newPassword.length < 6) {
+      return res.status(400).json({ msg: 'New password must be at least 6 characters' });
+    }
+    
+    // Get current admin data
+    db.query('SELECT password FROM superadmin WHERE id = ?', [adminId], async (err, rows) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (rows.length === 0) {
+        return res.status(404).json({ msg: 'Admin not found' });
+      }
+      
+      const admin = rows[0];
+      
+      // Verify current password
+      const isMatch = await bcrypt.compare(oldPassword, admin.password);
+      if (!isMatch) {
+        return res.status(400).json({ msg: 'Current password is incorrect' });
+      }
+      
+      // Hash new password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(newPassword, salt);
+      
+      // Update password
+      db.query(
+        'UPDATE superadmin SET password = ? WHERE id = ?',
+        [hashedPassword, adminId],
+        (err) => {
+          if (err) {
+            console.error('Error updating password:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          res.json({ msg: 'Password updated successfully' });
+        }
+      );
+    });
+  } catch (error) {
+    console.error('Unexpected error in password change:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
 });
+
+
   
   return router;
 };

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faUser, faEnvelope, faLock, faEye, faEyeSlash, 
-  faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone 
+  faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone, faIdCard
 } from '@fortawesome/free-solid-svg-icons';
 import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
@@ -11,6 +11,7 @@ import './Student_Register.css';
 import { BASE_URL } from "../config";
 
 const StudentRegister = () => {
+  // Form state
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -18,12 +19,15 @@ const StudentRegister = () => {
     mobileNumber: '',
     password: '',
     confirmPassword: '',
-    agreeTerms: false
+    agreeTerms: false,
+    referralId: '' // New referral ID field
   });
+  
+  // UI state
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState({}); // This was missing
   const [isSuccess, setIsSuccess] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
   const [showVerification, setShowVerification] = useState(false);
@@ -85,6 +89,11 @@ const StudentRegister = () => {
       newErrors.mobileNumber = 'Mobile number must be 10 digits';
     }
     
+    // Referral ID validation (optional field)
+    if (formData.referralId && !/^[A-Z0-9]{6,12}$/i.test(formData.referralId)) {
+      newErrors.referralId = 'Referral ID must be 6-12 alphanumeric characters';
+    }
+    
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
@@ -123,6 +132,7 @@ const StudentRegister = () => {
         email: formData.email,
         password: formData.password,
         mobileNumber: formData.mobileNumber,
+        referralId: formData.referralId // Include referral ID in request
       });
       
       // Check if email was sent successfully
@@ -172,7 +182,8 @@ const StudentRegister = () => {
             mobileNumber: '',
             password: '',
             confirmPassword: '',
-            agreeTerms: false
+            agreeTerms: false,
+            referralId: ''
           });
           setPasswordStrength(0);
           setOtp('');
@@ -329,6 +340,32 @@ const StudentRegister = () => {
                   </div>
                 )}
               </div>
+              
+              {/* New Referral ID Field */}
+              <div className="form-group">
+                <label className="form-label" htmlFor="referralId">Referral ID (Optional)</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faIdCard} />
+                  </div>
+                  <input
+                    type="text"
+                    id="referralId"
+                    name="referralId"
+                    value={formData.referralId}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.referralId ? 'form-error' : formData.referralId ? 'form-success' : ''}`}
+                    placeholder="Enter referral ID if you have one"
+                  />
+                </div>
+                {errors.referralId && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.referralId}
+                  </div>
+                )}
+              </div>
+              
               <div className="form-group">
                 <label className="form-label" htmlFor="password">Password</label>
                 <div className="input-with-icon">

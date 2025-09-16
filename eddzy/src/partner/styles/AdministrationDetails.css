@@ -1,0 +1,231 @@
+/* Ensure border-box sizing globally */
+* {
+  box-sizing: border-box;
+}
+
+/* Container for the entire AdministrationDetails component */
+.admin-container {
+  margin-left: 17%; /* matches sidebar width */
+  padding: 20px;
+  min-height: 100vh;
+  background:white; /* matches original pageBg */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: calc(100% - 17%); /* Fit within viewport after sidebar */
+  overflow-x: hidden; /* Prevent horizontal scrollbar */
+}
+
+/* Header banner styles */
+.header-banner {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 20px;
+  border-radius: 12px;
+  color: #0d0d0eec;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 6px 18px rgba(64, 64, 64, 0.25);
+  margin-top: 3px;
+  width: 100%;
+  max-width: 100%; /* Prevent overflow */
+}
+
+/* Header banner left section */
+.header-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Header banner icon */
+.header-banner__icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  font-size: 16px;
+}
+
+/* Header banner title */
+.header-banner__title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Header banner right section */
+.header-banner__right {
+  display: flex;
+  align-items: center;
+}
+
+/* Time chip */
+.time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(50, 231, 231, 0.95);
+  color: #1f2937;
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Time chip dot */
+.time-chip__dot {
+  width: 10px;
+  height: 10px;
+  background: #16a34a;
+  border-radius: 9999px;
+  display: inline-block;
+}
+
+/* Administration section */
+.admin-section {
+  padding: 24px;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: #1f2937; /* slate-800 */
+  width: 100%;
+  max-width: 100%; /* Prevent overflow */
+}
+
+/* Title */
+.admin-title {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  background: linear-gradient(90deg, #0ea5e9, #22c55e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
+/* Title accent underline */
+.admin-title::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0ea5e9, #22c55e);
+  margin: 8px auto 24px;
+}
+
+/* Grid for cards */
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  max-width: 900px;
+  margin: 16px auto 0; /* Reduced margin-top to prevent vertical overflow */
+}
+
+/* Individual card */
+.admin-card {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 18px rgba(2, 6, 23, 0.08);
+  border: 1px solid #e6e6e6;
+  border-top: 4px solid #0ea5e9;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+}
+
+/* Hovered card state */
+.admin-card--hovered {
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 14px 28px rgba(2, 6, 23, 0.14);
+}
+
+/* Card label */
+.admin-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+
+/* Card icon */
+.admin-icon {
+  color: #1976d2; /* Match Contact.css icon color */
+  font-size: 1.2rem;
+}
+
+/* Card value */
+.admin-value {
+  font-size: 16px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Copied badge */
+.copied-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #0ea5e9;
+  color: #0ea5e9;
+  box-shadow: 0 6px 12px rgba(2, 6, 23, 0.12);
+}
+
+/* Responsive tweaks */
+@media screen and (max-width: 1024px) {
+  .admin-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-title {
+    font-size: 24px;
+  }
+  .admin-card {
+    padding: 16px;
+  }
+  .admin-value {
+    font-size: 14px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .admin-container {
+    margin-left: 0;
+    width: 100%; /* Full width on mobile */
+  }
+  .header-banner {
+    margin-left: 0;
+    border-radius: 0;
+  }
+  .admin-grid {
+    margin: 10px auto;
+  }
+  .admin-title {
+    font-size: 20px;
+  }
+  .admin-title::after {
+    width: 56px;
+    height: 3px;
+  }
+}

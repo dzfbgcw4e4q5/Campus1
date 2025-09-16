@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "./Register.css";
 import { BASE_URL } from "../../config";
-import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity, FaShieldAlt } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity, FaShieldAlt, FaCheck } from "react-icons/fa";
 
 function Register() {
   const navigate = useNavigate();
@@ -20,6 +20,12 @@ function Register() {
   const [otp, setOtp] = useState("");
   const [showOtpField, setShowOtpField] = useState(false);
   const [registrationEmail, setRegistrationEmail] = useState("");
+  
+  // New states for email verification
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [emailOtp, setEmailOtp] = useState("");
+  const [showEmailOtpField, setShowEmailOtpField] = useState(false);
+  const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
 
   const validate = () => {
     const nameVal = name.trim();
@@ -53,9 +59,121 @@ function Register() {
     return "";
   };
 
+  // New function to handle email verification
+  const handleVerifyEmail = async () => {
+    const emailVal = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    
+    if (!emailRegex.test(emailVal)) {
+      setError("Enter a valid email");
+      return;
+    }
+    
+    setEmailVerificationLoading(true);
+    setError("");
+    
+    try {
+      const baseUrl = BASE_URL;
+      
+      // First check if email is already registered
+      const checkResponse = await fetch(`${baseUrl}/api/auth/admin/check-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: emailVal
+        }),
+      });
+      
+      const checkData = await checkResponse.json();
+      
+      if (!checkResponse.ok) {
+        setError(checkData?.error || 'Failed to check email. Please try again.');
+        return;
+      }
+      
+      if (checkData.exists) {
+        setError('Email is already registered');
+        return;
+      }
+      
+      // Send OTP for email verification
+      const response = await fetch(`${baseUrl}/api/auth/admin/send-email-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: emailVal
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setError(data?.error || 'Failed to send verification OTP. Please try again.');
+        return;
+      }
+      
+      setShowEmailOtpField(true);
+    } catch (err) {
+      setError('Failed to send verification OTP. Please try again.');
+    } finally {
+      setEmailVerificationLoading(false);
+    }
+  };
+
+  // New function to verify email OTP
+  const handleVerifyEmailOtp = async () => {
+    if (!emailOtp || emailOtp.length !== 6) {
+      setError("Please enter a valid 6-digit OTP");
+      return;
+    }
+    
+    setEmailVerificationLoading(true);
+    setError("");
+    
+    try {
+      const baseUrl = BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/auth/admin/verify-email-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          otp: emailOtp
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setError(data?.error || 'OTP verification failed. Please try again.');
+        return;
+      }
+      
+      setIsEmailVerified(true);
+      setShowEmailOtpField(false);
+      setEmailOtp("");
+    } catch (err) {
+      setError('OTP verification failed. Please try again.');
+    } finally {
+      setEmailVerificationLoading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    
+    // Check if email is verified
+    if (!isEmailVerified) {
+      setError("Please verify your email before registering");
+      return;
+    }
     
     const validationError = validate();
     if (validationError) {
@@ -73,6 +191,7 @@ function Register() {
       formData.append('colg_id', String(colgId).trim());
       formData.append('password', password);
       if (profileFile) formData.append('profile_photo', profileFile);
+      formData.append('email_verified', 'true'); // Indicate email is already verified
       
       const response = await fetch(`${baseUrl}/api/auth/admin/register`, {
         method: 'POST',
@@ -86,7 +205,7 @@ function Register() {
         return;
       }
       
-      // If registration requires OTP verification
+      // If registration requires OTP verification (for other purposes)
       if (data.requiresVerification) {
         setRegistrationEmail(email.trim().toLowerCase());
         setShowOtpField(true);
@@ -281,10 +400,50 @@ function Register() {
                     placeholder="Enter email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    disabled={isEmailVerified}
                     required
                   />
                   <i className="input-icon"><FaEnvelope /></i>
+                  {isEmailVerified ? (
+                    <div className="verified-indicator">
+                      <FaCheck className="verified-icon" />
+                      <span>Verified</span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="verify-btn"
+                      onClick={handleVerifyEmail}
+                      disabled={emailVerificationLoading || !email.trim()}
+                    >
+                      {emailVerificationLoading ? "Sending..." : "Verify"}
+                    </button>
+                  )}
                 </div>
+                
+                {showEmailOtpField && (
+                  <div className="input-group">
+                    <input
+                      id="emailOtp"
+                      type="text"
+                      className="input-field"
+                      placeholder="Enter 6-digit OTP"
+                      value={emailOtp}
+                      onChange={(e) => setEmailOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                      maxLength={6}
+                      required
+                    />
+                    <i className="input-icon"><FaShieldAlt /></i>
+                    <button
+                      type="button"
+                      className="verify-btn"
+                      onClick={handleVerifyEmailOtp}
+                      disabled={emailVerificationLoading || emailOtp.length !== 6}
+                    >
+                      {emailVerificationLoading ? "Verifying..." : "Verify OTP"}
+                    </button>
+                  </div>
+                )}
                 
                 <div className="input-group">
                   <input
@@ -355,7 +514,7 @@ function Register() {
                   <i className="input-icon"><FaLock /></i>
                 </div>
                 
-                <button type="submit" className="login-btn" disabled={loading}>
+                <button type="submit" className="login-btn" disabled={loading || !isEmailVerified}>
                   {loading ? "Creating..." : "Register Now"}
                 </button>
                 

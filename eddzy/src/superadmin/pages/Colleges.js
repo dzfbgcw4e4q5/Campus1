@@ -1,21 +1,21 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge } from "react-bootstrap";
+import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle } from "react-icons/fa";
+import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes } from "react-icons/fa";
 import "../css/CoursesPage.css";
 import { BASE_URL } from "../../config";
 
 const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
-  const [showForm, setShowForm] = useState(false);
+  const [showModal, setShowModal] = useState(false);
   const [activeTab, setActiveTab] = useState("colleges");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
   const [selectedColgId, setSelectedColgId] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedSpecialization, setSelectedSpecialization] = useState(null);
-
+  
   const emptyForm = {
     id: null,
     university_name: "",
@@ -43,7 +43,7 @@ const College = ({ setCollegesListForParent }) => {
     description: "",
     status: "Active"
   };
-
+  
   const [formData, setFormData] = useState(emptyForm);
   const [programs, setPrograms] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
@@ -100,24 +100,18 @@ const College = ({ setCollegesListForParent }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-
     const data = new FormData();
     Object.entries(formData).forEach(([k, v]) => {
       if (v !== null && v !== undefined) data.append(k, v);
     });
-
     try {
       setSubmitting(true);
       const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditing ? "PUT" : "POST";
-
       const response = await fetch(url, { method, body: data });
       if (response.ok) {
         alert(`${isEditing ? "Updated" : "Uploaded"} successfully!`);
-        setFormData(emptyForm);
-        setIsEditing(false);
-        setShowForm(false);
-        setSelectedUniversity(null);
+        reset();
         fetchPrograms();
       } else {
         const err = await response.json().catch(() => ({ msg: 'Failed' }));
@@ -161,8 +155,7 @@ const College = ({ setCollegesListForParent }) => {
     });
     setIsEditing(true);
     setColgIdMode(program.colg_id ? "select" : "create");
-    setShowForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setShowModal(true);
   };
 
   const handleStatusToggle = async (programId, currentStatus) => {
@@ -176,7 +169,6 @@ const College = ({ setCollegesListForParent }) => {
         },
         body: JSON.stringify({ status: newStatus }),
       });
-
       if (response.ok) {
         setPrograms(programs.map(program => 
           program.id === programId ? { ...program, status: newStatus } : program
@@ -202,7 +194,7 @@ const College = ({ setCollegesListForParent }) => {
     setFormData(emptyForm);
     setErrors({});
     setIsEditing(false);
-    setShowForm(false);
+    setShowModal(false);
     setColgIdMode('create');
   };
 
@@ -352,281 +344,421 @@ const College = ({ setCollegesListForParent }) => {
     <div className="programs-container">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2 className="page-title">Program Management</h2>
-        <Button variant="primary" onClick={() => setShowForm(!showForm)}>
+        <Button variant="primary" onClick={() => {
+          reset();
+          setShowModal(true);
+        }}>
           <FaPlus className="me-2" />
-          {showForm ? 'Hide Form' : 'Add College'}
+          Add College
         </Button>
       </div>
 
-      {showForm && (
-        <Card className="mb-5 shadow-sm border-0">
-          <Card.Body>
-            <h3 className="section-title">{isEditing ? 'Edit Program' : 'Add New Program'}</h3>
-            <Form onSubmit={handleSubmit}>
-              {/* Program Basics */}
-              <h4 className="section-title">Program Basics</h4>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="university_name">
-                    <Form.Label>University Name</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., Osmania University" name="university_name" value={formData.university_name} onChange={handleChange} isInvalid={!!errors.university_name} />
-                    <Form.Control.Feedback type="invalid">{errors.university_name}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="course">
-                    <Form.Label>Course</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., MBA" name="course" value={formData.course} onChange={handleChange} isInvalid={!!errors.course} />
-                    <Form.Control.Feedback type="invalid">{errors.course}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-              <Row className="mb-4">
-                <Col md={4}>
-                  <Form.Group controlId="course_name">
-                    <Form.Label>Course Name</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., Master of Business Administration" name="course_name" value={formData.course_name} onChange={handleChange} isInvalid={!!errors.course_name} />
-                    <Form.Control.Feedback type="invalid">{errors.course_name}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="colg_id">
-                    <Form.Label>College Id</Form.Label>
-                    <div className="mb-2">
-                      <Form.Check
-                        inline
-                        type="radio"
-                        id="colg-id-mode-create"
-                        name="colg_id_mode"
-                        label="Create new"
-                        checked={colgIdMode === 'create'}
-                        onChange={() => setColgIdMode('create')}
-                      />
-                      <Form.Check
-                        inline
-                        type="radio"
-                        id="colg-id-mode-select"
-                        name="colg_id_mode"
-                        label="Select existing"
-                        checked={colgIdMode === 'select'}
-                        onChange={() => setColgIdMode('select')}
-                      />
-                    </div>
-                    {colgIdMode === 'create' ? (
-                      <Form.Control
-                        type="text"
-                        placeholder="e.g., COL-123"
-                        name="colg_id"
-                        value={formData.colg_id}
-                        onChange={handleChange}
-                      />
-                    ) : (
-                      <Form.Select
-                        name="colg_id"
-                        value={formData.colg_id || ''}
-                        onChange={handleChange}
-                        disabled={!existingCollegeIds.length}
-                      >
-                        <option value="">{existingCollegeIds.length ? 'Select an existing ID' : 'No IDs available'}</option>
-                        {existingCollegeIds.map((id) => (
-                          <option key={id} value={id}>{id}</option>
-                        ))}
-                      </Form.Select>
-                    )}
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="specialization">
-                    <Form.Label>Specialization</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., Finance" name="specialization" value={formData.specialization} onChange={handleChange} isInvalid={!!errors.specialization} />
-                    <Form.Control.Feedback type="invalid">{errors.specialization}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="eligibility">
-                    <Form.Label>Eligibility</Form.Label>
-                    <Form.Control type="text" placeholder="e.g., Min. 60% or equivalent" name="eligibility" value={formData.eligibility} onChange={handleChange} isInvalid={!!errors.eligibility} />
-                    <Form.Control.Feedback type="invalid">{errors.eligibility}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="language">
-                    <Form.Label>Language</Form.Label>
-                    <Form.Select name="language" value={formData.language} onChange={handleChange} isInvalid={!!errors.language}>
-                      <option value="ENGLISH">English</option>
-                      <option value="HINDI">Hindi</option>
-                      <option value="OTHER">Other</option>
+      {/* Edit Modal */}
+      <Modal 
+        show={showModal} 
+        onHide={reset}
+        size="xl"
+        scrollable
+        centered
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>{isEditing ? 'Edit Program' : 'Add New Program'}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handleSubmit}>
+            {/* Program Basics */}
+            <h4 className="section-title">Program Basics</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="university_name">
+                  <Form.Label>University Name</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="e.g., Osmania University" 
+                    name="university_name" 
+                    value={formData.university_name} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.university_name} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.university_name}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="course">
+                  <Form.Label>Course</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="e.g., MBA" 
+                    name="course" 
+                    value={formData.course} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.course} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.course}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-4">
+              <Col md={4}>
+                <Form.Group controlId="course_name">
+                  <Form.Label>Course Name</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="e.g., Master of Business Administration" 
+                    name="course_name" 
+                    value={formData.course_name} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.course_name} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.course_name}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="colg_id">
+                  <Form.Label>College Id</Form.Label>
+                  <div className="mb-2">
+                    <Form.Check
+                      inline
+                      type="radio"
+                      id="colg-id-mode-create"
+                      name="colg_id_mode"
+                      label="Create new"
+                      checked={colgIdMode === 'create'}
+                      onChange={() => setColgIdMode('create')}
+                    />
+                    <Form.Check
+                      inline
+                      type="radio"
+                      id="colg-id-mode-select"
+                      name="colg_id_mode"
+                      label="Select existing"
+                      checked={colgIdMode === 'select'}
+                      onChange={() => setColgIdMode('select')}
+                    />
+                  </div>
+                  {colgIdMode === 'create' ? (
+                    <Form.Control
+                      type="text"
+                      placeholder="e.g., COL-123"
+                      name="colg_id"
+                      value={formData.colg_id}
+                      onChange={handleChange}
+                    />
+                  ) : (
+                    <Form.Select
+                      name="colg_id"
+                      value={formData.colg_id || ''}
+                      onChange={handleChange}
+                      disabled={!existingCollegeIds.length}
+                    >
+                      <option value="">{existingCollegeIds.length ? 'Select an existing ID' : 'No IDs available'}</option>
+                      {existingCollegeIds.map((id) => (
+                        <option key={id} value={id}>{id}</option>
+                      ))}
                     </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.language}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="deadline">
-                    <Form.Label>Application Deadline</Form.Label>
-                    <Form.Control type="date" name="deadline" value={formData.deadline} onChange={handleChange} isInvalid={!!errors.deadline} />
-                    <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="status">
-                    <Form.Label>Status</Form.Label>
-                    <Form.Select name="status" value={formData.status} onChange={handleChange} isInvalid={!!errors.status}>
-                      <option value="Active">Active</option>
-                      <option value="On Hold">On Hold</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.status}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              {/* Contacts */}
-              <h4 className="section-title">Contacts</h4>
-              <Row className="mb-4">
-                <Col md={4}>
-                  <Form.Group controlId="contact_no">
-                    <Form.Label>Contact No</Form.Label>
-                    <Form.Control type="text" placeholder="Primary contact" name="contact_no" value={formData.contact_no} onChange={handleChange} isInvalid={!!errors.contact_no} />
-                    <Form.Control.Feedback type="invalid">{errors.contact_no}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="whatsapp_no">
-                    <Form.Label>WhatsApp No</Form.Label>
-                    <Form.Control type="text" placeholder="Support WhatsApp" name="whatsapp_no" value={formData.whatsapp_no} onChange={handleChange} isInvalid={!!errors.whatsapp_no} />
-                    <Form.Control.Feedback type="invalid">{errors.whatsapp_no}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="email">
-                    <Form.Label>Email</Form.Label>
-                    <Form.Control type="email" placeholder="e.g., contact@university.edu" name="email" value={formData.email} onChange={handleChange} isInvalid={!!errors.email} />
-                    <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              {/* Duration & Schedule */}
-              <h4 className="section-title">Duration & Schedule</h4>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="duration_value">
-                    <Form.Label>Duration Value</Form.Label>
-                    <Form.Control type="number" min="1" name="duration_value" value={formData.duration_value} onChange={handleChange} isInvalid={!!errors.duration_value} />
-                    <Form.Control.Feedback type="invalid">{errors.duration_value}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="duration_unit">
-                    <Form.Label>Duration Unit</Form.Label>
-                    <Form.Select name="duration_unit" value={formData.duration_unit} onChange={handleChange} isInvalid={!!errors.duration_unit}>
-                      <option value="weeks">Weeks</option>
-                      <option value="months">Months</option>
-                      <option value="years">Years</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.duration_unit}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="schedule_type">
-                    <Form.Label>Schedule Type</Form.Label>
-                    <Form.Select name="schedule_type" value={formData.schedule_type} onChange={handleChange} isInvalid={!!errors.schedule_type}>
-                      <option value="weekdays">Weekdays</option>
-                      <option value="weekends">Weekends</option>
-                      <option value="both">Both</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.schedule_type}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="mode_of_program">
-                    <Form.Label>Mode of Program</Form.Label>
-                    <Form.Select name="mode_of_program" value={formData.mode_of_program} onChange={handleChange} isInvalid={!!errors.mode_of_program}>
-                      <option value="offline">Offline</option>
-                      <option value="online">Online</option>
-                      <option value="hybrid">Hybrid</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.mode_of_program}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              {/* Pricing */}
-              <h4 className="section-title">Pricing</h4>
-              <Row className="mb-4">
-                <Col md={4}>
-                  <Form.Group controlId="price_amount">
-                    <Form.Label>Amount</Form.Label>
-                    <Form.Control type="number" step="0.01" name="price_amount" value={formData.price_amount} onChange={handleChange} isInvalid={!!errors.price_amount} />
-                    <Form.Control.Feedback type="invalid">{errors.price_amount}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="price_period">
-                    <Form.Label>Period</Form.Label>
-                    <Form.Select name="price_period" value={formData.price_period} onChange={handleChange} isInvalid={!!errors.price_period}>
-                      <option value="per_year">Per Year</option>
-                      <option value="per_semester">Per Semester</option>
-                      <option value="total">Total</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.price_period}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group controlId="currency">
-                    <Form.Label>Currency</Form.Label>
-                    <Form.Select name="currency" value={formData.currency} onChange={handleChange} isInvalid={!!errors.currency}>
-                      <option value="INR">INR</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.currency}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              {/* Images */}
-              <h4 className="section-title">Images</h4>
-              <Row className="mb-4">
-                <Col md={6}>
-                  <Form.Group controlId="course_image">
-                    <Form.Label>Course Image</Form.Label>
-                    <Form.Control type="file" name="course_image" onChange={handleChange} accept="image/*" />
-                    {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group controlId="university_logo">
-                    <Form.Label>University Logo</Form.Label>
-                    <Form.Control type="file" name="university_logo" onChange={handleChange} accept="image/*" />
-                    {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              {/* Description */}
-              <h4 className="section-title">Description</h4>
-              <Form.Group controlId="description" className="mb-4">
-                <Form.Label>Program Description</Form.Label>
-                <Form.Control as="textarea" rows={5} name="description" value={formData.description} onChange={handleChange} maxLength={2000} placeholder="Highlights, curriculum overview, outcomes, etc." />
-                <Form.Text className="text-muted">{String(formData.description || '').length}/2000 characters</Form.Text>
-              </Form.Group>
-
-              <div className="d-flex justify-content-end gap-3">
-                <Button variant="secondary" onClick={reset} disabled={submitting}>Cancel</Button>
-                <Button variant="primary" type="submit" disabled={submitting}>
-                  {submitting ? 'Submitting...' : (isEditing ? 'Update Program' : 'Add Program')}
-                </Button>
-              </div>
-            </Form>
-          </Card.Body>
-        </Card>
-      )}
+                  )}
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="specialization">
+                  <Form.Label>Specialization</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="e.g., Finance" 
+                    name="specialization" 
+                    value={formData.specialization} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.specialization} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.specialization}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="eligibility">
+                  <Form.Label>Eligibility</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="e.g., Min. 60% or equivalent" 
+                    name="eligibility" 
+                    value={formData.eligibility} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.eligibility} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.eligibility}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="language">
+                  <Form.Label>Language</Form.Label>
+                  <Form.Select 
+                    name="language" 
+                    value={formData.language} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.language}
+                  >
+                    <option value="ENGLISH">English</option>
+                    <option value="HINDI">Hindi</option>
+                    <option value="OTHER">Other</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.language}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="deadline">
+                  <Form.Label>Application Deadline</Form.Label>
+                  <Form.Control 
+                    type="date" 
+                    name="deadline" 
+                    value={formData.deadline} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.deadline} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="status">
+                  <Form.Label>Status</Form.Label>
+                  <Form.Select 
+                    name="status" 
+                    value={formData.status} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.status}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="On Hold">On Hold</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.status}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Contacts */}
+            <h4 className="section-title">Contacts</h4>
+            <Row className="mb-4">
+              <Col md={4}>
+                <Form.Group controlId="contact_no">
+                  <Form.Label>Contact No</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="Primary contact" 
+                    name="contact_no" 
+                    value={formData.contact_no} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.contact_no} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.contact_no}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="whatsapp_no">
+                  <Form.Label>WhatsApp No</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    placeholder="Support WhatsApp" 
+                    name="whatsapp_no" 
+                    value={formData.whatsapp_no} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.whatsapp_no} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.whatsapp_no}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="email">
+                  <Form.Label>Email</Form.Label>
+                  <Form.Control 
+                    type="email" 
+                    placeholder="e.g., contact@university.edu" 
+                    name="email" 
+                    value={formData.email} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.email} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Duration & Schedule */}
+            <h4 className="section-title">Duration & Schedule</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="duration_value">
+                  <Form.Label>Duration Value</Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    min="1" 
+                    name="duration_value" 
+                    value={formData.duration_value} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.duration_value} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.duration_value}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="duration_unit">
+                  <Form.Label>Duration Unit</Form.Label>
+                  <Form.Select 
+                    name="duration_unit" 
+                    value={formData.duration_unit} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.duration_unit}
+                  >
+                    <option value="weeks">Weeks</option>
+                    <option value="months">Months</option>
+                    <option value="years">Years</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.duration_unit}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="schedule_type">
+                  <Form.Label>Schedule Type</Form.Label>
+                  <Form.Select 
+                    name="schedule_type" 
+                    value={formData.schedule_type} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.schedule_type}
+                  >
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekends">Weekends</option>
+                    <option value="both">Both</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.schedule_type}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="mode_of_program">
+                  <Form.Label>Mode of Program</Form.Label>
+                  <Form.Select 
+                    name="mode_of_program" 
+                    value={formData.mode_of_program} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.mode_of_program}
+                  >
+                    <option value="offline">Offline</option>
+                    <option value="online">Online</option>
+                    <option value="hybrid">Hybrid</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.mode_of_program}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Pricing */}
+            <h4 className="section-title">Pricing</h4>
+            <Row className="mb-4">
+              <Col md={4}>
+                <Form.Group controlId="price_amount">
+                  <Form.Label>Amount</Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    step="0.01" 
+                    name="price_amount" 
+                    value={formData.price_amount} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.price_amount} 
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.price_amount}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="price_period">
+                  <Form.Label>Period</Form.Label>
+                  <Form.Select 
+                    name="price_period" 
+                    value={formData.price_period} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.price_period}
+                  >
+                    <option value="per_year">Per Year</option>
+                    <option value="per_semester">Per Semester</option>
+                    <option value="total">Total</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.price_period}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="currency">
+                  <Form.Label>Currency</Form.Label>
+                  <Form.Select 
+                    name="currency" 
+                    value={formData.currency} 
+                    onChange={handleChange} 
+                    isInvalid={!!errors.currency}
+                  >
+                    <option value="INR">INR</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.currency}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Images */}
+            <h4 className="section-title">Images</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="course_image">
+                  <Form.Label>Course Image</Form.Label>
+                  <Form.Control 
+                    type="file" 
+                    name="course_image" 
+                    onChange={handleChange} 
+                    accept="image/*" 
+                  />
+                  {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="university_logo">
+                  <Form.Label>University Logo</Form.Label>
+                  <Form.Control 
+                    type="file" 
+                    name="university_logo" 
+                    onChange={handleChange} 
+                    accept="image/*" 
+                  />
+                  {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Description */}
+            <h4 className="section-title">Description</h4>
+            <Form.Group controlId="description" className="mb-4">
+              <Form.Label>Program Description</Form.Label>
+              <Form.Control 
+                as="textarea" 
+                rows={5} 
+                name="description" 
+                value={formData.description} 
+                onChange={handleChange} 
+                maxLength={2000} 
+                placeholder="Highlights, curriculum overview, outcomes, etc." 
+              />
+              <Form.Text className="text-muted">{String(formData.description || '').length}/2000 characters</Form.Text>
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={reset} disabled={submitting}>
+            <FaTimes className="me-1" /> Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
+            {submitting ? 'Submitting...' : (isEditing ? 'Update Program' : 'Add Program')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <Form.Group className="mb-4 search-bar">
         <Form.Label className="visually-hidden">Search Programs</Form.Label>
@@ -640,7 +772,7 @@ const College = ({ setCollegesListForParent }) => {
           />
         </div>
       </Form.Group>
-
+      
       <Tabs
         activeKey={activeTab}
         onSelect={(k) => setActiveTab(k)}

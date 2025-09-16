@@ -43,7 +43,16 @@ import ContentPage from './collage/Components/ContentPage';
 import UserDashboard from './user/pages/Dashboard';
 import ExamPapers from "./collage/Components/ExamPapers";
 import TakeExam from './user/pages/TakeExam';
-
+import Partners from './superadmin/pages/Partners';
+// import PartnerRegister from './auth/PartnerRegister';
+// Partner Dashboard Components
+import PartnerLogin from './partner/auth/partner_login';
+import PartnerDashboard from './partner/components/Dashboard';
+import PartnerRegister from './partner/auth/partner_register';
+import AdministrationDetails from './partner/components/AdministrationDetails';
+import Contact from './partner/components/Contact';
+import PartnerUsers from './partner/components/Users';
+import PartnerNavbar from './partner/components/Navbar';
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -71,12 +80,36 @@ const CollageRegisterRoute = () => {
   const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageRegister />;
 };
+// Partner auth protection
+const PartnerProtected = ({ children }) => {
+  const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
+  return isPartnerAuthenticated ? children : <Navigate to="/partner/login" replace />;
+};
+const PartnerLoginRoute = () => {
+  const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
+  return isPartnerAuthenticated ? <Navigate to="/partner/dashboard" replace /> : <PartnerLogin />;
+};
+const PartnerRegisterRoute = () => {
+  const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
+  return isPartnerAuthenticated ? <Navigate to="/partner/dashboard" replace /> : <PartnerRegister />;
+};
 const UserLayout = () => {
   return (
     <>
       <Header />
       <Outlet />
     </>
+  );
+};
+// Partner Layout with Navbar
+const PartnerLayout = () => {
+  return (
+    <div style={{ display: 'flex' }}>
+      <PartnerNavbar />
+      <div style={{ marginLeft: '15%', padding: '20px', width: '85%' }}>
+        <Outlet />
+      </div>
+    </div>
   );
 };
 const App = () => {
@@ -97,8 +130,27 @@ const App = () => {
             <Route path="colleges" element={<Colleges />} />
             <Route path="study-abroad" element={<StudyAbroadAdmin />} />
             <Route path="manage-jobs" element={<ManageJobs />} />
+            <Route path="partners" element={<Partners />} />
           </Route>
         </Route>
+
+        {/* Partner routes */}
+        <Route path="/partner">
+          {/* Always redirect to login page by default */}
+          <Route index element={<Navigate to="/partner/login" replace />} />
+          {/* Login page - redirect to dashboard if already authenticated */}
+          <Route path="login" element={<PartnerLoginRoute />} />
+          {/* Register page - redirect to dashboard if already authenticated */}
+          <Route path="register" element={<PartnerRegisterRoute />} />
+          {/* Protected routes - require authentication */}
+          <Route element={<PartnerProtected><PartnerLayout /></PartnerProtected>} >
+            <Route path="dashboard" element={<PartnerDashboard />} />
+            <Route path="administration" element={<AdministrationDetails />} />
+            <Route path="users" element={<PartnerUsers />} />
+            <Route path="contact" element={<Contact />} />
+          </Route>
+        </Route>
+
         {/* Collage routes (login/register public; rest protected) */}
         <Route path="/collage">
           <Route index element={<Navigate to="/collage/login" replace />} />
@@ -134,6 +186,8 @@ const App = () => {
             </UserPrivateRoute>
           } 
         />
+        {/* <Route path="/partner-register" element={<PartnerRegister />} /> */}
+        
         {/* User routes wrapped in UserLayout with Header */}
         <Route element={<UserLayout />}>
           <Route path="/" element={<Home />} />

@@ -76,6 +76,14 @@ export default function Sidebar({ collapsed }) {
           </Link>
 
           <Link
+            to="/superadmin/partners"
+            className={`nav-item adminnav-item ${isActive("/superadmin/partners") ? "active" : ""}`}
+          >
+            <i className="fas fa-university"></i>
+            <span className="ms-2">Partners</span>
+          </Link>
+
+          <Link
             to="/superadmin/notifications"
             className={`nav-item adminnav-item ${isActive("/superadmin/notifications") ? "active" : ""}`}
           >

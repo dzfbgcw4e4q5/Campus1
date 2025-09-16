@@ -9,6 +9,10 @@ const Programs = () => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState("institute"); // "institute" or "abroad"
+  const [abroadPrograms, setAbroadPrograms] = useState([]);
+  const [abroadLoading, setAbroadLoading] = useState(false);
+  const [abroadError, setAbroadError] = useState("");
   const navigate = useNavigate();
   // Mock specializations based on program titles
   const getSpecializations = (title) => {
@@ -59,6 +63,20 @@ const Programs = () => {
     };
     loadPrograms();
   }, []);
+  useEffect(() => {
+    if (tab === "abroad") {
+      setAbroadLoading(true);
+      setAbroadError("");
+      fetch(`${API_BASE}/study-abroad`)
+        .then(res => {
+          if (!res.ok) throw new Error("Failed to load study abroad courses");
+          return res.json();
+        })
+        .then(data => setAbroadPrograms(data))
+        .catch(e => setAbroadError(e.message || "Failed to load study abroad courses"))
+        .finally(() => setAbroadLoading(false));
+    }
+  }, [tab]);
   const goApply = (program) => {
     navigate("/institutes/apply", { state: { institute: program } });
   };
@@ -76,90 +94,204 @@ const Programs = () => {
         </div>
         <div style={styles.headerMeta}>Explore our programs and specializations</div>
       </div>
-      <div style={styles.introSection}>
-        <h2 style={styles.introTitle}>Welcome to Our Programs</h2>
-        <p style={styles.introText}>
-          Discover our specialized programs in Python, Data Analysis, Machine Learning, Deep Learning, Computer Vision, Natural Language Processing, Full Stack Development, Cloud Technologies, Cybersecurity, and more. Each course is designed to equip you with industry-relevant skills for a successful career.
-        </p>
+
+      {/* Tabs */}
+      <div style={styles.tabsRow}>
+        <button
+          style={{
+            ...styles.tabBtn,
+            ...(tab === "institute" ? styles.tabBtnActive : {})
+          }}
+          onClick={() => setTab("institute")}
+        >
+          Indian Institutes
+        </button>
+        <button
+          style={{
+            ...styles.tabBtn,
+            ...(tab === "abroad" ? styles.tabBtnActive : {})
+          }}
+          onClick={() => setTab("abroad")}
+        >
+          Abroad Institutes
+        </button>
       </div>
-      {loading ? (
-        <div style={styles.loading}>Loading programs...</div>
-      ) : error ? (
-        <div style={styles.error}>{error}</div>
-      ) : (
-        <div style={styles.programsGrid}>
-          {programs.map((program) => (
-            <div key={program.id} style={styles.programCard}>
-              <div style={styles.programHeader}>
-                <div style={styles.programIcon}>
-                  {getProgramIcon(program.title)}
-                </div>
-                <h2 style={styles.programName}>{program.title}</h2>
-              </div>
-              
-              <div style={styles.programImageContainer}>
-                <img
-                  src={getImageUrl(program.image_url)}
-                  alt={program.title}
-                  style={styles.programImage}
-                />
-              </div>
-              
-              <div style={styles.programDetails}>
-                <p style={styles.programDescription}>{program.description}</p>
-                
-                <div style={styles.programMeta}>
-                  {program.duration_hours && (
-                    <span style={styles.metaItem}>
-                      <strong>Duration:</strong> {program.duration_hours} Hours
-                    </span>
-                  )}
-                  {program.schedule && (
-                    <span style={styles.metaItem}>
-                      <strong>Schedule:</strong> {program.schedule}
-                    </span>
-                  )}
-                  {program.mode && (
-                    <span style={styles.metaItem}>
-                      <strong>Mode:</strong> {program.mode}
-                    </span>
-                  )}
-                  {program.price_amount && (
-                    <span style={styles.metaItem}>
-                      <strong>Price:</strong> {program.currency === "INR" ? "₹ " : ""}{Number(program.price_amount).toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                
-                <div style={styles.specializationsSection}>
-                  <h3 style={styles.specializationsTitle}>Specializations:</h3>
-                  <div style={styles.specializationsList}>
-                    {getSpecializations(program.title).map((spec, index) => (
-                      <span key={index} style={styles.specializationTag}>
-                        {spec}
-                      </span>
-                    ))}
+
+      {/* Tab content */}
+      {tab === "institute" && (
+        <>
+          <div style={styles.introSection}>
+            <h2 style={styles.introTitle}>Welcome to Our Programs</h2>
+            <p style={styles.introText}>
+              Discover our specialized programs in Python, Data Analysis, Machine Learning, Deep Learning, Computer Vision, Natural Language Processing, Full Stack Development, Cloud Technologies, Cybersecurity, and more. Each course is designed to equip you with industry-relevant skills for a successful career.
+            </p>
+          </div>
+          {loading ? (
+            <div style={styles.loading}>Loading programs...</div>
+          ) : error ? (
+            <div style={styles.error}>{error}</div>
+          ) : (
+            <div style={styles.programsGrid}>
+              {programs.map((program) => (
+                <div key={program.id} style={styles.programCard}>
+                  <div style={styles.programHeader}>
+                    <div style={styles.programIcon}>
+                      {getProgramIcon(program.title)}
+                    </div>
+                    <h2 style={styles.programName}>{program.title}</h2>
+                  </div>
+                  <div style={styles.programImageContainer}>
+                    <img
+                      src={getImageUrl(program.image_url)}
+                      alt={program.title}
+                      style={styles.programImage}
+                    />
+                  </div>
+                  <div style={styles.programDetails}>
+                    <p style={styles.programDescription}>{program.description}</p>
+                    <div style={styles.programMeta}>
+                      {program.duration_hours && (
+                        <span style={styles.metaItem}>
+                          <strong>Duration:</strong> {program.duration_hours} Hours
+                        </span>
+                      )}
+                      {program.schedule && (
+                        <span style={styles.metaItem}>
+                          <strong>Schedule:</strong> {program.schedule}
+                        </span>
+                      )}
+                      {program.mode && (
+                        <span style={styles.metaItem}>
+                          <strong>Mode:</strong> {program.mode}
+                        </span>
+                      )}
+                      {program.price_amount && (
+                        <span style={styles.metaItem}>
+                          <strong>Price:</strong> {program.currency === "INR" ? "₹ " : ""}{Number(program.price_amount).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                    <div style={styles.specializationsSection}>
+                      <h3 style={styles.specializationsTitle}>Specializations:</h3>
+                      <div style={styles.specializationsList}>
+                        {getSpecializations(program.title).map((spec, index) => (
+                          <span key={index} style={styles.specializationTag}>
+                            {spec}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div style={styles.programActions}>
+                      <button 
+                        style={styles.applyButton} 
+                        onClick={() => goApply(program)}
+                      >
+                        Apply
+                      </button>
+                      <button 
+                        style={styles.detailsButton} 
+                        onClick={() => goDetails(program)}
+                      >
+                        Details
+                      </button>
+                    </div>
                   </div>
                 </div>
-                
-                <div style={styles.programActions}>
-                  <button 
-                    style={styles.applyButton} 
-                    onClick={() => goApply(program)}
-                  >
-                    Apply
-                  </button>
-                  <button 
-                    style={styles.detailsButton} 
-                    onClick={() => goDetails(program)}
-                  >
-                    Details
-                  </button>
-                </div>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
+      )}
+
+      {tab === "abroad" && (
+        <>
+          <div style={styles.introSection}>
+            <h2 style={styles.introTitle}>Study Abroad Programs</h2>
+            <p style={styles.introText}>
+              Explore our curated list of study abroad courses from top universities around the world.
+            </p>
+          </div>
+          {abroadLoading ? (
+            <div style={styles.loading}>Loading study abroad courses...</div>
+          ) : abroadError ? (
+            <div style={styles.error}>{abroadError}</div>
+          ) : (
+            <div style={styles.programsGrid}>
+              {abroadPrograms.map((p) => (
+                <div key={p.id} style={styles.programCard}>
+                  <div style={styles.programHeader}>
+                    <div style={styles.programIcon}>
+                      <MdSchool />
+                    </div>
+                    <h2 style={styles.programName}>{p.course_name}</h2>
+                  </div>
+                  <div style={styles.programImageContainer}>
+                    {p.course_image ? (
+                      <img
+                        src={p.course_image}
+                        alt={p.course_name}
+                        style={styles.programImage}
+                      />
+                    ) : (
+                      <div style={{
+                        ...styles.programImage,
+                        background: "#f3f4f6",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#9ca3af"
+                      }}>
+                        No Image
+                      </div>
+                    )}
+                  </div>
+                  <div style={styles.programDetails}>
+                    <p style={styles.programDescription}>{p.description || p.course}</p>
+                    <div style={styles.programMeta}>
+                      <span style={styles.metaItem}>
+                        <strong>University:</strong> {p.university_name}
+                      </span>
+                      {p.duration_value && (
+                        <span style={styles.metaItem}>
+                          <strong>Duration:</strong> {p.duration_value} {p.duration_unit}
+                        </span>
+                      )}
+                      {p.schedule_type && (
+                        <span style={styles.metaItem}>
+                          <strong>Schedule:</strong> {p.schedule_type}
+                        </span>
+                      )}
+                      {p.mode_of_program && (
+                        <span style={styles.metaItem}>
+                          <strong>Mode:</strong> {p.mode_of_program}
+                        </span>
+                      )}
+                      {p.price_amount && (
+                        <span style={styles.metaItem}>
+                          <strong>Price:</strong> {p.currency === "INR" ? "₹ " : ""}{Number(p.price_amount).toLocaleString()}{p.price_period ? `/${p.price_period}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    <div style={styles.programActions}>
+                      <button
+                        style={styles.applyButton}
+                        onClick={() => navigate("/enroll", { state: { programId: p.id } })}
+                      >
+                        Apply
+                      </button>
+                      <button
+                        style={styles.detailsButton}
+                        onClick={() => navigate("/program-details", { state: { program: p } })}
+                      >
+                        Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -366,6 +498,29 @@ const styles = {
     cursor: 'pointer',
     transition: 'background-color 0.2s ease',
     fontSize: '13px', // Reduced font size
+  },
+  tabsRow: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: '18px',
+    marginTop: '8px',
+  },
+  tabBtn: {
+    padding: '8px 24px',
+    border: 'none',
+    borderRadius: '8px 8px 0 0',
+    background: '#e5e7eb',
+    color: '#374151',
+    fontWeight: 600,
+    fontSize: '15px',
+    cursor: 'pointer',
+    outline: 'none',
+    transition: 'background 0.2s',
+  },
+  tabBtnActive: {
+    background: '#2563eb',
+    color: '#fff',
+    boxShadow: '0 4px 12px rgba(37,99,235,0.10)',
   },
 };
 export default Programs;
