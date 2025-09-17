@@ -779,7 +779,6 @@ router.put('/:id', verifyToken, (req, res) => {
 });
 
 
-// Update the payments routes in your backend
 
 // Get all payments with partner information
 router.get('/payments', verifyToken, (req, res) => {
@@ -797,6 +796,8 @@ router.get('/payments', verifyToken, (req, res) => {
     res.json({ success: true, payments: results });
   });
 });
+
+
 
 // Add a new payment with partner information
 router.post('/payments', verifyToken, (req, res) => {
@@ -1001,30 +1002,12 @@ router.get('/students', verifyToken, (req, res) => {
         return res.status(500).json({ success: false, message: 'Database error' });
       }
       
-      // Get partner's commission percentage
-      const getCommissionSql = 'SELECT commission FROM partners WHERE id = ?';
-      db.query(getCommissionSql, [partnerId], (commissionErr, commissionResults) => {
-        if (commissionErr) {
-          console.error(commissionErr);
-          return res.status(500).json({ success: false, message: 'Database error' });
-        }
-        
-        const commission = commissionResults[0]?.commission || 0;
-        
-        // Calculate partner amount for each student
-        const studentsWithPartnerAmount = students.map(student => {
-          const partnerAmount = (student.amount * commission) / 100;
-          return {
-            ...student,
-            partnerAmount: Number(partnerAmount.toFixed(2))
-          };
-        });
-        
-        res.json({
-          success: true,
-          students: studentsWithPartnerAmount,
-          commission
-        });
+      res.json({
+        success: true,
+        students: students.map(student => ({
+          ...student,
+          amount: student.amount || 0 // Ensure amount is a number
+        }))
       });
     });
   });

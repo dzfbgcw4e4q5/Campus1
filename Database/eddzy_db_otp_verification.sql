@@ -1,9 +1,9 @@
 CREATE TABLE IF NOT EXISTS otp_verification (
-      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-      student_id INT UNSIGNED NOT NULL,
-      otp VARCHAR(6) NOT NULL,
-      expires_at DATETIME NOT NULL,
-      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (id),
-      FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+   id INT NOT NULL AUTO_INCREMENT,
+   student_id INT NOT NULL,
+   otp VARCHAR(6) NOT NULL,
+   expires_at DATETIME NOT NULL,
+   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

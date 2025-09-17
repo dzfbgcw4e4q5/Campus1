@@ -151,6 +151,20 @@ const Partners = () => {
     }
   };
 
+  // Function to generate month options for dropdown
+const getMonthOptions = () => {
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  
+  return months.map((month, index) => (
+    <option key={index} value={month}>
+      {month}
+    </option>
+  ));
+};
+
   const copyToClipboard = () => {
     navigator.clipboard.writeText(referralLink);
     setCopied(true);
@@ -197,6 +211,9 @@ const handleViewClick = async (partner) => {
 
     const dashboardJson = await dashboardRes.json();
     const studentsJson = await studentsRes.json();
+
+    console.log('Dashboard data:', dashboardJson);
+    console.log('Students data:', studentsJson);
 
     if (dashboardJson.success) {
       setPartnerDashboardData(dashboardJson.dashboard);
@@ -1077,7 +1094,6 @@ const handleViewClick = async (partner) => {
         </Modal.Body>
       </Modal>
 
-      {/* Payment Modal */}
       <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>{isEditingPayment ? 'Edit Payment' : 'Add Payment'}</Modal.Title>
@@ -1180,14 +1196,15 @@ const handleViewClick = async (partner) => {
               <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Month</Form.Label>
-                  <Form.Control
-                    type="text"
+                  <Form.Select
                     name="month"
                     value={paymentForm.month}
                     onChange={handlePaymentInputChange}
-                    placeholder="e.g., January 2023"
                     required
-                  />
+                  >
+                    <option value="">Select Month</option>
+                    {getMonthOptions()}
+                  </Form.Select>
                 </Form.Group>
               </div>
               <div className="col-md-6">
@@ -1325,55 +1342,74 @@ const handleViewClick = async (partner) => {
                 </div>
               </Tab>
               
-                <Tab eventKey="users" title="Users">
-                  <div className="partner-users">
-                    <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
-                    <Table responsive striped bordered hover>
-                      <thead>
-                        <tr>
-                          <th>User ID</th>
-                          <th>Name</th>
-                          <th>Email</th>
-                          <th>University</th>
-                          <th>Course Name</th>
-                          <th>Amount</th>
-                          <th>Partner Amount ({partnerDashboardData.commission}%)</th>
-                          <th>Date Joined</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {partnerStudents.length > 0 ? (
-                          partnerStudents.map((student) => (
+              <Tab eventKey="users" title="Users">
+                <div className="partner-users">
+                  <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
+                  <Table responsive striped bordered hover>
+                    <thead>
+                      <tr>
+                        <th>User ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>University</th>
+                        <th>Course Name</th>
+                        <th>Amount</th>
+                        <th>Partner Amount ({partnerDashboardData.commission}%)</th>
+                        <th>Date Joined</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {partnerStudents.length > 0 ? (
+                        partnerStudents.map((student) => {
+                          // Calculate partner amount: course amount * commission percentage
+                          const commission = partnerDashboardData.commission || 0;
+                          const studentAmount = Number(student.amount || 0);
+                          const partnerAmount = (studentAmount * commission) / 100;
+                          
+                          return (
                             <tr key={student.id}>
                               <td>{student.id}</td>
                               <td>{student.name}</td>
                               <td>{student.email}</td>
                               <td>{student.university}</td>
                               <td>{student.course}</td>
-                              <td>${Number(student.amount).toLocaleString()}</td>
-                              <td>${Number(student.partnerAmount).toLocaleString()}</td>
+                              <td>${studentAmount.toLocaleString()}</td>
+                              <td>${partnerAmount.toLocaleString()}</td>
                               <td>{new Date(student.date_joined).toLocaleDateString()}</td>
                             </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan="8" className="text-center text-muted py-3">
-                              No students found for this partner
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                      <tfoot>
+                          );
+                        })
+                      ) : (
                         <tr>
-                          <td colSpan={5}><strong>Total</strong></td>
-                          <td><strong>${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}</strong></td>
-                          <td><strong>${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}</strong></td>
-                          <td></td>
+                          <td colSpan="8" className="text-center text-muted py-3">
+                            No students found for this partner
+                          </td>
                         </tr>
-                      </tfoot>
-                    </Table>
-                  </div>
-                </Tab>
+                      )}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={5}><strong>Total</strong></td>
+                        <td>
+                          <strong>
+                            ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
+                          </strong>
+                        </td>
+                        <td>
+                          <strong>
+                            ${partnerStudents.reduce((sum, student) => {
+                              const commission = partnerDashboardData.commission || 0;
+                              const studentAmount = Number(student.amount || 0);
+                              return sum + (studentAmount * commission) / 100;
+                            }, 0).toLocaleString()}
+                          </strong>
+                        </td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </Table>
+                </div>
+              </Tab>
             </Tabs>
           )}
         </Modal.Body>
