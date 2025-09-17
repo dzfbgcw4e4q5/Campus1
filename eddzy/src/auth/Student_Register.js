@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+// Updated Student_Register.js
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faUser, faEnvelope, faLock, faEye, faEyeSlash, 
@@ -37,6 +38,18 @@ const StudentRegister = () => {
   const [emailSent, setEmailSent] = useState(false);
   
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const referral = params.get('referral');
+    if (referral) {
+      setFormData(prev => ({
+        ...prev,
+        referralId: referral
+      }));
+    }
+  }, [location.search]);
 
   const calculatePasswordStrength = (password) => {
     let strength = 0;

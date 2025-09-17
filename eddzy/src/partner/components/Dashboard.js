@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import "../styles/Dashboard.css";
 import { BASE_URL } from '../../config';
@@ -300,14 +299,38 @@ const Dashboard = () => {
     return <div className="page"><div className="error-message">{error}</div></div>;
   }
 
+  const handleGenerateReferralLink = () => {
+    if (!partnerId) {
+      alert('No partner ID available.');
+      return;
+    }
+    const referralLink = `${window.location.origin}/student-register?referral=${partnerId}`;
+    navigator.clipboard.writeText(referralLink)
+      .then(() => {
+        alert('Referral link copied to clipboard: ' + referralLink);
+      })
+      .catch((err) => {
+        console.error('Failed to copy: ', err);
+        alert('Failed to copy link. Please copy manually: ' + referralLink);
+      });
+  };
+
   return (
     <div className="page">
       <div className="header-row">
         <h2 className="title">Dashboard</h2>
         <div className="partner-badge">
-          <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
-          <div className="badge-item"><strong>Commission (%):</strong> {commission || "N/A"}</div>
-        </div>
+  <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
+  <div className="badge-item"><strong>Commission (%):</strong> {commission || "N/A"}</div>
+  <div className="badge-item">
+    <button
+      className="badge-item-button"
+      onClick={handleGenerateReferralLink}
+    >
+      <strong>Generate Referral Link</strong>
+    </button>
+  </div>
+</div>
       </div>
 
       {/* Metrics */}

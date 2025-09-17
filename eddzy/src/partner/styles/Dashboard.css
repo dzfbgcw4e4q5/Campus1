@@ -28,6 +28,23 @@
   align-items: center;
 }
 
+/* Ensure the referral link button matches badge-item styling */
+.badge-item-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit; /* Inherit font from badge-item */
+  color: #374151; /* Match legend-label color */
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.badge-item-button:hover {
+  color: #6b7280; /* Match legend-value/legend-count color on hover */
+  text-decoration: underline; /* Optional: subtle hover effect */
+}
+
 .cards-row {
   display: grid;
   grid-template-columns: 1fr; /* Updated to single column */
