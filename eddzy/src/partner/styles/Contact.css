@@ -1,6 +1,13 @@
 /* Ensure border-box sizing globally */
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f5f7fa;
 }
 
 /* Container for the entire Contact component */
@@ -26,8 +33,7 @@
   padding: 0 16px 0 20px;
   border-radius: 12px;
   color: #0d0d0eec;
-  background-size: cover;
-  background-position: center;
+  background: linear-gradient(135deg, #a3d9f7 0%, #7ec8e3 100%);
   box-shadow: 0 6px 18px rgba(64, 64, 64, 0.25);
   margin-top: 3px;
   width: 100%;
@@ -151,6 +157,215 @@
   color: #1976d2;
 }
 
+/* Change Password Button */
+.change-password-section {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.change-password-btn {
+  background-color: #1976d2;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.change-password-btn:hover {
+  background-color: #1565c0;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Password Modal Styles */
+.password-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 20px;
+}
+
+.password-modal {
+  background: white;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 500px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 10001;
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.password-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+}
+
+.password-modal-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 18px;
+}
+
+.password-modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+.password-modal-close:hover {
+  background-color: #f0f0f0;
+}
+
+.password-form-group {
+  margin-bottom: 15px;
+}
+
+.password-form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+  color: #333;
+}
+
+.password-form-group input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.password-form-group input:focus {
+  border-color: #1976d2;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+}
+
+.password-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.password-form-actions button {
+  padding: 10px 20px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.password-form-actions button[type="button"] {
+  background-color: #f5f5f5;
+  color: #333;
+}
+
+.password-form-actions button[type="button"]:hover {
+  background-color: #e0e0e0;
+}
+
+.password-form-actions button[type="submit"] {
+  background-color: #1976d2;
+  color: white;
+}
+
+.password-form-actions button[type="submit"]:hover {
+  background-color: #1565c0;
+}
+
+.password-form-actions button[type="submit"]:disabled {
+  background-color: #90caf9;
+  cursor: not-allowed;
+}
+
+.password-form-actions button:active {
+  transform: translateY(1px);
+}
+
+.password-success-message {
+  padding: 15px;
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.password-error-message {
+  padding: 15px;
+  background-color: #ffebee;
+  color: #e53935;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Loading and error states */
+.loading-spinner, .error-message {
+  padding: 20px;
+  text-align: center;
+  font-size: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+}
+
+.loading-spinner {
+  color: #1976d2;
+}
+
+.error-message {
+  color: #e53935;
+  background-color: #ffebee;
+  border-radius: 4px;
+}
+
 /* Responsive tweaks */
 @media screen and (max-width: 1024px) {
   .contact-card {
@@ -194,45 +409,13 @@
   .contact-detail {
     font-size: 0.95rem;
   }
-}
-
-
-/* For Contact.css */
-.loading-spinner, .error-message {
-  padding: 20px;
-  text-align: center;
-  font-size: 18px;
-}
-
-.error-message {
-  color: #e53935;
-  background-color: #ffebee;
-  border-radius: 4px;
-}
-
-/* For AdministrationDetails.css */
-.loading-spinner, .error-message {
-  padding: 20px;
-  text-align: center;
-  font-size: 18px;
-}
-
-.error-message {
-  color: #e53935;
-  background-color: #ffebee;
-  border-radius: 4px;
-}
-
-/* For Dashboard.css */
-.loading-spinner, .error-message {
-  padding: 20px;
-  text-align: center;
-  font-size: 18px;
-  margin: 20px 0;
-}
-
-.error-message {
-  color: #e53935;
-  background-color: #ffebee;
-  border-radius: 4px;
+  .password-modal {
+    width: 95%;
+  }
+  .password-form-actions {
+    flex-direction: column;
+  }
+  .password-form-actions button {
+    width: 100%;
+  }
 }

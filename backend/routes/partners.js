@@ -575,5 +575,157 @@ router.post('/verify-code', (req, res) => {
     });
   });
 
+
+  // Change password endpoint
+router.post('/change-password', verifyToken, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const partnerId = req.user.id;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Current password and new password are required' 
+    });
+  }
+
+  // Check if new password meets requirements
+  if (newPassword.length < 6) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'New password must be at least 6 characters long' 
+    });
+  }
+
+  try {
+    // Fetch the current password hash from the database
+    const sql = 'SELECT password FROM partners WHERE id = ?';
+    db.query(sql, [partnerId], async (err, results) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ 
+          success: false, 
+          message: 'Database error' 
+        });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({ 
+          success: false, 
+          message: 'Partner not found' 
+        });
+      }
+
+      const partner = results[0];
+      
+      // Compare current password
+      const isMatch = await bcrypt.compare(currentPassword, partner.password);
+      if (!isMatch) {
+        return res.status(401).json({ 
+          success: false, 
+          message: 'Current password is incorrect' 
+        });
+      }
+
+      // Hash the new password
+      const salt = await bcrypt.genSalt(10);
+      const hashedNewPassword = await bcrypt.hash(newPassword, salt);
+
+      // Update the password in the database
+      const updateSql = 'UPDATE partners SET password = ? WHERE id = ?';
+      db.query(updateSql, [hashedNewPassword, partnerId], (updateErr) => {
+        if (updateErr) {
+          console.error(updateErr);
+          return res.status(500).json({ 
+            success: false, 
+            message: 'Failed to update password' 
+          });
+        }
+
+        res.json({
+          success: true,
+          message: 'Password changed successfully'
+        });
+      });
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Server error' 
+    });
+  }
+});
+
+
+// Update partner endpoint
+router.put('/:id', verifyToken, (req, res) => {
+  const partnerId = req.params.id;
+  const {
+    name,
+    email,
+    phone,
+    referral_id,
+    company_name,
+    company_type,
+    contact_person,
+    contact_mobile,
+    registered_office,
+    branch_office,
+    commission,
+    partner_reference_number
+  } = req.body;
+
+  // First, check if the partner exists
+  const checkSql = 'SELECT * FROM partners WHERE id = ?';
+  db.query(checkSql, [partnerId], (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
+
+    // Update the partner
+    const updateSql = `
+      UPDATE partners 
+      SET name = ?, email = ?, phone = ?, referral_id = ?, 
+          company_name = ?, company_type = ?, contact_person = ?, 
+          contact_mobile = ?, registered_office = ?, branch_office = ?, 
+          commission = ?, partner_reference_number = ?
+      WHERE id = ?
+    `;
+    
+    const params = [
+      name,
+      email,
+      phone,
+      referral_id,
+      company_name,
+      company_type,
+      contact_person,
+      contact_mobile,
+      registered_office,
+      branch_office,
+      commission,
+      partner_reference_number,
+      partnerId
+    ];
+    
+    db.query(updateSql, params, (updateErr) => {
+      if (updateErr) {
+        console.error(updateErr);
+        return res.status(500).json({ success: false, message: 'Failed to update partner' });
+      }
+
+      res.json({
+        success: true,
+        message: 'Partner updated successfully'
+      });
+    });
+  });
+});
+
   return router;
 };

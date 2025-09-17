@@ -67,7 +67,7 @@ const Navbar = () => {
               color: isActive ? "#fff" : "#333",
             })}
           >
-            📞 Contact
+            📞 Profile
           </NavLink>
         </div>
         <button style={styles.logoutButton} onClick={handleLogout}>

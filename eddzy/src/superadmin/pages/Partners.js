@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Spinner, Alert, Modal, Form } from 'react-bootstrap';
-import { FaEnvelope, FaCopy, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
 const Partners = () => {
@@ -10,9 +10,12 @@ const Partners = () => {
   const [referralLink, setReferralLink] = useState('');
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState('');
   const [emailLoading, setEmailLoading] = useState(false);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editingPartner, setEditingPartner] = useState({});
 
   useEffect(() => {
     fetchPartners();
@@ -71,6 +74,50 @@ const Partners = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleEditClick = (partner) => {
+    setEditingPartner(partner);
+    setShowEditModal(true);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setEditingPartner({
+      ...editingPartner,
+      [name]: value
+    });
+  };
+
+  const updatePartner = async (e) => {
+    e.preventDefault();
+    setEditLoading(true);
+    
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(editingPartner)
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Update the partner in the local state
+        setPartners(partners.map(p => 
+          p.id === editingPartner.id ? editingPartner : p
+        ));
+        setShowEditModal(false);
+      } else {
+        setError(data.message || 'Failed to update partner');
+      }
+    } catch (err) {
+      setError('An error occurred while updating partner');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
   return (
     <div className="p-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -98,6 +145,7 @@ const Partners = () => {
                   <th>Phone</th>
                   <th>Referral ID</th>
                   <th>Registered At</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,6 +157,15 @@ const Partners = () => {
                     <td>{partner.phone}</td>
                     <td>{partner.referral_id}</td>
                     <td>{new Date(partner.created_at).toLocaleDateString()}</td>
+                    <td>
+                      <Button 
+                        variant="outline-primary" 
+                        size="sm"
+                        onClick={() => handleEditClick(partner)}
+                      >
+                        <FaEdit /> Edit
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -188,6 +245,189 @@ const Partners = () => {
             Close
           </Button>
         </Modal.Footer>
+      </Modal>
+
+      {/* Edit Partner Modal */}
+      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Edit Partner</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={updatePartner}>
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Name</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="name"
+                    value={editingPartner.name || ''}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Email</Form.Label>
+                  <Form.Control
+                    type="email"
+                    name="email"
+                    value={editingPartner.email || ''}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Phone</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="phone"
+                    value={editingPartner.phone || ''}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Referral ID</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="referral_id"
+                    value={editingPartner.referral_id || ''}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Company Name</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="company_name"
+                    value={editingPartner.company_name || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Company Type</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="company_type"
+                    value={editingPartner.company_type || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Contact Person</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="contact_person"
+                    value={editingPartner.contact_person || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Contact Mobile</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="contact_mobile"
+                    value={editingPartner.contact_mobile || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Registered Office</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="registered_office"
+                    value={editingPartner.registered_office || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Branch Office</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="branch_office"
+                    value={editingPartner.branch_office || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Commission (%)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    name="commission"
+                    value={editingPartner.commission || ''}
+                    onChange={handleInputChange}
+                    min="0"
+                    max="100"
+                    step="0.1"
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Partner Reference Number</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="partner_reference_number"
+                    value={editingPartner.partner_reference_number || ''}
+                    onChange={handleInputChange}
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <Modal.Footer>
+              <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" disabled={editLoading}>
+                {editLoading ? (
+                  <>
+                    <Spinner as="span" animation="border" size="sm" className="me-2" />
+                    Updating...
+                  </>
+                ) : (
+                  'Save Changes'
+                )}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        </Modal.Body>
       </Modal>
     </div>
   );
