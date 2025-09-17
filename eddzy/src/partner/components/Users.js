@@ -105,11 +105,14 @@ const Users = () => {
     let totalAmount = 0;
     let totalPartnerAmount = 0;
     filtered.forEach(u => {
-      const amount = u.amount || 0;
+      const amount = Number(u.amount) || 0; // Ensure amount is a number
       totalAmount += amount;
       totalPartnerAmount += (amount * commissionPercent) / 100;
     });
-    return { totalAmount, totalPartnerAmount };
+    return {
+      totalAmount: Number(totalAmount.toFixed(2)), // Limit to 2 decimal places
+      totalPartnerAmount: Number(totalPartnerAmount.toFixed(2)) // Limit to 2 decimal places
+    };
   }, [filtered, commissionPercent]);
 
   if (loading) {
@@ -169,15 +172,15 @@ const Users = () => {
                 </tr>
               ) : (
                 filtered.map((u, index) => {
-                  const partnerAmount = (u.amount * commissionPercent) / 100;
+                  const partnerAmount = (Number(u.amount) * commissionPercent) / 100;
                   return (
                     <tr key={u.id}>
-                      <td>{index + 1}</td> {/* Sequential User ID (1, 2, 3, etc.) */}
+                      <td>{index + 1}</td>
                       <td>{u.name}</td>
                       <td>{u.email}</td>
                       <td>{u.university || 'N/A'}</td>
                       <td>{u.course || 'N/A'}</td>
-                      <td>${u.amount?.toLocaleString() || '0'}</td>
+                      <td>${Number(u.amount)?.toLocaleString() || '0'}</td>
                       <td>${partnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                       <td>{u.date_joined ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(u.date_joined)) : 'N/A'}</td>
                     </tr>
@@ -188,7 +191,7 @@ const Users = () => {
             <tfoot>
               <tr>
                 <td colSpan={5}><strong>Total</strong></td>
-                <td><strong>${totals.totalAmount.toLocaleString()}</strong></td>
+                <td><strong>${totals.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 <td><strong>${totals.totalPartnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 <td></td>
               </tr>
