@@ -1,3 +1,4 @@
+
 const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
@@ -543,6 +544,58 @@ router.post('/verify-code', (req, res) => {
     });
   });
 
+// In partners.js backend, update the /students endpoint query
+router.get('/students', verifyToken, (req, res) => {
+  const partnerId = req.user.id;
+  
+  // Get partner's referral_id
+  const getReferralSql = 'SELECT referral_id FROM partners WHERE id = ?';
+  db.query(getReferralSql, [partnerId], (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
+    
+    const referralId = results[0].referral_id;
+    
+    // Get enrolled students referred by this partner, including date_joined
+    const studentsSql = `
+      SELECT 
+        e.id AS id,  -- Use e.id instead of roll_no, as roll_no is not in the schema
+        CONCAT(e.fname, ' ', e.lname) AS name,
+        e.email,
+        p.university_name AS university,
+        p.course_name AS course,
+        e.course_fees AS amount,
+        e.created_at AS date_joined  -- Changed from created_date to created_at to match enroll table
+      FROM enroll e
+      LEFT JOIN programs p ON p.id = e.course_id
+      WHERE e.email IN (
+        SELECT s.email FROM students s WHERE s.referral_id = ?
+      )
+    `;
+    
+    db.query(studentsSql, [referralId], (err, students) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      res.json({
+        success: true,
+        students: students.map(student => ({
+          ...student,
+          amount: student.amount || 0 // Fallback for amount
+        }))
+      });
+    });
+  });
+});
+
   // Get partner dashboard data (referral ID and commission)
   router.get('/dashboard', verifyToken, (req, res) => {
     const partnerId = req.user.id;
@@ -576,8 +629,7 @@ router.post('/verify-code', (req, res) => {
   });
 
 
-  // Change password endpoint
-router.post('/change-password', verifyToken, async (req, res) => {
+  router.post('/change-password', verifyToken, async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   const partnerId = req.user.id;
 
@@ -723,6 +775,124 @@ router.put('/:id', verifyToken, (req, res) => {
         success: true,
         message: 'Partner updated successfully'
       });
+    });
+  });
+});
+
+
+// Update the payments routes in your backend
+
+// Get all payments with partner information
+router.get('/payments', verifyToken, (req, res) => {
+  const sql = `
+    SELECT p.*, pa.name as partner_name, pa.email as partner_email, pa.referral_id as partner_referral_id 
+    FROM payments p 
+    LEFT JOIN partners pa ON p.partner_id = pa.id 
+    ORDER BY p.date DESC
+  `;
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    res.json({ success: true, payments: results });
+  });
+});
+
+// Add a new payment with partner information
+router.post('/payments', verifyToken, (req, res) => {
+  const { 
+    transactionId, 
+    accountName, 
+    month, 
+    method, 
+    amount, 
+    status, 
+    date,
+    partnerId,
+    partnerEmail,
+    partnerReferralId
+  } = req.body;
+  
+  const sql = `
+    INSERT INTO payments 
+    (transaction_id, account_name, month, method, amount, status, date, partner_id, partner_email, partner_referral_id) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+  
+  const params = [
+    transactionId, 
+    accountName, 
+    month, 
+    method, 
+    amount, 
+    status, 
+    date,
+    partnerId,
+    partnerEmail,
+    partnerReferralId
+  ];
+  
+  db.query(sql, params, (err, result) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    res.json({ 
+      success: true, 
+      message: 'Payment added successfully',
+      paymentId: result.insertId 
+    });
+  });
+});
+
+// Update a payment with partner information
+router.put('/payments/:id', verifyToken, (req, res) => {
+  const paymentId = req.params.id;
+  const { 
+    transactionId, 
+    accountName, 
+    month, 
+    method, 
+    amount, 
+    status, 
+    date,
+    partnerId,
+    partnerEmail,
+    partnerReferralId
+  } = req.body;
+  
+  const sql = `
+    UPDATE payments 
+    SET transaction_id = ?, account_name = ?, month = ?, method = ?, 
+        amount = ?, status = ?, date = ?, partner_id = ?, partner_email = ?, partner_referral_id = ?
+    WHERE id = ?
+  `;
+  
+  const params = [
+    transactionId, 
+    accountName, 
+    month, 
+    method, 
+    amount, 
+    status, 
+    date,
+    partnerId,
+    partnerEmail,
+    partnerReferralId,
+    paymentId
+  ];
+  
+  db.query(sql, params, (err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    res.json({ 
+      success: true, 
+      message: 'Payment updated successfully'
     });
   });
 });

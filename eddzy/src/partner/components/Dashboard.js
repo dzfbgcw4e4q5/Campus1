@@ -1,235 +1,132 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+
+import React, { useEffect, useMemo, useState } from "react";
 import "../styles/Dashboard.css";
 import { BASE_URL } from '../../config';
 
-// LocalStorage keys
-const USERS_KEY = "users"; // array of { id, name, email, phone, partnerId, status }
-const PARTNER_USER_KEY = "partnerUser"; // registration details
-
 const Dashboard = () => {
-  // Dashboard data from backend
-  const [dashboardData, setDashboardData] = useState({
-    partnerId: "",
-    commission: 20 // default value
-  });
+  const [dashboardData, setDashboardData] = useState({ partnerId: "", commission: 0 });
+  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [hoveredCard, setHoveredCard] = useState(null);
 
-  // Fetch dashboard data from backend
   useEffect(() => {
-    const fetchDashboardData = async () => {
+    const fetchData = async () => {
       try {
         const token = localStorage.getItem('partnerToken');
-        const response = await fetch(`${BASE_URL}/api/partners/dashboard`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          setDashboardData(data.dashboard);
-        } else {
-          setError(data.message || 'Failed to fetch dashboard data');
+        if (!token) {
+          throw new Error('No authentication token found');
         }
+
+        const [dashboardRes, studentsRes] = await Promise.all([
+          fetch(`${BASE_URL}/api/partners/dashboard`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(`${BASE_URL}/api/partners/students`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          })
+        ]);
+
+        const dashboardJson = await dashboardRes.json();
+        const studentsJson = await studentsRes.json();
+
+        if (!dashboardRes.ok || !dashboardJson.success) {
+          throw new Error(dashboardJson.message || 'Failed to fetch dashboard data');
+        }
+
+        if (!studentsRes.ok || !studentsJson.success) {
+          throw new Error(studentsJson.message || 'Failed to fetch students');
+        }
+
+        setDashboardData(dashboardJson.dashboard);
+        setStudents(studentsJson.students || []);
       } catch (err) {
         console.error(err);
-        setError('An error occurred while fetching dashboard data');
+        setError(err.message || 'An error occurred while fetching data');
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchDashboardData();
+
+    fetchData();
   }, []);
 
-  // Read partner details saved during registration
-  const [partner, setPartner] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(PARTNER_USER_KEY)) || {};
-    } catch {
-      return {};
+  const partnerId = dashboardData.partnerId || "";
+  const commission = dashboardData.commission || 0;
+
+  // Compute last 12 months
+  const now = new Date();
+  const monthDates = [];
+  let curYear = now.getFullYear();
+  let curMonth = now.getMonth();
+  curMonth -= 11;
+  if (curMonth < 0) {
+    curYear -= 1;
+    curMonth += 12;
+  }
+  for (let i = 0; i < 12; i++) {
+    const monthStart = new Date(curYear, curMonth, 1);
+    const monthEnd = new Date(curYear, curMonth + 1, 0);
+    const label = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(monthStart);
+    monthDates.push({ start: monthStart, end: monthEnd, label });
+    curMonth++;
+    if (curMonth > 11) {
+      curMonth = 0;
+      curYear++;
     }
-  });
+  }
+  const months = monthDates.map(m => m.label);
 
-  // Users state (scoped to partner)
-  const [users, setUsers] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-    } catch {
-      return [];
+  // Compute trends from student data
+  const studentData = students
+    .map(s => ({
+      date: new Date(s.date_joined),
+      amount: Number(s.amount) || 0
+    }))
+    .filter(s => !isNaN(s.date.getTime()));
+  studentData.sort((a, b) => a.date - b.date);
+
+  const usersTrend = [];
+  const revenuePerMonth = [];
+  const commissionPerMonth = [];
+  let idx = 0;
+  let initialCum = 0;
+
+  // Skip and count students before the first month
+  while (idx < studentData.length && studentData[idx].date < monthDates[0].start) {
+    initialCum++;
+    idx++;
+  }
+
+  let monthCum = initialCum;
+  for (let m of monthDates) {
+    let monthRev = 0;
+    while (idx < studentData.length && studentData[idx].date <= m.end) {
+      if (studentData[idx].date >= m.start) {
+        monthRev += studentData[idx].amount;
+      }
+      monthCum++;
+      idx++;
     }
-  });
+    usersTrend.push(monthCum);
+    revenuePerMonth.push(monthRev);
+    commissionPerMonth.push(Number((monthRev * (commission / 100)).toFixed(2)));
+  }
 
-  // Track last seen JSON snapshots to avoid redundant updates
-  const lastUsersJSONRef = useRef(
-    JSON.stringify(
-      (() => {
-        try {
-          return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-        } catch {
-          return [];
-        }
-      })()
-    )
-  );
-  const lastPartnerJSONRef = useRef(
-    JSON.stringify(
-      (() => {
-        try {
-          return JSON.parse(localStorage.getItem(PARTNER_USER_KEY)) || {};
-        } catch {
-          return {};
-        }
-      })()
-    )
-  );
+  const userSeries = useMemo(() => [
+    { label: "Total", values: usersTrend, color: "#6366f1" }
+  ], [usersTrend]);
 
-  // Persist users on every change (and update snapshot ref)
-  useEffect(() => {
-    const json = JSON.stringify(users);
-    localStorage.setItem(USERS_KEY, json);
-    lastUsersJSONRef.current = json;
-  }, [users]);
-
-  // Unified localStorage sync: listen to storage events (other tabs) and poll (same tab external writes)
-  useEffect(() => {
-    const syncFromStorage = () => {
-      // Users
-      let usersParsed = [];
-      let usersJSON = "[]";
-      try {
-        usersParsed = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-        usersJSON = JSON.stringify(usersParsed);
-      } catch {}
-      if (usersJSON !== lastUsersJSONRef.current) {
-        lastUsersJSONRef.current = usersJSON;
-        setUsers(usersParsed);
-      }
-
-      // Partner
-      let partnerParsed = {};
-      let partnerJSON = "{}";
-      try {
-        partnerParsed = JSON.parse(localStorage.getItem(PARTNER_USER_KEY)) || {};
-        partnerJSON = JSON.stringify(partnerParsed);
-      } catch {}
-      if (partnerJSON !== lastPartnerJSONRef.current) {
-        lastPartnerJSONRef.current = partnerJSON;
-        setPartner(partnerParsed);
-      }
-    };
-
-    // Storage event for cross-tab updates
-    const onStorage = (e) => {
-      if (!e) return;
-      if (e.key === USERS_KEY || e.key === PARTNER_USER_KEY || e.key === null) {
-        syncFromStorage();
-      }
-    };
-    window.addEventListener("storage", onStorage);
-
-    // Poll as a fallback for same-tab programmatic writes outside React state
-    const interval = setInterval(syncFromStorage, 1000);
-
-    // Initial sync
-    syncFromStorage();
-
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      clearInterval(interval);
-    };
-  }, []);
-
-  const partnerId = dashboardData.partnerId || partner?.partnerId || "";
-  const commission = dashboardData.commission ?? partner?.commission ?? 20; // percentage number expected (default 20%)
-
-  // Filter by current partnerId
-  const partnerUsersAll = useMemo(() => {
-    if (!partnerId) return [];
-    return users.filter((u) => u.partnerId === partnerId);
-  }, [users, partnerId]);
-
-  // Metrics
-  const totals = useMemo(() => {
-    const t = partnerUsersAll.length;
-    return { total: t };
-  }, [partnerUsersAll]);
-
-  // Hover state for cards
-  const [hoveredCard, setHoveredCard] = useState(null);
-
-  // ----- Chart helpers (no external libs) -----
-  // 12 months
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  const revenueSeries = [
+    { label: "Revenue", values: revenuePerMonth, color: "#86efac" },
+    { label: "Commission", values: commissionPerMonth, color: "#6366f1" }
   ];
 
-  // Optional overrides: provide 12 values for total in localStorage.chartOverrides
-  const defaultChartOverrides = {
-    total: [120, 150, 170, 200, 230, 260, 300, 340, 380, 420, 460, 500],
-  };
-  const chartOverrides = (() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("chartOverrides"));
-      if (
-        stored &&
-        Array.isArray(stored.total) && stored.total.length === 12
-      ) {
-        return stored;
-      }
-      return defaultChartOverrides;
-    } catch {
-      return defaultChartOverrides;
-    }
-  })();
+  // Metrics
+  const totals = { total: students.length };
+  const displayTotals = totals;
 
-  // Generalized trend builder for N months (smooth growth ending at 'total')
-  const makeTrend = (total, n) => {
-    const t = Math.max(0, Number(total) || 0);
-    const base = Math.max(0, Math.floor(t * 0.3));
-    const vals = Array.from({ length: n }, (_, i) => Math.round(base + (i / (n - 1)) * (t - base)));
-    vals[n - 1] = t;
-    return vals;
-  };
-
-  // Users series (use overrides if present, else fallback to smooth trend)
-  const usersTrend = useMemo(
-    () => (
-      Array.isArray(chartOverrides?.total) && chartOverrides.total.length === 12
-        ? chartOverrides.total.map(Number)
-        : makeTrend(totals.total, 12)
-    ),
-    [totals.total, chartOverrides]
-  );
-
-  const userSeries = useMemo(
-    () => [
-      { label: "Total", values: usersTrend, color: "#6366f1" },
-    ],
-    [usersTrend]
-  );
-
-  // Display totals: use live partner totals when present; otherwise fall back to peak chart values
-  const displayTotals = useMemo(() => {
-    const hasLive = totals.total > 0;
-    if (hasLive) return totals;
-    const safeMax = (arr) => (Array.isArray(arr) && arr.length ? Math.max(...arr.map((n) => Number(n) || 0)) : 0);
-    return {
-      total: safeMax(usersTrend),
-    };
-  }, [totals, usersTrend]);
-
-  // Extend revenue to 12 months
-  const makeRevenue = (seed, monthsCount = 12) => {
-    const base = Math.max(500, Math.round(seed * 5));
-    return Array.from({ length: monthsCount }, (_, i) =>
-      Math.round(base * (1 + i / (monthsCount - 1)) * (1 + i * 0.1))
-    );
-  };
-  const revenueData = useMemo(() => makeRevenue(totals.total || 100, 12), [totals.total]);
-
+  // Chart helpers
   const niceMax = (n) => {
     if (n <= 0) return 1;
     const pow = Math.pow(10, Math.floor(Math.log10(n)));
@@ -315,41 +212,79 @@ const Dashboard = () => {
     );
   };
 
-  const BarChart = ({ labels, values, color = "#86efac" }) => {
+  const MultiBarChart = ({ labels, series }) => {
     const width = 720;
     const height = 260;
-    const m = { top: 10, right: 20, bottom: 30, left: 40 };
-    const w = width - m.left - m.right;
-    const h = height - m.top - m.bottom;
-    const maxY = Math.max(1, niceMax(Math.max(...values)));
-    const barW = (w / values.length) * 0.6; // 60% band
-    const x = (i) => (i + 0.5) * (w / values.length) - barW / 2;
+    const marg = { top: 10, right: 20, bottom: 30, left: 40 };
+    const w = width - marg.left - marg.right;
+    const h = height - marg.top - marg.bottom;
+    const maxY = Math.max(1, niceMax(Math.max(...series.flatMap(s => s.values.map(v => Number(v) || 0)))));
+    const groupWidth = w / labels.length;
+    const barWidth = (groupWidth / series.length) * 0.8;
+    const xGroup = (i) => i * groupWidth;
+    const xBar = (j) => (groupWidth / series.length) * j + (groupWidth / series.length - barWidth) / 2;
     const y = (v) => h - (v / maxY) * h;
     const yTicks = 4;
+
     return (
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
-        <g transform={`translate(${m.left},${m.top})`}>
-          {[...Array(yTicks + 1)].map((_, i) => {
-            const yy = (i / yTicks) * h;
-            const val = Math.round(maxY - (i / yTicks) * maxY);
-            return (
-              <g key={i}>
-                <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
-                <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val}</text>
+      <div className="chart-content">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
+          <g transform={`translate(${marg.left},${marg.top})`}>
+            {[...Array(yTicks + 1)].map((_, i) => {
+              const yy = (i / yTicks) * h;
+              const val = Math.round(maxY - (i / yTicks) * maxY);
+              return (
+                <g key={i}>
+                  <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
+                  <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString()}</text>
+                </g>
+              );
+            })}
+
+            {labels.map((l, i) => (
+              <g key={i} transform={`translate(${xGroup(i)},0)`}>
+                {series.map((s, j) => {
+                  const v = Number(s.values[i]) || 0;
+                  return (
+                    <g key={j}>
+                      <rect
+                        x={xBar(j)}
+                        y={y(v)}
+                        width={barWidth}
+                        height={h - y(v)}
+                        fill={s.color}
+                        opacity={0.8}
+                      />
+                      <title>{`${s.label} - ${l}\n$${v.toLocaleString()}`}</title>
+                    </g>
+                  );
+                })}
               </g>
+            ))}
+
+            {labels.map((l, i) => (
+              <text key={l} x={xGroup(i) + groupWidth / 2} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
+            ))}
+          </g>
+        </svg>
+
+        <div className="legend">
+          {series.map((s) => {
+            const vals = s.values.map(v => Number(v) || 0);
+            const maxVal = vals.length ? Math.max(...vals) : 0;
+            const maxIdx = vals.length ? vals.indexOf(maxVal) : -1;
+            const maxMonth = maxIdx >= 0 ? labels[maxIdx] : "-";
+            return (
+              <div key={s.label} className="legend-item">
+                <span className="color-dot" style={{ background: s.color }} />
+                <span className="legend-label">{s.label}</span>
+                <span className="legend-value">${maxVal.toLocaleString()}</span>
+                <span className="legend-count">({maxMonth})</span>
+              </div>
             );
           })}
-          {values.map((v, i) => (
-            <g key={i}>
-              <rect x={x(i)} y={y(v)} width={barW} height={h - y(v)} fill={color} opacity={0.8} />
-              <title>{`${labels[i]}\nvalue : ${v}`}</title>
-            </g>
-          ))}
-          {labels.map((l, i) => (
-            <text key={l} x={(i + 0.5) * (w / values.length)} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
-          ))}
-        </g>
-      </svg>
+        </div>
+      </div>
     );
   };
 
@@ -358,19 +293,11 @@ const Dashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className="page">
-        <div className="loading-spinner">Loading dashboard...</div>
-      </div>
-    );
+    return <div className="page"><div className="loading-spinner">Loading dashboard...</div></div>;
   }
 
   if (error) {
-    return (
-      <div className="page">
-        <div className="error-message">{error}</div>
-      </div>
-    );
+    return <div className="page"><div className="error-message">{error}</div></div>;
   }
 
   return (
@@ -379,7 +306,7 @@ const Dashboard = () => {
         <h2 className="title">Dashboard</h2>
         <div className="partner-badge">
           <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
-          <div className="badge-item"><strong>Commission (%):</strong> {commission !== "" ? commission : "N/A"}</div>
+          <div className="badge-item"><strong>Commission (%):</strong> {commission || "N/A"}</div>
         </div>
       </div>
 
@@ -408,7 +335,7 @@ const Dashboard = () => {
         <div className="chart-gap" />
         <div className="chart-panel">
           <div className="chart-title">Revenue & Commission</div>
-          <BarChart labels={months} values={revenueData} />
+          <MultiBarChart labels={months} series={revenueSeries} />
         </div>
       </div>
     </div>

@@ -1,36 +1,6 @@
-
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import "../styles/PaymentHistory.css";
-
-// Sample users (aligned with Users.js for consistency)
-const baseUsers = [
-  { id: "P-1001", name: "Alice Johnson", email: "alice@example.com", college: "Stanford University", course: "Computer Science" },
-  { id: "P-1002", name: "Bob Smith", email: "bob@example.com", college: "Massachusetts Institute of Technology", course: "Data Science" },
-  { id: "P-1003", name: "Carol Lee", email: "carol@example.com", college: "Harvard University", course: "Business Administration" },
-  { id: "P-1004", name: "David Kim", email: "david@example.com", college: "University of California, Berkeley", course: "Electrical Engineering" },
-];
-
-// Create some payment history based on the users
-const initialPayments = [
-  { id: "PAY-2001", userId: "P-1001", amount: 1299.0, method: "Card", status: "Completed", date: "2024-07-04T10:32:00Z" },
-  { id: "PAY-2002", userId: "P-1002", amount: 999.5, method: "UPI", status: "Completed", date: "2024-07-15T14:05:00Z" },
-  { id: "PAY-2003", userId: "P-1003", amount: 1499.99, method: "Bank Transfer", status: "Pending", date: "2024-08-02T08:12:00Z" },
-  { id: "PAY-2004", userId: "P-1004", amount: 899.0, method: "Card", status: "Failed", date: "2024-08-10T18:44:00Z" },
-  { id: "PAY-2005", userId: "P-1002", amount: 499.0, method: "Card", status: "Completed", date: "2024-09-01T12:22:00Z" },
-  { id: "PAY-2006", userId: "P-1001", amount: 299.0, method: "UPI", status: "Completed", date: "2024-09-12T09:15:00Z" },
-  { id: "PAY-2007", userId: "P-1003", amount: 750.0, method: "Card", status: "Completed", date: "2024-10-03T16:02:00Z" },
-  { id: "PAY-2008", userId: "P-1004", amount: 1100.0, method: "UPI", status: "Pending", date: "2024-10-22T11:37:00Z" },
-  { id: "PAY-2009", userId: "P-1002", amount: 129.99, method: "Card", status: "Failed", date: "2024-11-05T07:50:00Z" },
-  { id: "PAY-2010", userId: "P-1001", amount: 649.0, method: "Bank Transfer", status: "Completed", date: "2024-11-21T20:10:00Z" },
-];
-
-const enrichPayments = (payments) => {
-  const byId = Object.fromEntries(baseUsers.map((u) => [u.id, u]));
-  return payments.map((p) => ({
-    ...p,
-    user: byId[p.userId] || {},
-  }));
-};
+import { BASE_URL } from "../../config";
 
 const money = new Intl.NumberFormat(undefined, {
   style: "currency",
@@ -55,8 +25,55 @@ const PaymentHistory = () => {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [methodFilter, setMethodFilter] = useState("All");
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const payments = useMemo(() => enrichPayments(initialPayments), []);
+  // Function to get auth token
+  const getAuthToken = () => {
+    return localStorage.getItem('adminToken');
+  };
+
+  // Fetch payments from backend
+  useEffect(() => {
+    const fetchPayments = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const token = getAuthToken();
+        const response = await fetch(`${BASE_URL}/api/partners/payments`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        if (data.success) {
+          // Transform backend data to match the component's expected structure
+          const transformedPayments = data.payments.map(payment => ({
+            id: payment.transaction_id,
+            userId: payment.partner_referral_id || "N/A",
+            amount: payment.amount,
+            method: payment.method,
+            status: payment.status,
+            date: payment.date,
+            accountName: payment.account_name || "CYE TECHNOLOGY",
+            partnerName: payment.partner_name || "N/A",
+            partnerEmail: payment.partner_email || "N/A",
+            month: payment.month || monthFmt.format(new Date(payment.date))
+          }));
+          setPayments(transformedPayments);
+        } else {
+          setError(data.message || 'Failed to fetch payments');
+        }
+      } catch (err) {
+        setError('An error occurred while fetching payments');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPayments();
+  }, []);
 
   const methods = useMemo(() => {
     const m = new Set(payments.map((p) => p.method));
@@ -66,18 +83,17 @@ const PaymentHistory = () => {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return payments.filter((p) => {
-      const monthName = monthFmt.format(new Date(p.date));
       const matchesQuery = !q
         ? true
         : [
             p.id,
-            p.userId,
-            p.user?.name,
-            p.user?.college,
+            p.accountName,
+            p.partnerName,
+            p.partnerEmail,
             p.method,
             p.status,
             p.amount,
-            monthName,
+            p.month,
           ]
             .filter(Boolean)
             .some((v) => String(v).toLowerCase().includes(q));
@@ -120,7 +136,7 @@ const PaymentHistory = () => {
         {/* Search */}
         <input
           type="text"
-          placeholder="Search by Payment ID, User, Method, Status, Amount, Month..."
+          placeholder="Search by Payment ID, Account Name, Partner, Method, Status, Amount, Month..."
           className="payments-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -176,31 +192,52 @@ const PaymentHistory = () => {
 
       {/* Table */}
       <div className="payments-table__wrap">
-        <table className="payments-table">
-          <thead>
-            <tr>
-              <th>Payment ID</th>
-              <th>Account Name</th>
-              <th>Month</th>
-              <th>Method</th>
-              <th className="amount-head">Amount</th>
-              <th>Status</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
+        {loading ? (
+          <div className="loading-container">
+            <div className="spinner"></div>
+            <p>Loading payment history...</p>
+          </div>
+        ) : error ? (
+          <div className="error-container">
+            <p>{error}</p>
+            <button 
+              className="retry-btn"
+              onClick={() => window.location.reload()}
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <table className="payments-table">
+            <thead>
               <tr>
-                <td className="no-data" colSpan={7}>No payments found</td>
+                <th>Payment ID</th>
+                <th>Account Name</th>
+                <th>Partner</th>
+                <th>Month</th>
+                <th>Method</th>
+                <th className="amount-head">Amount</th>
+                <th>Status</th>
+                <th>Date</th>
               </tr>
-            ) : (
-              filtered.map((p) => {
-                const monthName = monthFmt.format(new Date(p.date));
-                return (
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td className="no-data" colSpan={8}>No payments found</td>
+                </tr>
+              ) : (
+                filtered.map((p) => (
                   <tr key={p.id}>
                     <td>{p.id}</td>
-                    <td>{"CYE TECHNOLOGY"}</td>
-                    <td>{monthName}</td>
+                    <td>{p.accountName}</td>
+                    <td>
+                      <div className="partner-info">
+                        <div className="partner-name">{p.partnerName}</div>
+                        <div className="partner-email">{p.partnerEmail}</div>
+                      </div>
+                    </td>
+                    <td>{p.month}</td>
                     <td>{p.method}</td>
                     <td className="amount-cell">{money.format(p.amount)}</td>
                     <td>
@@ -208,11 +245,11 @@ const PaymentHistory = () => {
                     </td>
                     <td>{dateFmt.format(new Date(p.date))}</td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {/* Footer action (optional) */}
@@ -223,7 +260,9 @@ const PaymentHistory = () => {
             // Simple CSV export of filtered rows matching visible columns
             const headers = [
               "Payment ID",
-              "User",
+              "Account Name",
+              "Partner Name",
+              "Partner Email",
               "Month",
               "Method",
               "Amount",
@@ -232,8 +271,10 @@ const PaymentHistory = () => {
             ];
             const rows = filtered.map((p) => [
               p.id,
-              "CYE",
-              monthFmt.format(new Date(p.date)),
+              p.accountName,
+              p.partnerName,
+              p.partnerEmail,
+              p.month,
               p.method,
               p.amount,
               p.status,

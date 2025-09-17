@@ -1,0 +1,12 @@
+CREATE TABLE payments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  transaction_id VARCHAR(255) NOT NULL,
+  account_name VARCHAR(255) NOT NULL,
+  month VARCHAR(50) NOT NULL,
+  method ENUM('UPI', 'NEFT', 'IMPS', 'Card') NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  status ENUM('Pending', 'Completed', 'Failed') NOT NULL,
+  date DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
