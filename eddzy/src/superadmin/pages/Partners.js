@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup } from 'react-bootstrap';
+import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge } from 'react-bootstrap';
 import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
@@ -26,6 +26,7 @@ const Partners = () => {
   const [filteredPartners, setFilteredPartners] = useState([]);
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [showPartnerDropdown, setShowPartnerDropdown] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState({}); // Track status updates for each partner
 
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
@@ -78,6 +79,12 @@ const Partners = () => {
       if (data.success) {
         setPartners(data.partners);
         setFilteredPartners(data.partners);
+        // Initialize updating status for each partner
+        const initialUpdatingStatus = {};
+        data.partners.forEach(partner => {
+          initialUpdatingStatus[partner.id] = false;
+        });
+        setUpdatingStatus(initialUpdatingStatus);
       } else {
         setError(data.message || 'Failed to fetch partners');
       }
@@ -187,6 +194,38 @@ const Partners = () => {
       setError('An error occurred while updating partner');
     } finally {
       setEditLoading(false);
+    }
+  };
+
+  // Handle status change
+  const handleStatusChange = async (partnerId, newStatus) => {
+    setUpdatingStatus(prev => ({ ...prev, [partnerId]: true }));
+    
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`${BASE_URL}/api/partners/${partnerId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: newStatus })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Update partner status in local state
+        setPartners(partners.map(p => 
+          p.id === partnerId ? { ...p, status: newStatus } : p
+        ));
+      } else {
+        setError(data.message || 'Failed to update partner status');
+      }
+    } catch (err) {
+      setError('An error occurred while updating partner status');
+    } finally {
+      setUpdatingStatus(prev => ({ ...prev, [partnerId]: false }));
     }
   };
 
@@ -367,6 +406,20 @@ const Partners = () => {
     }
   };
 
+  // Function to get status badge color
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'Active':
+        return <Badge bg="success">Active</Badge>;
+      case 'Hold':
+        return <Badge bg="warning">Hold</Badge>;
+      case 'Blocked':
+        return <Badge bg="danger">Blocked</Badge>;
+      default:
+        return <Badge bg="secondary">{status}</Badge>;
+    }
+  };
+
   return (
     <div className="p-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -402,6 +455,7 @@ const Partners = () => {
                       <th>Email</th>
                       <th>Phone</th>
                       <th>Referral ID</th>
+                      <th>Status</th>
                       <th>Registered At</th>
                       <th>Actions</th>
                     </tr>
@@ -414,6 +468,22 @@ const Partners = () => {
                         <td>{partner.email}</td>
                         <td>{partner.phone}</td>
                         <td>{partner.referral_id}</td>
+                        <td>
+                          {updatingStatus[partner.id] ? (
+                            <Spinner animation="border" size="sm" />
+                          ) : (
+                            <Form.Select
+                              size="sm"
+                              value={partner.status || 'Active'}
+                              onChange={(e) => handleStatusChange(partner.id, e.target.value)}
+                              style={{ width: '100px' }}
+                            >
+                              <option value="Active">Active</option>
+                              <option value="Hold">Hold</option>
+                              <option value="Blocked">Blocked</option>
+                            </Form.Select>
+                          )}
+                        </td>
                         <td>{new Date(partner.created_at).toLocaleDateString()}</td>
                         <td>
                           <Button 

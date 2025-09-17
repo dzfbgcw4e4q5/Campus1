@@ -1,5 +1,3 @@
-
-
 DROP TABLE IF EXISTS `enroll`;
 
 CREATE TABLE `enroll` (
@@ -41,7 +39,7 @@ CREATE TABLE `enroll` (
   `pg_year` varchar(10) DEFAULT NULL,
   `pg_percentage` varchar(10) DEFAULT NULL,
   `pg_institution` varchar(200) DEFAULT NULL,
-  `customer_id` varchar(50) DEFAULT NULL,
+  `roll_no` varchar(50) DEFAULT NULL,
   `colg_id` varchar(50) DEFAULT NULL,
   `colg_id2` varchar(50) DEFAULT NULL,
   `university_id` varchar(50) DEFAULT NULL,
@@ -63,13 +61,11 @@ CREATE TABLE `enroll` (
   `options` varchar(255) DEFAULT NULL,
   `created_by` varchar(100) DEFAULT NULL,
   `modified_by` varchar(100) DEFAULT NULL,
-  `created_time` varchar(20) DEFAULT NULL,
+  `created_time` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `url` varchar(255) DEFAULT NULL,
   `photo` varchar(255) DEFAULT NULL,
-  `photo2` varchar(255) DEFAULT NULL,
-  `photo3` varchar(255) DEFAULT NULL,
   `aadhar_card` varchar(255) DEFAULT NULL,
-  `aadhar_card2` varchar(255) DEFAULT NULL,
+  `pan_card` varchar(255) DEFAULT NULL,
   `ssc_marksheet` varchar(255) DEFAULT NULL,
   `ssc_leaving` varchar(255) DEFAULT NULL,
   `hssc_marksheet` varchar(255) DEFAULT NULL,
@@ -78,16 +74,9 @@ CREATE TABLE `enroll` (
   `grad_leaving` varchar(255) DEFAULT NULL,
   `pg_marksheet` varchar(255) DEFAULT NULL,
   `pg_leaving` varchar(255) DEFAULT NULL,
+  `course_completed` TINYINT(1) DEFAULT 0,
+  `exam_completed` TINYINT(1) DEFAULT 0,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-
-ALTER TABLE `enroll` ADD COLUMN `course_completed` BOOLEAN DEFAULT FALSE;
-
-ALTER TABLE `enroll`
-  DROP COLUMN `photo2`,
-  DROP COLUMN `photo3`;
-
-ALTER TABLE enroll CHANGE aadhar_card2 pan_card VARCHAR(255);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

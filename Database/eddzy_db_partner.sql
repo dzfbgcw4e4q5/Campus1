@@ -32,3 +32,5 @@ CREATE TABLE `partners` (
   UNIQUE KEY `email` (`email`),
   FOREIGN KEY (`referral_id`) REFERENCES `referrals`(`referral_id`)
 );
+
+ALTER TABLE partners ADD COLUMN status ENUM('Active', 'Hold', 'Blocked') DEFAULT 'Active';

@@ -896,5 +896,34 @@ router.put('/payments/:id', verifyToken, (req, res) => {
   });
 });
 
+
+// Add this endpoint to update partner status
+router.put('/:id/status', verifyToken, (req, res) => {
+  const partnerId = req.params.id;
+  const { status } = req.body;
+  
+  // Validate status value
+  if (!['Active', 'Hold', 'Blocked'].includes(status)) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Invalid status value. Must be Active, Hold, or Blocked' 
+    });
+  }
+  
+  // Update partner status
+  const sql = 'UPDATE partners SET status = ? WHERE id = ?';
+  db.query(sql, [status, partnerId], (err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    res.json({ 
+      success: true, 
+      message: 'Partner status updated successfully'
+    });
+  });
+});
+
   return router;
 };
