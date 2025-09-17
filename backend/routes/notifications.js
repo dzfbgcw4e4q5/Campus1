@@ -1,5 +1,5 @@
-
 const express = require('express');
+const router = express.Router();
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 
@@ -44,6 +44,20 @@ module.exports = (db) => {
     )
   `);
 
+  // Create table for all notifications (universities and partners)
+  db.query(`
+    CREATE TABLE IF NOT EXISTS all_notifications (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      subject VARCHAR(255) NOT NULL,
+      body TEXT NOT NULL,
+      recipient_type ENUM('university', 'partner') NOT NULL,
+      recipient_id INT NOT NULL,
+      recipient_email VARCHAR(255) NOT NULL,
+      status ENUM('sent', 'failed') DEFAULT 'sent',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
   // ===== ROUTES FROM FIRST FILE =====
   
   // GET /api/enroll - list all enroll records
@@ -66,11 +80,7 @@ module.exports = (db) => {
     }
     try {
       // Determine status: if admin is sending to student, use 'sent', else 'received'
-      // If you want to control this from frontend, send a "toType" field ("student" or "admin")
-      // Otherwise, you can infer from sender or recipients, but explicit is better.
       let status = 'received';
-      // If sender is admin (you can check sender role or pass a flag), set status = 'sent'
-      // Here, we check if a flag is passed (toType === 'student')
       if (toType === 'student') {
         status = 'sent';
       }
@@ -364,6 +374,139 @@ module.exports = (db) => {
       console.error('Error sending notification:', error);
       res.status(500).json({ msg: 'Server error' });
     }
+  });
+
+  // ===== PARTNER NOTIFICATION ENDPOINTS =====
+
+  // GET /api/partners - fetch all partners for select dropdown
+  router.get('/partnersnotifications', (req, res) => {
+    const sql = 'SELECT id, name, email FROM partners ORDER BY name';
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('Error fetching partners:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Ensure results is an array and format for react-select
+      const partners = Array.isArray(results) ? results.map(row => ({
+        value: row.id,
+        label: row.name,
+        email: row.email
+      })) : [];
+      
+      res.json(partners);
+    });
+  });
+
+  // POST /api/partner-notifications/send - send notification to partners
+  router.post('/partner-notifications/send', async (req, res) => {
+    const { partners, subject, body } = req.body;
+    
+    if (!partners || !Array.isArray(partners) || partners.length === 0 || !subject || !body) {
+      return res.status(400).json({ msg: 'Partners, subject, and body are required' });
+    }
+    
+    try {
+      // Get partner details for selected partners
+      const partnerIds = partners.map(p => p.value);
+      const sql = 'SELECT id, name, email FROM partners WHERE id IN (?)';
+      const selectedPartners = await new Promise((resolve, reject) => {
+        db.query(sql, [partnerIds], (err, results) => {
+          if (err) reject(err);
+          else resolve(results);
+        });
+      });
+      
+      if (selectedPartners.length === 0) {
+        return res.status(400).json({ msg: 'No valid partners found' });
+      }
+      
+      // Send emails and store notifications
+      const results = [];
+      for (const partner of selectedPartners) {
+        let status = 'sent';
+        
+        // Send email if configured
+        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+          try {
+            const transporter = nodemailer.createTransport({
+              service: 'gmail',
+              auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS,
+              },
+            });
+            
+            const mailOptions = {
+              from: process.env.EMAIL_USER,
+              to: partner.email,
+              subject: subject,
+              html: `
+                <h2>${subject}</h2>
+                <p>${body.replace(/\n/g, '<br>')}</p>
+                <hr>
+                <p><strong>Partner:</strong> ${partner.name}</p>
+              `
+            };
+            
+            await transporter.sendMail(mailOptions);
+          } catch (error) {
+            console.error(`Failed to send email to ${partner.email}:`, error);
+            status = 'failed';
+          }
+        } else {
+          console.log(`Skipping email to ${partner.email} (credentials not configured)`);
+        }
+        
+        // Store in all_notifications table
+        const insertSql = `
+          INSERT INTO all_notifications (subject, body, recipient_type, recipient_id, recipient_email, status)
+          VALUES (?, ?, 'partner', ?, ?, ?)
+        `;
+        await new Promise((resolve, reject) => {
+          db.query(insertSql, [subject, body, partner.id, partner.email, status], (err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+        
+        results.push({
+          partnerId: partner.id,
+          email: partner.email,
+          status
+        });
+      }
+      
+      res.json({
+        msg: 'Notifications sent to partners',
+        totalRecipients: selectedPartners.length,
+        results
+      });
+    } catch (error) {
+      console.error('Error sending partner notifications:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+
+  // GET /api/partner-notifications - fetch notifications for a specific partner
+  router.get('/partner-notifications', (req, res) => {
+    const partnerId = req.query.partnerId;
+    if (!partnerId) return res.status(400).json({ msg: 'Partner ID is required' });
+    
+    const sql = `
+      SELECT id, subject, body, status, created_at
+      FROM all_notifications
+      WHERE recipient_type = 'partner' AND recipient_id = ?
+      ORDER BY created_at DESC
+    `;
+    
+    db.query(sql, [partnerId], (err, results) => {
+      if (err) {
+        console.error('Error fetching partner notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(results);
+    });
   });
 
   // ===== USER NOTIFICATIONS TABLE AND ROUTES =====

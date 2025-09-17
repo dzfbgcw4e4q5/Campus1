@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge } from 'react-bootstrap';
-import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch } from 'react-icons/fa';
+import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
 const Partners = () => {
@@ -13,6 +13,7 @@ const Partners = () => {
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState('');
   const [emailLoading, setEmailLoading] = useState(false);
@@ -26,7 +27,11 @@ const Partners = () => {
   const [filteredPartners, setFilteredPartners] = useState([]);
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [showPartnerDropdown, setShowPartnerDropdown] = useState(false);
-  const [updatingStatus, setUpdatingStatus] = useState({}); // Track status updates for each partner
+  const [updatingStatus, setUpdatingStatus] = useState({});
+  const [viewingPartner, setViewingPartner] = useState(null);
+  const [partnerDashboardData, setPartnerDashboardData] = useState({ partnerId: "", commission: 0 });
+  const [partnerStudents, setPartnerStudents] = useState([]);
+  const [partnerLoading, setPartnerLoading] = useState(true);
 
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
@@ -156,6 +161,61 @@ const Partners = () => {
     setEditingPartner(partner);
     setShowEditModal(true);
   };
+
+const handleViewClick = async (partner) => {
+  setViewingPartner(partner);
+  setShowViewModal(true);
+  setPartnerLoading(true);
+  
+  try {
+    const adminToken = getAuthToken();
+    
+    // First, get a temporary token for this partner
+    const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partner.id}/temp-token`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${adminToken}`
+      }
+    });
+    
+    if (!tokenResponse.ok) {
+      throw new Error('Failed to get partner token');
+    }
+    
+    const tokenData = await tokenResponse.json();
+    const partnerToken = tokenData.token;
+    
+    // Now use this token to fetch dashboard and student data
+    const [dashboardRes, studentsRes] = await Promise.all([
+      fetch(`${BASE_URL}/api/partners/dashboard`, {
+        headers: { 'Authorization': `Bearer ${partnerToken}` }
+      }),
+      fetch(`${BASE_URL}/api/partners/students`, {
+        headers: { 'Authorization': `Bearer ${partnerToken}` }
+      })
+    ]);
+
+    const dashboardJson = await dashboardRes.json();
+    const studentsJson = await studentsRes.json();
+
+    if (dashboardJson.success) {
+      setPartnerDashboardData(dashboardJson.dashboard);
+    } else {
+      setError(dashboardJson.message || 'Failed to fetch dashboard data');
+    }
+    
+    if (studentsJson.success) {
+      setPartnerStudents(studentsJson.students || []);
+    } else {
+      setError(studentsJson.message || 'Failed to fetch students');
+    }
+  } catch (err) {
+    console.error('Error fetching partner data:', err);
+    setError('Failed to load partner data. Please try again.');
+  } finally {
+    setPartnerLoading(false);
+  }
+};
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -420,6 +480,192 @@ const Partners = () => {
     }
   };
 
+  // Function to compute partner dashboard metrics
+  const computePartnerMetrics = () => {
+    const now = new Date();
+    const monthDates = [];
+    let curYear = now.getFullYear();
+    let curMonth = now.getMonth();
+    curMonth -= 11;
+    if (curMonth < 0) {
+      curYear -= 1;
+      curMonth += 12;
+    }
+    for (let i = 0; i < 12; i++) {
+      const monthStart = new Date(curYear, curMonth, 1);
+      const monthEnd = new Date(curYear, curMonth + 1, 0);
+      const label = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(monthStart);
+      monthDates.push({ start: monthStart, end: monthEnd, label });
+      curMonth++;
+      if (curMonth > 11) {
+        curMonth = 0;
+        curYear++;
+      }
+    }
+    const months = monthDates.map(m => m.label);
+
+    const studentData = partnerStudents
+      .map(s => ({
+        date: new Date(s.date_joined),
+        amount: Number(s.amount) || 0
+      }))
+      .filter(s => !isNaN(s.date.getTime()));
+    studentData.sort((a, b) => a.date - b.date);
+
+    const usersTrend = [];
+    const revenuePerMonth = [];
+    const commissionPerMonth = [];
+    let idx = 0;
+    let initialCum = 0;
+
+    while (idx < studentData.length && studentData[idx].date < monthDates[0].start) {
+      initialCum++;
+      idx++;
+    }
+
+    let monthCum = initialCum;
+    for (let m of monthDates) {
+      let monthRev = 0;
+      while (idx < studentData.length && studentData[idx].date <= m.end) {
+        if (studentData[idx].date >= m.start) {
+          monthRev += studentData[idx].amount;
+        }
+        monthCum++;
+        idx++;
+      }
+      usersTrend.push(monthCum);
+      revenuePerMonth.push(monthRev);
+      commissionPerMonth.push(Number((monthRev * (partnerDashboardData.commission / 100)).toFixed(2)));
+    }
+
+    return {
+      months,
+      usersTrend,
+      revenuePerMonth,
+      commissionPerMonth,
+      totalStudents: partnerStudents.length
+    };
+  };
+
+  // Chart components
+  const PartnerLineChart = ({ labels, data }) => {
+    const width = 600;
+    const height = 200;
+    const m = { top: 20, right: 20, bottom: 30, left: 40 };
+    const w = width - m.left - m.right;
+    const h = height - m.top - m.bottom;
+    const maxY = Math.max(1, Math.max(...data.map(v => Number(v) || 0)));
+    const x = (i) => (i / (labels.length - 1)) * w;
+    const y = (v) => h - (v / maxY) * h;
+    const yTicks = 4;
+
+    return (
+      <div className="chart-content">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
+          <g transform={`translate(${m.left},${m.top})`}>
+            {[...Array(yTicks + 1)].map((_, i) => {
+              const yy = (i / yTicks) * h;
+              const val = Math.round(maxY - (i / yTicks) * maxY);
+              return (
+                <g key={i}>
+                  <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
+                  <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val}</text>
+                </g>
+              );
+            })}
+
+            <polyline 
+              fill="none" 
+              stroke="#6366f1" 
+              strokeWidth={2} 
+              points={data.map((v, i) => `${x(i)},${y(v)}`).join(" ")} 
+            />
+            
+            {data.map((v, i) => (
+              <g key={i} transform={`translate(${x(i)},${y(v)})`}>
+                <circle r={3.5} fill="#6366f1" />
+              </g>
+            ))}
+
+            {labels.map((l, i) => (
+              <text key={l} x={x(i)} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
+            ))}
+          </g>
+        </svg>
+      </div>
+    );
+  };
+
+  const PartnerBarChart = ({ labels, revenueData, commissionData }) => {
+    const width = 600;
+    const height = 220;
+    const marg = { top: 10, right: 20, bottom: 30, left: 40 };
+    const w = width - marg.left - marg.right;
+    const h = height - marg.top - marg.bottom;
+    const maxY = Math.max(1, Math.max(...revenueData.map(v => Number(v) || 0), ...commissionData.map(v => Number(v) || 0)));
+    const groupWidth = w / labels.length;
+    const barWidth = (groupWidth / 2) * 0.8;
+    const xGroup = (i) => i * groupWidth;
+    const xBar = (j) => (groupWidth / 2) * j + (groupWidth / 2 - barWidth) / 2;
+    const y = (v) => h - (v / maxY) * h;
+    const yTicks = 4;
+
+    return (
+      <div className="chart-content">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
+          <g transform={`translate(${marg.left},${marg.top})`}>
+            {[...Array(yTicks + 1)].map((_, i) => {
+              const yy = (i / yTicks) * h;
+              const val = Math.round(maxY - (i / yTicks) * maxY);
+              return (
+                <g key={i}>
+                  <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
+                  <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val}</text>
+                </g>
+              );
+            })}
+
+            {labels.map((l, i) => (
+              <g key={i} transform={`translate(${xGroup(i)},0)`}>
+                <rect
+                  x={xBar(0)}
+                  y={y(revenueData[i])}
+                  width={barWidth}
+                  height={h - y(revenueData[i])}
+                  fill="#86efac"
+                  opacity={0.8}
+                />
+                <rect
+                  x={xBar(1)}
+                  y={y(commissionData[i])}
+                  width={barWidth}
+                  height={h - y(commissionData[i])}
+                  fill="#6366f1"
+                  opacity={0.8}
+                />
+              </g>
+            ))}
+
+            {labels.map((l, i) => (
+              <text key={l} x={xGroup(i) + groupWidth / 2} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
+            ))}
+          </g>
+        </svg>
+        
+        <div className="legend">
+          <div className="legend-item">
+            <span className="color-dot" style={{ background: "#86efac" }} />
+            <span className="legend-label">Revenue</span>
+          </div>
+          <div className="legend-item">
+            <span className="color-dot" style={{ background: "#6366f1" }} />
+            <span className="legend-label">Commission</span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="p-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -486,6 +732,14 @@ const Partners = () => {
                         </td>
                         <td>{new Date(partner.created_at).toLocaleDateString()}</td>
                         <td>
+                          <Button 
+                            variant="outline-info" 
+                            size="sm"
+                            className="me-2"
+                            onClick={() => handleViewClick(partner)}
+                          >
+                            <FaEye /> View
+                          </Button>
                           <Button 
                             variant="outline-primary" 
                             size="sm"
@@ -1017,6 +1271,111 @@ const Partners = () => {
               </Button>
             </Modal.Footer>
           </Form>
+        </Modal.Body>
+      </Modal>
+
+      {/* Partner View Modal */}
+      <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="xl" className="partner-view-modal">
+        <Modal.Header closeButton>
+          <Modal.Title>Partner Details: {viewingPartner?.name}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {partnerLoading ? (
+            <div className="text-center py-4">
+              <Spinner animation="border" />
+              <p className="mt-2">Loading partner data...</p>
+            </div>
+          ) : (
+            <Tabs defaultActiveKey="dashboard" id="partner-view-tabs">
+              <Tab eventKey="dashboard" title="Dashboard">
+                <div className="partner-dashboard">
+                  <div className="header-row mb-4">
+                    <h4 className="title">Dashboard</h4>
+                    <div className="partner-badge">
+                      <div className="badge-item"><strong>Partner ID:</strong> {partnerDashboardData.partnerId || "N/A"}</div>
+                      <div className="badge-item"><strong>Commission (%):</strong> {partnerDashboardData.commission || "N/A"}</div>
+                    </div>
+                  </div>
+
+                  <div className="cards-row mb-4">
+                    <div className="card" style={{ backgroundColor: "#e8f5e9" }}>
+                      <div className="card-label">Total Students</div>
+                      <div className="card-value">{computePartnerMetrics().totalStudents}</div>
+                    </div>
+                  </div>
+
+                  <div className="charts-spacing">
+                    <div className="chart-panel">
+                      <div className="chart-title">Student Growth</div>
+                      <PartnerLineChart 
+                        labels={computePartnerMetrics().months} 
+                        data={computePartnerMetrics().usersTrend} 
+                      />
+                    </div>
+                    <div className="chart-gap" />
+                    <div className="chart-panel">
+                      <div className="chart-title">Revenue & Commission</div>
+                      <PartnerBarChart 
+                        labels={computePartnerMetrics().months} 
+                        revenueData={computePartnerMetrics().revenuePerMonth}
+                        commissionData={computePartnerMetrics().commissionPerMonth}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </Tab>
+              
+                <Tab eventKey="users" title="Users">
+                  <div className="partner-users">
+                    <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
+                    <Table responsive striped bordered hover>
+                      <thead>
+                        <tr>
+                          <th>User ID</th>
+                          <th>Name</th>
+                          <th>Email</th>
+                          <th>University</th>
+                          <th>Course Name</th>
+                          <th>Amount</th>
+                          <th>Partner Amount ({partnerDashboardData.commission}%)</th>
+                          <th>Date Joined</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {partnerStudents.length > 0 ? (
+                          partnerStudents.map((student) => (
+                            <tr key={student.id}>
+                              <td>{student.id}</td>
+                              <td>{student.name}</td>
+                              <td>{student.email}</td>
+                              <td>{student.university}</td>
+                              <td>{student.course}</td>
+                              <td>${Number(student.amount).toLocaleString()}</td>
+                              <td>${Number(student.partnerAmount).toLocaleString()}</td>
+                              <td>{new Date(student.date_joined).toLocaleDateString()}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="8" className="text-center text-muted py-3">
+                              No students found for this partner
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colSpan={5}><strong>Total</strong></td>
+                          <td><strong>${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}</strong></td>
+                          <td><strong>${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}</strong></td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </Table>
+                  </div>
+                </Tab>
+            </Tabs>
+          )}
         </Modal.Body>
       </Modal>
     </div>

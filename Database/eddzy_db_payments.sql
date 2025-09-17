@@ -7,6 +7,10 @@ CREATE TABLE payments (
   amount DECIMAL(10, 2) NOT NULL,
   status ENUM('Pending', 'Completed', 'Failed') NOT NULL,
   date DATE NOT NULL,
+  partner_id INT NULL,
+  partner_email VARCHAR(255) NULL,
+  partner_referral_id VARCHAR(50) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (partner_id)
 );

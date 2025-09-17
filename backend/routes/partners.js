@@ -925,5 +925,110 @@ router.put('/:id/status', verifyToken, (req, res) => {
   });
 });
 
+
+// Generate temporary token for partner (admin only)
+router.post('/:id/temp-token', verifyToken, (req, res) => {
+  const partnerId = req.params.id;
+
+  // Check if the partner exists
+  const sql = 'SELECT * FROM partners WHERE id = ?';
+  db.query(sql, [partnerId], (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
+
+    const partner = results[0];
+
+    // Create a JWT token for the partner with a short expiration time
+    const token = jwt.sign(
+      { id: partner.id, email: partner.email, role: 'partner' },
+      process.env.JWT_SECRET || 'your_jwt_secret',
+      { expiresIn: '5m' } // Token expires in 5 minutes
+    );
+
+    res.json({
+      success: true,
+      token
+    });
+  });
+});
+
+// Get partner's students
+// Get partner's students
+router.get('/students', verifyToken, (req, res) => {
+  const partnerId = req.user.id;
+  
+  // Get partner's referral_id
+  const getReferralSql = 'SELECT referral_id FROM partners WHERE id = ?';
+  db.query(getReferralSql, [partnerId], (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
+    
+    const referralId = results[0].referral_id;
+    
+    // Get enrolled students referred by this partner
+    const studentsSql = `
+      SELECT 
+        e.id,
+        CONCAT(e.fname, ' ', e.lname) AS name,
+        e.email,
+        p.university_name AS university,
+        p.course_name AS course,
+        e.course_fees AS amount,
+        e.created_at AS date_joined
+      FROM enroll e
+      LEFT JOIN programs p ON p.id = e.course_id
+      WHERE e.email IN (
+        SELECT email FROM students WHERE referral_id = ?
+      )
+      ORDER BY e.created_at DESC
+    `;
+    
+    db.query(studentsSql, [referralId], (err, students) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      // Get partner's commission percentage
+      const getCommissionSql = 'SELECT commission FROM partners WHERE id = ?';
+      db.query(getCommissionSql, [partnerId], (commissionErr, commissionResults) => {
+        if (commissionErr) {
+          console.error(commissionErr);
+          return res.status(500).json({ success: false, message: 'Database error' });
+        }
+        
+        const commission = commissionResults[0]?.commission || 0;
+        
+        // Calculate partner amount for each student
+        const studentsWithPartnerAmount = students.map(student => {
+          const partnerAmount = (student.amount * commission) / 100;
+          return {
+            ...student,
+            partnerAmount: Number(partnerAmount.toFixed(2))
+          };
+        });
+        
+        res.json({
+          success: true,
+          students: studentsWithPartnerAmount,
+          commission
+        });
+      });
+    });
+  });
+});
+
   return router;
 };

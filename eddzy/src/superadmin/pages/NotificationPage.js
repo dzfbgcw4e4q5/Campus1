@@ -10,33 +10,90 @@ import {
   Alert,
   ListGroup,
   Badge,
+  Tabs,
+  Tab,
 } from "react-bootstrap";
 import Select from "react-select";
 import { BASE_URL } from "../../config";
 
 const NotificationPage = () => {
   const [universities, setUniversities] = useState([]);
+  const [partners, setPartners] = useState([]);
   const [selectedUniversities, setSelectedUniversities] = useState([]);
+  const [selectedPartners, setSelectedPartners] = useState([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const [activeTab, setActiveTab] = useState('universities');
+  const [partnersLoading, setPartnersLoading] = useState(true);
 
   useEffect(() => {
     fetchUniversities();
+    fetchPartners();
     fetchNotifications();
   }, []);
+
+  // Debug logs
+  useEffect(() => {
+    console.log("Partners state:", partners);
+    console.log("Is partners an array?", Array.isArray(partners));
+  }, [partners]);
 
   const fetchUniversities = async () => {
     try {
       const response = await fetch(`${BASE_URL}/api/notifications/universities`);
       if (!response.ok) throw new Error("Failed to fetch universities");
       const data = await response.json();
-      setUniversities(data);
+      
+      // Ensure data is an array
+      if (Array.isArray(data)) {
+        setUniversities(data);
+      } else {
+        console.error("Universities data is not an array:", data);
+        setUniversities([]);
+        setError("Received invalid data format for universities");
+      }
     } catch (err) {
+      console.error("Error fetching universities:", err);
       setError(err.message);
+      setUniversities([]); // Ensure universities is always an array
+    }
+  };
+
+  const fetchPartners = async () => {
+    try {
+      setPartnersLoading(true);
+      console.log("Fetching partners from:", `${BASE_URL}/api/partnersnotifications`);
+      
+      const response = await fetch(`${BASE_URL}/api/partnersnotifications`);
+      console.log("Response status:", response.status);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Error response:", errorText);
+        throw new Error(`Failed to fetch partners: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("Partners data received:", data);
+      
+      // Ensure data is an array
+      if (Array.isArray(data)) {
+        setPartners(data);
+      } else {
+        console.error("Partners data is not an array:", data);
+        setPartners([]);
+        setError("Received invalid data format for partners");
+      }
+    } catch (err) {
+      console.error("Error fetching partners:", err);
+      setError(err.message);
+      setPartners([]); // Ensure partners is always an array
+    } finally {
+      setPartnersLoading(false);
     }
   };
 
@@ -48,6 +105,7 @@ const NotificationPage = () => {
       setNotifications(data);
     } catch (err) {
       console.error("Fetch notifications error:", err);
+      // Don't set error for notifications to avoid blocking the UI
     }
   };
 
@@ -57,20 +115,37 @@ const NotificationPage = () => {
     setError(null);
     setSuccess(null);
 
-    const notificationData = {
-      universities: selectedUniversities.map((u) => u.value),
-      subject,
-      body,
-    };
-
     try {
-      const response = await fetch(`${BASE_URL}/api/notifications/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(notificationData),
-      });
+      let response;
+      let result;
 
-      const result = await response.json();
+      if (activeTab === 'universities') {
+        const notificationData = {
+          universities: selectedUniversities.map((u) => u.value),
+          subject,
+          body,
+        };
+
+        response = await fetch(`${BASE_URL}/api/notifications/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(notificationData),
+        });
+      } else {
+        const notificationData = {
+          partners: selectedPartners,
+          subject,
+          body,
+        };
+
+        response = await fetch(`${BASE_URL}/api/partner-notifications/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(notificationData),
+        });
+      }
+
+      result = await response.json();
 
       if (!response.ok) {
         throw new Error(result.msg || "Failed to send notification");
@@ -79,10 +154,16 @@ const NotificationPage = () => {
       setSuccess(
         `${result.msg}. Total Recipients: ${result.totalRecipients}`
       );
-      setSelectedUniversities([]);
+      
+      if (activeTab === 'universities') {
+        setSelectedUniversities([]);
+      } else {
+        setSelectedPartners([]);
+      }
+      
       setSubject("");
       setBody("");
-      fetchNotifications(); // Refresh list
+      fetchNotifications();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -106,48 +187,107 @@ const NotificationPage = () => {
             <h4 className="mb-4 text-center">Send New Notification</h4>
             {error && <Alert variant="danger">{error}</Alert>}
             {success && <Alert variant="success">{success}</Alert>}
-            <Form onSubmit={handleSubmit}>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Select Universities</strong>
-                </Form.Label>
-                <Select
-                  isMulti
-                  options={universities}
-                  value={selectedUniversities}
-                  onChange={setSelectedUniversities}
-                  placeholder="Select universities to notify..."
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Subject</strong>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  required
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  <strong>Message Body</strong>
-                </Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={5}
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  required
-                />
-              </Form.Group>
-              <Button type="submit" disabled={loading} className="w-100">
-                {loading ? <Spinner animation="border" size="sm" /> : "Send Notification"}
-              </Button>
-            </Form>
+            
+            <Tabs
+              activeKey={activeTab}
+              onSelect={(k) => setActiveTab(k)}
+              className="mb-4"
+            >
+              <Tab eventKey="universities" title="Universities">
+                <Form onSubmit={handleSubmit}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Select Universities</strong>
+                    </Form.Label>
+                    <Select
+                      isMulti
+                      options={Array.isArray(universities) ? universities : []}
+                      value={Array.isArray(selectedUniversities) ? selectedUniversities : []}
+                      onChange={setSelectedUniversities}
+                      placeholder="Select universities to notify..."
+                    />
+                  </Form.Group>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Subject</strong>
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Message Body</strong>
+                    </Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={5}
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                  <Button type="submit" disabled={loading} className="w-100">
+                    {loading ? <Spinner animation="border" size="sm" /> : "Send Notification"}
+                  </Button>
+                </Form>
+              </Tab>
+              
+              <Tab eventKey="partners" title="Partners">
+                <Form onSubmit={handleSubmit}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Select Partners</strong>
+                    </Form.Label>
+                    {partnersLoading ? (
+                      <div className="text-center p-3">
+                        <Spinner animation="border" size="sm" /> Loading partners...
+                      </div>
+                    ) : (
+                      <Select
+                        isMulti
+                        options={Array.isArray(partners) ? partners : []}
+                        value={Array.isArray(selectedPartners) ? selectedPartners : []}
+                        onChange={setSelectedPartners}
+                        placeholder="Select partners to notify..."
+                      />
+                    )}
+                  </Form.Group>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Subject</strong>
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      <strong>Message Body</strong>
+                    </Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={5}
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                  <Button type="submit" disabled={loading} className="w-100">
+                    {loading ? <Spinner animation="border" size="sm" /> : "Send Notification"}
+                  </Button>
+                </Form>
+              </Tab>
+            </Tabs>
           </Card>
         </Col>
+        
         <Col xs={12} md={6}>
           <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%", overflowY: "auto" }}>
             <h4 className="mb-3 text-center">Sent Notifications</h4>
