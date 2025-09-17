@@ -628,7 +628,6 @@ router.get('/students', verifyToken, (req, res) => {
     });
   });
 
-
   router.post('/change-password', verifyToken, async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   const partnerId = req.user.id;

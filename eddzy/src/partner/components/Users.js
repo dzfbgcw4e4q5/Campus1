@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import "../styles/Users.css";
 import { BASE_URL } from '../../config';
