@@ -38,7 +38,7 @@ const PartnerRegister = () => {
   });
   
   const [errors, setErrors] = useState({});
-  const [activeTab, setActiveTab] = useState("company");
+  const [activeTab, setActiveTab] = useState("email");
   const [isCompanyValid, setIsCompanyValid] = useState(false);
   const [isBankValid, setIsBankValid] = useState(false);
   
@@ -50,7 +50,7 @@ const PartnerRegister = () => {
   
   // Email verification states
   const [emailVerified, setEmailVerified] = useState(false);
-  const [showEmailVerification, setShowEmailVerification] = useState(false);
+  const [showVerificationInput, setShowVerificationInput] = useState(false);
   const [userVerificationCode, setUserVerificationCode] = useState('');
   const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
 
@@ -58,6 +58,7 @@ const PartnerRegister = () => {
   useEffect(() => {
     if (!referralId) {
       setError('Invalid referral link');
+      setLinkExpired(true);
     } else {
       checkLinkValidity();
     }
@@ -78,7 +79,6 @@ const PartnerRegister = () => {
           email: data.email,
           partnerReferenceNumber: referralId
         }));
-        // Removed auto verification
       }
     } catch (err) {
       setLinkExpired(true);
@@ -96,7 +96,6 @@ const PartnerRegister = () => {
       if (formData.aadhaar && !/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
       if (formData.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
       if (formData.commission && (isNaN(formData.commission) || formData.commission < 0 || formData.commission > 100)) newErrors.commission = "Commission must be a number between 0 and 100";
-      // Removed validation for partnerReferenceNumber
       isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType;
       setIsCompanyValid(isValid);
     } else if (tab === "bank") {
@@ -121,15 +120,11 @@ const PartnerRegister = () => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
     setErrors((prev) => ({ ...prev, [name]: null }));
-    
-    // Reset email verification if email changes
-    if (name === 'email') {
-      setEmailVerified(false);
-    }
   };
 
   const handleTabChange = (tab) => {
     if (tab === activeTab) return;
+    if (!emailVerified) return; // Prevent tab change until email is verified
     if (tab === "bank" && !isCompanyValid) {
       validateTab("company");
       return;
@@ -165,7 +160,7 @@ const PartnerRegister = () => {
       });
       const data = await response.json();
       if (data.success) {
-        setShowEmailVerification(true);
+        setShowVerificationInput(true);
       } else {
         setError(data.message || 'Failed to send verification email');
       }
@@ -188,8 +183,9 @@ const PartnerRegister = () => {
       const data = await response.json();
       if (data.success) {
         setEmailVerified(true);
-        setShowEmailVerification(false);
+        setShowVerificationInput(false);
         setUserVerificationCode('');
+        setActiveTab("company"); // Move to company tab after verification
       } else {
         setError(data.message || 'Invalid verification code');
       }
@@ -278,316 +274,339 @@ const PartnerRegister = () => {
         <h2 style={styles.title}>📝 Partner Registration</h2>
         {error && <p style={styles.error}>{error}</p>}
         
-        <div style={styles.tabContainer}>
-          <button
-            style={{ ...styles.tab, backgroundColor: activeTab === "company" ? "#28a745" : "#e0e0e0" }}
-            onClick={() => handleTabChange("company")}
-          >
-            Company Details
-          </button>
-          <button
-            style={{ ...styles.tab, backgroundColor: activeTab === "bank" ? "#28a745" : "#e0e0e0" }}
-            onClick={() => handleTabChange("bank")}
-            disabled={!isCompanyValid}
-          >
-            Bank Details
-          </button>
-          <button
-            style={{ ...styles.tab, backgroundColor: activeTab === "contact" ? "#28a745" : "#e0e0e0" }}
-            onClick={() => handleTabChange("contact")}
-            disabled={!isBankValid}
-          >
-            Contact Details
-          </button>
-        </div>
-        
-        <form style={styles.form} onSubmit={handleSubmit}>
-          {activeTab === "company" && (
-            <>
+        {!emailVerified && (
+          <div style={styles.verificationContainer}>
+            <div style={styles.emailContainer}>
               <input
-                type="text"
-                name="companyName"
-                placeholder="Company Name *"
-                value={formData.companyName}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.companyName ? "red" : "#ccc" }}
-                required
-              />
-              {errors.companyName && <p style={styles.error}>{errors.companyName}</p>}
-
-              <select
-                name="companyType"
-                value={formData.companyType}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.companyType ? "red" : "#ccc" }}
-                required
-              >
-                <option value="">Select Company Type *</option>
-                <option value="Private Limited">Private Limited</option>
-                <option value="Public Limited">Public Limited</option>
-                <option value="LLP">LLP</option>
-                <option value="Partnership">Partnership</option>
-                <option value="Proprietorship">Proprietorship</option>
-              </select>
-              {errors.companyType && <p style={styles.error}>{errors.companyType}</p>}
-
-              <input
-                type="text"
-                name="gst"
-                placeholder="GST Number"
-                value={formData.gst}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.gst ? "red" : "#ccc" }}
-              />
-              {errors.gst && <p style={styles.error}>{errors.gst}</p>}
-
-              <input
-                type="text"
-                name="aadhaar"
-                placeholder="Aadhaar Number"
-                value={formData.aadhaar}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.aadhaar ? "red" : "#ccc" }}
-              />
-              {errors.aadhaar && <p style={styles.error}>{errors.aadhaar}</p>}
-
-              <input
-                type="text"
-                name="pan"
-                placeholder="PAN Number"
-                value={formData.pan}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.pan ? "red" : "#ccc" }}
-              />
-              {errors.pan && <p style={styles.error}>{errors.pan}</p>}
-
-              <input
-                type="number"
-                name="commission"
-                placeholder="Commission (%)"
-                value={formData.commission}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.commission ? "red" : "#ccc" }}
-              />
-              {errors.commission && <p style={styles.error}>{errors.commission}</p>}
-
-              <input
-                type="text"
-                name="partnerReferenceNumber"
-                placeholder="Partner Reference Number"
-                value={formData.partnerReferenceNumber}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.partnerReferenceNumber ? "red" : "#ccc" }}
+                type="email"
+                name="email"
+                placeholder="Email ID *"
+                value={formData.email}
+                style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc" }}
                 readOnly={true}
               />
-              {errors.partnerReferenceNumber && <p style={styles.error}>{errors.partnerReferenceNumber}</p>}
-
-              <button type="button" style={styles.button} onClick={handleNext}>
-                Next
+              {emailVerified && <span style={styles.verifiedBadge}>✓ Verified</span>}
+              {errors.email && <p style={styles.error}>{errors.email}</p>}
+            </div>
+            <p style={styles.infoText}>
+              This email is associated with your referral invitation
+            </p>
+            
+            {!showVerificationInput ? (
+              <button
+                type="button"
+                style={styles.verifyButton}
+                onClick={sendVerificationEmail}
+                disabled={emailVerificationLoading || !formData.email}
+              >
+                {emailVerificationLoading ? 'Sending...' : 'Verify Email'}
               </button>
-            </>
-          )}
-
-          {activeTab === "bank" && (
-            <>
-              <input
-                type="text"
-                name="companyPan"
-                placeholder="Company PAN"
-                value={formData.companyPan}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.companyPan ? "red" : "#ccc" }}
-              />
-              {errors.companyPan && <p style={styles.error}>{errors.companyPan}</p>}
-
-              <input
-                type="text"
-                name="companyGst"
-                placeholder="Company GST"
-                value={formData.companyGst}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.companyGst ? "red" : "#ccc" }}
-              />
-              {errors.companyGst && <p style={styles.error}>{errors.companyGst}</p>}
-
-              <input
-                type="text"
-                name="bankName"
-                placeholder="Bank Name"
-                value={formData.bankName}
-                onChange={handleChange}
-                style={styles.input}
-              />
-
-              <input
-                type="text"
-                name="accountNumber"
-                placeholder="Account Number"
-                value={formData.accountNumber}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.accountNumber ? "red" : "#ccc" }}
-              />
-              {errors.accountNumber && <p style={styles.error}>{errors.accountNumber}</p>}
-
-              <input
-                type="text"
-                name="ifsc"
-                placeholder="IFSC Code"
-                value={formData.ifsc}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.ifsc ? "red" : "#ccc" }}
-              />
-              {errors.ifsc && <p style={styles.error}>{errors.ifsc}</p>}
-
-              <input
-                type="text"
-                name="branch"
-                placeholder="Branch"
-                value={formData.branch}
-                onChange={handleChange}
-                style={styles.input}
-              />
-
-              <div style={styles.buttonGroup}>
-                <button type="button" style={styles.button} onClick={() => setActiveTab("company")}>
-                  Back
-                </button>
-                <button type="button" style={styles.button} onClick={handleNext}>
-                  Next
-                </button>
-              </div>
-            </>
-          )}
-
-          {activeTab === "contact" && (
-            <>
-              <div style={styles.emailContainer}>
+            ) : (
+              <>
+                <p>Enter the verification code sent to your email:</p>
                 <input
-                  type="email"
-                  name="email"
-                  placeholder="Email ID *"
-                  value={formData.email}
-                  onChange={handleChange}
-                  style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc" }}
-                  required
-                  readOnly={!!referralEmail}
+                  type="text"
+                  placeholder="Verification Code"
+                  value={userVerificationCode}
+                  onChange={(e) => setUserVerificationCode(e.target.value)}
+                  style={styles.input}
                 />
-                {errors.email && <p style={styles.error}>{errors.email}</p>}
-                
-                {!emailVerified && (
-                  <button
-                    type="button"
-                    style={styles.verifyButton}
-                    onClick={sendVerificationEmail}
-                    disabled={emailVerificationLoading || !formData.email}
-                  >
-                    {emailVerificationLoading ? 'Sending...' : 'Verify Email'}
-                  </button>
-                )}
-                
-                {emailVerified && (
-                  <span style={styles.verifiedBadge}>✓ Verified</span>
-                )}
-              </div>
-              
-              {referralEmail && (
-                <p style={styles.infoText}>
-                  This email is associated with your referral invitation
-                </p>
-              )}
-
-              {showEmailVerification && (
-                <div style={styles.verificationContainer}>
-                  <p>Enter the verification code sent to your email:</p>
+                <button
+                  type="button"
+                  style={styles.button}
+                  onClick={verifyEmailCode}
+                >
+                  Verify Code
+                </button>
+                <button
+                  type="button"
+                  style={{...styles.button, marginTop: '10px'}}
+                  onClick={sendVerificationEmail}
+                  disabled={emailVerificationLoading}
+                >
+                  {emailVerificationLoading ? 'Sending...' : 'Resend Code'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        
+        {emailVerified && (
+          <>
+            <div style={styles.tabContainer}>
+              <button
+                style={{ ...styles.tab, backgroundColor: activeTab === "company" ? "#28a745" : "#e0e0e0" }}
+                onClick={() => handleTabChange("company")}
+              >
+                Company Details
+              </button>
+              <button
+                style={{ ...styles.tab, backgroundColor: activeTab === "bank" ? "#28a745" : "#e0e0e0" }}
+                onClick={() => handleTabChange("bank")}
+                disabled={!isCompanyValid}
+              >
+                Bank Details
+              </button>
+              <button
+                style={{ ...styles.tab, backgroundColor: activeTab === "contact" ? "#28a745" : "#e0e0e0" }}
+                onClick={() => handleTabChange("contact")}
+                disabled={!isBankValid}
+              >
+                Contact Details
+              </button>
+            </div>
+            
+            <form style={styles.form} onSubmit={handleSubmit}>
+              {activeTab === "company" && (
+                <>
                   <input
                     type="text"
-                    placeholder="Verification Code"
-                    value={userVerificationCode}
-                    onChange={(e) => setUserVerificationCode(e.target.value)}
-                    style={styles.input}
+                    name="companyName"
+                    placeholder="Company Name *"
+                    value={formData.companyName}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.companyName ? "red" : "#ccc" }}
+                    required
                   />
-                  <button
-                    type="button"
-                    style={styles.button}
-                    onClick={verifyEmailCode}
+                  {errors.companyName && <p style={styles.error}>{errors.companyName}</p>}
+
+                  <select
+                    name="companyType"
+                    value={formData.companyType}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.companyType ? "red" : "#ccc" }}
+                    required
                   >
-                    Verify Code
+                    <option value="">Select Company Type *</option>
+                    <option value="Private Limited">Private Limited</option>
+                    <option value="Public Limited">Public Limited</option>
+                    <option value="LLP">LLP</option>
+                    <option value="Partnership">Partnership</option>
+                    <option value="Proprietorship">Proprietorship</option>
+                  </select>
+                  {errors.companyType && <p style={styles.error}>{errors.companyType}</p>}
+
+                  <input
+                    type="text"
+                    name="gst"
+                    placeholder="GST Number"
+                    value={formData.gst}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.gst ? "red" : "#ccc" }}
+                  />
+                  {errors.gst && <p style={styles.error}>{errors.gst}</p>}
+
+                  <input
+                    type="text"
+                    name="aadhaar"
+                    placeholder="Aadhaar Number"
+                    value={formData.aadhaar}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.aadhaar ? "red" : "#ccc" }}
+                  />
+                  {errors.aadhaar && <p style={styles.error}>{errors.aadhaar}</p>}
+
+                  <input
+                    type="text"
+                    name="pan"
+                    placeholder="PAN Number"
+                    value={formData.pan}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.pan ? "red" : "#ccc" }}
+                  />
+                  {errors.pan && <p style={styles.error}>{errors.pan}</p>}
+
+                  <input
+                    type="number"
+                    name="commission"
+                    placeholder="Commission (%)"
+                    value={formData.commission}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.commission ? "red" : "#ccc" }}
+                  />
+                  {errors.commission && <p style={styles.error}>{errors.commission}</p>}
+
+                  <input
+                    type="text"
+                    name="partnerReferenceNumber"
+                    placeholder="Partner Reference Number"
+                    value={formData.partnerReferenceNumber}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.partnerReferenceNumber ? "red" : "#ccc" }}
+                    readOnly={true}
+                  />
+                  {errors.partnerReferenceNumber && <p style={styles.error}>{errors.partnerReferenceNumber}</p>}
+
+                  <button type="button" style={styles.button} onClick={handleNext}>
+                    Next
                   </button>
-                </div>
+                </>
               )}
 
-              <input
-                type="text"
-                name="contactPerson"
-                placeholder="Contact Person"
-                value={formData.contactPerson}
-                onChange={handleChange}
-                style={styles.input}
-              />
+              {activeTab === "bank" && (
+                <>
+                  <input
+                    type="text"
+                    name="companyPan"
+                    placeholder="Company PAN"
+                    value={formData.companyPan}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.companyPan ? "red" : "#ccc" }}
+                  />
+                  {errors.companyPan && <p style={styles.error}>{errors.companyPan}</p>}
 
-              <input
-                type="text"
-                name="contactMobile"
-                placeholder="Contact Mobile"
-                value={formData.contactMobile}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.contactMobile ? "red" : "#ccc" }}
-              />
-              {errors.contactMobile && <p style={styles.error}>{errors.contactMobile}</p>}
+                  <input
+                    type="text"
+                    name="companyGst"
+                    placeholder="Company GST"
+                    value={formData.companyGst}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.companyGst ? "red" : "#ccc" }}
+                  />
+                  {errors.companyGst && <p style={styles.error}>{errors.companyGst}</p>}
 
-              <textarea
-                name="registeredOffice"
-                placeholder="Registered Office Address"
-                value={formData.registeredOffice}
-                onChange={handleChange}
-                style={styles.textarea}
-              />
+                  <input
+                    type="text"
+                    name="bankName"
+                    placeholder="Bank Name"
+                    value={formData.bankName}
+                    onChange={handleChange}
+                    style={styles.input}
+                  />
 
-              <textarea
-                name="branchOffice"
-                placeholder="Branch Office Address"
-                value={formData.branchOffice}
-                onChange={handleChange}
-                style={styles.textarea}
-              />
+                  <input
+                    type="text"
+                    name="accountNumber"
+                    placeholder="Account Number"
+                    value={formData.accountNumber}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.accountNumber ? "red" : "#ccc" }}
+                  />
+                  {errors.accountNumber && <p style={styles.error}>{errors.accountNumber}</p>}
 
-              <input
-                type="password"
-                name="password"
-                placeholder="Password *"
-                value={formData.password}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.password ? "red" : "#ccc" }}
-                required
-              />
-              {errors.password && <p style={styles.error}>{errors.password}</p>}
+                  <input
+                    type="text"
+                    name="ifsc"
+                    placeholder="IFSC Code"
+                    value={formData.ifsc}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.ifsc ? "red" : "#ccc" }}
+                  />
+                  {errors.ifsc && <p style={styles.error}>{errors.ifsc}</p>}
 
-              <input
-                type="password"
-                name="confirmPassword"
-                placeholder="Confirm Password *"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                style={{ ...styles.input, borderColor: errors.confirmPassword ? "red" : "#ccc" }}
-                required
-              />
-              {errors.confirmPassword && <p style={styles.error}>{errors.confirmPassword}</p>}
+                  <input
+                    type="text"
+                    name="branch"
+                    placeholder="Branch"
+                    value={formData.branch}
+                    onChange={handleChange}
+                    style={styles.input}
+                  />
 
-              <div style={styles.buttonGroup}>
-                <button type="button" style={styles.button} onClick={() => setActiveTab("bank")}>
-                  Back
-                </button>
-                <button 
-                  type="submit" 
-                  style={{...styles.button, ...(!emailVerified ? styles.disabledButton : {})}}
-                  disabled={!emailVerified || loading}
-                >
-                  {loading ? 'Registering...' : 'Register'}
-                </button>
-              </div>
-            </>
-          )}
-        </form>
+                  <div style={styles.buttonGroup}>
+                    <button type="button" style={styles.button} onClick={() => setActiveTab("company")}>
+                      Back
+                    </button>
+                    <button type="button" style={styles.button} onClick={handleNext}>
+                      Next
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {activeTab === "contact" && (
+                <>
+                  <div style={styles.emailContainer}>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="Email ID *"
+                      value={formData.email}
+                      style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc", backgroundColor: '#f0f0f0' }}
+                      readOnly={true}
+                    />
+                    <span style={styles.verifiedBadge}>✓ Verified</span>
+                    {errors.email && <p style={styles.error}>{errors.email}</p>}
+                  </div>
+                  
+                  <p style={styles.infoText}>
+                    This email is associated with your referral invitation
+                  </p>
+
+                  <input
+                    type="text"
+                    name="contactPerson"
+                    placeholder="Contact Person"
+                    value={formData.contactPerson}
+                    onChange={handleChange}
+                    style={styles.input}
+                  />
+
+                  <input
+                    type="text"
+                    name="contactMobile"
+                    placeholder="Contact Mobile"
+                    value={formData.contactMobile}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.contactMobile ? "red" : "#ccc" }}
+                  />
+                  {errors.contactMobile && <p style={styles.error}>{errors.contactMobile}</p>}
+
+                  <textarea
+                    name="registeredOffice"
+                    placeholder="Registered Office Address"
+                    value={formData.registeredOffice}
+                    onChange={handleChange}
+                    style={styles.textarea}
+                  />
+
+                  <textarea
+                    name="branchOffice"
+                    placeholder="Branch Office Address"
+                    value={formData.branchOffice}
+                    onChange={handleChange}
+                    style={styles.textarea}
+                  />
+
+                  <input
+                    type="password"
+                    name="password"
+                    placeholder="Password *"
+                    value={formData.password}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.password ? "red" : "#ccc" }}
+                    required
+                  />
+                  {errors.password && <p style={styles.error}>{errors.password}</p>}
+
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Confirm Password *"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    style={{ ...styles.input, borderColor: errors.confirmPassword ? "red" : "#ccc" }}
+                    required
+                  />
+                  {errors.confirmPassword && <p style={styles.error}>{errors.confirmPassword}</p>}
+
+                  <div style={styles.buttonGroup}>
+                    <button type="button" style={styles.button} onClick={() => setActiveTab("bank")}>
+                      Back
+                    </button>
+                    <button 
+                      type="submit" 
+                      style={{...styles.button, ...(!emailVerified ? styles.disabledButton : {})}}
+                      disabled={!emailVerified || loading}
+                    >
+                      {loading ? 'Registering...' : 'Register'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
+          </>
+        )}
       </div>
     </div>
   );
