@@ -1,33 +1,78 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import "../styles/Users.css";
-
-const USERS_KEY = "users"; // LocalStorage key for users
-
-const initialUsers = [
-  { id: "P-1001", name: "Alice Johnson", email: "alice@example.com", university: "State University", course: "Computer Science", amount: 1500 },
-  { id: "P-1002", name: "Bob Smith", email: "bob@example.com", university: "Tech Institute", course: "Data Science", amount: 1200 },
-  { id: "P-1003", name: "Carol Lee", email: "carol@example.com", university: "City College", course: "Engineering", amount: 1800 },
-  { id: "P-1004", name: "David Kim", email: "david@example.com", university: "Global University", course: "Business Analytics", amount: 2000 },
-];
+import { BASE_URL } from '../../config';
 
 const Users = () => {
-  const [users, setUsers] = useState(() => {
-    const saved = localStorage.getItem(USERS_KEY);
-    return saved ? JSON.parse(saved) : initialUsers;
-  });
-
+  const [users, setUsers] = useState([]);
+  const [commissionPercent, setCommissionPercent] = useState(0);
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(new Date());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // get partner commission % from localStorage
-  const partnerUser = JSON.parse(localStorage.getItem("partnerUser")) || {};
-  const commissionPercent = partnerUser.commission || 0;
-
-  // Save users to localStorage whenever it changes
+  // Fetch dashboard data to get commission
   useEffect(() => {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  }, [users]);
+    const fetchDashboardData = async () => {
+      try {
+        const token = localStorage.getItem('partnerToken');
+        if (!token) {
+          throw new Error('No authentication token found');
+        }
+        
+        const response = await fetch(`${BASE_URL}/api/partners/dashboard`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          setCommissionPercent(data.dashboard.commission || 0);
+        } else {
+          setError(data.message || 'Failed to fetch dashboard data');
+        }
+      } catch (err) {
+        console.error('Error fetching dashboard data:', err);
+        setError('An error occurred while fetching dashboard data');
+      }
+    };
+    
+    fetchDashboardData();
+  }, []);
+
+  // Fetch users (students) from backend
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const token = localStorage.getItem('partnerToken');
+        if (!token) {
+          throw new Error('No authentication token found');
+        }
+        
+        const response = await fetch(`${BASE_URL}/api/partners/students`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          setUsers(data.students || []);
+        } else {
+          setError(data.message || 'Failed to fetch users');
+        }
+      } catch (err) {
+        console.error('Error fetching users:', err);
+        setError('An error occurred while fetching users');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchUsers();
+  }, []);
 
   // Update time every second
   useEffect(() => {
@@ -49,11 +94,31 @@ const Users = () => {
     const q = query.trim().toLowerCase();
     if (!q) return users;
     return users.filter((u) =>
-      [u.id, u.name, u.email, u.university, u.course, u.amount].some((v) =>
+      [u.name, u.email, u.university, u.course, u.amount, u.date_joined].some((v) =>
         String(v).toLowerCase().includes(q)
       )
     );
   }, [query, users]);
+
+  // Calculate totals
+  const totals = useMemo(() => {
+    let totalAmount = 0;
+    let totalPartnerAmount = 0;
+    filtered.forEach(u => {
+      const amount = u.amount || 0;
+      totalAmount += amount;
+      totalPartnerAmount += (amount * commissionPercent) / 100;
+    });
+    return { totalAmount, totalPartnerAmount };
+  }, [filtered, commissionPercent]);
+
+  if (loading) {
+    return <div className="users-container">Loading users...</div>;
+  }
+
+  if (error) {
+    return <div className="users-container">Error: {error}</div>;
+  }
 
   return (
     <div className="users-container">
@@ -68,7 +133,7 @@ const Users = () => {
         {/* Search bar */}
         <input
           type="text"
-          placeholder="Search by ID, name, email, university, course, amount..."
+          placeholder="Search by name, email, university, course, amount, date..."
           className="search-bar"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -94,30 +159,40 @@ const Users = () => {
                 <th>Course Name</th>
                 <th>Amount</th>
                 <th>Partner Amount ({commissionPercent}%)</th>
+                <th>Date Joined</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td className="no-data" colSpan={7}>No users found</td>
+                  <td className="no-data" colSpan={8}>No users found</td>
                 </tr>
               ) : (
-                filtered.map((u) => {
+                filtered.map((u, index) => {
                   const partnerAmount = (u.amount * commissionPercent) / 100;
                   return (
                     <tr key={u.id}>
-                      <td>{u.id}</td>
+                      <td>{index + 1}</td> {/* Sequential User ID (1, 2, 3, etc.) */}
                       <td>{u.name}</td>
                       <td>{u.email}</td>
-                      <td>{u.university}</td>
-                      <td>{u.course}</td>
-                      <td>${u.amount.toLocaleString()}</td>
+                      <td>{u.university || 'N/A'}</td>
+                      <td>{u.course || 'N/A'}</td>
+                      <td>${u.amount?.toLocaleString() || '0'}</td>
                       <td>${partnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td>{u.date_joined ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(u.date_joined)) : 'N/A'}</td>
                     </tr>
                   );
                 })
               )}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={5}><strong>Total</strong></td>
+                <td><strong>${totals.totalAmount.toLocaleString()}</strong></td>
+                <td><strong>${totals.totalPartnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+                <td></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
