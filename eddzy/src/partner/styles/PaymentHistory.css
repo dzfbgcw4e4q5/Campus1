@@ -1,7 +1,7 @@
 
 /* Layout */
 .payments-container {
-  margin-left: 17%; /* accommodate fixed sidebar */
+  margin-left: 15px; /* accommodate fixed sidebar */
   padding: 24px;
 }
 

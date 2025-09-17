@@ -5,7 +5,7 @@
 
 /* Container for the entire AdministrationDetails component */
 .admin-container {
-  margin-left: 17%; /* matches sidebar width */
+  margin-left: 15px; /* matches sidebar width */
   padding: 20px;
   min-height: 100vh;
   background:white; /* matches original pageBg */
@@ -13,7 +13,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  width: calc(100% - 17%); /* Fit within viewport after sidebar */
+  width:100%; /* Fit within viewport after sidebar */
   overflow-x: hidden; /* Prevent horizontal scrollbar */
 }
 

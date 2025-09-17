@@ -180,8 +180,8 @@ const PartnerNotifications = () => {
 
 const styles = {
   container: {
-    maxWidth: "800px",
-    margin: "0 auto",
+    width:"100%",
+    marginleft:"15px",
     padding: "20px",
     fontFamily: "Arial, sans-serif",
   },

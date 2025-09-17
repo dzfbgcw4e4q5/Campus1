@@ -1,7 +1,7 @@
 
 .page {
   padding: 20px;
-  margin-left: calc(15% + 40px); /* account for sidebar width + padding */
+  margin-left: 19px; /* account for sidebar width + padding */
 }
 
 .header-row {

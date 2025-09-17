@@ -6,9 +6,9 @@
 
 /* Container for the entire Users component */
 .users-container {
-  margin-left: 17%; /* matches sidebar width */
+  margin-left: 15px; /* matches sidebar width */
   padding: 20px;
-  width: calc(100% - 17%); /* Fit within viewport after sidebar */
+  width:100%;/* Fit within viewport after sidebar */
   overflow-x: hidden; /* Prevent horizontal scrollbar */
 }
 
@@ -85,7 +85,8 @@
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   color: #1f2937; /* slate-800 */
   width: 100%;
-  max-width: 100%; /* Prevent overflow */
+  margin-left:1px;
+  border-radius: 10px;
 }
 
 /* Search bar */
@@ -121,7 +122,8 @@
   border: 1px solid #eceff3;
   background: #fff;
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
-  max-height: 500px; /* Ensure scrolling context for sticky headers */
+  max-height: 500px;
+  width:100%;
 }
 
 /* Table */
