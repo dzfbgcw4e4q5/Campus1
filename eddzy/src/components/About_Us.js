@@ -19,7 +19,7 @@ const AboutUs = () => {
       <div className="content-section">
         <div className="content-container">
           <p>
-            Welcome To Campus Marg, www.eddzes.com is one our education flagship program which offers online learning. CMI , is set up with the vision of adding value to 
+            Welcome To Campus Marg, www.Campus1.com is one our education flagship program which offers online learning. CMI , is set up with the vision of adding value to 
             organizations by utilizing the human capital in the right way at the right corners through the most invaluable manpower. We believe human resource is the strength of any 
             organization. It is with this understanding that we are driven to provide our clients with the best talent and right culture to fit. We offer expert services for Non IT Volume hiring 
             and mid -tier employees . We work for both Permanent hiring and contract staff in the fields of Non IT Domain. We can rest assured that our specialist will act as an 

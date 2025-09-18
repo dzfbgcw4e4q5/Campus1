@@ -83,13 +83,13 @@ function Dashboard() {
             setLoading(false);
           } else {
             console.error("No colg_id found in admin data");
-            setCollegeName("Eddze College");
+            setCollegeName("Campus1 College");
             setError("College ID not found. Please contact support.");
             setLoading(false);
           }
         } else {
           console.error("No admin profile found in localStorage");
-          setCollegeName("Eddze College");
+          setCollegeName("Campus1 College");
           setError("Admin profile not found. Please log in again.");
           setLoading(false);
         }
@@ -101,9 +101,9 @@ function Dashboard() {
         const adminProfile = localStorage.getItem('adminProfile');
         if (adminProfile) {
           const parsedAdminData = JSON.parse(adminProfile);
-          setCollegeName(parsedAdminData?.colg_id || "Eddze College");
+          setCollegeName(parsedAdminData?.colg_id || "Campus1 College");
         } else {
-          setCollegeName("Eddze College");
+          setCollegeName("Campus1 College");
         }
         
         setLoading(false);
@@ -288,7 +288,7 @@ function Dashboard() {
               {/* Notifications */}
               <div className="dashboard-notifications">
                 <div className="section-header">
-                  <h2>Eddze Notifications</h2>
+                  <h2>Campus1 Notifications</h2>
                   <i className="fa-solid fa-bell"></i>
                 </div>
                 <ul className="dashboard-notification-list">

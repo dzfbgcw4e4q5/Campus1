@@ -53,7 +53,7 @@ function Contactus() {
                 <section className="main-block">
                     <div className="task-summary">
                         <h2>Contact Information</h2>
-                        <p>Mail: contact@eddzy.com</p>
+                        <p>Mail: contact@campus1.com</p>
                         <p>Phone: +(91) 8055556600</p>
                         <p>Shubhashish sqare, 4th floor, B block, Abhyankar Nagar Rd, Abhyankar Nagar, Nagpur, Maharashtra 440010</p>
                     <h3>Hour of operation </h3>

@@ -131,7 +131,7 @@ module.exports = (db) => {
     console.log("Notifications endpoint called");
     
     const notifications = [
-      { title: "Welcome to Eddze!", date: "Jan 1, 2025" },
+      { title: "Welcome to Campus1!", date: "Jan 1, 2025" },
       { title: "New Program: BSc Data Science", date: "Feb 15, 2025" },
       { title: "Profile Update Available", date: "Mar 10, 2025" },
     ];

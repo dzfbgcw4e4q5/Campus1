@@ -19,7 +19,7 @@ const JobInternships = () => {
           <p>
             We are an institute that offers Online Degree and PG courses to Students, Working professionals and People who wants to pursue their higher education from Home, 
             These programs will help students and people sitting ideal home opting for higher education to get empowered and educated through our Job Internship and Online 
-            Education Module, As per the modules designed, Eddzes offers job internship while pursuing online courses.
+            Education Module, As per the modules designed, Campus1 offers job internship while pursuing online courses.
           </p>
           
           <p>
@@ -28,7 +28,7 @@ const JobInternships = () => {
           </p>
           
           <p>
-            Eddzes.com is one of the best institutes offering online degree and PG courses to people sitting at home. We provide job internship with placements for students who wish 
+            Campus1.com is one of the best institutes offering online degree and PG courses to people sitting at home. We provide job internship with placements for students who wish 
             to pursue higher education, helping them to get empowered and educated with our online education modules.
           </p>
           
@@ -40,13 +40,13 @@ const JobInternships = () => {
           </p>
           
           <p>
-            Eddzes is an education and jobs portal which helps people seeking higher education and people sitting at homes opting for a better job. It facilitates students with 
+            Campus1 is an education and jobs portal which helps people seeking higher education and people sitting at homes opting for a better job. It facilitates students with 
             internships with reputed MNC companies and provides them a chance to be empowered and educated. The jobs page displays all the requirements for different job 
             positions in PM, IT, Telecoms, BPOs etc.
           </p>
           
           <p>
-            Eddzes give students and people looking for jobs from home a golden opportunity to get hired by reputed MNC companies. If you are interested in internships and want to 
+            Campus1 gives students and people looking for jobs from home a golden opportunity to get hired by reputed MNC companies. If you are interested in internships and want to 
             gain skills, contact us!
           </p>
         </div>

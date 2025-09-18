@@ -1077,64 +1077,71 @@ const Partners = () => {
         </Tab>
         
         <Tab eventKey="payments" title="Payments">
-          <Card>
+          <Card className="shadow-sm">
             <Card.Body>
-              <Table responsive striped bordered hover>
-                <thead>
-                  <tr>
-                    <th>Transaction ID</th>
-                    <th>Partner</th>
-                    <th>Partner Email</th>
-                    <th>Partner Ref ID</th>
-                    <th>Month</th>
-                    <th>Method</th>
-                    <th>Total Amount</th>
-                    <th>Paid Amount</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td>{payment.transaction_id}</td>
-                      <td>{payment.partner_name || 'N/A'}</td>
-                      <td>{payment.partner_email || 'N/A'}</td>
-                      <td>{payment.partner_referral_id || 'N/A'}</td>
-                      <td>{payment.month}</td>
-                      <td>{payment.method}</td>
-                      <td>₹{payment.amount}</td>
-                      <td>₹{payment.paid_amount}</td>
-                      <td>
-                        <span className={`badge bg-${payment.status === 'Completed' ? 'success' : payment.status === 'Pending' ? 'warning' : 'danger'}`}>
-                          {payment.status}
-                        </span>
-                      </td>
-                      <td>{new Date(payment.date).toLocaleDateString()}</td>
-                      <td>
-                        <Button 
-                          variant="outline-primary" 
-                          size="sm"
-                          className="me-2"
-                          onClick={() => handleEditPayment(payment)}
-                        >
-                          <FaEdit />
-                        </Button>
-                        <Button 
-                          variant="outline-danger" 
-                          size="sm"
-                          onClick={() => handleDeletePayment(payment.id)}
-                        >
-                          <FaTrash />
-                        </Button>
-                      </td>
+              <div className="table-responsive">
+                <Table striped bordered hover className="payment-table">
+                  <thead className="table-light">
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Partner</th>
+                      <th>Partner Email</th>
+                      <th>Partner Ref ID</th>
+                      <th>Month</th>
+                      <th>Method</th>
+                      <th className="text-end">Total Amount</th>
+                      <th className="text-end">Paid Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                      <th>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
+                  </thead>
+                  <tbody>
+                    {payments.map((payment) => (
+                      <tr key={payment.id}>
+                        <td className="text-truncate" style={{ maxWidth: '120px' }}>{payment.transaction_id}</td>
+                        <td>{payment.partner_name || 'N/A'}</td>
+                        <td className="text-truncate" style={{ maxWidth: '180px' }}>{payment.partner_email || 'N/A'}</td>
+                        <td>{payment.partner_referral_id || 'N/A'}</td>
+                        <td>{payment.month}</td>
+                        <td>{payment.method}</td>
+                        <td className="text-end">₹{payment.amount}</td>
+                        <td className="text-end">₹{payment.paid_amount}</td>
+                        <td>
+                          <span className={`badge ${payment.status === 'Completed' ? 'bg-success' : payment.status === 'Pending' ? 'bg-warning' : 'bg-danger'}`}>
+                            {payment.status}
+                          </span>
+                        </td>
+                        <td>{new Date(payment.date).toLocaleDateString()}</td>
+                        <td>
+                          <div className="d-flex gap-1">
+                            <Button 
+                              variant="outline-primary" 
+                              size="sm"
+                              onClick={() => handleEditPayment(payment)}
+                              title="Edit Payment"
+                            >
+                              <FaEdit />
+                            </Button>
+                            <Button 
+                              variant="outline-danger" 
+                              size="sm"
+                              onClick={() => handleDeletePayment(payment.id)}
+                              title="Delete Payment"
+                            >
+                              <FaTrash />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
               {payments.length === 0 && (
-                <p className="text-center text-muted">No payments found.</p>
+                <div className="text-center py-4">
+                  <p className="text-muted">No payments found.</p>
+                </div>
               )}
             </Card.Body>
           </Card>
@@ -1514,82 +1521,86 @@ const Partners = () => {
       </Modal>
 
       {/* Payment Modal */}
-      <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} size="lg">
+      <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} size="lg" className="payment-modal">
         <Modal.Header closeButton>
           <Modal.Title>{isEditingPayment ? 'Edit Payment' : 'Add Payment'}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form onSubmit={savePayment}>
-            {/* Partner Selection with Dropdown */}
-            <Form.Group className="mb-3">
-              <Form.Label>Select Partner</Form.Label>
-              <Dropdown show={showPartnerDropdown} onToggle={(isOpen) => setShowPartnerDropdown(isOpen)}>
-                <Dropdown.Toggle variant="outline-secondary" className="w-100 text-start">
-                  {selectedPartner ? selectedPartner.name : 'Select a partner'}
-                </Dropdown.Toggle>
-                <Dropdown.Menu className="w-100 p-0" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                  <div className="p-2 border-bottom">
-                    <FormControl
-                      placeholder="Search partner by name, email, or referral ID"
-                      value={partnerSearch}
-                      onChange={(e) => setPartnerSearch(e.target.value)}
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  </div>
-                  {filteredPartners.length > 0 ? (
-                    filteredPartners.map(partner => (
-                      <Dropdown.Item 
-                        key={partner.id} 
-                        onClick={() => handlePartnerSelect(partner)}
-                        active={selectedPartner && selectedPartner.id === partner.id}
-                      >
-                        <div className="d-flex justify-content-between">
-                          <div>
-                            <strong>{partner.name}</strong>
-                            <div className="text-muted small">{partner.email}</div>
-                          </div>
-                          <div className="text-muted small">{partner.referral_id}</div>
+            <Row className="mb-4">
+              <Col md={12}>
+                <Form.Group className="mb-3">
+                  <Form.Label className="fw-bold">Select Partner</Form.Label>
+                  <Dropdown show={showPartnerDropdown} onToggle={(isOpen) => setShowPartnerDropdown(isOpen)}>
+                    <Dropdown.Toggle variant="outline-secondary" className="w-100 text-start">
+                      {selectedPartner ? selectedPartner.name : 'Select a partner'}
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="w-100 p-0" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                      <div className="p-2 border-bottom">
+                        <FormControl
+                          placeholder="Search partner by name, email, or referral ID"
+                          value={partnerSearch}
+                          onChange={(e) => setPartnerSearch(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                      {filteredPartners.length > 0 ? (
+                        filteredPartners.map(partner => (
+                          <Dropdown.Item 
+                            key={partner.id} 
+                            onClick={() => handlePartnerSelect(partner)}
+                            active={selectedPartner && selectedPartner.id === partner.id}
+                          >
+                            <div className="d-flex justify-content-between">
+                              <div>
+                                <strong>{partner.name}</strong>
+                                <div className="text-muted small">{partner.email}</div>
+                              </div>
+                              <div className="text-muted small">{partner.referral_id}</div>
+                            </div>
+                          </Dropdown.Item>
+                        ))
+                      ) : (
+                        <Dropdown.Item disabled>No partners found</Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
+                  
+                  {selectedPartner && (
+                    <div className="selected-partner mt-2 p-2 bg-light rounded">
+                      <div className="d-flex justify-content-between align-items-center">
+                        <div>
+                          <strong>{selectedPartner.name}</strong>
+                          <div className="text-muted small">{selectedPartner.email}</div>
                         </div>
-                      </Dropdown.Item>
-                    ))
-                  ) : (
-                    <Dropdown.Item disabled>No partners found</Dropdown.Item>
-                  )}
-                </Dropdown.Menu>
-              </Dropdown>
-              
-              {selectedPartner && (
-                <div className="selected-partner mt-2 p-2 bg-light rounded">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div>
-                      <strong>{selectedPartner.name}</strong>
-                      <div className="text-muted small">{selectedPartner.email}</div>
+                        <Button 
+                          variant="outline-secondary" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedPartner(null);
+                            setPaymentForm({
+                              ...paymentForm,
+                              partnerId: '',
+                              partnerEmail: '',
+                              partnerReferralId: ''
+                            });
+                            setTotalPartnerAmount(0);
+                            setPaidAmount('');
+                            setBalanceAmount(0);
+                          }}
+                        >
+                          Clear
+                        </Button>
+                      </div>
                     </div>
-                    <Button 
-                      variant="outline-secondary" 
-                      size="sm"
-                      onClick={() => {
-                        setSelectedPartner(null);
-                        setPaymentForm({
-                          ...paymentForm,
-                          partnerId: '',
-                          partnerEmail: '',
-                          partnerReferralId: ''
-                        });
-                        setTotalPartnerAmount(0);
-                        setPaidAmount('');
-                        setBalanceAmount(0);
-                      }}
-                    >
-                      Clear
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </Form.Group>
+                  )}
+                </Form.Group>
+              </Col>
+            </Row>
             
-            <div className="row">
-              <div className="col-md-6">
+            <Row className="mb-4">
+              <Col md={6}>
+                <h6 className="fw-bold mb-3">Payment Details</h6>
                 <Form.Group className="mb-3">
                   <Form.Label>Transaction ID</Form.Label>
                   <Form.Control
@@ -1600,8 +1611,6 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Account Name</Form.Label>
                   <Form.Control
@@ -1612,11 +1621,19 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-            </div>
-            
-            <div className="row">
-              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    name="date"
+                    value={paymentForm.date}
+                    onChange={handlePaymentInputChange}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <h6 className="fw-bold mb-3">Payment Information</h6>
                 <Form.Group className="mb-3">
                   <Form.Label>Month</Form.Label>
                   <Form.Select
@@ -1629,8 +1646,6 @@ const Partners = () => {
                     {getMonthOptions()}
                   </Form.Select>
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Payment Method</Form.Label>
                   <Form.Select
@@ -1645,55 +1660,6 @@ const Partners = () => {
                     <option value="Card">Card</option>
                   </Form.Select>
                 </Form.Group>
-              </div>
-            </div>
-            
-            <div className="row">
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Total Partner Amount (₹)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    value={totalPartnerAmount}
-                    readOnly
-                    disabled
-                  />
-                </Form.Group>
-              </div>
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Balance Amount (₹)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    value={balanceAmount}
-                    readOnly
-                    disabled
-                  />
-                </Form.Group>
-              </div>
-            </div>
-            
-            <div className="row">
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Paid Amount (₹)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    name="paidAmount"
-                    value={paidAmount}
-                    onChange={handlePaidAmountChange}
-                    min="0"
-                    max={balanceAmount}
-                    step="0.01"
-                    required
-                    placeholder="Enter paid amount"
-                  />
-                  <Form.Text className="text-muted">
-                    Maximum amount: ₹{balanceAmount}
-                  </Form.Text>
-                </Form.Group>
-              </div>
-              <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Status</Form.Label>
                   <Form.Select
@@ -1707,23 +1673,59 @@ const Partners = () => {
                     <option value="Failed">Failed</option>
                   </Form.Select>
                 </Form.Group>
-              </div>
-            </div>
+              </Col>
+            </Row>
             
-            <div className="row">
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    name="date"
-                    value={paymentForm.date}
-                    onChange={handlePaymentInputChange}
-                    required
-                  />
-                </Form.Group>
-              </div>
-            </div>
+            <Row className="mb-4">
+              <Col md={12}>
+                <h6 className="fw-bold mb-3">Amount Details</h6>
+                <Row>
+                  <Col md={4}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Total Partner Amount (₹)</Form.Label>
+                      <Form.Control
+                        type="number"
+                        value={totalPartnerAmount}
+                        readOnly
+                        disabled
+                        className="bg-light"
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Balance Amount (₹)</Form.Label>
+                      <Form.Control
+                        type="number"
+                        value={balanceAmount}
+                        readOnly
+                        disabled
+                        className="bg-light"
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Paid Amount (₹)</Form.Label>
+                      <Form.Control
+                        type="number"
+                        name="paidAmount"
+                        value={paidAmount}
+                        onChange={handlePaidAmountChange}
+                        min="0"
+                        max={balanceAmount}
+                        step="0.01"
+                        required
+                        placeholder="Enter paid amount"
+                      />
+                      <Form.Text className="text-muted">
+                        Maximum amount: ₹{balanceAmount}
+                      </Form.Text>
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </Col>
+            </Row>
             
             <Modal.Footer>
               <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>

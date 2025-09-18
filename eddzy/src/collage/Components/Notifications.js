@@ -573,10 +573,10 @@ function Notifications() {
                         </button>
                         <button
                           type="button"
-                          className={sendTo === "Eddze" ? "active" : ""}
-                          onClick={() => setSendTo("Eddze")}
+                          className={sendTo === "Campus1" ? "active" : ""}
+                          onClick={() => setSendTo("Campus1")}
                         >
-                          Eddze
+                          Campus1
                         </button>
                       </div>
                       {sendTo === "User" && (
@@ -700,8 +700,8 @@ function Notifications() {
                           </div>
                         </div>
                       )}
-                      {sendTo === "Eddze" && (
-                        <span className="notif-send-inline-to-selected">Eddze</span>
+                      {sendTo === "Campus1" && (
+                        <span className="notif-send-inline-to-selected">Campus1</span>
                       )}
                     </div>
                   </div>

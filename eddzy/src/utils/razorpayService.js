@@ -66,7 +66,7 @@ export async function processRazorpayPayment(programData) {
       amount: order.amount,
       currency: order.currency || programData.currency || 'INR',
       order_id: order.id,
-      name: 'Eddzy',
+      name: 'Campus1',
       description: programData.program_title || 'Program Payment',
       image: '/logo512.png',
       prefill: {

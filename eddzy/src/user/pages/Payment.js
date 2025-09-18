@@ -598,7 +598,7 @@ const viewReceipt = (payment) => {
               <div style={styles.receiptHeader}>
                 <div style={styles.receiptLogo}>
                   <MdPayment style={styles.receiptLogoIcon} />
-                  <span style={styles.receiptLogoText}>Eddzy</span>
+                  <span style={styles.receiptLogoText}>Campus1</span>
                 </div>
                 <div style={styles.receiptTitle}>
                   <h1 style={styles.receiptTitleH1}>PAYMENT RECEIPT</h1>
@@ -719,7 +719,7 @@ const viewReceipt = (payment) => {
               <div style={styles.receiptFooter}>
                 <p style={styles.footerText}>This is a computer-generated receipt and does not require a signature.</p>
                 <p style={styles.footerText}>For any queries, please contact our support team.</p>
-                <p style={styles.footerText}>© {new Date().getFullYear()} Eddzy Educational Services. All rights reserved.</p>
+                <p style={styles.footerText}>© {new Date().getFullYear()} Campus1 Educational Services. All rights reserved.</p>
               </div>
             </div>
             
@@ -727,13 +727,7 @@ const viewReceipt = (payment) => {
               <button style={styles.receiptPrintButton} onClick={printReceipt}>
                 <MdPrint style={styles.buttonIcon} /> <span style={styles.buttonText}>Print Receipt</span>
               </button>
-              <button 
-                style={styles.receiptDownloadButton} 
-                onClick={() => generateReceipt(currentReceipt.id)}
-                disabled={receiptLoading}
-              >
-                <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>{receiptLoading ? 'Generating...' : 'Download Receipt'}</span>
-              </button>
+              
             </div>
           </div>
         </div>
