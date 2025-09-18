@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Programs.css";
+import "../Styles/ContentPage.css"; 
 import Sidebar from "./Sidebar";
-import { FaTrashAlt, FaTimes } from "react-icons/fa";
+import { FaTrashAlt, FaTimes, FaVideo, FaPlus, FaTrash, FaEdit, FaSave, FaFileAlt, FaBook, FaUpload, FaSearch, FaSpinner, FaUsers, FaFolderOpen, FaPause, FaPlay } from "react-icons/fa";
 import { BASE_URL } from "../../config";
 
 function Programs() {
@@ -46,14 +47,50 @@ function Programs() {
   });
   const [editImageFile, setEditImageFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [deletingProgramId, setDeletingProgramId] = useState(null);
+
+  // Content management states
+  const [showContentModal, setShowContentModal] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState('');
+  const [selectedSpecialization, setSelectedSpecialization] = useState('');
+  const [activeTab, setActiveTab] = useState('videos');
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentError, setContentError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  // Video states
+  const [videos, setVideos] = useState([]);
+  const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '' });
+  const [showVideoForm, setShowVideoForm] = useState(false);
+  const [editingVideo, setEditingVideo] = useState(null);
+  const [videoSearchTerm, setVideoSearchTerm] = useState('');
+  const [videoSort, setVideoSort] = useState('newest');
+  // Document states
+  const [documents, setDocuments] = useState([]);
+  const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '' });
+  const [documentFile, setDocumentFile] = useState(null);
+  const [showDocumentForm, setShowDocumentForm] = useState(false);
+  const [editingDocument, setEditingDocument] = useState(null);
+  const [documentSearchTerm, setDocumentSearchTerm] = useState('');
+  const [documentSort, setDocumentSort] = useState('newest');
+  // Material states
+  const [materials, setMaterials] = useState([]);
+  const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '' });
+  const [materialFile, setMaterialFile] = useState(null);
+  const [showMaterialForm, setShowMaterialForm] = useState(false);
+  const [editingMaterial, setEditingMaterial] = useState(null);
+  const [materialSearchTerm, setMaterialSearchTerm] = useState('');
+  const [materialSort, setMaterialSort] = useState('newest');
   
   const navigate = useNavigate();
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || BASE_URL;
 
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css";
-    document.head.appendChild(link);
+    document.head.appendChild(link );
     return () => document.head.removeChild(link);
   }, []);
 
@@ -67,9 +104,8 @@ function Programs() {
     }
     const colg_id = adminProfile.colg_id;
     setColgId(colg_id);
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
-      const res = await fetch(`${baseUrl}/api/admin/programs?colg_id=${colg_id}`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/programs?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load programs');
       const results = await res.json();
       const mapped = results.map((p, idx) => {
@@ -129,9 +165,8 @@ function Programs() {
       return;
     }
     const colg_id = adminProfile.colg_id;
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
-      const res = await fetch(`${baseUrl}/api/admin/courses?colg_id=${colg_id}`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/courses?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load courses');
       const results = await res.json();
       setCourses(results);
@@ -148,9 +183,8 @@ function Programs() {
       return;
     }
     const colg_id = adminProfile.colg_id;
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
-      const res = await fetch(`${baseUrl}/api/admin/specializations?colg_id=${colg_id}`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/specializations?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load specializations');
       const results = await res.json();
       setSpecializations(results);
@@ -194,10 +228,8 @@ function Programs() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     const formDataSend = new FormData();
     formDataSend.append('course_name', formData.title);
-    // Use specialization as course for new programs
     formDataSend.append('course', formData.specialization || 'Certification');
     formDataSend.append('specialization', formData.specialization);
     formDataSend.append('description', formData.description);
@@ -225,7 +257,7 @@ function Programs() {
       formDataSend.append('language', 'English');
       formDataSend.append('deadline', '');
     }
-    const url = formData.id ? `${baseUrl}/api/programs/${formData.id}` : `${baseUrl}/api/programs`;
+    const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
     const method = formData.id ? 'PUT' : 'POST';
     try {
       const response = await fetch(url, { method, body: formDataSend });
@@ -260,7 +292,6 @@ function Programs() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     const formDataSend = new FormData();
     formDataSend.append('course_name', editFormData.title);
     formDataSend.append('course', editFormData.specialization || 'Certification');
@@ -278,7 +309,7 @@ function Programs() {
       formDataSend.append('course_image', editImageFile);
     }
     try {
-      const response = await fetch(`${baseUrl}/api/programs/${editFormData.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
         method: 'PUT',
         body: formDataSend,
       });
@@ -324,9 +355,8 @@ function Programs() {
   };
 
   const handleDelete = async (id) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     try {
-      const response = await fetch(`${baseUrl}/api/programs/${id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE_URL}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
       loadPrograms();
       loadCourses();
@@ -337,10 +367,9 @@ function Programs() {
   };
 
   const handleHold = async (id, currentStatus) => {
-    const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
     const newStatus = currentStatus === 'Active' ? 'On Hold' : 'Active';
     try {
-      const response = await fetch(`${baseUrl}/api/programs/${id}/status`, {
+      const response = await fetch(`${API_BASE_URL}/api/programs/${id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
@@ -377,6 +406,883 @@ function Programs() {
     return courseMatch && specializationMatch && searchMatch;
   });
 
+  // Content management functions
+  const fetchContent = useCallback(async () => {
+    if (!selectedCourse || !selectedSpecialization || !colgId) return;
+    
+    setContentLoading(true);
+    setContentError('');
+    
+    const commonParams = new URLSearchParams({
+      colg_id: colgId,
+      course: selectedCourse,
+      specialization: selectedSpecialization
+    });
+    
+    try {
+      // Fetch videos
+      const videoParams = new URLSearchParams(commonParams);
+      videoParams.append('search', videoSearchTerm);
+      videoParams.append('sort', videoSort);
+      
+      const videoResponse = await fetch(`${API_BASE_URL}/api/content/videos?${videoParams}`);
+      if (videoResponse.ok) {
+        const videoData = await videoResponse.json();
+        setVideos(videoData);
+      } else {
+        console.error('Error fetching videos');
+        setVideos([]);
+      }
+      
+      // Fetch documents
+      const documentParams = new URLSearchParams(commonParams);
+      documentParams.append('search', documentSearchTerm);
+      documentParams.append('sort', documentSort);
+      
+      const documentResponse = await fetch(`${API_BASE_URL}/api/content/documents?${documentParams}`);
+      if (documentResponse.ok) {
+        const documentData = await documentResponse.json();
+        setDocuments(documentData);
+      } else {
+        console.error('Error fetching documents');
+        setDocuments([]);
+      }
+      
+      // Fetch materials
+      const materialParams = new URLSearchParams(commonParams);
+      materialParams.append('search', materialSearchTerm);
+      materialParams.append('sort', materialSort);
+      
+      const materialResponse = await fetch(`${API_BASE_URL}/api/content/materials?${materialParams}`);
+      if (materialResponse.ok) {
+        const materialData = await materialResponse.json();
+        setMaterials(materialData);
+      } else {
+        console.error('Error fetching materials');
+        setMaterials([]);
+      }
+    } catch (error) {
+      console.error('Error fetching content:', error);
+      setContentError(error.message || 'Failed to fetch content');
+      setVideos([]);
+      setDocuments([]);
+      setMaterials([]);
+    } finally {
+      setContentLoading(false);
+    }
+  }, [colgId, selectedCourse, selectedSpecialization, videoSearchTerm, videoSort, documentSearchTerm, documentSort, materialSearchTerm, materialSort, API_BASE_URL]);
+
+  useEffect(() => {
+    if (showContentModal && selectedCourse && selectedSpecialization && colgId) {
+      fetchContent();
+    } else {
+      setVideos([]);
+      setDocuments([]);
+      setMaterials([]);
+    }
+  }, [showContentModal, selectedCourse, selectedSpecialization, colgId, fetchContent]);
+
+  const handleAddVideo = async () => {
+    if (!newVideo.title || !newVideo.url || !newVideo.semester) {
+      setUploadError('Title, URL, and Semester are required');
+      return;
+    }
+    
+    setUploading(true);
+    setUploadError('');
+    setSuccessMessage('');
+    
+    try {
+      const videoData = {
+        title: newVideo.title,
+        url: newVideo.url,
+        description: newVideo.description || '',
+        college_id: colgId,
+        course: selectedCourse,
+        specialization: selectedSpecialization,
+        semester: newVideo.semester
+      };
+      
+      if (editingVideo) {
+        const response = await fetch(`${API_BASE_URL}/api/content/videos/${editingVideo.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(videoData),
+        });
+        
+        if (response.ok) {
+          setEditingVideo(null);
+          setSuccessMessage('Video updated successfully');
+        } else {
+          const errorText = await response.text();
+          setUploadError(`Error updating video: ${errorText}`);
+        }
+      } else {
+        const response = await fetch(`${API_BASE_URL}/api/content/videos`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(videoData),
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          setUploadError(`Error adding video: ${errorText}`);
+        } else {
+          setSuccessMessage('Video added successfully');
+        }
+      }
+      
+      setNewVideo({ title: '', url: '', description: '', semester: '' });
+      setShowVideoForm(false);
+      fetchContent();
+    } catch (error) {
+      console.error('Error saving video:', error);
+      setUploadError(`Error saving video: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleEditVideo = (video) => {
+    setNewVideo({
+      title: video.title,
+      url: video.url,
+      description: video.description,
+      semester: video.semester
+    });
+    setEditingVideo(video);
+    setShowVideoForm(true);
+  };
+
+  const handleDeleteVideo = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this video?')) return;
+    
+    setUploading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/content/videos/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (response.ok) {
+        setSuccessMessage('Video deleted successfully');
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error deleting video: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error deleting video: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAddDocument = async () => {
+    if (!newDocument.title || !documentFile || !newDocument.semester) {
+      setUploadError('Title, File, and Semester are required');
+      return;
+    }
+    
+    setUploading(true);
+    setUploadError('');
+    setSuccessMessage('');
+    
+    try {
+      const formData = new FormData();
+      formData.append('title', newDocument.title);
+      formData.append('description', newDocument.description || '');
+      formData.append('file', documentFile);
+      formData.append('college_id', colgId);
+      formData.append('course', selectedCourse);
+      formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newDocument.semester);
+      
+      let url = `${API_BASE_URL}/api/content/documents`;
+      let method = 'POST';
+      
+      if (editingDocument) {
+        url = `${API_BASE_URL}/api/content/documents/${editingDocument.id}`;
+        method = 'PUT';
+      }
+      
+      const response = await fetch(url, {
+        method,
+        body: formData,
+      });
+      
+      if (response.ok) {
+        setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
+        setEditingDocument(null);
+        setNewDocument({ title: '', description: '', semester: '' });
+        setDocumentFile(null);
+        setShowDocumentForm(false);
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error saving document: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error saving document: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleEditDocument = (document) => {
+    setNewDocument({
+      title: document.title,
+      description: document.description,
+      semester: document.semester
+    });
+    setEditingDocument(document);
+    setShowDocumentForm(true);
+    // Note: File cannot be pre-filled for security reasons
+  };
+
+  const handleDeleteDocument = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this document?')) return;
+    
+    setUploading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/content/documents/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (response.ok) {
+        setSuccessMessage('Document deleted successfully');
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error deleting document: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error deleting document: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAddMaterial = async () => {
+    if (!newMaterial.title || !materialFile || !newMaterial.semester) {
+      setUploadError('Title, File, and Semester are required');
+      return;
+    }
+    
+    setUploading(true);
+    setUploadError('');
+    setSuccessMessage('');
+    
+    try {
+      const formData = new FormData();
+      formData.append('title', newMaterial.title);
+      formData.append('description', newMaterial.description || '');
+      formData.append('file', materialFile);
+      formData.append('college_id', colgId);
+      formData.append('course', selectedCourse);
+      formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newMaterial.semester);
+      
+      let url = `${API_BASE_URL}/api/content/materials`;
+      let method = 'POST';
+      
+      if (editingMaterial) {
+        url = `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`;
+        method = 'PUT';
+      }
+      
+      const response = await fetch(url, {
+        method,
+        body: formData,
+      });
+      
+      if (response.ok) {
+        setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
+        setEditingMaterial(null);
+        setNewMaterial({ title: '', description: '', semester: '' });
+        setMaterialFile(null);
+        setShowMaterialForm(false);
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error saving material: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error saving material: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleEditMaterial = (material) => {
+    setNewMaterial({
+      title: material.title,
+      description: material.description,
+      semester: material.semester
+    });
+    setEditingMaterial(material);
+    setShowMaterialForm(true);
+    // Note: File cannot be pre-filled for security reasons
+  };
+
+  const handleDeleteMaterial = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this material?')) return;
+    
+    setUploading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/content/materials/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (response.ok) {
+        setSuccessMessage('Material deleted successfully');
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error deleting material: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error deleting material: ${error.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleContentClick = (program) => {
+    setSelectedCourse(program.course);
+    setSelectedSpecialization(program.specialization);
+    setShowContentModal(true);
+  };
+
+  const handleCloseContentModal = () => {
+    setShowContentModal(false);
+    setActiveTab('videos');
+    setSuccessMessage('');
+    setUploadError('');
+    setShowVideoForm(false);
+    setShowDocumentForm(false);
+    setShowMaterialForm(false);
+    setEditingVideo(null);
+    setEditingDocument(null);
+    setEditingMaterial(null);
+  };
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'videos':
+        return (
+          <div className="tab-pane">
+            <div className="section-header">
+              <h3><FaVideo /> Videos</h3>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => {
+                  setShowVideoForm(!showVideoForm);
+                  setEditingVideo(null);
+                  setNewVideo({ title: '', url: '', description: '', semester: '' });
+                }}
+              >
+                <FaPlus /> {showVideoForm ? 'Cancel' : 'Add Video'}
+              </button>
+            </div>
+            
+            {showVideoForm && (
+              <div className="card mb-4">
+                <div className="card-header">
+                  <h4>{editingVideo ? 'Edit Video' : 'Add New Video'}</h4>
+                </div>
+                <div className="card-body">
+                  {uploadError && <div className="alert alert-danger">{uploadError}</div>}
+                  {successMessage && <div className="alert alert-success">{successMessage}</div>}
+                  
+                  <div className="form-group">
+                    <label>Title</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newVideo.title}
+                      onChange={(e) => setNewVideo({...newVideo, title: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>URL</label>
+                    <input 
+                      type="url" 
+                      className="form-control" 
+                      value={newVideo.url}
+                      onChange={(e) => setNewVideo({...newVideo, url: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      className="form-control" 
+                      value={newVideo.description}
+                      onChange={(e) => setNewVideo({...newVideo, description: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Semester</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newVideo.semester}
+                      onChange={(e) => setNewVideo({...newVideo, semester: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-actions">
+                    <button 
+                      className="btn btn-success" 
+                      onClick={handleAddVideo}
+                      disabled={uploading}
+                    >
+                      <FaSave /> {uploading ? 'Saving...' : (editingVideo ? 'Update' : 'Add')}
+                    </button>
+                    <button 
+                      className="btn btn-secondary" 
+                      onClick={() => setShowVideoForm(false)}
+                      disabled={uploading}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div className="content-controls">
+              <div className="search-box">
+                <div className="input-group">
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Search videos..." 
+                    value={videoSearchTerm}
+                    onChange={(e) => setVideoSearchTerm(e.target.value)}
+                  />
+                  <div className="input-group-append">
+                    <span className="input-group-text">
+                      <FaSearch />
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="sort-controls">
+                <label>Sort by:</label>
+                <select 
+                  className="form-control" 
+                  value={videoSort}
+                  onChange={(e) => setVideoSort(e.target.value)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Old Last </option>
+                  <option value="title-asc">Title (A-Z)</option>
+                  <option value="title-desc">Title (Z-A)</option>
+                </select>
+              </div>
+            </div>
+            
+            {contentLoading ? (
+              <div className="text-center py-5">
+                <FaSpinner className="spin" size={32} />
+              </div>
+            ) : videos.length === 0 ? (
+              <div className="no-content">
+                <p>No videos found. Try changing your search criteria or add a new video.</p>
+              </div>
+            ) : (
+              <div className="video-grid">
+                {videos.map(video => (
+                  <div key={video.id} className="video-card card">
+                    <div className="video-preview">
+                      <FaVideo className="video-icon" />
+                    </div>
+                    <div className="card-body">
+                      <h5 className="video-title">{video.title}</h5>
+                      <p className="video-description">{video.description}</p>
+                      <div className="video-meta">
+                        <span className="badge badge-primary">
+                          {video.semester || 'Semester 1'}
+                        </span>
+                        <span className="badge badge-secondary">
+                          {new Date(video.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="video-actions">
+                        <a href={video.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">
+                          <FaVideo /> Watch
+                        </a>
+                        <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditVideo(video)}>
+                          <FaEdit /> Edit
+                        </button>
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteVideo(video.id)}>
+                          <FaTrash /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      case 'documents':
+        return (
+          <div className="tab-pane">
+            <div className="section-header">
+              <h3><FaFileAlt /> Documents</h3>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => {
+                  setShowDocumentForm(!showDocumentForm);
+                  setEditingDocument(null);
+                  setNewDocument({ title: '', description: '', semester: '' });
+                  setDocumentFile(null);
+                }}
+              >
+                <FaPlus /> {showDocumentForm ? 'Cancel' : 'Add Document'}
+              </button>
+            </div>
+            
+            {showDocumentForm && (
+              <div className="card mb-4">
+                <div className="card-header">
+                  <h4>{editingDocument ? 'Edit Document' : 'Add New Document'}</h4>
+                </div>
+                <div className="card-body">
+                  {uploadError && <div className="alert alert-danger">{uploadError}</div>}
+                  {successMessage && <div className="alert alert-success">{successMessage}</div>}
+                  
+                  <div className="form-group">
+                    <label>Title</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newDocument.title}
+                      onChange={(e) => setNewDocument({...newDocument, title: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      className="form-control" 
+                      value={newDocument.description}
+                      onChange={(e) => setNewDocument({...newDocument, description: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Semester</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newDocument.semester}
+                      onChange={(e) => setNewDocument({...newDocument, semester: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>File</label>
+                    <div className="custom-file-upload">
+                      <input 
+                        type="file" 
+                        className="custom-file-input" 
+                        onChange={(e) => setDocumentFile(e.target.files[0])}
+                        accept=".pdf,.doc,.docx"
+                      />
+                      <div className="custom-file-label">
+                        <FaUpload /> {documentFile ? documentFile.name : 'Choose file'}
+                      </div>
+                      {documentFile && <div className="file-info">{documentFile.name}</div>}
+                    </div>
+                  </div>
+                  
+                  <div className="form-actions">
+                    <button 
+                      className="btn btn-success" 
+                      onClick={handleAddDocument}
+                      disabled={uploading}
+                    >
+                      <FaSave /> {uploading ? 'Saving...' : (editingDocument ? 'Update' : 'Add')}
+                    </button>
+                    <button 
+                      className="btn btn-secondary" 
+                      onClick={() => setShowDocumentForm(false)}
+                      disabled={uploading}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div className="content-controls">
+              <div className="search-box">
+                <div className="input-group">
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Search documents..." 
+                    value={documentSearchTerm}
+                    onChange={(e) => setDocumentSearchTerm(e.target.value)}
+                  />
+                  <div className="input-group-append">
+                    <span className="input-group-text">
+                      <FaSearch />
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="sort-controls">
+                <label>Sort by:</label>
+                <select 
+                  className="form-control" 
+                  value={documentSort}
+                  onChange={(e) => setDocumentSort(e.target.value)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="title-asc">Title (A-Z)</option>
+                  <option value="title-desc">Title (Z-A)</option>
+                </select>
+              </div>
+            </div>
+            
+            {contentLoading ? (
+              <div className="text-center py-5">
+                <FaSpinner className="spin" size={32} />
+              </div>
+            ) : documents.length === 0 ? (
+              <div className="no-content">
+                <p>No documents found. Try changing your search criteria or add a new document.</p>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-striped documents-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Description</th>
+                      <th>Semester</th>
+                      <th>File</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {documents.map(doc => (
+                      <tr key={doc.id}>
+                        <td>{doc.title}</td>
+                        <td>{doc.description}</td>
+                        <td>{doc.semester}</td>
+                        <td>
+                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                            View File
+                          </a>
+                        </td>
+                        <td>
+                          <div className="action-buttons">
+                            <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditDocument(doc)}>
+                              <FaEdit />
+                            </button>
+                            <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteDocument(doc.id)}>
+                              <FaTrash />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      case 'materials':
+        return (
+          <div className="tab-pane">
+            <div className="section-header">
+              <h3><FaBook /> Study Materials</h3>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => {
+                  setShowMaterialForm(!showMaterialForm);
+                  setEditingMaterial(null);
+                  setNewMaterial({ title: '', description: '', semester: '' });
+                  setMaterialFile(null);
+                }}
+              >
+                <FaPlus /> {showMaterialForm ? 'Cancel' : 'Add Material'}
+              </button>
+            </div>
+            
+            {showMaterialForm && (
+              <div className="card mb-4">
+                <div className="card-header">
+                  <h4>{editingMaterial ? 'Edit Material' : 'Add New Material'}</h4>
+                </div>
+                <div className="card-body">
+                  {uploadError && <div className="alert alert-danger">{uploadError}</div>}
+                  {successMessage && <div className="alert alert-success">{successMessage}</div>}
+                  
+                  <div className="form-group">
+                    <label>Title</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newMaterial.title}
+                      onChange={(e) => setNewMaterial({...newMaterial, title: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      className="form-control" 
+                      value={newMaterial.description}
+                      onChange={(e) => setNewMaterial({...newMaterial, description: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Semester</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      value={newMaterial.semester}
+                      onChange={(e) => setNewMaterial({...newMaterial, semester: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>File</label>
+                    <div className="custom-file-upload">
+                      <input 
+                        type="file" 
+                        className="custom-file-input" 
+                        onChange={(e) => setMaterialFile(e.target.files[0])}
+                        accept=".pdf,.ppt,.pptx,.zip"
+                      />
+                      <div className="custom-file-label">
+                        <FaUpload /> {materialFile ? materialFile.name : 'Choose file'}
+                      </div>
+                      {materialFile && <div className="file-info">{materialFile.name}</div>}
+                    </div>
+                  </div>
+                  
+                  <div className="form-actions">
+                    <button 
+                      className="btn btn-success" 
+                      onClick={handleAddMaterial}
+                      disabled={uploading}
+                    >
+                      <FaSave /> {uploading ? 'Saving...' : (editingMaterial ? 'Update' : 'Add')}
+                    </button>
+                    <button 
+                      className="btn btn-secondary" 
+                      onClick={() => setShowMaterialForm(false)}
+                      disabled={uploading}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div className="content-controls">
+              <div className="search-box">
+                <div className="input-group">
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Search materials..." 
+                    value={materialSearchTerm}
+                    onChange={(e) => setMaterialSearchTerm(e.target.value)}
+                  />
+                  <div className="input-group-append">
+                    <span className="input-group-text">
+                      <FaSearch />
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="sort-controls">
+                <label>Sort by:</label>
+                <select 
+                  className="form-control" 
+                  value={materialSort}
+                  onChange={(e) => setMaterialSort(e.target.value)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="title-asc">Title (A-Z)</option>
+                  <option value="title-desc">Title (Z-A)</option>
+                </select>
+              </div>
+            </div>
+            
+            {contentLoading ? (
+              <div className="text-center py-5">
+                <FaSpinner className="spin" size={32} />
+              </div>
+            ) : materials.length === 0 ? (
+              <div className="no-content">
+                <p>No study materials found. Try changing your search criteria or add a new material.</p>
+              </div>
+            ) : (
+              <div className="materials-grid">
+                {materials.map(material => (
+                  <div key={material.id} className="material-card card">
+                    <div className="card-body">
+                      <div className="material-icon">
+                        <FaBook />
+                      </div>
+                      <h5 className="material-title">{material.title}</h5>
+                      <p className="material-description">{material.description}</p>
+                      <div className="material-meta">
+                        <span className="badge badge-primary">
+                          {material.semester || 'Semester 1'}
+                        </span>
+                        <span className="file-size">{material.file_size}</span>
+                      </div>
+                      <div className="material-actions">
+                        <a href={material.file_url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">
+                          <FaFileAlt /> View
+                        </a>
+                        <button 
+                          className="btn btn-sm btn-outline-primary" 
+                          onClick={() => handleEditMaterial(material)}
+                        >
+                          <FaEdit /> Edit
+                        </button>
+                        <button 
+                          className="btn btn-sm btn-outline-danger" 
+                          onClick={() => handleDeleteMaterial(material.id)}
+                        >
+                          <FaTrash /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -401,96 +1307,188 @@ function Programs() {
                 <option key={course} value={course}>{course}</option>
               ))}
             </select>
-            <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
-              <option value="All">Specialization</option>
-              {specializations.map(spec => (
-                <option key={spec} value={spec}>{spec}</option>
-              ))}
-            </select>
-            <button onClick={() => setShowForm(true)} className="add-program-btn">
-              Add Program
-            </button>
+            <div className="filter-select-container">
+              <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
+                <option value="All">Specialization</option>
+                {specializations.map(spec => (
+                  <option key={spec} value={spec}>{spec}</option>
+                ))}
+              </select>
+              {specializationFilter !== "All" && (
+                <button
+                  className="clear-filter-btn"
+                  onClick={() => setSpecializationFilter("All")}
+                  title="Clear specialization filter"
+                >
+                  <FaTimes />
+                </button>
+              )}
+            </div>
+<button 
+  onClick={() => setShowForm(!showForm)} 
+  className="add-program-btn"
+>
+  {showForm ? (
+    <>
+      <FaTimes /> Close
+    </>
+  ) : (
+    <>
+      <FaPlus /> Add Program
+    </>
+  )}
+</button>
+
           </div>
           {showForm && (
             <div className="program-form-container">
               <h2>Add New Program</h2>
               <form className="program-form" onSubmit={handleSubmit}>
-                <input
-                  type="text"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleInputChange}
-                  placeholder="Program Title"
-                  required
-                />
-                <input
-                  type="text"
-                  name="specialization"
-                  value={formData.specialization}
-                  onChange={handleInputChange}
-                  placeholder="Specialization (e.g., Data Science, Management)"
-                  required
-                />
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  placeholder="Description"
-                  required
-                />
-                <input
-                  type="text"
-                  name="duration"
-                  value={formData.duration}
-                  onChange={handleInputChange}
-                  placeholder="Duration (e.g., 6)"
-                  required
-                />
-                <select name="mode" value={formData.mode} onChange={handleInputChange} required>
-                  <option value="">Select Mode</option>
-                  <option value="Online">Online</option>
-                  <option value="Hybrid">Hybrid</option>
-                  <option value="Offline">Offline</option>
-                </select>
-                <input
-                  type="text"
-                  name="fees"
-                  value={formData.fees}
-                  onChange={handleInputChange}
-                  placeholder="Fees (e.g., 50400)"
-                  required
-                />
-                <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
-                  <option value="per_semester">Per Semester</option>
-                  <option value="per_year">Per Year</option>
-                  <option value="total">Entire Course</option>
-                </select>
-                <input
-                  type="number"
-                  name="totalSeats"
-                  value={formData.totalSeats}
-                  onChange={handleInputChange}
-                  placeholder="Total Seats"
-                  min="1"
-                  required
-                />
-                <input
-                  type="number"
-                  name="filledSeats"
-                  value={formData.filledSeats}
-                  onChange={handleInputChange}
-                  placeholder="Filled Seats"
-                  min="0"
-                  max={formData.totalSeats || 9999}
-                  required
-                />
-                <input
-                  type="file"
-                  name="image"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  required={!formData.id}
-                />
+                
+                {/* Course Details Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Course Details</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Program Title</label>
+                      <input
+                        type="text"
+                        name="title"
+                        value={formData.title}
+                        onChange={handleInputChange}
+                        placeholder="Program Title"
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Specialization</label>
+                      <input
+                        type="text"
+                        name="specialization"
+                        value={formData.specialization}
+                        onChange={handleInputChange}
+                        placeholder="Specialization (e.g., Data Science, Management)"
+                        required
+                      />
+                    </div>
+                    <div className="form-field full-width">
+                      <label>Description</label>
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleInputChange}
+                        placeholder="Program description"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Program Structure Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Program Structure</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Duration (months)</label>
+                      <input
+                        type="text"
+                        name="duration"
+                        value={formData.duration}
+                        onChange={handleInputChange}
+                        placeholder="Duration in months (e.g., 6)"
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Mode</label>
+                      <select name="mode" value={formData.mode} onChange={handleInputChange} required>
+                        <option value="">Select Mode</option>
+                        <option value="Online">Online</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Offline">Offline</option>
+                      </select>
+                    </div>
+                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
+                  </div>
+                </div>
+
+                {/* Pricing Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Pricing</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Fees</label>
+                      <input
+                        type="text"
+                        name="fees"
+                        value={formData.fees}
+                        onChange={handleInputChange}
+                        placeholder="Fees amount (e.g., 50400)"
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Price Period</label>
+                      <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
+                        <option value="per_semester">Per Semester</option>
+                        <option value="per_year">Per Year</option>
+                        <option value="total">Entire Course</option>
+                      </select>
+                    </div>
+                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
+                  </div>
+                </div>
+
+                {/* Seating Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Seating Information</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Total Seats</label>
+                      <input
+                        type="number"
+                        name="totalSeats"
+                        value={formData.totalSeats}
+                        onChange={handleInputChange}
+                        placeholder="Total seats available"
+                        min="1"
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Filled Seats</label>
+                      <input
+                        type="number"
+                        name="filledSeats"
+                        value={formData.filledSeats}
+                        onChange={handleInputChange}
+                        placeholder="Currently filled seats"
+                        min="0"
+                        max={formData.totalSeats || 9999}
+                        required
+                      />
+                    </div>
+                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
+                  </div>
+                </div>
+
+                {/* Image Upload Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Program Image</h3>
+                  <div className="form-row">
+                    <div className="form-field full-width">
+                      <label>Upload Program Image</label>
+                      <input
+                        type="file"
+                        name="image"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        required={!formData.id}
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="form-actions">
                   <button type="submit">Submit</button>
                   <button type="button" onClick={() => setShowForm(false)}>
@@ -507,88 +1505,128 @@ function Programs() {
                 const isHeld = program.status === 'On Hold';
                 return (
                   <div key={program.id} className={`program-card${isHeld ? " held" : ""}`}>
-                    {seatsLeft < 10 && program.totalSeats > 0 && (
-                      <div className="hurry-banner">
-                        <div className="hurry-scroll" aria-live="polite">
-                          Hurry up! {seatsLeft} seats are left
+                    <div className="program-card-content">
+                      {seatsLeft < 10 && program.totalSeats > 0 && (
+                        <div className="hurry-banner">
+                          <div className="hurry-scroll" aria-live="polite">
+                            Hurry up! {seatsLeft} seats are left
+                          </div>
                         </div>
+                      )}
+                      <div className="program-image-container">
+                        <img
+                          src={program.image || "https://via.placeholder.com/150"}
+                          alt={program.title}
+                          className={`program-image${isHeld ? " held-image" : ""}`}
+                          onError={(e ) => {
+                            e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title );
+                          }}
+                        />
                       </div>
-                    )}
-                    <div className="program-image-container">
-                      <img
-                        src={program.image || "https://via.placeholder.com/150"}
-                        alt={program.title}
-                        className={`program-image${isHeld ? " held-image" : ""}`}
-                        onError={(e) => {
-                          e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title);
-                        }}
-                      />
-                      <div className="program-details-hover">
-                        <h3 className="hover-title">{program.title}</h3>
+                      <div className="program-info">
+                        <h3 className="program-title">{program.title}</h3>
                         <div className="program-details">
-                          <span className="detail-items"><strong>Description:</strong> {program.description}</span>
-                          <span className="detail-items"><strong>Duration:</strong> {program.duration} Month</span>
-                          <span className="detail-items"><strong>Mode:</strong> {program.mode}</span>
-                          <span className="detail-items fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
+                          <span className="detail-item">
+                            <strong>Specialization:</strong>
+                            <span
+                              className="clickable-specialization"
+                              onClick={() => setSpecializationFilter(program.specialization)}
+                              title="Click to filter by this specialization"
+                            >
+                              {program.specialization}
+                            </span>
+                          </span>
+                          <span className="detail-item"><strong>Duration:</strong> {program.duration} Month</span>
+                          <span className="detail-item"><strong>Mode:</strong> {program.mode}</span>
+                          <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
                           <div className="seats-info-line">
                             <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
                           </div>
                         </div>
-                        <div className="program-actions">
-                          <button
-                            className={`edit-btn${isHeld ? " btn-disabled" : ""}`}
-                            onClick={() => handleEditClick(program)}
-                            disabled={isHeld}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className={`view-users-btn${isHeld ? " btn-disabled" : ""}`}
-                            onClick={() => {
-                              if (!isHeld) {
-                                navigate("/collage/users", {
-                                  state: {
-                                    programTitle: program.title,
-                                    highlightUserId: null,
-                                  },
-                                });
-                              }
-                            }}
-                            disabled={isHeld}
-                          >
-                            View Users
-                          </button>
-                          <button
-                            className="hold-btn"
-                            onClick={() => handleHold(program.id, program.status)}
-                          >
-                            {isHeld ? "Unhold" : "Hold"}
-                          </button>
-                          <button
-                            className={`delete-icon${isHeld ? " delete-icon-disabled" : ""}`}
-                            title="Delete Program"
-                            onClick={() => !isHeld && handleDelete(program.id)}
-                            disabled={isHeld}
-                          >
-                            <FaTrashAlt />
-                          </button>
-                        </div>
-                        {isHeld && (
-                          <div className="held-overlay">
-                            <span>Program Holded. Please unhold</span>
+                      </div>
+                    </div>
+                    <div className="program-actions">
+                      <button
+                        className={`action-btn edit-btn${isHeld ? " btn-disabled" : ""}`}
+                        onClick={() => handleEditClick(program)}
+                        disabled={isHeld}
+                        title="Edit Program"
+                      >
+                        <FaEdit />
+                      </button>
+                      <button
+                        className={`action-btn view-users-btn${isHeld ? " btn-disabled" : ""}`}
+                        onClick={() => {
+                          if (!isHeld) {
+                            navigate("/collage/users", {
+                              state: {
+                                programTitle: program.title,
+                                highlightUserId: null,
+                              },
+                            });
+                          }
+                        }}
+                        disabled={isHeld}
+                        title="View Users"
+                      >
+                        <FaUsers />
+                      </button>
+                      <button
+                        className={`action-btn content-btn${isHeld ? " btn-disabled" : ""}`}
+                        onClick={() => handleContentClick(program)}
+                        disabled={isHeld}
+                        title="Manage Content"
+                      >
+                        <FaFolderOpen />
+                      </button>
+                      <button
+  className="action-btn hold-btn"
+  onClick={() => handleHold(program.id, program.status)}
+  title={isHeld ? "Unhold Program" : "Hold Program"}
+>
+  {isHeld ? <FaPlay /> : <FaPause />}
+</button>
+
+                      <button
+                        className={`action-btn delete-btn${isHeld ? " btn-disabled" : ""}`}
+                        title="Delete Program"
+                        onClick={() => !isHeld && setDeletingProgramId(program.id)}
+                        disabled={isHeld}
+                      >
+                        <FaTrashAlt />
+                      </button>
+                    </div>
+                    {isHeld && (
+                      <div className="held-overlay">
+                        <span>Program On Hold</span>
+                      </div>
+                    )}
+                    
+                    {deletingProgramId === program.id && (
+                      <div className="delete-confirmation-overlay">
+                        <div className="delete-confirmation-content">
+                          <h4>Confirm Delete</h4>
+                          <p>Are you sure you want to delete this program?</p>
+                          <div className="confirmation-buttons">
+                            <button
+                              className="confirm-delete-btn"
+                              onClick={() => {
+                                handleDelete(program.id);
+                                setDeletingProgramId(null);
+                              }}
+                            >
+                              Yes, Delete
+                            </button>
+                            <button
+                              className="cancel-delete-btn"
+                              onClick={() => setDeletingProgramId(null)}
+                            >
+                              Cancel
+                            </button>
                           </div>
-                        )}
+                        </div>
                       </div>
-                    </div>
-                    <div className="program-info">
-                      <h3 style={{ textAlign: "center", wordBreak: "break-word" }}>{program.title}</h3>
-                      <div className="program-details-static">
-                        <span className="detail-item"><strong></strong> {program.description}</span>
-                        <span className="detail-item"><strong>Duration:</strong> {program.duration} Month</span>
-                        <span className="detail-item"><strong>Mode:</strong> {program.mode}</span>
-                        <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 );
               })
@@ -737,6 +1775,46 @@ function Programs() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Content Management Modal */}
+      {showContentModal && (
+        <div className="modal-overlay">
+          <div className="modal-container content-modal" style={{ maxWidth: '90%', width: '1200px', maxHeight: '90vh' }}>
+            <div className="modal-header">
+              <h2>Manage Content for {selectedCourse} - {selectedSpecialization}</h2>
+              <button className="modal-close-btn" onClick={handleCloseContentModal}>
+                <FaTimes />
+              </button>
+            </div>
+            {contentError && <div className="alert alert-danger">{contentError}</div>}
+            <div className="content-tabs">
+              <div className="tabs-header">
+                <button 
+                  className={`tab-btn ${activeTab === 'videos' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('videos')}
+                >
+                  <FaVideo /> Videos
+                </button>
+                <button 
+                  className={`tab-btn ${activeTab === 'documents' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('documents')}
+                >
+                  <FaFileAlt /> Documents
+                </button>
+                <button 
+                  className={`tab-btn ${activeTab === 'materials' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('materials')}
+                >
+                  <FaBook /> Study Materials
+                </button>
+              </div>
+              <div className="tabs-content" style={{ overflowY: 'auto', maxHeight: 'calc(90vh - 150px)' }}>
+                {renderTabContent()}
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -207,14 +207,6 @@ function Sidebar() {
               <i className="fa-solid fa-layer-group"></i>
               <span>Programs</span>
             </li>
-            <li
-              id="contentMenu"
-              onClick={handleSidebarNav("/content")}
-              className={location.pathname === "/collage/content" ? "active" : ""}
-            >
-              <i className="fa-solid fa-book-open"></i>
-              <span>Content</span>
-            </li>
 
             <li
               id="examPapersMenu"

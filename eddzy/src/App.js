@@ -39,7 +39,6 @@ import CollageNotifications from './collage/Components/Notifications';
 import CollageProfile from './collage/Components/Profile';
 import CollageContactus from './collage/Components/Contactus';
 import CollagePrograms from './collage/Components/Programs';
-import ContentPage from './collage/Components/ContentPage';
 import UserDashboard from './user/pages/Dashboard';
 import ExamPapers from "./collage/Components/ExamPapers";
 import TakeExam from './user/pages/TakeExam';
@@ -168,7 +167,6 @@ const App = () => {
           <Route element={<CollageProtected><Outlet /></CollageProtected>} >
             <Route path="dashboard" element={<CollageDashboard />} />
             <Route path="notifications" element={<CollageNotifications />} />
-            <Route path="content" element={<ContentPage />} />
             <Route path="users" element={<CollageUsers />} />
             <Route path="profile" element={<CollageProfile />} />
             <Route path="contactus" element={<CollageContactus />} />
