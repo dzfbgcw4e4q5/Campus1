@@ -11,11 +11,23 @@ const PartnerNotifications = () => {
 
   // Get partner ID from localStorage (assuming it's stored there after login)
   useEffect(() => {
-    const partnerData = JSON.parse(localStorage.getItem("partnerData"));
-    if (partnerData && partnerData.id) {
-      setPartnerId(partnerData.id);
-    } else {
-      setError("Partner information not found. Please login again.");
+    try {
+      const partnerDataString = localStorage.getItem("partnerData");
+      if (partnerDataString) {
+        const partnerData = JSON.parse(partnerDataString);
+        if (partnerData && partnerData.id) {
+          setPartnerId(partnerData.id);
+        } else {
+          setError("Partner information is incomplete. Please login again.");
+          setLoading(false);
+        }
+      } else {
+        setError("Partner information not found. Please login again.");
+        setLoading(false);
+      }
+    } catch (err) {
+      console.error("Error parsing partner data:", err);
+      setError("Error loading partner information. Please login again.");
       setLoading(false);
     }
   }, []);
@@ -42,30 +54,9 @@ const PartnerNotifications = () => {
     }
   };
 
-  const markAsRead = (id) => {
-    // This functionality would require updating the notification status in the database
-    // For now, we'll just remove it from the UI
-    const updatedNotifications = notifications.filter(notification => notification.id !== id);
-    setNotifications(updatedNotifications);
-  };
-
-  const deleteNotification = (id) => {
-    // This functionality would require a delete endpoint
-    // For now, we'll just remove it from the UI
-    const updatedNotifications = notifications.filter(notification => notification.id !== id);
-    setNotifications(updatedNotifications);
-  };
-
-  const markAllAsRead = () => {
-    // This would require updating all notifications for this partner
-    // For now, we'll just clear the notifications from UI
-    setNotifications([]);
-  };
-
-  const clearAllNotifications = () => {
-    // This would require deleting all notifications for this partner
-    // For now, we'll just clear the notifications from UI
-    setNotifications([]);
+  const handleLoginRedirect = () => {
+    // Redirect to login page
+    navigate("/partner-login");
   };
 
   if (loading) {
@@ -87,8 +78,8 @@ const PartnerNotifications = () => {
         </div>
         <div style={styles.error}>
           <p>{error}</p>
-          <button onClick={() => window.location.reload()} style={styles.retryButton}>
-            Retry
+          <button onClick={handleLoginRedirect} style={styles.retryButton}>
+            Go to Login
           </button>
         </div>
       </div>
@@ -103,20 +94,6 @@ const PartnerNotifications = () => {
           <span style={styles.unreadCount}>
             {notifications.length} notification{notifications.length !== 1 ? 's' : ''}
           </span>
-          <button 
-            style={{...styles.actionButton, ...(notifications.length === 0 ? styles.disabledButton : {})}}
-            onClick={markAllAsRead}
-            disabled={notifications.length === 0}
-          >
-            Mark All as Read
-          </button>
-          <button 
-            style={{...styles.actionButton, ...(notifications.length === 0 ? styles.disabledButton : {})}}
-            onClick={clearAllNotifications}
-            disabled={notifications.length === 0}
-          >
-            Clear All
-          </button>
         </div>
       </div>
 
@@ -147,20 +124,6 @@ const PartnerNotifications = () => {
                     Failed to deliver
                   </div>
                 )}
-              </div>
-              <div style={styles.notificationButtons}>
-                <button 
-                  style={styles.readButton}
-                  onClick={() => markAsRead(notification.id)}
-                >
-                  Mark as Read
-                </button>
-                <button 
-                  style={styles.deleteButton}
-                  onClick={() => deleteNotification(notification.id)}
-                >
-                  Delete
-                </button>
               </div>
             </div>
           ))}
@@ -203,20 +166,6 @@ const styles = {
     color: "#666",
     marginRight: "10px",
   },
-  actionButton: {
-    padding: "6px 12px",
-    background: "#1890ff",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "14px",
-    cursor: "pointer",
-    transition: "background 0.3s",
-  },
-  disabledButton: {
-    background: "#d9d9d9",
-    cursor: "not-allowed",
-  },
   notificationList: {
     display: "flex",
     flexDirection: "column",
@@ -254,29 +203,6 @@ const styles = {
     fontSize: "12px",
     color: "#ff4d4f",
     fontWeight: "500",
-  },
-  notificationButtons: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "5px",
-  },
-  readButton: {
-    padding: "6px 12px",
-    background: "#52c41a",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "12px",
-    cursor: "pointer",
-  },
-  deleteButton: {
-    padding: "6px 12px",
-    background: "#ff4d4f",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "12px",
-    cursor: "pointer",
   },
   noNotifications: {
     textAlign: "center",

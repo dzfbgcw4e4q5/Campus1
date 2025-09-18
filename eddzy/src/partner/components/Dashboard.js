@@ -5,6 +5,7 @@ import { BASE_URL } from '../../config';
 const Dashboard = () => {
   const [dashboardData, setDashboardData] = useState({ partnerId: "", commission: 0 });
   const [students, setStudents] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hoveredCard, setHoveredCard] = useState(null);
@@ -17,17 +18,21 @@ const Dashboard = () => {
           throw new Error('No authentication token found');
         }
 
-        const [dashboardRes, studentsRes] = await Promise.all([
+        const [dashboardRes, studentsRes, paymentsRes] = await Promise.all([
           fetch(`${BASE_URL}/api/partners/dashboard`, {
             headers: { 'Authorization': `Bearer ${token}` }
           }),
           fetch(`${BASE_URL}/api/partners/students`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(`${BASE_URL}/api/partners/payments`, {
             headers: { 'Authorization': `Bearer ${token}` }
           })
         ]);
 
         const dashboardJson = await dashboardRes.json();
         const studentsJson = await studentsRes.json();
+        const paymentsJson = await paymentsRes.json();
 
         if (!dashboardRes.ok || !dashboardJson.success) {
           throw new Error(dashboardJson.message || 'Failed to fetch dashboard data');
@@ -37,8 +42,13 @@ const Dashboard = () => {
           throw new Error(studentsJson.message || 'Failed to fetch students');
         }
 
+        if (!paymentsRes.ok || !paymentsJson.success) {
+          throw new Error(paymentsJson.message || 'Failed to fetch payments');
+        }
+
         setDashboardData(dashboardJson.dashboard);
         setStudents(studentsJson.students || []);
+        setPayments(paymentsJson.payments || []);
       } catch (err) {
         console.error(err);
         setError(err.message || 'An error occurred while fetching data');
@@ -116,9 +126,73 @@ const Dashboard = () => {
     { label: "Total", values: usersTrend, color: "#6366f1" }
   ], [usersTrend]);
 
+  // --- Revenue & Commission with Paid/Balance/Total ---
+
+  // Helper: get month number from month name (1-based)
+  const getMonthNumber = (monthName) => {
+    // Accepts "January", "Jan", etc.
+    const months = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    let idx = months.findIndex(
+      (m) =>
+        m.toLowerCase().startsWith(monthName.toLowerCase().slice(0, 3))
+    );
+    return idx + 1;
+  };
+
+  // For each month, calculate:
+  // - total commission (from students)
+  // - paid amount (sum of payments.paid_amount for that month)
+  // - balance amount (total commission - paid)
+  const paidPerMonth = [];
+  const balancePerMonth = [];
+  const totalCommissionPerMonth = [];
+
+  for (let i = 0; i < 12; i++) {
+    const m = monthDates[i];
+    // Total commission for this month (from students)
+    let monthCommission = 0;
+    students.forEach(s => {
+      const d = new Date(s.date_joined);
+      if (d >= m.start && d <= m.end) {
+        monthCommission += (Number(s.amount) || 0) * (commission / 100);
+      }
+    });
+    monthCommission = Number(monthCommission.toFixed(2));
+    totalCommissionPerMonth.push(monthCommission);
+
+    // Paid amount for this month (from payments)
+    let paid = 0;
+    payments.forEach(p => {
+      // p.month can be "January", "Jan", etc.
+      // m.label is "Jan", "Feb", etc.
+      // Accept both full and short month names
+      if (
+        p.month &&
+        p.status === "Completed" &&
+        (
+          getMonthNumber(p.month) === (m.start.getMonth() + 1) ||
+          p.month.toLowerCase().startsWith(m.label.toLowerCase())
+        )
+      ) {
+        paid += Number(p.paid_amount) || 0;
+      }
+    });
+    paid = Number(paid.toFixed(2));
+    paidPerMonth.push(paid);
+
+    // Balance = total commission - paid
+    balancePerMonth.push(Number((monthCommission - paid).toFixed(2)));
+  }
+
+  // For the chart, show all three
   const revenueSeries = [
     { label: "Revenue", values: revenuePerMonth, color: "#86efac" },
-    { label: "Commission", values: commissionPerMonth, color: "#6366f1" }
+    { label: "Total Commission", values: totalCommissionPerMonth, color: "#6366f1" },
+    { label: "Paid Amount", values: paidPerMonth, color: "#22c55e" },
+    { label: "Balance Amount", values: balancePerMonth, color: "#f59e42" }
   ];
 
   // Metrics

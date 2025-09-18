@@ -116,9 +116,7 @@ const Navbar = () => {
             })}
           >
             🔔 Notifications
-            {unreadCount > 0 && (
-              <span style={styles.notificationBadge}>{unreadCount > 99 ? "99+" : unreadCount}</span>
-            )}
+
           </NavLink>
         </div>
         <button style={styles.logoutButton} onClick={handleLogout}>

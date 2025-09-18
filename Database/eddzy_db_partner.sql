@@ -34,3 +34,11 @@ CREATE TABLE `partners` (
 );
 
 ALTER TABLE partners ADD COLUMN status ENUM('Active', 'Hold', 'Blocked') DEFAULT 'Active';
+
+ALTER TABLE partners 
+ADD COLUMN  college_commissions JSON DEFAULT NULL;
+
+
+alter Table partners
+drop column commission;
+

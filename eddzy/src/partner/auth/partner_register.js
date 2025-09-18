@@ -13,8 +13,8 @@ const PartnerRegister = () => {
     gst: "",
     aadhaar: "",
     pan: "",
-    companyPan: "",
-    companyGst: "",
+    // companyPan: "",
+    // companyGst: "",
     bankName: "",
     accountNumber: "",
     ifsc: "",
@@ -22,11 +22,11 @@ const PartnerRegister = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    contactPerson: "",
+    contactName: "",
     contactMobile: "",
     registeredOffice: "",
     branchOffice: "",
-    commission: "",
+    college_commissions: "",
     partnerReferenceNumber: "",
     name: "",
     phone: "",
@@ -92,15 +92,16 @@ const PartnerRegister = () => {
     if (tab === "company") {
       if (!formData.companyName) newErrors.companyName = "Company Name is required";
       if (!formData.companyType) newErrors.companyType = "Company Type is required";
+      // GST validation is now optional - only validate if a value is provided
       if (formData.gst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.gst)) newErrors.gst = "Invalid GST format";
       if (formData.aadhaar && !/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
       if (formData.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
-      if (formData.commission && (isNaN(formData.commission) || formData.commission < 0 || formData.commission > 100)) newErrors.commission = "Commission must be a number between 0 and 100";
+      // if (formData.commission && (isNaN(formData.commission) || formData.commission < 0 || formData.commission > 100)) newErrors.commission = "Commission must be a number between 0 and 100";
       isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType;
       setIsCompanyValid(isValid);
     } else if (tab === "bank") {
-      if (formData.companyPan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.companyPan)) newErrors.companyPan = "Invalid Company PAN format";
-      if (formData.companyGst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.companyGst)) newErrors.companyGst = "Invalid Company GST format";
+      // if (formData.companyPan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.companyPan)) newErrors.companyPan = "Invalid Company PAN format";
+      // if (formData.companyGst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.companyGst)) newErrors.companyGst = "Invalid Company GST format";
       if (formData.accountNumber && !/^\d{9,18}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 9-18 digits";
       if (formData.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
       isValid = Object.keys(newErrors).length === 0;
@@ -206,7 +207,7 @@ const PartnerRegister = () => {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          name: formData.contactPerson || formData.companyName,
+          name: formData.contactName || formData.companyName,
           email: formData.email,
           phone: formData.contactMobile,
           address: formData.registeredOffice || formData.address,
@@ -221,17 +222,17 @@ const PartnerRegister = () => {
           gst: formData.gst,
           aadhaar: formData.aadhaar,
           pan: formData.pan,
-          companyPan: formData.companyPan,
-          companyGst: formData.companyGst,
+          // companyPan: formData.companyPan,
+          // companyGst: formData.companyGst,
           bankName: formData.bankName,
           accountNumber: formData.accountNumber,
           ifsc: formData.ifsc,
           branch: formData.branch,
-          contactPerson: formData.contactPerson,
+          contactName: formData.contactName,
           contactMobile: formData.contactMobile,
           registeredOffice: formData.registeredOffice,
           branchOffice: formData.branchOffice,
-          commission: formData.commission,
+          college_commissions: [],
           partnerReferenceNumber: formData.partnerReferenceNumber
         })
       });
@@ -389,7 +390,7 @@ const PartnerRegister = () => {
                   <input
                     type="text"
                     name="gst"
-                    placeholder="GST Number"
+                    placeholder="GST Number (Optional)"
                     value={formData.gst}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.gst ? "red" : "#ccc" }}
@@ -416,7 +417,7 @@ const PartnerRegister = () => {
                   />
                   {errors.pan && <p style={styles.error}>{errors.pan}</p>}
 
-                  <input
+                  {/* <input
                     type="number"
                     name="commission"
                     placeholder="Commission (%)"
@@ -424,7 +425,7 @@ const PartnerRegister = () => {
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.commission ? "red" : "#ccc" }}
                   />
-                  {errors.commission && <p style={styles.error}>{errors.commission}</p>}
+                  {errors.commission && <p style={styles.error}>{errors.commission}</p>} */}
 
                   <input
                     type="text"
@@ -445,7 +446,7 @@ const PartnerRegister = () => {
 
               {activeTab === "bank" && (
                 <>
-                  <input
+                  {/* <input
                     type="text"
                     name="companyPan"
                     placeholder="Company PAN"
@@ -463,7 +464,7 @@ const PartnerRegister = () => {
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.companyGst ? "red" : "#ccc" }}
                   />
-                  {errors.companyGst && <p style={styles.error}>{errors.companyGst}</p>}
+                  {errors.companyGst && <p style={styles.error}>{errors.companyGst}</p>} */}
 
                   <input
                     type="text"
@@ -535,9 +536,9 @@ const PartnerRegister = () => {
 
                   <input
                     type="text"
-                    name="contactPerson"
-                    placeholder="Contact Person"
-                    value={formData.contactPerson}
+                    name="contactName"
+                    placeholder="Contact Name"
+                    value={formData.contactName}
                     onChange={handleChange}
                     style={styles.input}
                   />

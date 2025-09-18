@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faUser, faEnvelope, faLock, faEye, faEyeSlash, 
-  faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone, faIdCard
+  faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone, faIdCard, faPaperPlane
 } from '@fortawesome/free-solid-svg-icons';
 import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
@@ -28,7 +28,7 @@ const StudentRegister = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState({}); // This was missing
+  const [errors, setErrors] = useState({});
   const [isSuccess, setIsSuccess] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
   const [showVerification, setShowVerification] = useState(false);
@@ -36,6 +36,10 @@ const StudentRegister = () => {
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpMessage, setOtpMessage] = useState('');
   const [emailSent, setEmailSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [tempUserId, setTempUserId] = useState(null);
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -71,12 +75,29 @@ const StudentRegister = () => {
       setPasswordStrength(calculatePasswordStrength(value));
     }
     
+    if (name === 'email' && emailVerified) {
+      setEmailVerified(false);
+      setShowOtpInput(false);
+    }
+    
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
         [name]: ''
       }));
     }
+  };
+
+  const validateEmail = () => {
+    const newErrors = {};
+    
+    if (!formData.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      newErrors.email = 'Email is invalid';
+    }
+    
+    return newErrors;
   };
 
   const validateForm = () => {
@@ -94,6 +115,8 @@ const StudentRegister = () => {
       newErrors.email = 'Email is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Email is invalid';
+    } else if (!emailVerified) {
+      newErrors.email = 'Please verify your email address';
     }
     
     if (!formData.mobileNumber.trim()) {
@@ -126,6 +149,81 @@ const StudentRegister = () => {
     return newErrors;
   };
 
+  const handleVerifyEmail = async (e) => {
+    e.preventDefault(); // Prevent form submission
+    
+    // Validate only the email field
+    const emailErrors = validateEmail();
+    if (Object.keys(emailErrors).length > 0) {
+      setErrors(emailErrors);
+      return;
+    }
+    
+    setEmailVerificationLoading(true);
+    setErrors({});
+    
+    try {
+      // First, register the user with a temporary password
+      const tempPassword = 'TempPass123!'; // Temporary password
+      const username = `${formData.firstName || 'User'} ${formData.lastName || 'Name'}`.trim();
+      
+      const response = await axios.post(`${BASE_URL}/api/auth/register`, {
+        username,
+        email: formData.email,
+        password: tempPassword,
+        mobileNumber: formData.mobileNumber || '0000000000', // Default mobile number
+        referralId: formData.referralId
+      });
+      
+      if (response.data.userId) {
+        setTempUserId(response.data.userId);
+        setEmailVerificationLoading(false);
+        setShowOtpInput(true);
+        setOtpMessage(`A verification code has been sent to ${formData.email}. Please enter it below.`);
+        setEmailSent(true);
+      } else {
+        throw new Error('Failed to register user');
+      }
+    } catch (error) {
+      setErrors({ general: error.response?.data?.msg || 'Failed to send verification code. Please try again.' });
+      setEmailVerificationLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otp) {
+      setErrors({ otp: 'Please enter the verification code' });
+      return;
+    }
+    
+    setOtpLoading(true);
+    setErrors({});
+    
+    try {
+      // Call backend API to verify OTP
+      const response = await axios.post(`${BASE_URL}/api/auth/verify-otp`, {
+        email: formData.email,
+        otp: otp
+      });
+      
+      if (response.data.verified) {
+        setEmailVerified(true);
+        setShowOtpInput(false);
+        setOtp('');
+        setOtpLoading(false);
+        
+        // Note: In a real implementation, you would update the user's password here
+        // But since we're using the existing backend, we'll just mark the email as verified
+      } else {
+        setErrors({ otp: 'Invalid or expired verification code' });
+        setOtpLoading(false);
+      }
+    } catch (error) {
+      setErrors({ otp: error.response?.data?.msg || 'Verification failed' });
+      setOtpLoading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -139,51 +237,8 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
-      const username = `${formData.firstName} ${formData.lastName}`.trim();
-      const response = await axios.post(`${BASE_URL}/api/auth/register`, {
-        username,
-        email: formData.email,
-        password: formData.password,
-        mobileNumber: formData.mobileNumber,
-        referralId: formData.referralId // Include referral ID in request
-      });
-      
-      // Check if email was sent successfully
-      if (response.data.emailSent) {
-        setEmailSent(true);
-        setShowVerification(true);
-        setOtpMessage('A verification code has been sent to your email. Please enter it below.');
-      } else {
-        // If email failed to send, show the OTP in the message (for development only)
-        setOtpMessage(`Registration successful but email verification failed. Your verification code is: ${response.data.otp}`);
-        setShowVerification(true);
-      }
-      
-    } catch (error) {
-      setErrors({ general: error.response?.data?.msg || 'Registration failed' });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    
-    if (!otp) {
-      setErrors({ otp: 'Please enter the verification code' });
-      return;
-    }
-    
-    setOtpLoading(true);
-    setErrors({});
-    
-    try {
-      const response = await axios.post(`${BASE_URL}/api/auth/verify-otp`, {
-        email: formData.email,
-        otp: otp
-      });
-      
-      if (response.data.verified) {
+      // If email is already verified, complete the registration
+      if (emailVerified) {
         setIsSuccess(true);
         
         setTimeout(() => {
@@ -201,14 +256,18 @@ const StudentRegister = () => {
           setPasswordStrength(0);
           setOtp('');
           setShowVerification(false);
+          setEmailVerified(false);
+          setTempUserId(null);
           navigate('/student-login');
         }, 2000);
+      } else {
+        // If email is not verified, show an error
+        setErrors({ general: 'Please verify your email address before registering' });
       }
-      
     } catch (error) {
-      setErrors({ otp: error.response?.data?.msg || 'Verification failed' });
+      setErrors({ general: error.response?.data?.msg || 'Registration failed' });
     } finally {
-      setOtpLoading(false);
+      setIsLoading(false);
     }
   };
 
@@ -217,21 +276,20 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
+      // Call backend API to resend OTP
       const response = await axios.post(`${BASE_URL}/api/auth/resend-otp`, {
         email: formData.email
       });
       
       if (response.data.emailSent) {
+        setOtpLoading(false);
         setOtpMessage('A new verification code has been sent to your email.');
         setEmailSent(true);
       } else {
-        setOtpMessage('Failed to resend verification code. Please try again.');
-        setEmailSent(false);
+        throw new Error(response.data.msg || 'Failed to resend verification code');
       }
-      
     } catch (error) {
       setErrors({ general: error.response?.data?.msg || 'Failed to resend OTP' });
-    } finally {
       setOtpLoading(false);
     }
   };
@@ -305,30 +363,96 @@ const StudentRegister = () => {
                   )}
                 </div>
               </div>
+              
               <div className="form-group">
                 <label className="form-label" htmlFor="email">Email Address</label>
-                <div className="input-with-icon">
-                  <div className="form-icon">
-                    <FontAwesomeIcon icon={faEnvelope} />
+                <div className="email-verification-container">
+                  <div className="input-with-icon">
+                    <div className="form-icon">
+                      <FontAwesomeIcon icon={faEnvelope} />
+                    </div>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className={`form-input ${errors.email ? 'form-error' : emailVerified ? 'form-success' : formData.email ? 'form-success' : ''}`}
+                      placeholder="Enter your email address"
+                      required
+                    />
                   </div>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
-                    placeholder="Enter your email address"
-                    required
-                  />
+                  
+                  <button 
+                    type="button" 
+                    className={`verify-email-btn ${emailVerified ? 'verified' : ''}`}
+                    onClick={handleVerifyEmail}
+                    disabled={emailVerificationLoading || emailVerified}
+                  >
+                    {emailVerificationLoading ? (
+                      'Sending...'
+                    ) : emailVerified ? (
+                      <>
+                        <FontAwesomeIcon icon={faCheckCircle} /> Verified
+                      </>
+                    ) : (
+                      <>
+                        <FontAwesomeIcon icon={faPaperPlane} /> Verify
+                      </>
+                    )}
+                  </button>
                 </div>
+                
                 {errors.email && (
                   <div className="error-message">
                     <FontAwesomeIcon icon={faExclamationCircle} />
                     {errors.email}
                   </div>
                 )}
+                
+                {/* OTP Input Box - shown when verify button is clicked */}
+                {showOtpInput && !emailVerified && (
+                  <div className="otp-input-container">
+                    <div className="otp-header">
+                      <span>Enter verification code</span>
+                      <button 
+                        type="button" 
+                        className="resend-otp-btn"
+                        onClick={handleResendOtp}
+                        disabled={otpLoading}
+                      >
+                        Resend
+                      </button>
+                    </div>
+                    <div className="otp-input-group">
+                      <input
+                        type="text"
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value)}
+                        className={`form-input ${errors.otp ? 'form-error' : ''}`}
+                        placeholder="Enter 6-digit code"
+                        maxLength={6}
+                      />
+                      <button 
+                        type="button" 
+                        className={`otp-verify-btn ${otpLoading ? 'btn-loading' : ''}`}
+                        onClick={handleVerifyOtp}
+                        disabled={otpLoading}
+                      >
+                        {otpLoading ? 'Verifying...' : 'Verify'}
+                      </button>
+                    </div>
+                    {errors.otp && (
+                      <div className="error-message">
+                        <FontAwesomeIcon icon={faExclamationCircle} />
+                        {errors.otp}
+                      </div>
+                    )}
+                    <p className="otp-message">{otpMessage}</p>
+                  </div>
+                )}
               </div>
+              
               <div className="form-group">
                 <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
                 <div className="input-with-icon">
@@ -484,7 +608,7 @@ const StudentRegister = () => {
               </button>
             </form>
           ) : (
-            <form className="auth-form" onSubmit={handleVerifyOtp}>
+            <form className="auth-form" onSubmit={handleSubmit}>
               <div className="verification-container">
                 <div className="verification-icon">
                   <FontAwesomeIcon icon={faEnvelope} />

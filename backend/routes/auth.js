@@ -120,6 +120,69 @@ module.exports = (db) => {
     }
   };
 
+  // Helper function to send password reset email
+  const sendPasswordResetEmail = async (email, otp) => {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS
+        }
+      });
+      
+      const mailOptions = {
+        from: process.env.EMAIL_FROM,
+        to: email,
+        subject: 'Password Reset Request',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
+            <h2 style="color: #333;">Password Reset</h2>
+            <p>You requested to reset your password. Please use the following code to reset your password:</p>
+            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
+              ${otp}
+            </div>
+            <p>This code will expire in 15 minutes.</p>
+            <p>If you did not request this, please ignore this email.</p>
+            <p>Thank you,<br>Your Team</p>
+          </div>
+        `
+      };
+      
+      const info = await transporter.sendMail(mailOptions);
+      console.log('Password reset email sent: ', info.messageId);
+      return true;
+    } catch (error) {
+      console.error('Error sending password reset email:', error);
+      return false;
+    }
+  };
+
+  // Create password_resets table if it doesn't exist
+  const createPasswordResetsTable = () => {
+    return new Promise((resolve, reject) => {
+      const createTableQuery = `
+        CREATE TABLE IF NOT EXISTS password_resets (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          email VARCHAR(255) NOT NULL,
+          token VARCHAR(100) NOT NULL,
+          expires_at DATETIME NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE KEY (email)
+        )
+      `;
+      
+      db.query(createTableQuery, (err) => {
+        if (err) {
+          console.error('Error creating password_resets table:', err);
+          return reject(err);
+        }
+        console.log('password_resets table created or already exists');
+        resolve();
+      });
+    });
+  };
+
   // Ensure students table has OTP columns and referral_id
   const ensureStudentsTableColumns = () => {
     return new Promise((resolve, reject) => {
@@ -177,10 +240,11 @@ module.exports = (db) => {
     });
   };
   
-  // Call this function to ensure columns exist
-  ensureStudentsTableColumns()
-    .then(() => console.log('Students table columns verified'))
-    .catch(err => console.error('Error ensuring students table columns:', err));
+  // Initialize tables
+  createPasswordResetsTable()
+    .then(() => ensureStudentsTableColumns())
+    .then(() => console.log('All tables verified'))
+    .catch(err => console.error('Error ensuring tables:', err));
   
   // Register route with OTP and referral ID
   router.post('/register', async (req, res) => {
@@ -450,6 +514,187 @@ module.exports = (db) => {
     });
   });
   
+  // Forgot password route
+  router.post('/forgot-password', (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      console.log('Forgot password request for:', email);
+      
+      if (!email) {
+        return res.status(400).json({ msg: 'Email is required' });
+      }
+      
+      // Generate OTP
+      const otp = generateOTP();
+      const resetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+      
+      console.log('Generated reset OTP:', otp);
+      console.log('Reset expires at:', resetExpires);
+      
+      // First, delete any existing token for this email
+      db.query('DELETE FROM password_resets WHERE email = ?', [email], (err) => {
+        if (err) {
+          console.error('Error deleting existing reset token:', err);
+          // Continue even if delete fails
+        }
+        
+        // Insert new reset token
+        db.query(
+          'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
+          [email, otp, resetExpires],
+          async (err, result) => {
+            if (err) {
+              console.error('Database error during token insertion:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log('Reset token stored with ID:', result.insertId);
+            
+            // Verify the token was stored
+            db.query('SELECT * FROM password_resets WHERE id = ?', [result.insertId], (err, rows) => {
+              if (err) {
+                console.error('Error verifying token storage:', err);
+              } else {
+                console.log('Stored token data:', rows[0]);
+              }
+            });
+            
+            // Check if email exists in students table
+            db.query('SELECT * FROM students WHERE email = ?', [email], async (err, studentResults) => {
+              if (err) {
+                console.error('Database error checking student:', err);
+                return res.status(500).json({ msg: 'Server error' });
+              }
+              
+              if (studentResults.length > 0) {
+                // Student exists, send email
+                const emailSent = await sendPasswordResetEmail(email, otp);
+                
+                if (emailSent) {
+                  return res.status(200).json({ 
+                    msg: 'If your email is registered, you will receive a reset code'
+                  });
+                } else {
+                  return res.status(500).json({ 
+                    msg: 'Failed to send reset email. Please try again.'
+                  });
+                }
+              } else {
+                // Student doesn't exist, but don't reveal this for security
+                return res.status(200).json({ 
+                  msg: 'If your email is registered, you will receive a reset code'
+                });
+              }
+            });
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Unexpected error in forgot password:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+  
+  // Reset password route
+  router.post('/reset-password', async (req, res) => {
+    try {
+      const { email, otp, password } = req.body;
+      
+      console.log('Reset password request for:', email);
+      console.log('Provided OTP:', otp);
+      
+      if (!email || !otp || !password) {
+        return res.status(400).json({ msg: 'Email, OTP, and password are required' });
+      }
+      
+      // Check if reset token exists and is valid
+      db.query(
+        'SELECT * FROM password_resets WHERE email = ? AND token = ? AND expires_at > NOW()',
+        [email, otp],
+        async (err, results) => {
+          if (err) {
+            console.error('Database error checking reset token:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          if (results.length === 0) {
+            console.log('Invalid or expired reset token');
+            return res.status(400).json({ msg: 'Invalid or expired reset code' });
+          }
+          
+          console.log('Valid reset token found:', results[0]);
+          
+          // Check if student exists
+          db.query('SELECT * FROM students WHERE email = ?', [email], async (err, studentResults) => {
+            if (err) {
+              console.error('Database error checking student:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            if (studentResults.length === 0) {
+              console.log('Student not found for email:', email);
+              return res.status(404).json({ msg: 'User not found' });
+            }
+            
+            const student = studentResults[0];
+            console.log('Student found:', { id: student.id, email: student.email });
+            
+            // Hash new password
+            const salt = await bcrypt.genSalt(10);
+            const hashedPassword = await bcrypt.hash(password, salt);
+            
+            console.log('New password hashed');
+            
+            // Update password
+            db.query(
+              'UPDATE students SET password = ? WHERE id = ?',
+              [hashedPassword, student.id],
+              (err) => {
+                if (err) {
+                  console.error('Database error updating password:', err);
+                  return res.status(500).json({ msg: 'Server error' });
+                }
+                
+                console.log('Password updated for student:', student.id);
+                
+                // Delete the reset token
+                db.query(
+                  'DELETE FROM password_resets WHERE email = ?',
+                  [email],
+                  (err) => {
+                    if (err) {
+                      console.error('Error deleting reset token:', err);
+                      // Continue even if delete fails
+                    }
+                    
+                    console.log('Reset token deleted for email:', email);
+                    res.status(200).json({ 
+                      msg: 'Password reset successfully. You can now login with your new password.'
+                    });
+                  }
+                );
+              }
+            );
+          });
+        }
+      );
+    } catch (error) {
+      console.error('Unexpected error in reset password:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
+  });
+  
+  // Debug route to check password_resets table
+  router.get('/debug/password-resets', (req, res) => {
+    db.query('SELECT * FROM password_resets', (err, results) => {
+      if (err) {
+        return res.status(500).json({ error: 'Database error' });
+      }
+      res.json(results);
+    });
+  });
+  
   // Ensure superadmin table exists
   db.query(`
     CREATE TABLE IF NOT EXISTS superadmin (
@@ -701,6 +946,7 @@ db.query(`
 });
 
 // Update the admin registration endpoint to handle email_verified flag
+// Update the admin registration endpoint to handle profile photo from programs table
 router.post('/admin/register', async (req, res) => {
   try {
     const { name, email, phone_no, colg_id, password, email_verified } = req.body;
@@ -709,7 +955,7 @@ router.post('/admin/register', async (req, res) => {
       return res.status(400).json({ error: 'Name, email, college ID, and password are required' });
     }
     
-    // Check if email and colg_id exist in programs table
+    // Check if email and colg_id exist in programs table and get university logo
     db.query(
       'SELECT * FROM programs WHERE email = ? AND colg_id = ?',
       [email.toLowerCase(), colg_id],
@@ -723,6 +969,20 @@ router.post('/admin/register', async (req, res) => {
           return res.status(400).json({ 
             error: 'Email and college ID combination not found in programs database' 
           });
+        }
+        
+        const program = results[0];
+        
+        // Get university logo from programs table
+        let imageBuf = null;
+        let imageMime = null;
+        
+        if (program.university_logo) {
+          imageBuf = program.university_logo;
+          imageMime = program.logo_mime || 'image/jpeg';
+          console.log('Using university logo from programs table for admin profile');
+        } else {
+          console.log('No university logo found in programs table');
         }
         
         // Check if admin already exists and is verified
@@ -743,11 +1003,6 @@ router.post('/admin/register', async (req, res) => {
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(password, salt);
             
-            // Get profile photo if uploaded
-            const file = req.files?.profile_photo;
-            const imageBuf = file ? file.data : null;
-            const imageMime = file ? (file.mimetype || 'image/jpeg') : null;
-            
             // Check if admin record exists but not verified
             db.query(
               'SELECT * FROM admin WHERE email = ?',
@@ -759,7 +1014,7 @@ router.post('/admin/register', async (req, res) => {
                 }
                 
                 if (existingAdmin.length > 0) {
-                  // Update existing admin record
+                  // Update existing admin record with university logo
                   db.query(
                     `UPDATE admin SET 
                     name = ?, 
@@ -777,7 +1032,7 @@ router.post('/admin/register', async (req, res) => {
                       hashedPassword, 
                       imageBuf, 
                       imageMime, 
-                      email_verified ? 1 : 0, // Use the email_verified flag
+                      email_verified ? 1 : 0,
                       email.toLowerCase()
                     ],
                     async (err4) => {
@@ -828,7 +1083,7 @@ router.post('/admin/register', async (req, res) => {
                     }
                   );
                 } else {
-                  // Create new admin record
+                  // Create new admin record with university logo
                   db.query(
                     `INSERT INTO admin 
                     (name, email, phone_no, colg_id, password, profile_photo, photo_mime, is_verified) 
@@ -841,13 +1096,16 @@ router.post('/admin/register', async (req, res) => {
                       hashedPassword, 
                       imageBuf, 
                       imageMime, 
-                      email_verified ? 1 : 0 // Use the email_verified flag
+                      email_verified ? 1 : 0
                     ],
-                    async (err5) => {
-                      if (err5) {
-                        console.error('Error creating admin:', err5);
+                    async (insertError, result) => {  // Fixed: Properly named parameters
+                      if (insertError) {
+                        console.error('Error creating admin:', insertError);
                         return res.status(500).json({ error: 'Server error' });
                       }
+                      
+                      // Get the newly created admin ID
+                      const newAdminId = result.insertId;  // Fixed: Use result instead of error
                       
                       // If email is already verified, no need to send OTP
                       if (email_verified) {
@@ -863,7 +1121,7 @@ router.post('/admin/register', async (req, res) => {
                         // Update admin record with OTP
                         db.query(
                           'UPDATE admin SET otp = ?, otp_expires = ? WHERE id = ?',
-                          [otp, otpExpires, existingAdmin[0].id],
+                          [otp, otpExpires, newAdminId],
                           async (err6) => {
                             if (err6) {
                               console.error('Error updating OTP:', err6);

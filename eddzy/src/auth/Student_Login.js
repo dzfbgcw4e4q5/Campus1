@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEnvelope, faLock, faEye, faEyeSlash, faExclamationCircle, faCheckCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
+import { 
+  faEnvelope, 
+  faLock, 
+  faEye, 
+  faEyeSlash, 
+  faExclamationCircle, 
+  faCheckCircle, 
+  faExclamationTriangle,
+  faArrowLeft 
+} from '@fortawesome/free-solid-svg-icons';
 import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
 import './Student_Login.css';
@@ -17,6 +26,15 @@ const StudentLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSuccess, setIsSuccess] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetErrors, setResetErrors] = useState({});
+  const [resetSuccess, setResetSuccess] = useState(false);
+  const [showResetForm, setShowResetForm] = useState(false);
   const navigate = useNavigate();
   
   const handleInputChange = (e) => {
@@ -108,118 +126,419 @@ const StudentLogin = () => {
     setShowPassword(!showPassword);
   };
   
+  // Handle forgot password request
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    
+    if (!resetEmail) {
+      setResetErrors({ email: 'Email is required' });
+      return;
+    } else if (!/\S+@\S+\.\S+/.test(resetEmail)) {
+      setResetErrors({ email: 'Email is invalid' });
+      return;
+    }
+    
+    setResetLoading(true);
+    setResetErrors({});
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/auth/forgot-password`, {
+        email: resetEmail
+      });
+      
+      setResetSuccess(true);
+      setTimeout(() => {
+        setShowResetForm(true);
+        setResetSuccess(false);
+      }, 1500);
+      
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      setResetErrors({ general: error.response?.data?.msg || 'Failed to send reset code' });
+    } finally {
+      setResetLoading(false);
+    }
+  };
+  
+  // Handle password reset
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    
+    const newErrors = {};
+    
+    if (!resetOtp) {
+      newErrors.otp = 'Reset code is required';
+    }
+    
+    if (!newPassword) {
+      newErrors.newPassword = 'New password is required';
+    } else if (newPassword.length < 6) {
+      newErrors.newPassword = 'Password must be at least 6 characters';
+    }
+    
+    if (!confirmPassword) {
+      newErrors.confirmPassword = 'Please confirm your password';
+    } else if (newPassword !== confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+    
+    if (Object.keys(newErrors).length > 0) {
+      setResetErrors(newErrors);
+      return;
+    }
+    
+    setResetLoading(true);
+    setResetErrors({});
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/auth/reset-password`, {
+        email: resetEmail,
+        otp: resetOtp,
+        password: newPassword
+      });
+      
+      setResetSuccess(true);
+      setTimeout(() => {
+        setShowForgotPassword(false);
+        setShowResetForm(false);
+        setResetEmail('');
+        setResetOtp('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setResetSuccess(false);
+      }, 2000);
+      
+    } catch (error) {
+      console.error("Reset password error:", error);
+      setResetErrors({ general: error.response?.data?.msg || 'Failed to reset password' });
+    } finally {
+      setResetLoading(false);
+    }
+  };
+  
+  const backToLogin = () => {
+    setShowForgotPassword(false);
+    setShowResetForm(false);
+    setResetEmail('');
+    setResetOtp('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setResetErrors({});
+    setResetSuccess(false);
+  };
+  
   return (
     <section className="auth-section">
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-header">
-            <h1>Student Login</h1>
-            <p>Welcome back! Please sign in to your account.</p>
+            {!showForgotPassword ? (
+              <>
+                <h1>Student Login</h1>
+                <p>Welcome back! Please sign in to your account.</p>
+              </>
+            ) : showResetForm ? (
+              <>
+                <h1>Reset Password</h1>
+                <p>Enter the reset code and your new password</p>
+              </>
+            ) : (
+              <>
+                <h1>Forgot Password</h1>
+                <p>Enter your email to receive a reset code</p>
+              </>
+            )}
           </div>
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">Email Address</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faEnvelope} />
+          
+          {!showForgotPassword ? (
+            // Login Form
+            <form className="auth-form" onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="email">Email Address</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faEnvelope} />
+                  </div>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
+                    placeholder="Enter your email address"
+                    required
+                  />
                 </div>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.email ? 'form-error' : formData.email ? 'form-success' : ''}`}
-                  placeholder="Enter your email address"
-                  required
-                />
+                {errors.email && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.email}
+                  </div>
+                )}
               </div>
-              {errors.email && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.email}
+              
+              <div className="form-group">
+                <label className="form-label" htmlFor="password">Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.password ? 'form-error' : formData.password ? 'form-success' : ''}`}
+                    placeholder="Enter your password"
+                    required
+                  />
+                  <button type="button" className="password-toggle" onClick={togglePassword}>
+                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  </button>
                 </div>
-              )}
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">Password</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faLock} />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.password ? 'form-error' : formData.password ? 'form-success' : ''}`}
-                  placeholder="Enter your password"
-                  required
-                />
-                <button type="button" className="password-toggle" onClick={togglePassword}>
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                {errors.password && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.password}
+                  </div>
+                )}
+              </div>
+              
+              <div className="form-options">
+                <label className="checkbox-container">
+                  <input
+                    type="checkbox"
+                    name="remember"
+                    checked={formData.remember}
+                    onChange={handleInputChange}
+                  />
+                  <span className="checkmark"></span>
+                  Remember me
+                </label>
+                <button 
+                  type="button" 
+                  className="forgot-password" 
+                  onClick={() => setShowForgotPassword(true)}
+                >
+                  Forgot Password?
                 </button>
               </div>
-              {errors.password && (
+              
+              {errors.general && (
                 <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.password}
+                  <FontAwesomeIcon icon={faExclamationTriangle} />
+                  {errors.general}
                 </div>
               )}
-            </div>
-            <div className="form-options">
-              <label className="checkbox-container">
-                <input
-                  type="checkbox"
-                  name="remember"
-                  checked={formData.remember}
-                  onChange={handleInputChange}
-                />
-                <span className="checkmark"></span>
-                Remember me
-              </label>
-              <a href="/#" className="forgot-password">Forgot Password?</a>
-            </div>
-            {errors.general && (
-              <div className="error-message">
-                <FontAwesomeIcon icon={faExclamationTriangle} />
-                {errors.general}
+              
+              {isSuccess && (
+                <div className="success-message">
+                  <FontAwesomeIcon icon={faCheckCircle} />
+                  Login successful! Redirecting...
+                </div>
+              )}
+              
+              <button 
+                type="submit" 
+                className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Signing In...' : 'Sign In'}
+              </button>
+            </form>
+          ) : showResetForm ? (
+            // Reset Password Form
+            <form className="auth-form" onSubmit={handleResetPassword}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="resetOtp">Reset Code</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faEnvelope} />
+                  </div>
+                  <input
+                    type="text"
+                    id="resetOtp"
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value)}
+                    className={`form-input ${resetErrors.otp ? 'form-error' : resetOtp ? 'form-success' : ''}`}
+                    placeholder="Enter the reset code"
+                    required
+                  />
+                </div>
+                {resetErrors.otp && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {resetErrors.otp}
+                  </div>
+                )}
               </div>
-            )}
-            {isSuccess && (
-              <div className="success-message">
-                <FontAwesomeIcon icon={faCheckCircle} />
-                Login successful! Redirecting...
+              
+              <div className="form-group">
+                <label className="form-label" htmlFor="newPassword">New Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type="password"
+                    id="newPassword"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className={`form-input ${resetErrors.newPassword ? 'form-error' : newPassword ? 'form-success' : ''}`}
+                    placeholder="Enter your new password"
+                    required
+                  />
+                </div>
+                {resetErrors.newPassword && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {resetErrors.newPassword}
+                  </div>
+                )}
               </div>
-            )}
-            <button 
-              type="submit" 
-              className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Signing In...' : 'Sign In'}
-            </button>
-          </form>
-          <div className="auth-divider">
-            <span>or</span>
-          </div>
-          <div className="social-login">
-            <button className="social-button btn-google">
-              <FontAwesomeIcon icon={faGoogle} />
-              Continue with Google
-            </button>
-            <button className="social-button btn-facebook">
-              <FontAwesomeIcon icon={faFacebookF} />
-              Continue with Facebook
-            </button>
-          </div>
-          <div className="auth-footer">
-            <p>
-              Don't have an account?{' '}
-              <Link to="/student-register">Sign up here</Link>
-            </p>
-          </div>
+              
+              <div className="form-group">
+                <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type="password"
+                    id="confirmPassword"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={`form-input ${resetErrors.confirmPassword ? 'form-error' : confirmPassword ? 'form-success' : ''}`}
+                    placeholder="Confirm your new password"
+                    required
+                  />
+                </div>
+                {resetErrors.confirmPassword && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {resetErrors.confirmPassword}
+                  </div>
+                )}
+              </div>
+              
+              {resetErrors.general && (
+                <div className="error-message">
+                  <FontAwesomeIcon icon={faExclamationTriangle} />
+                  {resetErrors.general}
+                </div>
+              )}
+              
+              {resetSuccess && (
+                <div className="success-message">
+                  <FontAwesomeIcon icon={faCheckCircle} />
+                  Password reset successful! Redirecting to login...
+                </div>
+              )}
+              
+              <div className="form-actions">
+                <button 
+                  type="button" 
+                  className="btn btn-outline"
+                  onClick={backToLogin}
+                >
+                  <FontAwesomeIcon icon={faArrowLeft} /> Back to Login
+                </button>
+                
+                <button 
+                  type="submit" 
+                  className={`btn btn-primary ${resetLoading ? 'btn-loading' : ''}`}
+                  disabled={resetLoading}
+                >
+                  {resetLoading ? 'Resetting...' : 'Reset Password'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            // Forgot Password Form
+            <form className="auth-form" onSubmit={handleForgotPassword}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="resetEmail">Email Address</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faEnvelope} />
+                  </div>
+                  <input
+                    type="email"
+                    id="resetEmail"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    className={`form-input ${resetErrors.email ? 'form-error' : resetEmail ? 'form-success' : ''}`}
+                    placeholder="Enter your email address"
+                    required
+                  />
+                </div>
+                {resetErrors.email && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {resetErrors.email}
+                  </div>
+                )}
+              </div>
+              
+              {resetErrors.general && (
+                <div className="error-message">
+                  <FontAwesomeIcon icon={faExclamationTriangle} />
+                  {resetErrors.general}
+                </div>
+              )}
+              
+              {resetSuccess && (
+                <div className="success-message">
+                  <FontAwesomeIcon icon={faCheckCircle} />
+                  Reset code sent to your email!
+                </div>
+              )}
+              
+              <div className="form-actions">
+                <button 
+                  type="button" 
+                  className="btn btn-outline"
+                  onClick={backToLogin}
+                >
+                  <FontAwesomeIcon icon={faArrowLeft} /> Back to Login
+                </button>
+                
+                <button 
+                  type="submit" 
+                  className={`btn btn-primary ${resetLoading ? 'btn-loading' : ''}`}
+                  disabled={resetLoading}
+                >
+                  {resetLoading ? 'Sending...' : 'Send Reset Code'}
+                </button>
+              </div>
+            </form>
+          )}
+          
+          {!showForgotPassword && (
+            <>
+              <div className="auth-divider">
+                <span>or</span>
+              </div>
+              <div className="social-login">
+                <button className="social-button btn-google">
+                  <FontAwesomeIcon icon={faGoogle} />
+                  Continue with Google
+                </button>
+                <button className="social-button btn-facebook">
+                  <FontAwesomeIcon icon={faFacebookF} />
+                  Continue with Facebook
+                </button>
+              </div>
+              <div className="auth-footer">
+                <p>
+                  Don't have an account?{' '}
+                  <Link to="/student-register">Sign up here</Link>
+                </p>
+              </div>
+            </>
+          )}
         </div>
         <div className="auth-image">
           <img src="/login.png" alt="Student Learning" />

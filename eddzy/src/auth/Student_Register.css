@@ -512,3 +512,136 @@ body {
     margin-left: 48px;
   }
 }
+
+
+
+/* Add these styles to Student_Register.css */
+
+.email-verification-container {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.email-verification-container .input-with-icon {
+  flex: 1;
+}
+
+.verify-email-btn {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: 100px;
+}
+
+.verify-email-btn:hover {
+  background-color: var(--primary-dark);
+}
+
+.verify-email-btn:disabled {
+  background-color: var(--success-color);
+  cursor: default;
+}
+
+.verify-email-btn.verified {
+  background-color: var(--success-color);
+}
+
+.verify-email-btn svg {
+  font-size: 14px;
+}
+
+/* OTP Input Container */
+.otp-input-container {
+  margin-top: 15px;
+  padding: 15px;
+  background-color: rgba(67, 97, 238, 0.05);
+  border-radius: 8px;
+  border: 1px solid rgba(67, 97, 238, 0.2);
+}
+
+.otp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.otp-header span {
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.resend-otp-btn {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-weight: 500;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.resend-otp-btn:hover {
+  text-decoration: underline;
+}
+
+.otp-input-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.otp-input-group .form-input {
+  flex: 1;
+}
+
+.otp-verify-btn {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.otp-verify-btn:hover {
+  background-color: var(--primary-dark);
+}
+
+.otp-verify-btn:disabled {
+  background-color: var(--text-light);
+  cursor: not-allowed;
+}
+
+.otp-message {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-top: 5px;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 768px) {
+  .email-verification-container {
+    flex-direction: column;
+  }
+  
+  .email-verification-container .verify-email-btn {
+    width: 100%;
+    margin-top: 10px;
+  }
+}

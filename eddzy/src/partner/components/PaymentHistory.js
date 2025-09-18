@@ -2,9 +2,9 @@ import React, { useMemo, useState, useEffect } from "react";
 import "../styles/PaymentHistory.css";
 import { BASE_URL } from "../../config";
 
-const money = new Intl.NumberFormat(undefined, {
+const money = new Intl.NumberFormat("en-IN", {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   maximumFractionDigits: 2,
 });
 
@@ -52,7 +52,7 @@ const PaymentHistory = () => {
           const transformedPayments = data.payments.map(payment => ({
             id: payment.transaction_id,
             userId: payment.partner_referral_id || "N/A",
-            amount: payment.amount,
+            paid_amount: payment.paid_amount, // <-- use paid_amount here
             method: payment.method,
             status: payment.status,
             date: payment.date,
@@ -92,7 +92,7 @@ const PaymentHistory = () => {
             p.partnerEmail,
             p.method,
             p.status,
-            p.amount,
+            p.paid_amount, // <-- use paid_amount for search
             p.month,
           ]
             .filter(Boolean)
@@ -107,11 +107,12 @@ const PaymentHistory = () => {
   const summary = useMemo(() => {
     return filtered.reduce(
       (acc, p) => {
+        const amt = Number(p.paid_amount) || 0; // <-- use paid_amount for all calculations
         acc.totalCount += 1;
-        acc.totalAmount += p.amount;
+        acc.totalAmount += amt;
         if (p.status === "Completed") {
           acc.completedCount += 1;
-          acc.completedAmount += p.amount;
+          acc.completedAmount += amt;
         }
         if (p.status === "Pending") acc.pendingCount += 1;
         if (p.status === "Failed") acc.failedCount += 1;
@@ -239,7 +240,7 @@ const PaymentHistory = () => {
                     </td>
                     <td>{p.month}</td>
                     <td>{p.method}</td>
-                    <td className="amount-cell">{money.format(p.amount)}</td>
+                    <td className="amount-cell">{money.format(p.paid_amount)}</td>
                     <td>
                       <span className={`status-badge ${p.status.toLowerCase()}`}>{p.status}</span>
                     </td>

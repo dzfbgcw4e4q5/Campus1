@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge } from 'react-bootstrap';
-import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye } from 'react-icons/fa';
+import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col } from 'react-bootstrap';
+import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
 const Partners = () => {
@@ -32,6 +32,13 @@ const Partners = () => {
   const [partnerDashboardData, setPartnerDashboardData] = useState({ partnerId: "", commission: 0 });
   const [partnerStudents, setPartnerStudents] = useState([]);
   const [partnerLoading, setPartnerLoading] = useState(true);
+  
+  // New state for college assignment
+  const [colleges, setColleges] = useState([]);
+  const [partnerColleges, setPartnerColleges] = useState([]);
+  const [selectedCollege, setSelectedCollege] = useState('');
+  const [commissionRanges, setCommissionRanges] = useState([{ range: '', commission: '' }]);
+  const [editingCollegeIndex, setEditingCollegeIndex] = useState(-1);
 
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
@@ -41,11 +48,16 @@ const Partners = () => {
     method: 'UPI',
     amount: '',
     status: 'Pending',
-    date: new Date().toISOString().split('T')[0], // YYYY-MM-DD format
+    date: new Date().toISOString().split('T')[0],
     partnerId: '',
     partnerEmail: '',
     partnerReferralId: ''
   });
+
+  // New state for payment calculation
+  const [totalPartnerAmount, setTotalPartnerAmount] = useState(0);
+  const [paidAmount, setPaidAmount] = useState('');
+  const [balanceAmount, setBalanceAmount] = useState(0);
 
   // Function to get auth token
   const getAuthToken = () => {
@@ -55,6 +67,7 @@ const Partners = () => {
   useEffect(() => {
     fetchPartners();
     fetchPayments();
+    fetchColleges();
   }, []);
 
   useEffect(() => {
@@ -71,6 +84,25 @@ const Partners = () => {
     }
   }, [partnerSearch, partners]);
 
+  const fetchColleges = async () => {
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`${BASE_URL}/api/colleges`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        setColleges(data.colleges);
+      } else {
+        setError(data.message || 'Failed to fetch colleges');
+      }
+    } catch (err) {
+      setError('An error occurred while fetching colleges');
+    }
+  };
+
   const fetchPartners = async () => {
     setLoading(true);
     try {
@@ -82,11 +114,29 @@ const Partners = () => {
       });
       const data = await response.json();
       if (data.success) {
-        setPartners(data.partners);
-        setFilteredPartners(data.partners);
+        // Parse college_commissions for each partner
+        const partnersWithParsedColleges = data.partners.map(partner => {
+          if (partner.college_commissions) {
+            try {
+              partner.college_commissions = typeof partner.college_commissions === 'string' 
+                ? JSON.parse(partner.college_commissions) 
+                : partner.college_commissions;
+            } catch (e) {
+              console.error('Error parsing college commissions JSON:', e);
+              partner.college_commissions = [];
+            }
+          } else {
+            partner.college_commissions = [];
+          }
+          return partner;
+        });
+        
+        setPartners(partnersWithParsedColleges);
+        setFilteredPartners(partnersWithParsedColleges);
+        
         // Initialize updating status for each partner
         const initialUpdatingStatus = {};
-        data.partners.forEach(partner => {
+        partnersWithParsedColleges.forEach(partner => {
           initialUpdatingStatus[partner.id] = false;
         });
         setUpdatingStatus(initialUpdatingStatus);
@@ -152,18 +202,27 @@ const Partners = () => {
   };
 
   // Function to generate month options for dropdown
-const getMonthOptions = () => {
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  
-  return months.map((month, index) => (
-    <option key={index} value={month}>
-      {month}
-    </option>
-  ));
-};
+  const getMonthOptions = () => {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    
+    return months.map((month, index) => (
+      <option key={index} value={month}>
+        {month}
+      </option>
+    ));
+  };
+
+  // Helper: Get month number from month name
+  const getMonthNumber = (monthName) => {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return months.indexOf(monthName) + 1;
+  };
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(referralLink);
@@ -173,66 +232,95 @@ const getMonthOptions = () => {
 
   const handleEditClick = (partner) => {
     setEditingPartner(partner);
+    
+    // Check if partner already has college commissions data
+    if (partner.college_commissions) {
+      try {
+        // Parse the JSON data from the partner object
+        const collegesData = typeof partner.college_commissions === 'string' 
+          ? JSON.parse(partner.college_commissions) 
+          : partner.college_commissions;
+        
+        // Convert the format to use range strings instead of min/max
+        const formattedColleges = collegesData.map(college => ({
+          ...college,
+          commissionRanges: college.commissionRanges.map(range => ({
+            range: `${range.min}:${range.max || '∞'}`,
+            commission: range.commission
+          }))
+        }));
+        
+        setPartnerColleges(formattedColleges || []);
+      } catch (err) {
+        console.error('Error parsing college commissions JSON:', err);
+        setPartnerColleges([]);
+      }
+    } else {
+      setPartnerColleges([]);
+    }
+    
+    // Reset editing state
+    setSelectedCollege('');
+    setCommissionRanges([{ range: '', commission: '' }]);
+    setEditingCollegeIndex(-1);
+    
     setShowEditModal(true);
   };
 
-const handleViewClick = async (partner) => {
-  setViewingPartner(partner);
-  setShowViewModal(true);
-  setPartnerLoading(true);
-  
-  try {
-    const adminToken = getAuthToken();
+  const handleViewClick = async (partner) => {
+    setViewingPartner(partner);
+    setShowViewModal(true);
+    setPartnerLoading(true);
     
-    // First, get a temporary token for this partner
-    const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partner.id}/temp-token`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${adminToken}`
+    try {
+      const adminToken = getAuthToken();
+      
+      // First, get a temporary token for this partner
+      const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partner.id}/temp-token`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${adminToken}`
+        }
+      });
+      
+      if (!tokenResponse.ok) {
+        throw new Error('Failed to get partner token');
       }
-    });
-    
-    if (!tokenResponse.ok) {
-      throw new Error('Failed to get partner token');
-    }
-    
-    const tokenData = await tokenResponse.json();
-    const partnerToken = tokenData.token;
-    
-    // Now use this token to fetch dashboard and student data
-    const [dashboardRes, studentsRes] = await Promise.all([
-      fetch(`${BASE_URL}/api/partners/dashboard`, {
-        headers: { 'Authorization': `Bearer ${partnerToken}` }
-      }),
-      fetch(`${BASE_URL}/api/partners/students`, {
-        headers: { 'Authorization': `Bearer ${partnerToken}` }
-      })
-    ]);
+      
+      const tokenData = await tokenResponse.json();
+      const partnerToken = tokenData.token;
+      
+      // Now use this token to fetch dashboard and student data
+      const [dashboardRes, studentsRes] = await Promise.all([
+        fetch(`${BASE_URL}/api/partners/dashboard`, {
+          headers: { 'Authorization': `Bearer ${partnerToken}` }
+        }),
+        fetch(`${BASE_URL}/api/partners/students`, {
+          headers: { 'Authorization': `Bearer ${partnerToken}` }
+        })
+      ]);
 
-    const dashboardJson = await dashboardRes.json();
-    const studentsJson = await studentsRes.json();
+      const dashboardJson = await dashboardRes.json();
+      const studentsJson = await studentsRes.json();
 
-    console.log('Dashboard data:', dashboardJson);
-    console.log('Students data:', studentsJson);
-
-    if (dashboardJson.success) {
-      setPartnerDashboardData(dashboardJson.dashboard);
-    } else {
-      setError(dashboardJson.message || 'Failed to fetch dashboard data');
+      if (dashboardJson.success) {
+        setPartnerDashboardData(dashboardJson.dashboard);
+      } else {
+        setError(dashboardJson.message || 'Failed to fetch dashboard data');
+      }
+      
+      if (studentsJson.success) {
+        setPartnerStudents(studentsJson.students || []);
+      } else {
+        setError(studentsJson.message || 'Failed to fetch students');
+      }
+    } catch (err) {
+      console.error('Error fetching partner data:', err);
+      setError('Failed to load partner data. Please try again.');
+    } finally {
+      setPartnerLoading(false);
     }
-    
-    if (studentsJson.success) {
-      setPartnerStudents(studentsJson.students || []);
-    } else {
-      setError(studentsJson.message || 'Failed to fetch students');
-    }
-  } catch (err) {
-    console.error('Error fetching partner data:', err);
-    setError('Failed to load partner data. Please try again.');
-  } finally {
-    setPartnerLoading(false);
-  }
-};
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -248,20 +336,40 @@ const handleViewClick = async (partner) => {
     
     try {
       const token = getAuthToken();
+      
+      // Convert commission ranges to the format expected by the backend
+      const formattedPartnerColleges = partnerColleges.map(college => ({
+        ...college,
+        commissionRanges: college.commissionRanges.map(range => {
+          const [min, max] = range.range.split(':');
+          return {
+            min: parseInt(min) || 0,
+            max: max === '∞' ? null : parseInt(max) || null,
+            commission: parseFloat(range.commission) || 0
+          };
+        })
+      }));
+      
       const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(editingPartner)
+        body: JSON.stringify({
+          ...editingPartner,
+          college_commissions: formattedPartnerColleges
+        })
       });
       
       const data = await response.json();
       
       if (data.success) {
         setPartners(partners.map(p => 
-          p.id === editingPartner.id ? editingPartner : p
+          p.id === editingPartner.id ? { 
+            ...editingPartner, 
+            college_commissions: formattedPartnerColleges 
+          } : p
         ));
         setShowEditModal(false);
       } else {
@@ -330,6 +438,9 @@ const handleViewClick = async (partner) => {
     });
     setSelectedPartner(null);
     setIsEditingPayment(false);
+    setTotalPartnerAmount(0);
+    setPaidAmount('');
+    setBalanceAmount(0);
   };
 
   const handleAddPayment = () => {
@@ -356,8 +467,20 @@ const handleViewClick = async (partner) => {
     if (payment.partner_id) {
       const partner = partners.find(p => p.id === payment.partner_id);
       setSelectedPartner(partner);
+      
+      // Calculate payment values
+      if (partner && payment.month) {
+        const total = computePartnerCommissionForMonth(partner, payment.month);
+        const paid = computePaidForMonth(partner, payment.month, payment.id);
+        setTotalPartnerAmount(total);
+        setBalanceAmount(Math.max(0, total - paid));
+        setPaidAmount(payment.paid_amount?.toString() || '');
+      }
     } else {
       setSelectedPartner(null);
+      setTotalPartnerAmount(0);
+      setPaidAmount('');
+      setBalanceAmount(0);
     }
     
     setIsEditingPayment(true);
@@ -398,20 +521,105 @@ const handleViewClick = async (partner) => {
     });
     setPartnerSearch('');
     setShowPartnerDropdown(false);
+    
+    // Fetch students for this partner
+    fetchPartnerStudents(partner.id);
+  };
+
+  // Add this function before handlePartnerSelect
+  const fetchPartnerStudents = async (partnerId) => {
+    try {
+      const adminToken = getAuthToken();
+      // Get a temp token for the partner
+      const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partnerId}/temp-token`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${adminToken}`
+        }
+      });
+      if (!tokenResponse.ok) return;
+      const tokenData = await tokenResponse.json();
+      const partnerToken = tokenData.token;
+      // Fetch students for this partner
+      const studentsRes = await fetch(`${BASE_URL}/api/partners/students`, {
+        headers: { 'Authorization': `Bearer ${partnerToken}` }
+      });
+      const studentsJson = await studentsRes.json();
+      if (studentsJson.success) {
+        setPartnerStudents(studentsJson.students || []);
+      } else {
+        setPartnerStudents([]);
+      }
+    } catch {
+      setPartnerStudents([]);
+    }
+  };
+
+  // Compute total partner commission for selected partner and month
+  const computePartnerCommissionForMonth = (partner, month) => {
+    if (!partner || !month) return 0;
+    // Find all students for this partner and month
+    const students = partnerStudents.filter(s => {
+      const d = new Date(s.date_joined);
+      return d.getMonth() + 1 === getMonthNumber(month) && d.getFullYear() === new Date().getFullYear();
+    });
+    const commission = Number(partner.commission || partnerDashboardData.commission || 0);
+    return students.reduce((sum, s) => sum + ((Number(s.amount) || 0) * commission / 100), 0);
+  };
+
+  // Compute total paid for this partner/month
+  const computePaidForMonth = (partner, month, excludePaymentId = null) => {
+    if (!partner || !month) return 0;
+    return payments
+      .filter(p => 
+        p.partner_id === partner.id && 
+        p.month === month && 
+        p.id !== excludePaymentId
+      )
+      .reduce((sum, p) => sum + Number(p.paid_amount || p.amount || 0), 0);
+  };
+
+  // When partner/month changes, update totalPartnerAmount, paidAmount, balanceAmount
+  useEffect(() => {
+    if (selectedPartner && paymentForm.month) {
+      const total = computePartnerCommissionForMonth(selectedPartner, paymentForm.month);
+      const paid = computePaidForMonth(selectedPartner, paymentForm.month, isEditingPayment ? editingPayment.id : null);
+      setTotalPartnerAmount(total);
+      setBalanceAmount(Math.max(0, total - paid));
+      setPaidAmount('');
+      setPaymentForm(f => ({ ...f, amount: Math.max(0, total - paid) }));
+    } else {
+      setTotalPartnerAmount(0);
+      setBalanceAmount(0);
+      setPaidAmount('');
+      setPaymentForm(f => ({ ...f, amount: '' }));
+    }
+    // eslint-disable-next-line
+  }, [selectedPartner, paymentForm.month, payments, partnerStudents, isEditingPayment]);
+
+  // Paid Amount change handler
+  const handlePaidAmountChange = (e) => {
+    const value = e.target.value;
+    // Validate input is a number and doesn't exceed balance
+    if (value === '' || (!isNaN(value) && Number(value) <= balanceAmount)) {
+      setPaidAmount(value);
+    }
   };
 
   const savePayment = async (e) => {
     e.preventDefault();
     setPaymentLoading(true);
-    
+
     try {
       const token = getAuthToken();
       const url = isEditingPayment 
         ? `${BASE_URL}/api/partners/payments/${editingPayment.id}`
         : `${BASE_URL}/api/partners/payments`;
-      
+
       const method = isEditingPayment ? 'PUT' : 'POST';
-      
+
+      const paidAmt = paidAmount !== '' ? Number(paidAmount) : Number(balanceAmount);
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -423,7 +631,9 @@ const handleViewClick = async (partner) => {
           accountName: paymentForm.accountName,
           month: paymentForm.month,
           method: paymentForm.method,
-          amount: paymentForm.amount,
+          // Save paidAmount as paid_amount, amount as balance
+          amount: balanceAmount,
+          paidAmount: paidAmt,
           status: paymentForm.status,
           date: paymentForm.date,
           partnerId: paymentForm.partnerId,
@@ -431,12 +641,11 @@ const handleViewClick = async (partner) => {
           partnerReferralId: paymentForm.partnerReferralId
         })
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         if (isEditingPayment) {
-          // Update the payment in the local state
           setPayments(payments.map(p => 
             p.id === editingPayment.id ? { 
               ...p, 
@@ -444,7 +653,8 @@ const handleViewClick = async (partner) => {
               account_name: paymentForm.accountName,
               month: paymentForm.month,
               method: paymentForm.method,
-              amount: paymentForm.amount,
+              amount: balanceAmount,
+              paid_amount: paidAmt,
               status: paymentForm.status,
               date: paymentForm.date,
               partner_id: paymentForm.partnerId,
@@ -453,14 +663,14 @@ const handleViewClick = async (partner) => {
             } : p
           ));
         } else {
-          // Add the new payment to the local state
           setPayments([{
             id: data.paymentId,
             transaction_id: paymentForm.transactionId,
             account_name: paymentForm.accountName,
             month: paymentForm.month,
             method: paymentForm.method,
-            amount: paymentForm.amount,
+            amount: balanceAmount,
+            paid_amount: paidAmt,
             status: paymentForm.status,
             date: paymentForm.date,
             partner_id: paymentForm.partnerId,
@@ -480,6 +690,92 @@ const handleViewClick = async (partner) => {
       setError(`An error occurred while ${isEditingPayment ? 'updating' : 'adding'} payment`);
     } finally {
       setPaymentLoading(false);
+    }
+  };
+
+  // College assignment handlers
+  const handleCollegeSelect = (e) => {
+    const collegeId = e.target.value;
+    setSelectedCollege(collegeId);
+    
+    // Reset commission ranges when college changes
+    setCommissionRanges([{ range: '', commission: '' }]);
+    
+    // If college is already assigned, load its commission ranges
+    const existingCollege = partnerColleges.find(pc => pc.collegeId === collegeId);
+    if (existingCollege && existingCollege.commissionRanges.length > 0) {
+      setCommissionRanges(existingCollege.commissionRanges);
+    }
+  };
+
+  const handleCommissionRangeChange = (index, field, value) => {
+    const newRanges = [...commissionRanges];
+    newRanges[index][field] = value;
+    setCommissionRanges(newRanges);
+  };
+
+  const addCommissionRange = () => {
+    setCommissionRanges([...commissionRanges, { range: '', commission: '' }]);
+  };
+
+  const removeCommissionRange = (index) => {
+    if (commissionRanges.length > 1) {
+      const newRanges = [...commissionRanges];
+      newRanges.splice(index, 1);
+      setCommissionRanges(newRanges);
+    }
+  };
+
+  const assignCollegeToPartner = () => {
+    if (!selectedCollege) return;
+    
+    const college = colleges.find(c => c.id === selectedCollege);
+    if (!college) return;
+    
+    // Check if college is already assigned
+    const existingIndex = partnerColleges.findIndex(pc => pc.collegeId === selectedCollege);
+    
+    if (existingIndex !== -1) {
+      // Update existing college commission ranges
+      const updatedPartnerColleges = [...partnerColleges];
+      updatedPartnerColleges[existingIndex] = {
+        ...updatedPartnerColleges[existingIndex],
+        commissionRanges: commissionRanges
+      };
+      setPartnerColleges(updatedPartnerColleges);
+    } else {
+      // Add new college with commission ranges
+      setPartnerColleges([
+        ...partnerColleges,
+        {
+          collegeId: selectedCollege,
+          collegeName: college.name,
+          commissionRanges: commissionRanges
+        }
+      ]);
+    }
+    
+    // Reset selection
+    setSelectedCollege('');
+    setCommissionRanges([{ range: '', commission: '' }]);
+    setEditingCollegeIndex(-1);
+  };
+
+  const editCollegeCommission = (index) => {
+    const college = partnerColleges[index];
+    setSelectedCollege(college.collegeId);
+    setCommissionRanges([...college.commissionRanges]);
+    setEditingCollegeIndex(index);
+  };
+
+  const removeCollegeFromPartner = (collegeId) => {
+    setPartnerColleges(partnerColleges.filter(pc => pc.collegeId !== collegeId));
+    
+    // If we're editing this college, reset the form
+    if (selectedCollege === collegeId) {
+      setSelectedCollege('');
+      setCommissionRanges([{ range: '', commission: '' }]);
+      setEditingCollegeIndex(-1);
     }
   };
 
@@ -524,7 +820,8 @@ const handleViewClick = async (partner) => {
     const studentData = partnerStudents
       .map(s => ({
         date: new Date(s.date_joined),
-        amount: Number(s.amount) || 0
+        amount: Number(s.amount) || 0,
+        partnerAmount: Number(s.partnerAmount) || 0
       }))
       .filter(s => !isNaN(s.date.getTime()));
     studentData.sort((a, b) => a.date - b.date);
@@ -543,16 +840,18 @@ const handleViewClick = async (partner) => {
     let monthCum = initialCum;
     for (let m of monthDates) {
       let monthRev = 0;
+      let monthComm = 0;
       while (idx < studentData.length && studentData[idx].date <= m.end) {
         if (studentData[idx].date >= m.start) {
           monthRev += studentData[idx].amount;
+          monthComm += studentData[idx].partnerAmount;
         }
         monthCum++;
         idx++;
       }
       usersTrend.push(monthCum);
       revenuePerMonth.push(monthRev);
-      commissionPerMonth.push(Number((monthRev * (partnerDashboardData.commission / 100)).toFixed(2)));
+      commissionPerMonth.push(monthComm);
     }
 
     return {
@@ -789,7 +1088,8 @@ const handleViewClick = async (partner) => {
                     <th>Partner Ref ID</th>
                     <th>Month</th>
                     <th>Method</th>
-                    <th>Amount</th>
+                    <th>Total Amount</th>
+                    <th>Paid Amount</th>
                     <th>Status</th>
                     <th>Date</th>
                     <th>Actions</th>
@@ -805,6 +1105,7 @@ const handleViewClick = async (partner) => {
                       <td>{payment.month}</td>
                       <td>{payment.method}</td>
                       <td>₹{payment.amount}</td>
+                      <td>₹{payment.paid_amount}</td>
                       <td>
                         <span className={`badge bg-${payment.status === 'Completed' ? 'success' : payment.status === 'Pending' ? 'warning' : 'danger'}`}>
                           {payment.status}
@@ -911,7 +1212,7 @@ const handleViewClick = async (partner) => {
       </Modal>
 
       {/* Edit Partner Modal */}
-      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg">
+      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="xl" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>Edit Partner</Modal.Title>
         </Modal.Header>
@@ -1050,20 +1351,6 @@ const handleViewClick = async (partner) => {
             <div className="row">
               <div className="col-md-6">
                 <Form.Group className="mb-3">
-                  <Form.Label>Commission (%)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    name="commission"
-                    value={editingPartner.commission || ''}
-                    onChange={handleInputChange}
-                    min="0"
-                    max="100"
-                    step="0.1"
-                  />
-                </Form.Group>
-              </div>
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
                   <Form.Label>Partner Reference Number</Form.Label>
                   <Form.Control
                     type="text"
@@ -1073,6 +1360,138 @@ const handleViewClick = async (partner) => {
                   />
                 </Form.Group>
               </div>
+            </div>
+            
+            {/* College Assignment Section */}
+            <div className="mt-4">
+              <h5>College Assignments</h5>
+              
+              <Row className="mb-3">
+                <Col md={4}>
+                  <Form.Group>
+                    <Form.Label>Select College</Form.Label>
+                    <Form.Select 
+                      value={selectedCollege}
+                      onChange={handleCollegeSelect}
+                    >
+                      <option value="">Select a college</option>
+                      {colleges.map(college => (
+                        <option key={college.id} value={college.id}>
+                          {college.name}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+                
+                <Col md={8}>
+                  <Form.Group>
+                    <Form.Label>Commission Ranges</Form.Label>
+                    {commissionRanges.map((range, index) => (
+                      <Row key={index} className="mb-2">
+                        <Col>
+                          <InputGroup>
+                            <Form.Control
+                              type="text"
+                              placeholder="Range (e.g., 1:10)"
+                              value={range.range}
+                              onChange={(e) => handleCommissionRangeChange(index, 'range', e.target.value)}
+                            />
+                            <InputGroup.Text>%</InputGroup.Text>
+                          </InputGroup>
+                        </Col>
+                        <Col>
+                          <InputGroup>
+                            <Form.Control
+                              type="number"
+                              placeholder="Commission %"
+                              value={range.commission}
+                              onChange={(e) => handleCommissionRangeChange(index, 'commission', e.target.value)}
+                              min="0"
+                              max="100"
+                              step="0.1"
+                            />
+                            <InputGroup.Text>%</InputGroup.Text>
+                          </InputGroup>
+                        </Col>
+                        <Col xs="auto">
+                          <Button 
+                            variant="outline-danger" 
+                            size="sm"
+                            onClick={() => removeCommissionRange(index)}
+                            disabled={commissionRanges.length <= 1}
+                          >
+                            <FaTrash />
+                          </Button>
+                        </Col>
+                      </Row>
+                    ))}
+                    <Button 
+                      variant="outline-primary" 
+                      size="sm"
+                      onClick={addCommissionRange}
+                      className="mt-2"
+                    >
+                      <FaPlus className="me-1" /> Add Range
+                    </Button>
+                  </Form.Group>
+                </Col>
+              </Row>
+              
+              <Button 
+                variant="primary" 
+                onClick={assignCollegeToPartner}
+                disabled={!selectedCollege}
+                className="mb-3"
+              >
+                {editingCollegeIndex >= 0 ? 'Update College Commission' : 'Assign College to Partner'}
+              </Button>
+              
+              {partnerColleges.length > 0 && (
+                <div>
+                  <h6>Assigned Colleges</h6>
+                  <Table striped bordered hover size="sm">
+                    <thead>
+                      <tr>
+                        <th>College Name</th>
+                        <th>Commission Ranges</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {partnerColleges.map((college, index) => (
+                        <tr key={college.collegeId}>
+                          <td>{college.collegeName}</td>
+                          <td>
+                            {college.commissionRanges.map((range, idx) => (
+                              <Badge key={idx} bg="info" className="me-1">
+                                {range.range}: {range.commission}%
+                              </Badge>
+                            ))}
+                          </td>
+                          <td>
+                            <Button 
+                              variant="outline-primary" 
+                              size="sm"
+                              className="me-2"
+                              onClick={() => editCollegeCommission(index)}
+                            >
+                              <FaEdit />
+                            </Button>
+                            <Button 
+                              variant="outline-danger" 
+                              size="sm"
+                              onClick={() => removeCollegeFromPartner(college.collegeId)}
+                            >
+                              <FaTrash />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
             </div>
             
             <Modal.Footer>
@@ -1094,6 +1513,7 @@ const handleViewClick = async (partner) => {
         </Modal.Body>
       </Modal>
 
+      {/* Payment Modal */}
       <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>{isEditingPayment ? 'Edit Payment' : 'Add Payment'}</Modal.Title>
@@ -1156,6 +1576,9 @@ const handleViewClick = async (partner) => {
                           partnerEmail: '',
                           partnerReferralId: ''
                         });
+                        setTotalPartnerAmount(0);
+                        setPaidAmount('');
+                        setBalanceAmount(0);
                       }}
                     >
                       Clear
@@ -1228,16 +1651,46 @@ const handleViewClick = async (partner) => {
             <div className="row">
               <div className="col-md-6">
                 <Form.Group className="mb-3">
-                  <Form.Label>Amount (₹)</Form.Label>
+                  <Form.Label>Total Partner Amount (₹)</Form.Label>
                   <Form.Control
                     type="number"
-                    name="amount"
-                    value={paymentForm.amount}
-                    onChange={handlePaymentInputChange}
+                    value={totalPartnerAmount}
+                    readOnly
+                    disabled
+                  />
+                </Form.Group>
+              </div>
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Balance Amount (₹)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    value={balanceAmount}
+                    readOnly
+                    disabled
+                  />
+                </Form.Group>
+              </div>
+            </div>
+            
+            <div className="row">
+              <div className="col-md-6">
+                <Form.Group className="mb-3">
+                  <Form.Label>Paid Amount (₹)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    name="paidAmount"
+                    value={paidAmount}
+                    onChange={handlePaidAmountChange}
                     min="0"
+                    max={balanceAmount}
                     step="0.01"
                     required
+                    placeholder="Enter paid amount"
                   />
+                  <Form.Text className="text-muted">
+                    Maximum amount: ₹{balanceAmount}
+                  </Form.Text>
                 </Form.Group>
               </div>
               <div className="col-md-6">
@@ -1354,31 +1807,26 @@ const handleViewClick = async (partner) => {
                         <th>University</th>
                         <th>Course Name</th>
                         <th>Amount</th>
-                        <th>Partner Amount ({partnerDashboardData.commission}%)</th>
+                        <th>Commission Rate</th>
+                        <th>Partner Amount</th>
                         <th>Date Joined</th>
                       </tr>
                     </thead>
                     <tbody>
                       {partnerStudents.length > 0 ? (
-                        partnerStudents.map((student) => {
-                          // Calculate partner amount: course amount * commission percentage
-                          const commission = partnerDashboardData.commission || 0;
-                          const studentAmount = Number(student.amount || 0);
-                          const partnerAmount = (studentAmount * commission) / 100;
-                          
-                          return (
-                            <tr key={student.id}>
-                              <td>{student.id}</td>
-                              <td>{student.name}</td>
-                              <td>{student.email}</td>
-                              <td>{student.university}</td>
-                              <td>{student.course}</td>
-                              <td>${studentAmount.toLocaleString()}</td>
-                              <td>${partnerAmount.toLocaleString()}</td>
-                              <td>{new Date(student.date_joined).toLocaleDateString()}</td>
-                            </tr>
-                          );
-                        })
+                        partnerStudents.map((student) => (
+                          <tr key={student.id}>
+                            <td>{student.id}</td>
+                            <td>{student.name}</td>
+                            <td>{student.email}</td>
+                            <td>{student.university}</td>
+                            <td>{student.course}</td>
+                            <td>${Number(student.amount || 0).toLocaleString()}</td>
+                            <td>{student.commissionRate || 0}%</td>
+                            <td>${Number(student.partnerAmount || 0).toLocaleString()}</td>
+                            <td>{new Date(student.date_joined).toLocaleDateString()}</td>
+                          </tr>
+                        ))
                       ) : (
                         <tr>
                           <td colSpan="8" className="text-center text-muted py-3">
@@ -1395,13 +1843,10 @@ const handleViewClick = async (partner) => {
                             ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
                           </strong>
                         </td>
+                        <td></td>
                         <td>
                           <strong>
-                            ${partnerStudents.reduce((sum, student) => {
-                              const commission = partnerDashboardData.commission || 0;
-                              const studentAmount = Number(student.amount || 0);
-                              return sum + (studentAmount * commission) / 100;
-                            }, 0).toLocaleString()}
+                            ${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
                           </strong>
                         </td>
                         <td></td>

@@ -367,22 +367,29 @@ module.exports = (db) => {
   });
 
   // Fetch distinct active colleges
-  router.get('/colleges', (req, res) => {
-    const query = `
-      SELECT DISTINCT colg_id 
-      FROM programs 
-      WHERE status = "Active" AND colg_id IS NOT NULL
-      ORDER BY colg_id
-    `;
+router.get('/colleges', (req, res) => {
+  const query = `
+    SELECT DISTINCT colg_id, university_name 
+    FROM programs 
+    WHERE status = "Active" AND colg_id IS NOT NULL
+    ORDER BY university_name
+  `;
 
-    db.query(query, (err, results) => {
-      if (err) {
-        console.error('Error fetching colleges:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      res.json(results);
-    });
-  });
+  db.query(query, (err, results) => {
+    if (err) {
+      console.error('Error fetching colleges:', err);
+      return res.status(500).json({ success: false, msg: 'Server error' });
+    }
+    
+    // Transform the results to have id and name properties
+    const colleges = results.map(row => ({
+      id: row.colg_id,
+      name: row.university_name
+    }));
+    
+    res.json({ success: true, colleges });
+  });
+});
 
   // Fetch distinct courses for a college
   router.get('/admin/courses', (req, res) => {
