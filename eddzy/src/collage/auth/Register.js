@@ -299,11 +299,20 @@ function Register() {
         const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
         const res = await fetch(`${baseUrl}/api/colleges`);
         if (!res.ok) throw new Error('Failed to load colleges');
-        const colleges = await res.json();
-        setColgOptions(colleges);
+        const data = await res.json();
+        
+        // Check if the response has a colleges property and it's an array
+        if (data && data.colleges && Array.isArray(data.colleges)) {
+          setColgOptions(data.colleges);
+        } else {
+          console.error('API response does not contain a colleges array:', data);
+          setColgOptions([]); // Set to empty array to prevent errors
+          setError('Invalid colleges data format');
+        }
       } catch (err) {
         console.error(err);
         setError('Failed to load colleges');
+        setColgOptions([]); // Set to empty array to prevent errors
       } finally {
         setColgOptionsLoading(false);
       }
@@ -465,10 +474,11 @@ function Register() {
                     onChange={(e) => setColgId(e.target.value)}
                     required
                   >
-                    <option value="">{colgOptionsLoading ? "Loading..." : "Select College ID"}</option>
-                    {colgOptions.map((opt) => (
-                      <option key={opt.colg_id} value={opt.colg_id}>
-                        {opt.colg_id}
+                    <option value="">{colgOptionsLoading ? "Loading..." : "Select College"}</option>
+                    {/* Only map if colgOptions is an array */}
+                    {Array.isArray(colgOptions) && colgOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.name}
                       </option>
                     ))}
                   </select>

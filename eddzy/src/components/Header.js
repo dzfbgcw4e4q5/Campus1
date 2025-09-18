@@ -189,8 +189,10 @@ export default function Navbar() {
       alignItems: "center",
     },
     logo: {
-      height: "50px",
+      height: "40px",
+      width: "60px",
       marginRight: "30px",
+      borderRadius:"55%"
     },
     navList: {
       display: "flex",
@@ -399,7 +401,7 @@ export default function Navbar() {
     <header style={styles.header} ref={headerRef}>
       <nav style={styles.nav}>
         <div style={styles.navLeft}>
-          <img src="/Eddze.png" alt="EDDZE Logo" style={styles.logo} />
+          <img src="/campus1.png" alt="EDDZE Logo" style={styles.logo} />
           <ul style={styles.navList}>
             {location.pathname !== "/" && (
               <li style={styles.navItem}>
