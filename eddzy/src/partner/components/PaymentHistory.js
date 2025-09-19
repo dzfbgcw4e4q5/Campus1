@@ -31,7 +31,7 @@ const PaymentHistory = () => {
 
   // Function to get auth token
   const getAuthToken = () => {
-    return localStorage.getItem('adminToken');
+    return localStorage.getItem('partnerToken');
   };
 
   // Fetch payments from backend

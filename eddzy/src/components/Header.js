@@ -192,7 +192,7 @@ export default function Navbar() {
       height: "40px",
       width: "60px",
       marginRight: "30px",
-      borderRadius:"55%"
+      borderRadius:"50%"
     },
     navList: {
       display: "flex",

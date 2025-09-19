@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col } from 'react-bootstrap';
 import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity } from 'react-icons/fa';
@@ -31,6 +32,7 @@ const Partners = () => {
   const [viewingPartner, setViewingPartner] = useState(null);
   const [partnerDashboardData, setPartnerDashboardData] = useState({ partnerId: "", commission: 0 });
   const [partnerStudents, setPartnerStudents] = useState([]);
+  const [partnerPayments, setPartnerPayments] = useState([]);
   const [partnerLoading, setPartnerLoading] = useState(true);
   
   // New state for college assignment
@@ -290,18 +292,22 @@ const Partners = () => {
       const tokenData = await tokenResponse.json();
       const partnerToken = tokenData.token;
       
-      // Now use this token to fetch dashboard and student data
-      const [dashboardRes, studentsRes] = await Promise.all([
+      // Now use this token to fetch dashboard, student and payment data
+      const [dashboardRes, studentsRes, paymentsRes] = await Promise.all([
         fetch(`${BASE_URL}/api/partners/dashboard`, {
           headers: { 'Authorization': `Bearer ${partnerToken}` }
         }),
         fetch(`${BASE_URL}/api/partners/students`, {
+          headers: { 'Authorization': `Bearer ${partnerToken}` }
+        }),
+        fetch(`${BASE_URL}/api/partners/payments`, {
           headers: { 'Authorization': `Bearer ${partnerToken}` }
         })
       ]);
 
       const dashboardJson = await dashboardRes.json();
       const studentsJson = await studentsRes.json();
+      const paymentsJson = await paymentsRes.json();
 
       if (dashboardJson.success) {
         setPartnerDashboardData(dashboardJson.dashboard);
@@ -313,6 +319,12 @@ const Partners = () => {
         setPartnerStudents(studentsJson.students || []);
       } else {
         setError(studentsJson.message || 'Failed to fetch students');
+      }
+
+      if (paymentsJson.success) {
+        setPartnerPayments(paymentsJson.payments || []);
+      } else {
+        setError(paymentsJson.message || 'Failed to fetch payments');
       }
     } catch (err) {
       console.error('Error fetching partner data:', err);
@@ -854,17 +866,72 @@ const Partners = () => {
       commissionPerMonth.push(monthComm);
     }
 
+    // Helper: get month number from month name (1-based)
+    const getMonthNumber = (monthName) => {
+      const months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      let idx = months.findIndex(
+        (m) =>
+          m.toLowerCase().startsWith(monthName.toLowerCase().slice(0, 3))
+      );
+      return idx + 1;
+    };
+
+    // For each month, calculate paid and balance amounts
+    const paidPerMonth = [];
+    const balancePerMonth = [];
+    const totalCommissionPerMonth = [];
+
+    for (let i = 0; i < 12; i++) {
+      const m = monthDates[i];
+      // Total commission for this month (from students)
+      let monthCommission = 0;
+      partnerStudents.forEach(s => {
+        const d = new Date(s.date_joined);
+        if (d >= m.start && d <= m.end) {
+          monthCommission += (Number(s.amount) || 0) * (partnerDashboardData.commission / 100);
+        }
+      });
+      monthCommission = Number(monthCommission.toFixed(2));
+      totalCommissionPerMonth.push(monthCommission);
+
+      // Paid amount for this month (from payments)
+      let paid = 0;
+      partnerPayments.forEach(p => {
+        if (
+          p.month &&
+          p.status === "Completed" &&
+          (
+            getMonthNumber(p.month) === (m.start.getMonth() + 1) ||
+            p.month.toLowerCase().startsWith(m.label.toLowerCase())
+          )
+        ) {
+          paid += Number(p.paid_amount) || 0;
+        }
+      });
+      paid = Number(paid.toFixed(2));
+      paidPerMonth.push(paid);
+
+      // Balance = total commission - paid
+      balancePerMonth.push(Number((monthCommission - paid).toFixed(2)));
+    }
+
     return {
       months,
       usersTrend,
       revenuePerMonth,
       commissionPerMonth,
+      paidPerMonth,
+      balancePerMonth,
+      totalCommissionPerMonth,
       totalStudents: partnerStudents.length
     };
   };
 
   // Chart components
-  const PartnerLineChart = ({ labels, data }) => {
+  const PartnerViewLineChart = ({ labels, data }) => {
     const width = 600;
     const height = 200;
     const m = { top: 20, right: 20, bottom: 30, left: 40 };
@@ -912,17 +979,17 @@ const Partners = () => {
     );
   };
 
-  const PartnerBarChart = ({ labels, revenueData, commissionData }) => {
+  const PartnerViewBarChart = ({ labels, series }) => {
     const width = 600;
     const height = 220;
     const marg = { top: 10, right: 20, bottom: 30, left: 40 };
     const w = width - marg.left - marg.right;
     const h = height - marg.top - marg.bottom;
-    const maxY = Math.max(1, Math.max(...revenueData.map(v => Number(v) || 0), ...commissionData.map(v => Number(v) || 0)));
+    const maxY = Math.max(1, Math.max(...series.flatMap(s => s.values.map(v => Number(v) || 0))));
     const groupWidth = w / labels.length;
-    const barWidth = (groupWidth / 2) * 0.8;
+    const barWidth = (groupWidth / series.length) * 0.8;
     const xGroup = (i) => i * groupWidth;
-    const xBar = (j) => (groupWidth / 2) * j + (groupWidth / 2 - barWidth) / 2;
+    const xBar = (j) => (groupWidth / series.length) * j + (groupWidth / series.length - barWidth) / 2;
     const y = (v) => h - (v / maxY) * h;
     const yTicks = 4;
 
@@ -943,22 +1010,22 @@ const Partners = () => {
 
             {labels.map((l, i) => (
               <g key={i} transform={`translate(${xGroup(i)},0)`}>
-                <rect
-                  x={xBar(0)}
-                  y={y(revenueData[i])}
-                  width={barWidth}
-                  height={h - y(revenueData[i])}
-                  fill="#86efac"
-                  opacity={0.8}
-                />
-                <rect
-                  x={xBar(1)}
-                  y={y(commissionData[i])}
-                  width={barWidth}
-                  height={h - y(commissionData[i])}
-                  fill="#6366f1"
-                  opacity={0.8}
-                />
+                {series.map((s, j) => {
+                  const v = Number(s.values[i]) || 0;
+                  return (
+                    <g key={j}>
+                      <rect
+                        x={xBar(j)}
+                        y={y(v)}
+                        width={barWidth}
+                        height={h - y(v)}
+                        fill={s.color}
+                        opacity={0.8}
+                      />
+                      <title>{`${s.label} - ${l}\n$${v.toLocaleString()}`}</title>
+                    </g>
+                  );
+                })}
               </g>
             ))}
 
@@ -969,14 +1036,20 @@ const Partners = () => {
         </svg>
         
         <div className="legend">
-          <div className="legend-item">
-            <span className="color-dot" style={{ background: "#86efac" }} />
-            <span className="legend-label">Revenue</span>
-          </div>
-          <div className="legend-item">
-            <span className="color-dot" style={{ background: "#6366f1" }} />
-            <span className="legend-label">Commission</span>
-          </div>
+          {series.map((s) => {
+            const vals = s.values.map(v => Number(v) || 0);
+            const maxVal = vals.length ? Math.max(...vals) : 0;
+            const maxIdx = vals.length ? vals.indexOf(maxVal) : -1;
+            const maxMonth = maxIdx >= 0 ? labels[maxIdx] : "-";
+            return (
+              <div key={s.label} className="legend-item">
+                <span className="color-dot" style={{ background: s.color }} />
+                <span className="legend-label">{s.label}</span>
+                <span className="legend-value">${maxVal.toLocaleString()}</span>
+                <span className="legend-count">({maxMonth})</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -1779,7 +1852,7 @@ const Partners = () => {
                   <div className="charts-spacing">
                     <div className="chart-panel">
                       <div className="chart-title">Student Growth</div>
-                      <PartnerLineChart 
+                      <PartnerViewLineChart 
                         labels={computePartnerMetrics().months} 
                         data={computePartnerMetrics().usersTrend} 
                       />
@@ -1787,10 +1860,14 @@ const Partners = () => {
                     <div className="chart-gap" />
                     <div className="chart-panel">
                       <div className="chart-title">Revenue & Commission</div>
-                      <PartnerBarChart 
+                      <PartnerViewBarChart 
                         labels={computePartnerMetrics().months} 
-                        revenueData={computePartnerMetrics().revenuePerMonth}
-                        commissionData={computePartnerMetrics().commissionPerMonth}
+                        series={[
+                          { label: "Revenue", values: computePartnerMetrics().revenuePerMonth, color: "#86efac" },
+                          { label: "Total Commission", values: computePartnerMetrics().totalCommissionPerMonth, color: "#6366f1" },
+                          { label: "Paid Amount", values: computePartnerMetrics().paidPerMonth, color: "#22c55e" },
+                          { label: "Balance Amount", values: computePartnerMetrics().balancePerMonth, color: "#f59e42" }
+                        ]} 
                       />
                     </div>
                   </div>
