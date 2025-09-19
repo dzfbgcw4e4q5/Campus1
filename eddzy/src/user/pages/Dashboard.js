@@ -13,14 +13,16 @@ import {
   MdBarChart,
   MdLibraryBooks,
   MdAccountCircle,
+  MdMenu,
+  MdClose,
 } from "react-icons/md";
-import { useNavigate } from "react-router-dom"; // Import useNavigate
+import { useNavigate } from "react-router-dom";
 import {BASE_URL} from "../../config";
 import Courses from "./Courses";
 import Notifications from "./Notifications";
 import Classes from "./Classes";
 import Programs from "./Programs";
-import Certifications from "./Certifications"; // Import the new Certifications component
+import Certifications from "./Certifications";
 import ExamPapersList from "./ExamPapersList";
 import Payment from "./Payment";
 
@@ -34,21 +36,40 @@ const menuItems = [
   { id: "certifications", label: "Certifications", icon: <MdWorkspacePremium /> },
   { id: "profile", label: "Profile", icon: <MdAccountCircle /> },
 ];
+
 function UserDashboard() {
   const [activeItem, setActiveItem] = useState("dashboard");
-  const navigate = useNavigate(); // Initialize navigate function
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const navigate = useNavigate();
+  
   const [analytics, setAnalytics] = useState({
     totalCourses: 0,
     activeCourses: 0,
     completedCourses: 0,
     onHoldCourses: 0,
-    weeklyEngagement: [65, 58, 72, 61, 70, 54, 68], // Sun..Sat in %
-    // aliases to match updated summary card usage
-    Courses: 0, // equals totalCourses
-    Total: 0, // total classes attended (placeholder)
-    Completed: 0, // equals completedCourses
-    Pending: 0, // equals onHoldCourses
+    weeklyEngagement: [65, 58, 72, 61, 70, 54, 68],
+    Courses: 0,
+    Total: 0,
+    Completed: 0,
+    Pending: 0,
   });
+
+  // Check if mobile view
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+      if (window.innerWidth >= 768) {
+        setSidebarOpen(false);
+      }
+    };
+    
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
+
   // Fetch analytics data from backend
   const fetchAnalyticsData = useCallback(async () => {
     try {
@@ -83,7 +104,7 @@ function UserDashboard() {
         onHoldCourses,
         weeklyEngagement: [65, 58, 72, 61, 70, 54, 68],
         Courses: totalCourses,
-        Total: 0, // Placeholder for total classes attended
+        Total: 0,
         Completed: completedCourses,
         Pending: onHoldCourses,
       });
@@ -91,16 +112,18 @@ function UserDashboard() {
       console.error("Error fetching analytics data:", err);
     }
   }, []);
+  
   useEffect(() => {
     fetchAnalyticsData();
   }, [fetchAnalyticsData]);
-  // Data for pie chart breakdown (donut chart)
+
+  // Data for pie chart breakdown
   const pieBreakdown = [
     { label: "Active", value: analytics.activeCourses, color: "#10b981" },
     { label: "Completed", value: analytics.completedCourses, color: "#8b5cf6" },
     { label: "Pending", value: analytics.onHoldCourses, color: "#f59e0b" },
   ];
-  // Include any remaining as "Not Started"
+  
   const remaining = Math.max(
     analytics.totalCourses - pieBreakdown.reduce((s, d) => s + d.value, 0),
     0
@@ -109,7 +132,8 @@ function UserDashboard() {
   if (remaining > 0) {
     pieBreakdown.push({ label: "Not Started", value: remaining, color: "#3b82f6" });
   }
-  // Helpers to draw pie slices using SVG paths
+
+  // Helpers to draw pie slices
   const toPoint = (cx, cy, r, angleRad) => ({
     x: cx + r * Math.cos(angleRad),
     y: cy + r * Math.sin(angleRad),
@@ -124,24 +148,43 @@ function UserDashboard() {
   
   const handleClick = (itemId) => {
     if (itemId === "logout") {
-      // Clear authentication data
       localStorage.removeItem("token");
       sessionStorage.removeItem("user");
-      
-      // Navigate to home page
       navigate("/");
       return;
     }
     setActiveItem(itemId);
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
   };
-  
+
+  const toggleSidebar = () => {
+    setSidebarOpen(!sidebarOpen);
+  };
+
   return (
     <div style={styles.appWrapper}>
+      {/* Mobile menu button */}
+      {isMobile && (
+        <button style={styles.mobileMenuBtn} onClick={toggleSidebar}>
+          {sidebarOpen ? <MdClose size={24} /> : <MdMenu size={24} />}
+        </button>
+      )}
+
+      {/* Sidebar Overlay for mobile */}
+      {isMobile && sidebarOpen && (
+        <div style={styles.sidebarOverlay} onClick={toggleSidebar}></div>
+      )}
+
       {/* Sidebar */}
-      <aside style={styles.sidebar}>
+      <aside style={{
+        ...styles.sidebar,
+        ...(isMobile ? styles.sidebarMobile : {}),
+        ...(isMobile && sidebarOpen ? styles.sidebarMobileOpen : {})
+      }}>
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
-            {/* Logo served from public/images */}
             <img src="\campus1.png" alt="Campus1 logo" style={styles.logoImg} />
           </div>
         </div>
@@ -165,7 +208,7 @@ function UserDashboard() {
             })}
           </ul>
         </nav>
-        {/* Logout pill at bottom (kept) */}
+        {/* Logout pill at bottom */}
         <div style={styles.logoutWrap}>
           <button style={styles.logoutBtn} onClick={() => handleClick("logout")}>
             <MdLogout style={{ marginRight: 8 }} /> Logout
@@ -174,7 +217,11 @@ function UserDashboard() {
       </aside>
       
       {/* Main content */}
-      <main style={styles.main}>
+      <main style={{
+        ...styles.main,
+        ...(isMobile ? styles.mainMobile : {}),
+        ...(isMobile && sidebarOpen ? styles.mainMobileShift : {})
+      }}>
          {activeItem === "programs" ? (
           <Programs />
         ) : activeItem === "courses" ? (
@@ -194,7 +241,7 @@ function UserDashboard() {
               <ExamPapersList />
             </div>
           </section>
-          ) : activeItem === "profile" ? ( // Changed from "payment" to "profile"
+          ) : activeItem === "profile" ? (
           <Payment />
         ) : (
           <>
@@ -204,14 +251,25 @@ function UserDashboard() {
                 <div style={styles.titleBadge}>
                   <MdBarChart />
                 </div>
-                <h1 style={styles.pageTitle}>College User Dashboard</h1>
+                <h1 style={{
+                  ...styles.pageTitle,
+                  fontSize: isMobile ? 22 : 28
+                }}>College User Dashboard</h1>
               </div>
-              <div style={styles.headerMeta}>Updated just now</div>
+              <div style={{
+                ...styles.headerMeta,
+                textAlign: isMobile ? "left" : "right",
+                width: "100%"
+              }}>Updated just now</div>
             </div>
             
-            {/* Summary cards (theme like screenshot, same course data) */}
-            <section style={styles.statsRow}>
-              {[{ label: "COURSES", value: analytics.Courses, icon: <MdLibraryBooks />, bg: "#2563eb" },
+            {/* Summary cards */}
+            <section style={{
+              ...styles.statsRow,
+              gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))"
+            }}>
+              {[
+                { label: "COURSES", value: analytics.Courses, icon: <MdLibraryBooks />, bg: "#2563eb" },
                 { label: "TOTAL CLASSES ATTENDED", value: analytics.Total, icon: <MdCheckCircle />, bg: "#10b981" },
                 { label: "COMPLETED", value: analytics.Completed, icon: <MdPauseCircle />, bg: "#f59e0b" },
                 { label: "PENDING", value: analytics.Pending, icon: <MdWorkspacePremium />, bg: "#8b5cf6" },
@@ -219,38 +277,55 @@ function UserDashboard() {
                 <div key={i} style={styles.statCard}>
                   <div style={{ ...styles.statIcon, background: card.bg }}>{card.icon}</div>
                   <div>
-                    <div style={styles.statLabel}>{card.label}</div>
-                    <div style={styles.statValue}>{card.value.toLocaleString()}</div>
+                    <div style={{
+                      ...styles.statLabel,
+                      fontSize: isMobile ? 10 : 12
+                    }}>{card.label}</div>
+                    <div style={{
+                      ...styles.statValue,
+                      fontSize: isMobile ? 20 : 24
+                    }}>{card.value.toLocaleString()}</div>
                   </div>
                 </div>
               ))}
             </section>
             
-            {/* Charts row: bar chart + donut pie chart */}
-            <section style={styles.chartsRow}>
+            {/* Charts row */}
+            <section style={{
+              ...styles.chartsRow,
+              gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))"
+            }}>
               {/* Courses distribution bar graph */}
               <div style={{ ...styles.chartCard, flex: 1 }}>
                 <div style={styles.chartHeader}>
-                  <div style={styles.chartTitle}>Courses by Status</div>
-                  <div style={styles.chartLegend}></div>
+                  <div style={{
+                    ...styles.chartTitle,
+                    fontSize: isMobile ? 16 : 18
+                  }}>Courses by Status</div>
                 </div>
                 <div>
                   <div style={{ ...styles.plotAreaH }}>
                     {(() => {
-                      const fixedMax = 8; // match screenshot scale
+                      const fixedMax = 8;
                       const maxVal = fixedMax;
-                      const ticks = 4; // for background grid only
+                      const ticks = 4;
                       return (
                         <div style={styles.statusList}>
                           {pieBreakdown.map((seg, idx) => {
                             const w = Math.min((seg.value / maxVal) * 100, 100);
                             return (
                               <div key={idx} style={styles.statusRow}>
-                                <div style={styles.statusLabel}>{seg.label}</div>
+                                <div style={{
+                                  ...styles.statusLabel,
+                                  fontSize: isMobile ? 12 : 14
+                                }}>{seg.label}</div>
                                 <div style={styles.statusBarTrack}>
                                   <div style={{ ...styles.statusBarFill, width: `${w}%`, background: seg.color }} />
                                 </div>
-                                <div style={styles.statusValue}>{seg.value}</div>
+                                <div style={{
+                                  ...styles.statusValue,
+                                  fontSize: isMobile ? 12 : 14
+                                }}>{seg.value}</div>
                               </div>
                             );
                           })}
@@ -261,21 +336,29 @@ function UserDashboard() {
                 </div>
               </div>
               
-              {/* Donut pie chart for course distribution */}
+              {/* Donut pie chart */}
               <div style={{ ...styles.chartCard, flex: 1 }}>
                 <div style={styles.chartHeader}>
-                  <div style={styles.chartTitle}>Course Distribution</div>
-                  <div style={styles.chartLegend}></div>
+                  <div style={{
+                    ...styles.chartTitle,
+                    fontSize: isMobile ? 16 : 18
+                  }}>Course Distribution</div>
                 </div>
-                <div style={{ display: "flex", gap: 16 }}>
+                <div style={{ 
+                  display: "flex", 
+                  gap: 16, 
+                  flexDirection: isMobile ? "column" : "row" 
+                }}>
                   {/* Donut chart */}
-                  <svg width="200" height="200" viewBox="0 0 200 200">
+                  <svg width="200" height="200" viewBox="0 0 200 200" style={{ 
+                    margin: isMobile ? "0 auto" : "0" 
+                  }}>
                     {(() => {
                       const cx = 100;
                       const cy = 100;
                       const outerR = 90;
                       const total = pieBreakdown.reduce((s, d) => s + d.value, 0) || 1;
-                      let start = -Math.PI / 2; // start at top
+                      let start = -Math.PI / 2;
                       return pieBreakdown.map((seg, i) => {
                         const angle = (seg.value / total) * Math.PI * 2;
                         const end = start + angle;
@@ -284,9 +367,7 @@ function UserDashboard() {
                         return <path key={i} d={path} fill={seg.color} stroke="#fff" strokeWidth="2" />;
                       });
                     })()}
-                    {/* Donut hole */}
                     <circle cx="100" cy="100" r="60" fill="#fff" />
-                    {/* Center label */}
                     <text x="100" y="100" textAnchor="middle" dominantBaseline="middle" style={{ fontWeight: 700, fill: "#111827" }}>
                       {analytics.totalCourses}
                     </text>
@@ -296,7 +377,13 @@ function UserDashboard() {
                   </svg>
                   
                   {/* Legend */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
+                  <div style={{ 
+                    display: "flex", 
+                    flexDirection: isMobile ? "row" : "column", 
+                    gap: 8, 
+                    justifyContent: "center",
+                    flexWrap: "wrap"
+                  }}>
                     {pieBreakdown.map((seg, i) => (
                       <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ width: 10, height: 10, borderRadius: 2, background: seg.color, display: "inline-block" }} />
@@ -314,7 +401,8 @@ function UserDashboard() {
     </div>
   );
 }
-// Inline style theme to match the screenshot
+
+// Inline style theme with mobile responsiveness
 const styles = {
   appWrapper: {
     display: "flex",
@@ -323,11 +411,39 @@ const styles = {
     fontFamily: "Inter, system-ui, Arial, sans-serif",
     color: "#111827",
   },
-  sidebar: {
-    position: "fixed", // Changed to fixed positioning
+  // Mobile menu button
+  mobileMenuBtn: {
+    position: "fixed",
+    top: "15px",
+    left: "15px",
+    zIndex: 1100,
+    backgroundColor: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: "8px",
+    width: "40px",
+    height: "40px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+  },
+  // Sidebar overlay for mobile
+  sidebarOverlay: {
+    position: "fixed",
     top: 0,
     left: 0,
-    height: "100vh", // Full viewport height
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    zIndex: 999,
+  },
+  sidebar: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    height: "100vh",
     width: 280,
     display: "flex",
     flexDirection: "column",
@@ -335,8 +451,16 @@ const styles = {
     color: "#ffffff",
     padding: 16,
     boxShadow: "2px 0 12px rgba(0,0,0,0.08)",
-    overflowY: "auto", // Enable scrolling for sidebar content if needed
-    zIndex: 100, // Ensure sidebar stays above content
+    overflowY: "auto",
+    zIndex: 1000,
+    transition: "transform 0.3s ease",
+  },
+  // Mobile sidebar styles
+  sidebarMobile: {
+    transform: "translateX(-100%)",
+  },
+  sidebarMobileOpen: {
+    transform: "translateX(0)",
   },
   logoWrap: {
     display: "flex",
@@ -358,7 +482,7 @@ const styles = {
   logoImg: {
     width: "100%",
     height: "100%",
-    objectFit: "contain", // ensure full logo is visible inside the circle
+    objectFit: "contain",
     objectPosition: "center",
     backgroundColor: "#ffffff",
   },
@@ -387,7 +511,7 @@ const styles = {
   menuIcon: { width: 20, display: "inline-flex", justifyContent: "center" },
   logoutWrap: { 
     marginTop: "auto",
-    paddingBottom: 20, // Add padding at bottom
+    paddingBottom: 20,
   },
   logoutBtn: {
     width: "100%",
@@ -403,11 +527,19 @@ const styles = {
     fontWeight: 600,
   },
   main: { 
-    marginLeft: 280, // Match sidebar width
+    marginLeft: 280,
     flex: 1, 
     padding: 20,
-    minHeight: "100vh", // Full viewport height
-    overflowY: "auto", // Enable scrolling for main content
+    minHeight: "100vh",
+    overflowY: "auto",
+    transition: "margin-left 0.3s ease",
+  },
+  // Mobile main content styles
+  mainMobile: {
+    marginLeft: 0,
+  },
+  mainMobileShift: {
+    marginLeft: 0,
   },
   // Header
   headerBlock: {
@@ -415,8 +547,14 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 16,
+    flexWrap: "wrap",
   },
-  titleWrap: { display: "flex", alignItems: "center", gap: 12 },
+  titleWrap: { 
+    display: "flex", 
+    alignItems: "center", 
+    gap: 12,
+    marginBottom: 10,
+  },
   titleBadge: {
     width: 42,
     height: 42,
@@ -429,12 +567,17 @@ const styles = {
     fontSize: 22,
     boxShadow: "0 6px 24px rgba(37,99,235,0.35)",
   },
-  pageTitle: { margin: 0, fontSize: 28, fontWeight: 800 },
-  headerMeta: { color: "#6b7280", fontSize: 12 },
-  // Stats row (cards like screenshot)
+  pageTitle: { 
+    margin: 0, 
+    fontWeight: 800 
+  },
+  headerMeta: { 
+    color: "#6b7280", 
+    fontSize: 12,
+  },
+  // Stats row
   statsRow: {
     display: "grid",
-    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
     gap: 16,
     margin: "16px 0 24px 0",
   },
@@ -458,8 +601,14 @@ const styles = {
     justifyContent: "center",
     fontSize: 22,
   },
-  statLabel: { color: "#6b7280", fontSize: 12, fontWeight: 700 },
-  statValue: { fontSize: 24, fontWeight: 800, color: "#0f172a" },
+  statLabel: { 
+    color: "#6b7280", 
+    fontWeight: 700 
+  },
+  statValue: { 
+    fontWeight: 800, 
+    color: "#0f172a" 
+  },
   // Chart
   chartCard: {
     background: "linear-gradient(180deg, #ffffff 0%, #fafafa 100%)",
@@ -474,14 +623,21 @@ const styles = {
     justifyContent: "space-between",
     marginBottom: 10,
   },
-  chartTitle: { fontWeight: 600 },
+  chartTitle: { 
+    fontWeight: 600,
+  },
   chartsRow: {
     display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     gap: 16,
     marginBottom: 20
   },
-  chartLegend: { color: "#6b7280", fontSize: 12, display: "flex", alignItems: "center", gap: 6 },
+  chartLegend: { 
+    color: "#6b7280", 
+    fontSize: 12, 
+    display: "flex", 
+    alignItems: "center", 
+    gap: 6 
+  },
   legendDot: {
     display: "inline-block",
     width: 10,
@@ -495,19 +651,6 @@ const styles = {
     gap: 10,
     height: 160,
   },
-  // Simple cartesian axes plot area to mimic screenshot style
-  plotArea: {
-    position: "relative",
-    display: "grid",
-    gridTemplateColumns: "40px repeat(4, 1fr)", // space for Y ticks
-    alignItems: "end",
-    gap: 16,
-    height: 180,
-    padding: "8px 8px 24px 8px",
-    background: "#fff",
-    borderRadius: 8,
-  },
-  // New horizontal bar area
   plotAreaH: {
     position: "relative",
     display: "grid",
@@ -519,46 +662,6 @@ const styles = {
     boxShadow: "0 6px 24px rgba(17,24,39,0.06)",
     border: "1px solid rgba(226,232,240,0.9)",
   },
-  yAxis: { display: "none" },
-  xAxis: { display: "none" },
-  // Horizontal gridlines for horizontal bars
-  hGridH: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundImage: "linear-gradient(to bottom, rgba(229,231,235,0.8) 1px, transparent 1px)",
-    backgroundSize: "100% calc((100%) / 4)", // 4 horizontal levels
-    pointerEvents: "none",
-  },
-  // Vertical gridlines (not used in horizontal chart)
-  vGrid: { display: "none" },
-  barItemPlot: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gridColumn: "span 1",
-  },
-  barItem: { flex: 1, textAlign: "center" },
-  bar: {
-    width: 28,
-    background: "#3b82f6",
-    borderRadius: 6,
-    transition: "height .2s ease",
-  },
-  barValue: { marginTop: 6, fontSize: 12, fontWeight: 600, color: "#111827" },
-  xLabelsRow: { display: "none" },
-  xLabel: { display: "none" },
-  // Horizontal bar styles (legacy)
-  yCatsWrap: { display: "none" },
-  yCat: { display: "none" },
-  barsColumn: { display: "none" },
-  hBarRow: { display: "none" },
-  hBar: { display: "none" },
-  hBarValue: { display: "none" },
-  // New non-overlapping status list styles
   statusList: {
     display: "flex",
     flexDirection: "column",
@@ -570,7 +673,10 @@ const styles = {
     alignItems: "center",
     gap: 12,
   },
-  statusLabel: { color: "#6b7280", textAlign: "right" },
+  statusLabel: { 
+    color: "#6b7280", 
+    textAlign: "right",
+  },
   statusBarTrack: {
     position: "relative",
     height: 12,
@@ -584,10 +690,11 @@ const styles = {
     borderRadius: 9999,
     transition: "width .25s ease",
   },
-  statusValue: { textAlign: "left", color: "#111827", fontWeight: 600 },
-  // Old numeric ticks (removed from new chart)
-  yTicksWrap: { display: "none" },
-  yTick: { display: "none" },
-  barLabel: { marginTop: 2, fontSize: 12, color: "#6b7280" },
+  statusValue: { 
+    textAlign: "left", 
+    color: "#111827", 
+    fontWeight: 600,
+  },
 };
+
 export default UserDashboard;

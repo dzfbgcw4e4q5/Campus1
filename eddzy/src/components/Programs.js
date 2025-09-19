@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
@@ -16,10 +15,11 @@ export default function Programs() {
   const [selectedSpecialization, setSelectedSpecialization] = useState("");
   const [loading, setLoading] = useState(true);
   const [filtersChanged, setFiltersChanged] = useState(false);
-  const [error, setError] = useState(""); // Add error state
+  const [error, setError] = useState("");
   const [isMobile, setIsMobile] = useState(false);
+  const [studentReferralId, setStudentReferralId] = useState(null);
 
-  // Track viewport for responsive behavior (Android/mobile fixes)
+  // Track viewport for responsive behavior
   useEffect(() => {
     const compute = () => setIsMobile(window.innerWidth <= 400);
     compute();
@@ -27,7 +27,16 @@ export default function Programs() {
     return () => window.removeEventListener('resize', compute);
   }, []);
 
-  // Sync filters from URL query on initial load and trigger a fetch
+  // Get student referral ID from localStorage
+  useEffect(() => {
+    const referralId = localStorage.getItem('referral_id');
+    // Only set referralId if it exists and is not empty
+    if (referralId && referralId.trim() !== '') {
+      setStudentReferralId(referralId);
+    }
+  }, []);
+
+  // Sync filters from URL query on initial load
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const universityParam = params.get('university') || '';
@@ -37,8 +46,6 @@ export default function Programs() {
     setSelectedUniversity(universityParam);
     setSelectedCourse(courseParam);
     setSelectedSpecialization(specParam);
-
-    // Trigger initial fetch based on URL params (or lack thereof)
     setFiltersChanged(true);
   }, [location.search]);
 
@@ -58,72 +65,87 @@ export default function Programs() {
 
   const fetchPrograms = async () => {
     setLoading(true);
-    setError(""); // Reset error before fetching
+    setError("");
     try {
       const queryParams = new URLSearchParams({
         university_name: selectedUniversity,
         course: selectedCourse,
         specialization: selectedSpecialization,
-      }).toString();
-      const response = await fetch(`${BASE_URL}/api/programs?${queryParams}`);
+      });
+      
+      // Only append referral_id if it exists
+      if (studentReferralId) {
+        queryParams.append('referral_id', studentReferralId);
+      }
+      
+      const url = `${BASE_URL}/api/programs?${queryParams}`;
+      const response = await fetch(url);
+      
       if (!response.ok) {
         throw new Error(`Server error: ${response.status}`);
       }
+      
       const data = await response.json();
       setPrograms(data);
     } catch (error) {
       setError('Failed to load programs. Please try again later.');
-      console.error('Error fetching programs:', error);
     } finally {
       setLoading(false);
     }
   };
 
   const fetchFilterOptions = async () => {
-    setError(""); // Reset error before fetching
+    setError("");
     try {
-      // Fetch all options without filters initially
+      const queryParams = new URLSearchParams();
+      // Only append referral_id if it exists
+      if (studentReferralId) {
+        queryParams.append('referral_id', studentReferralId);
+      }
+      
       const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch(`${BASE_URL}/api/programs/university-names`),
-        fetch(`${BASE_URL}/api/programs/courses`),
-        fetch(`${BASE_URL}/api/programs/specializations`),
+        fetch(`${BASE_URL}/api/programs/university-names?${queryParams}`),
+        fetch(`${BASE_URL}/api/programs/courses?${queryParams}`),
+        fetch(`${BASE_URL}/api/programs/specializations?${queryParams}`),
       ]);
+      
       const [uniData, courseData, specData] = await Promise.all([
         uniRes.json(),
         courseRes.json(),
         specRes.json(),
       ]);
+      
       setUniversities(uniData);
       setCourses(courseData);
       setSpecializations(specData);
-      
-      // Do not fetch programs here; initial fetch is triggered by URL effect
     } catch (error) {
       setError('Failed to load filter options. Please try again later.');
-      console.error('Error fetching filter options:', error);
     }
   };
 
   const fetchDependentFilterOptions = async () => {
-    setError(""); // Reset error before fetching
+    setError("");
     try {
+      const queryParams = new URLSearchParams();
+      // Only append referral_id if it exists
+      if (studentReferralId) {
+        queryParams.append('referral_id', studentReferralId);
+      }
+      
       // Fetch universities based on selected course and specialization
-      const uniQueryParams = new URLSearchParams({
-        course: selectedCourse,
-        specialization: selectedSpecialization,
-      }).toString();
+      const uniQueryParams = new URLSearchParams(queryParams);
+      uniQueryParams.append('course', selectedCourse);
+      uniQueryParams.append('specialization', selectedSpecialization);
       
       // Fetch courses based on selected university and specialization
-      const courseQueryParams = new URLSearchParams({
-        university: selectedUniversity,
-        specialization: selectedSpecialization,
-      }).toString();
+      const courseQueryParams = new URLSearchParams(queryParams);
+      courseQueryParams.append('university', selectedUniversity);
+      courseQueryParams.append('specialization', selectedSpecialization);
       
       // Fetch specializations based on selected university and course
-      const specQueryParams = new URLSearchParams({
-        university: selectedUniversity,
-        course: selectedCourse,
-      }).toString();
+      const specQueryParams = new URLSearchParams(queryParams);
+      specQueryParams.append('university', selectedUniversity);
+      specQueryParams.append('course', selectedCourse);
       
       const [uniRes, courseRes, specRes] = await Promise.all([
         fetch(`${BASE_URL}/api/programs/university-names?${uniQueryParams}`),
@@ -142,7 +164,6 @@ export default function Programs() {
       setSpecializations(specData);
     } catch (error) {
       setError('Failed to load filter options. Please try again later.');
-      console.error('Error fetching dependent filter options:', error);
     }
   };
 
@@ -161,7 +182,6 @@ export default function Programs() {
   };
 
   const handleApply = (program) => {
-    // Pass program info to enroll page so we can auto-fill college and course
     navigate("/enroll", { state: { program } });
   };
 
@@ -192,10 +212,10 @@ export default function Programs() {
       background: "#e6fff3",
       borderRadius: "6px",
       display: "grid",
-      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr auto",
-      gap: isMobile ? "12px" : "16px",
-      alignItems: isMobile ? "stretch" : "end",
-      padding: isMobile ? "12px" : "16px",
+      gridTemplateColumns: "1fr 1fr 1fr auto",
+      gap: "16px",
+      alignItems: "end",
+      padding: "16px",
     },
     filterField: {
       display: "flex",
@@ -207,30 +227,29 @@ export default function Programs() {
       fontWeight: 600,
     },
     input: {
-      width: isMobile ? "100%" : "90%",
-      padding: isMobile ? "12px" : "10px 12px",
+      width: "90%",
+      padding: "10px 12px",
       borderRadius: "6px",
       border: "1px solid #e1e1e1",
       outline: "none",
-      fontSize: isMobile ? "16px" : "14px", // 16px to avoid Android zoom on focus
+      fontSize: "14px",
       background: "#fff",
       WebkitAppearance: "none",
     },
     searchBtn: {
-      gridColumn: isMobile ? "1 / -1" : "span 1", // full width on mobile
       background: "#18a57f",
       color: "#fff",
       fontWeight: 700,
       border: "none",
       borderRadius: "8px",
-      padding: isMobile ? "14px" : "12px 18px",
+      padding: "12px 18px",
       cursor: "pointer",
-      fontSize: isMobile ? "16px" : "14px",
+      fontSize: "14px",
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(auto-fill, minmax(220px, 1fr))",
-      gap: isMobile ? "12px" : "18px 12px",
+      gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+      gap: "18px 12px",
       maxWidth: "1200px",
       margin: "0 auto",
       justifyContent: "start",
@@ -241,12 +260,12 @@ export default function Programs() {
       boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
       display: "flex",
       flexDirection: "column",
-      padding: isMobile ? "10px" : "15px",
+      padding: "15px",
       textAlign: "center",
       transition: "transform 0.2s ease",
-      maxWidth: isMobile ? "unset" : "220px",
-      width: isMobile ? "100%" : "auto",
-      margin: isMobile ? 0 : "0 auto",
+      maxWidth: "220px",
+      width: "auto",
+      margin: "0 auto",
     },
     courseImage: {
       position: "relative",
@@ -329,17 +348,47 @@ export default function Programs() {
       transition: "background 0.3s ease",
       width: 90,
     },
+    noProgramsMessage: {
+      textAlign: "center",
+      padding: "20px",
+      background: "#fff3cd",
+      border: "1px solid #ffeeba",
+      borderRadius: "8px",
+      margin: "16px 0",
+      color: "#856404",
+    },
   };
+
+  // Mobile responsive styles
+  if (isMobile) {
+    styles.filterBar.gridTemplateColumns = "1fr";
+    styles.filterBar.gap = "12px";
+    styles.filterBar.alignItems = "stretch";
+    styles.filterBar.padding = "12px";
+    styles.input.width = "100%";
+    styles.input.padding = "12px";
+    styles.input.fontSize = "16px";
+    styles.searchBtn.gridColumn = "1 / -1";
+    styles.searchBtn.padding = "14px";
+    styles.searchBtn.fontSize = "16px";
+    styles.programCardsContainer.gridTemplateColumns = "repeat(2, 1fr)";
+    styles.programCardsContainer.gap = "12px";
+    styles.courseCard.maxWidth = "unset";
+    styles.courseCard.width = "100%";
+    styles.courseCard.margin = 0;
+    styles.courseCard.padding = "10px";
+  }
 
   return (
     <section style={styles.programsSection}>
       <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
-      {/* Show error message if present */}
+      
       {error && (
         <div style={{ color: "red", textAlign: "center", marginBottom: 16 }}>
           {error}
         </div>
       )}
+      
       <div style={styles.filterBar}>
         <div style={styles.filterField}>
           <label style={styles.filterLabel}>University</label>
@@ -385,12 +434,25 @@ export default function Programs() {
         </div>
         <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
       </div>
+      
       {loading ? (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16 }}>Loading programs...</div>
       ) : (
-        <div style={styles.programCardsContainer}>
-          {programs.length > 0 ? (
-            programs.map((program, index) => (
+        <>
+          {programs.length === 0 && (
+            <div style={styles.noProgramsMessage}>
+              <h3>No programs found</h3>
+              <p>
+                {studentReferralId 
+                  ? "No programs are available for your referral ID. This might be because there are no programs associated with your partner."
+                  : "No programs are currently available. Please check back later."
+                }
+              </p>
+            </div>
+          )}
+          
+          <div style={styles.programCardsContainer}>
+            {programs.map((program, index) => (
               <div key={index} style={styles.courseCard}>
                 <div style={styles.courseImage}>
                   <img
@@ -438,11 +500,9 @@ export default function Programs() {
                   </div>
                 </div>
               </div>
-            ))
-          ) : (
-            <p>No programs found.</p>
-          )}
-        </div>
+            ))}
+          </div>
+        </>
       )}
     </section>
   );

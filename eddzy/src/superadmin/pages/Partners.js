@@ -60,6 +60,8 @@ const Partners = () => {
   const [totalPartnerAmount, setTotalPartnerAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState('');
   const [balanceAmount, setBalanceAmount] = useState(0);
+  const [paymentStudentsLoading, setPaymentStudentsLoading] = useState(false);
+  const [paymentPartnerStudents, setPaymentPartnerStudents] = useState([]);
 
   // Function to get auth token
   const getAuthToken = () => {
@@ -458,6 +460,7 @@ const Partners = () => {
     setTotalPartnerAmount(0);
     setPaidAmount('');
     setBalanceAmount(0);
+    setPaymentPartnerStudents([]);
   };
 
   const handleAddPayment = () => {
@@ -465,7 +468,7 @@ const Partners = () => {
     setShowPaymentModal(true);
   };
 
-  const handleEditPayment = (payment) => {
+  const handleEditPayment = async (payment) => {
     setEditingPayment(payment);
     setPaymentForm({
       transactionId: payment.transaction_id,
@@ -485,16 +488,59 @@ const Partners = () => {
       const partner = partners.find(p => p.id === payment.partner_id);
       setSelectedPartner(partner);
       
-      // Calculate payment values
-      if (partner && payment.month) {
-        const total = computePartnerCommissionForMonth(partner, payment.month);
-        const paid = computePaidForMonth(partner, payment.month, payment.id);
-        setTotalPartnerAmount(total);
-        setBalanceAmount(Math.max(0, total - paid));
-        setPaidAmount(payment.paid_amount?.toString() || '');
+      // Fetch students for this partner
+      setPaymentStudentsLoading(true);
+      try {
+        const adminToken = getAuthToken();
+        // Get a temp token for the partner
+        const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partner.id}/temp-token`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${adminToken}`
+          }
+        });
+        if (!tokenResponse.ok) {
+          throw new Error('Failed to get partner token');
+        }
+        const tokenData = await tokenResponse.json();
+        const partnerToken = tokenData.token;
+        
+        // Fetch students for this partner
+        const studentsRes = await fetch(`${BASE_URL}/api/partners/students`, {
+          headers: { 'Authorization': `Bearer ${partnerToken}` }
+        });
+        const studentsJson = await studentsRes.json();
+        
+        let students = [];
+        if (studentsJson.success) {
+          students = studentsJson.students || [];
+          setPaymentPartnerStudents(students);
+        } else {
+          setPaymentPartnerStudents([]);
+        }
+        
+        // Calculate payment values
+        if (partner && payment.month) {
+          const total = computePartnerCommissionForMonth(partner, payment.month, students);
+          const paid = computePaidForMonth(partner, payment.month, payment.id);
+          setTotalPartnerAmount(total);
+          setBalanceAmount(Math.max(0, total - paid));
+          setPaidAmount(payment.paid_amount?.toString() || '');
+        }
+      } catch (err) {
+        console.error('Error fetching partner students for payment:', err);
+        setPaymentPartnerStudents([]);
+        if (partner && payment.month) {
+          setTotalPartnerAmount(0);
+          setBalanceAmount(0);
+          setPaidAmount('');
+        }
+      } finally {
+        setPaymentStudentsLoading(false);
       }
     } else {
       setSelectedPartner(null);
+      setPaymentPartnerStudents([]);
       setTotalPartnerAmount(0);
       setPaidAmount('');
       setBalanceAmount(0);
@@ -528,7 +574,7 @@ const Partners = () => {
     }
   };
 
-  const handlePartnerSelect = (partner) => {
+  const handlePartnerSelect = async (partner) => {
     setSelectedPartner(partner);
     setPaymentForm({
       ...paymentForm,
@@ -540,48 +586,56 @@ const Partners = () => {
     setShowPartnerDropdown(false);
     
     // Fetch students for this partner
-    fetchPartnerStudents(partner.id);
-  };
-
-  // Add this function before handlePartnerSelect
-  const fetchPartnerStudents = async (partnerId) => {
+    setPaymentStudentsLoading(true);
     try {
       const adminToken = getAuthToken();
       // Get a temp token for the partner
-      const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partnerId}/temp-token`, {
+      const tokenResponse = await fetch(`${BASE_URL}/api/partners/${partner.id}/temp-token`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${adminToken}`
         }
       });
-      if (!tokenResponse.ok) return;
+      if (!tokenResponse.ok) {
+        throw new Error('Failed to get partner token');
+      }
       const tokenData = await tokenResponse.json();
       const partnerToken = tokenData.token;
+      
       // Fetch students for this partner
       const studentsRes = await fetch(`${BASE_URL}/api/partners/students`, {
         headers: { 'Authorization': `Bearer ${partnerToken}` }
       });
       const studentsJson = await studentsRes.json();
+      
       if (studentsJson.success) {
-        setPartnerStudents(studentsJson.students || []);
+        setPaymentPartnerStudents(studentsJson.students || []);
       } else {
-        setPartnerStudents([]);
+        setPaymentPartnerStudents([]);
       }
-    } catch {
-      setPartnerStudents([]);
+    } catch (err) {
+      console.error('Error fetching partner students for payment:', err);
+      setPaymentPartnerStudents([]);
+    } finally {
+      setPaymentStudentsLoading(false);
     }
   };
 
   // Compute total partner commission for selected partner and month
-  const computePartnerCommissionForMonth = (partner, month) => {
+  const computePartnerCommissionForMonth = (partner, month, students = []) => {
     if (!partner || !month) return 0;
+    
+    // Use the provided students array, or if not provided, use the partnerStudents (for view modal)
+    const studentsToUse = students.length > 0 ? students : partnerStudents;
+    
     // Find all students for this partner and month
-    const students = partnerStudents.filter(s => {
+    const monthStudents = studentsToUse.filter(s => {
       const d = new Date(s.date_joined);
       return d.getMonth() + 1 === getMonthNumber(month) && d.getFullYear() === new Date().getFullYear();
     });
-    const commission = Number(partner.commission || partnerDashboardData.commission || 0);
-    return students.reduce((sum, s) => sum + ((Number(s.amount) || 0) * commission / 100), 0);
+    
+    // Sum the partnerAmount (which is the commission amount) for each student
+    return monthStudents.reduce((sum, s) => sum + (Number(s.partnerAmount) || 0), 0);
   };
 
   // Compute total paid for this partner/month
@@ -599,7 +653,7 @@ const Partners = () => {
   // When partner/month changes, update totalPartnerAmount, paidAmount, balanceAmount
   useEffect(() => {
     if (selectedPartner && paymentForm.month) {
-      const total = computePartnerCommissionForMonth(selectedPartner, paymentForm.month);
+      const total = computePartnerCommissionForMonth(selectedPartner, paymentForm.month, paymentPartnerStudents);
       const paid = computePaidForMonth(selectedPartner, paymentForm.month, isEditingPayment ? editingPayment.id : null);
       setTotalPartnerAmount(total);
       setBalanceAmount(Math.max(0, total - paid));
@@ -611,8 +665,7 @@ const Partners = () => {
       setPaidAmount('');
       setPaymentForm(f => ({ ...f, amount: '' }));
     }
-    // eslint-disable-next-line
-  }, [selectedPartner, paymentForm.month, payments, partnerStudents, isEditingPayment]);
+  }, [selectedPartner, paymentForm.month, payments, paymentPartnerStudents, isEditingPayment]);
 
   // Paid Amount change handler
   const handlePaidAmountChange = (e) => {
@@ -1649,6 +1702,7 @@ const Partners = () => {
                             setTotalPartnerAmount(0);
                             setPaidAmount('');
                             setBalanceAmount(0);
+                            setPaymentPartnerStudents([]);
                           }}
                         >
                           Clear
@@ -1738,56 +1792,65 @@ const Partners = () => {
               </Col>
             </Row>
             
-            <Row className="mb-4">
-              <Col md={12}>
-                <h6 className="fw-bold mb-3">Amount Details</h6>
-                <Row>
-                  <Col md={4}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Total Partner Amount (₹)</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={totalPartnerAmount}
-                        readOnly
-                        disabled
-                        className="bg-light"
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Balance Amount (₹)</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={balanceAmount}
-                        readOnly
-                        disabled
-                        className="bg-light"
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Paid Amount (₹)</Form.Label>
-                      <Form.Control
-                        type="number"
-                        name="paidAmount"
-                        value={paidAmount}
-                        onChange={handlePaidAmountChange}
-                        min="0"
-                        max={balanceAmount}
-                        step="0.01"
-                        required
-                        placeholder="Enter paid amount"
-                      />
-                      <Form.Text className="text-muted">
-                        Maximum amount: ₹{balanceAmount}
-                      </Form.Text>
-                    </Form.Group>
-                  </Col>
-                </Row>
-              </Col>
-            </Row>
+            {selectedPartner && paymentForm.month && (
+              <Row className="mb-4">
+                <Col md={12}>
+                  <h6 className="fw-bold mb-3">Amount Details</h6>
+                  {paymentStudentsLoading ? (
+                    <div className="text-center py-3">
+                      <Spinner animation="border" size="sm" />
+                      <span className="ms-2">Calculating amounts...</span>
+                    </div>
+                  ) : (
+                    <Row>
+                      <Col md={4}>
+                        <Form.Group className="mb-3">
+                          <Form.Label>Total Partner Amount (₹)</Form.Label>
+                          <Form.Control
+                            type="number"
+                            value={totalPartnerAmount}
+                            readOnly
+                            disabled
+                            className="bg-light"
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={4}>
+                        <Form.Group className="mb-3">
+                          <Form.Label>Balance Amount (₹)</Form.Label>
+                          <Form.Control
+                            type="number"
+                            value={balanceAmount}
+                            readOnly
+                            disabled
+                            className="bg-light"
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={4}>
+                        <Form.Group className="mb-3">
+                          <Form.Label>Paid Amount (₹)</Form.Label>
+                          <Form.Control
+                            type="number"
+                            name="paidAmount"
+                            value={paidAmount}
+                            onChange={handlePaidAmountChange}
+                            min="0"
+                            max={balanceAmount}
+                            step="0.01"
+                            required
+                            placeholder="Enter paid amount"
+                          />
+                          <Form.Text className="text-muted">
+                            Maximum amount: ₹{balanceAmount}
+                          </Form.Text>
+                        </Form.Group>
+                      </Col>
+                    </Row>
+                  )}
+                </Col>
+              </Row>
+            )}
             
             <Modal.Footer>
               <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>

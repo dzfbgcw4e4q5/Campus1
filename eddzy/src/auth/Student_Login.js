@@ -96,8 +96,15 @@ const StudentLogin = () => {
       
       // Store the user object with all necessary fields
       if (response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        console.log("User object stored:", response.data.user);
+        const userData = response.data.user;
+        localStorage.setItem('user', JSON.stringify(userData));
+        console.log("User object stored:", userData);
+        
+        // Store referral_id separately for easier access
+        if (userData.referral_id) {
+          localStorage.setItem('referral_id', userData.referral_id);
+          console.log("Referral ID stored:", userData.referral_id);
+        }
       } else {
         // Fallback if user object is not in response
         localStorage.setItem('user', JSON.stringify({ 

@@ -14,6 +14,14 @@ const Payment = () => {
   const [showReceipt, setShowReceipt] = useState(false);
   const [currentReceipt, setCurrentReceipt] = useState(null);
 
+  // Track viewport width for responsive layout
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   useEffect(() => {
     const initializeData = async () => {
       const tokenValid = await verifyToken();
@@ -136,109 +144,102 @@ const Payment = () => {
     }
   };
 
-const generateReceipt = async (payment) => {
-  try {
-    setReceiptLoading(true);
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setError("Authentication required. Please login again.");
-      return;
-    }
-    
-    // Use the correct ID for the receipt generation
-    const receiptId = payment.id || payment.order_id;
-    console.log("Generating receipt for ID:", receiptId);
-    
-    const response = await fetch(`${BASE_URL}/api/receipt/${receiptId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    
-    console.log("Receipt response status:", response.status);
-    
-    if (!response.ok) {
-      // Try to get more error details
-      let errorDetails = "Failed to generate receipt";
-      try {
-        const errorData = await response.json();
-        errorDetails = errorData.error || errorDetails;
-        if (errorData.details) {
-          errorDetails += `: ${errorData.details}`;
-        }
-      } catch (e) {
-        console.error("Error parsing error response:", e);
+  const generateReceipt = async (payment) => {
+    try {
+      setReceiptLoading(true);
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setError("Authentication required. Please login again.");
+        return;
       }
-      throw new Error(errorDetails);
-    }
-    
-    // Check if it's a PDF or HTML
-    const contentType = response.headers.get('content-type');
-    console.log("Response content type:", contentType);
-    
-    if (contentType && contentType.includes('application/pdf')) {
-      // Handle PDF
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
       
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `receipt-${payment.receipt_number || receiptId}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } else {
-      // Handle HTML
-      const html = await response.text();
-      const blob = new Blob([html], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
+      const receiptId = payment.id || payment.order_id;
+      console.log("Generating receipt for ID:", receiptId);
       
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `receipt-${payment.receipt_number || receiptId}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const response = await fetch(`${BASE_URL}/api/receipt/${receiptId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log("Receipt response status:", response.status);
+      
+      if (!response.ok) {
+        let errorDetails = "Failed to generate receipt";
+        try {
+          const errorData = await response.json();
+          errorDetails = errorData.error || errorDetails;
+          if (errorData.details) {
+            errorDetails += `: ${errorData.details}`;
+          }
+        } catch (e) {
+          console.error("Error parsing error response:", e);
+        }
+        throw new Error(errorDetails);
+      }
+      
+      const contentType = response.headers.get('content-type');
+      console.log("Response content type:", contentType);
+      
+      if (contentType && contentType.includes('application/pdf')) {
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `receipt-${payment.receipt_number || receiptId}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } else {
+        const html = await response.text();
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `receipt-${payment.receipt_number || receiptId}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error("Error generating receipt:", err);
+      setError(err.message || "Failed to generate receipt. Please try again.");
+    } finally {
+      setReceiptLoading(false);
     }
-  } catch (err) {
-    console.error("Error generating receipt:", err);
-    setError(err.message || "Failed to generate receipt. Please try again.");
-  } finally {
-    setReceiptLoading(false);
-  }
-};
-
-const viewReceipt = (payment) => {
-  // Enhance payment data with profile information for complete receipt
-  const enhancedReceipt = {
-    ...payment,
-    fname: profileData.fname || payment.fname || '',
-    lname: profileData.lname || payment.lname || '',
-    email: profileData.email || payment.email || '',
-    phone: profileData.phone || payment.phone || '',
-    address: profileData.address || payment.address || '',
-    city_id: profileData.city_id || payment.city_id || '',
-    state_id: profileData.state_id || payment.state_id || '',
-    country_id: profileData.country_id || payment.country_id || '',
-    pincode: profileData.pincode || payment.pincode || '',
-    course_name: payment.course_name || payment.program_title || '',
-    university_name: payment.university_name || payment.university || '',
-    duration_value: payment.duration_value || profileData.duration_value || 'N/A',
-    duration_unit: payment.duration_unit || profileData.duration_unit || '',
-    // Use currency from payment data (which now comes from programs table)
-    currency: studentInfo.program_currency,
-    amount: payment.amount || payment.course_fees || 0,
-    status: payment.status || 'paid',
-    payment_method: payment.payment_method || 'Online Payment',
-    receipt_number: payment.receipt_number || `REC-${Date.now()}`,
-    created_at: payment.created_at || new Date().toISOString()
   };
-  
-  setCurrentReceipt(enhancedReceipt);
-  setShowReceipt(true);
-};
+
+  const viewReceipt = (payment) => {
+    const enhancedReceipt = {
+      ...payment,
+      fname: profileData.fname || payment.fname || '',
+      lname: profileData.lname || payment.lname || '',
+      email: profileData.email || payment.email || '',
+      phone: profileData.phone || payment.phone || '',
+      address: profileData.address || payment.address || '',
+      city_id: profileData.city_id || payment.city_id || '',
+      state_id: profileData.state_id || payment.state_id || '',
+      country_id: profileData.country_id || payment.country_id || '',
+      pincode: profileData.pincode || payment.pincode || '',
+      course_name: payment.course_name || payment.program_title || '',
+      university_name: payment.university_name || payment.university || '',
+      duration_value: payment.duration_value || profileData.duration_value || 'N/A',
+      duration_unit: payment.duration_unit || profileData.duration_unit || '',
+      currency: studentInfo.program_currency,
+      amount: payment.amount || payment.course_fees || 0,
+      status: payment.status || 'paid',
+      payment_method: payment.payment_method || 'Online Payment',
+      receipt_number: payment.receipt_number || `REC-${Date.now()}`,
+      created_at: payment.created_at || new Date().toISOString()
+    };
+    
+    setCurrentReceipt(enhancedReceipt);
+    setShowReceipt(true);
+  };
 
   const makePayment = (payment) => {
     alert(`Redirecting to payment gateway for ${payment.course_name} - Amount: $${payment.course_fees}`);
@@ -254,7 +255,6 @@ const viewReceipt = (payment) => {
     window.print();
   };
 
-  // Get header info based on active tab
   const getHeaderInfo = () => {
     switch(activeTab) {
       case "profile":
@@ -322,264 +322,267 @@ const viewReceipt = (payment) => {
         </div>
         
         <div style={styles.tabContainer}>
-          <button 
-            style={activeTab === "profile" ? styles.activeTab : styles.tabButton}
-            onClick={() => setActiveTab("profile")}
-          >
-            <MdProfile style={styles.tabIcon} /> Profile
-          </button>
-          <button 
-            style={activeTab === "history" ? styles.activeTab : styles.tabButton}
-            onClick={() => setActiveTab("history")}
-          >
-            <MdHistory style={styles.tabIcon} /> Payment History
-          </button>
-          <button 
-            style={activeTab === "upcoming" ? styles.activeTab : styles.tabButton}
-            onClick={() => setActiveTab("upcoming")}
-          >
-            <MdCalendarToday style={styles.tabIcon} /> Upcoming Payments
-          </button>
+          <div style={styles.tabScrollWrapper}>
+            <button 
+              style={activeTab === "profile" ? styles.activeTab : styles.tabButton}
+              onClick={() => setActiveTab("profile")}
+            >
+              <MdProfile style={styles.tabIcon} /> Profile
+            </button>
+            <button 
+              style={activeTab === "history" ? styles.activeTab : styles.tabButton}
+              onClick={() => setActiveTab("history")}
+            >
+              <MdHistory style={styles.tabIcon} /> History
+            </button>
+            <button 
+              style={activeTab === "upcoming" ? styles.activeTab : styles.tabButton}
+              onClick={() => setActiveTab("upcoming")}
+            >
+              <MdCalendarToday style={styles.tabIcon} /> Upcoming
+            </button>
+          </div>
         </div>
         
-        {activeTab === "profile" && (
-          <div style={styles.profileContainer}>
-            <div style={styles.profileHeader}>
-              <h3 style={styles.sectionTitle}>Student Profile</h3>
-            </div>
-            
-            <div style={styles.profileCard}>
-              <div style={styles.profileInfo}>
-                <div style={styles.profileAvatar}>
-                  <MdAccountCircle style={styles.avatarIcon} />
-                </div>
-                <div style={styles.profileDetails}>
-                  <h2 style={styles.profileName}>{profileData.fname} {profileData.lname}</h2>
-                  <p style={styles.profileMeta}>Roll No: {profileData.roll_no || 'N/A'}</p>
-                </div>
+        <div style={styles.tabContent}>
+          {activeTab === "profile" && (
+            <div style={styles.profileContainer}>
+              <div style={styles.profileHeader}>
+                <h3 style={styles.sectionTitle}>Student Profile</h3>
               </div>
               
-              <div style={styles.profileSections}>
-                <div style={styles.profileSection}>
-                  <h4 style={styles.profileSectionTitle}>Personal Information</h4>
-                  <div style={styles.profileInfoGrid}>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Email:</span>
-                      <span style={styles.profileInfoValue}>{profileData.email}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Phone:</span>
-                      <span style={styles.profileInfoValue}>{profileData.phone || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Address:</span>
-                      <span style={styles.profileInfoValue}>
-                        {profileData.address || 'N/A'}, {profileData.city_id || 'N/A'}, 
-                        {profileData.state_id || 'N/A'}, {profileData.country_id || 'N/A'} - {profileData.pincode || 'N/A'}
-                      </span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Date of Birth:</span>
-                      <span style={styles.profileInfoValue}>{profileData.dob || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Gender:</span>
-                      <span style={styles.profileInfoValue}>{profileData.gender || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Nationality:</span>
-                      <span style={styles.profileInfoValue}>{profileData.nationality || 'N/A'}</span>
-                    </div>
+              <div style={styles.profileCard}>
+                <div style={styles.profileInfo}>
+                  <div style={styles.profileAvatar}>
+                    <MdAccountCircle style={styles.avatarIcon} />
+                  </div>
+                  <div style={styles.profileDetails}>
+                    <h2 style={styles.profileName}>{profileData.fname} {profileData.lname}</h2>
+                    <p style={styles.profileMeta}>Roll No: {profileData.roll_no || 'N/A'}</p>
                   </div>
                 </div>
                 
-                <div style={styles.profileSection}>
-                  <h4 style={styles.profileSectionTitle}>Academic Information</h4>
-                  <div style={styles.profileInfoGrid}>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Program:</span>
-                      <span style={styles.profileInfoValue}>{profileData.program_name || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>University:</span>
-                      <span style={styles.profileInfoValue}>{profileData.university_name || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>Duration:</span>
-                      <span style={styles.profileInfoValue}>
-                        {profileData.duration_value || 'N/A'} {profileData.duration_unit || ''}
-                      </span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>SSC Year:</span>
-                      <span style={styles.profileInfoValue}>{profileData.ssc_year || 'N/A'}</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>SSC Percentage:</span>
-                      <span style={styles.profileInfoValue}>{profileData.ssc_percentage || 'N/A'}%</span>
-                    </div>
-                    <div style={styles.profileInfoItem}>
-                      <span style={styles.profileInfoLabel}>SSC Institution:</span>
-                      <span style={styles.profileInfoValue}>{profileData.ssc_institution || 'N/A'}</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div style={styles.profileSection}>
-                  <h4 style={styles.profileSectionTitle}>Account Summary</h4>
-                  <div style={styles.balanceCard}>
-                    <div style={styles.balanceHeader}>
-                      <h3 style={styles.balanceTitle}>Account Balance</h3>
-                      <div style={styles.balanceAmount}>
-                        <MdAttachMoney style={styles.balanceIcon} />
-                        <span style={styles.balanceValue}>
-                          {calculateTotalBalance().toLocaleString('en-US', {
-                            style: 'currency',
-                            currency: 'USD'
-                          })}
+                <div style={styles.profileSections}>
+                  <div style={styles.profileSection}>
+                    <h4 style={styles.profileSectionTitle}>Personal Information</h4>
+                    <div style={styles.profileInfoGrid}>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Email:</span>
+                        <span style={styles.profileInfoValue}>{profileData.email}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Phone:</span>
+                        <span style={styles.profileInfoValue}>{profileData.phone || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Address:</span>
+                        <span style={styles.profileInfoValue}>
+                          {profileData.address || 'N/A'}, {profileData.city_id || 'N/A'}, 
+                          {profileData.state_id || 'N/A'}, {profileData.country_id || 'N/A'} - {profileData.pincode || 'N/A'}
                         </span>
                       </div>
-                    </div>
-                    <p style={styles.balanceDue}>
-                      Next payment due: <strong style={styles.dueDate}>
-                        {upcomingPayments.length > 0 
-                          ? upcomingPayments[0].due_date || 'TBD' 
-                          : 'No upcoming payments'}
-                      </strong>
-                    </p>
-                    <div style={styles.profileActions}>
-                      <button 
-                        style={styles.payNowButton}
-                        onClick={() => setActiveTab("upcoming")}
-                      >
-                        Make a Payment
-                      </button>
-                      <button 
-                        style={styles.viewHistoryButton}
-                        onClick={() => setActiveTab("history")}
-                      >
-                        <MdHistory style={styles.buttonIcon} /> View Payment History
-                      </button>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Date of Birth:</span>
+                        <span style={styles.profileInfoValue}>{profileData.dob || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Gender:</span>
+                        <span style={styles.profileInfoValue}>{profileData.gender || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Nationality:</span>
+                        <span style={styles.profileInfoValue}>{profileData.nationality || 'N/A'}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {activeTab === "history" && (
-          <div style={styles.historyContainer}>
-            <h3 style={styles.sectionTitle}>Payment History</h3>
-            <div style={styles.paymentsTable}>
-              <div style={styles.tableHeader}>
-                <div style={styles.tableCell}>Date</div>
-                <div style={styles.tableCell}>Description</div>
-                <div style={styles.tableCell}>Amount</div>
-                <div style={styles.tableCell}>Status</div>
-                <div style={styles.tableCell}>Actions</div>
-              </div>
-              {paymentHistory.map(payment => (
-                <div key={payment.id} style={styles.tableRow}>
-                  <div style={styles.tableCell}>
-                    {new Date(payment.created_at).toLocaleDateString()}
+                  
+                  <div style={styles.profileSection}>
+                    <h4 style={styles.profileSectionTitle}>Academic Information</h4>
+                    <div style={styles.profileInfoGrid}>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Program:</span>
+                        <span style={styles.profileInfoValue}>{profileData.program_name || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>University:</span>
+                        <span style={styles.profileInfoValue}>{profileData.university_name || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>Duration:</span>
+                        <span style={styles.profileInfoValue}>
+                          {profileData.duration_value || 'N/A'} {profileData.duration_unit || ''}
+                        </span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>SSC Year:</span>
+                        <span style={styles.profileInfoValue}>{profileData.ssc_year || 'N/A'}</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>SSC Percentage:</span>
+                        <span style={styles.profileInfoValue}>{profileData.ssc_percentage || 'N/A'}%</span>
+                      </div>
+                      <div style={styles.profileInfoItem}>
+                        <span style={styles.profileInfoLabel}>SSC Institution:</span>
+                        <span style={styles.profileInfoValue}>{profileData.ssc_institution || 'N/A'}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div style={styles.tableCell}>
-                    {payment.program_title}
-                  </div>
-                  <div style={styles.tableCell}>
-                    {payment.currency} {payment.amount}
-                  </div>
-                  <div style={styles.tableCell}>
-                    <span style={
-                      payment.status === 'paid' ? styles.statusCompleted : 
-                      payment.status === 'failed' ? styles.statusFailed : 
-                      styles.statusPending
-                    }>
-                      {payment.status}
-                    </span>
-                  </div>
-                  <div style={styles.tableCell}>
-                    {payment.status === 'paid' ? (
-                      <div style={styles.actionButtons}>
+                  
+                  <div style={styles.profileSection}>
+                    <h4 style={styles.profileSectionTitle}>Account Summary</h4>
+                    <div style={styles.balanceCard}>
+                      <div style={styles.balanceHeader}>
+                        <h3 style={styles.balanceTitle}>Account Balance</h3>
+                        <div style={styles.balanceAmount}>
+                          <MdAttachMoney style={styles.balanceIcon} />
+                          <span style={styles.balanceValue}>
+                            {calculateTotalBalance().toLocaleString('en-US', {
+                              style: 'currency',
+                              currency: 'USD'
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      <p style={styles.balanceDue}>
+                        Next payment due: <strong style={styles.dueDate}>
+                          {upcomingPayments.length > 0 
+                            ? upcomingPayments[0].due_date || 'TBD' 
+                            : 'No upcoming payments'}
+                        </strong>
+                      </p>
+                      <div style={styles.profileActions}>
                         <button 
-                          style={styles.receiptButton}
-                          onClick={() => viewReceipt(payment)}
-                          disabled={receiptLoading}
+                          style={styles.payNowButton}
+                          onClick={() => setActiveTab("upcoming")}
                         >
-                          <MdReceipt style={styles.buttonIcon} /> <span style={styles.buttonText}>View</span>
+                          Make a Payment
                         </button>
                         <button 
-                          style={styles.downloadButton}
-                          onClick={() => generateReceipt(payment)}  // Pass the entire payment object
-                          disabled={receiptLoading}
+                          style={styles.viewHistoryButton}
+                          onClick={() => setActiveTab("history")}
                         >
-                          <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>Download</span>
+                          <MdHistory style={styles.buttonIcon} /> View Payment History
                         </button>
                       </div>
-                    ) : (
-                      <span style={styles.noAction}>-</span>
-                    )}
+                    </div>
                   </div>
                 </div>
-              ))}
-              {paymentHistory.length === 0 && (
-                <div style={styles.noDataMessage}>
-                  No payment history available
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        
-        {activeTab === "upcoming" && (
-          <div style={styles.upcomingContainer}>
-            <h3 style={styles.sectionTitle}>Upcoming Payments</h3>
-            <div style={styles.paymentsTable}>
-              <div style={styles.tableHeader}>
-                <div style={styles.tableCell}>Due Date</div>
-                <div style={styles.tableCell}>Description</div>
-                <div style={styles.tableCell}>Amount</div>
-                <div style={styles.tableCell}>Status</div>
-                <div style={styles.tableCell}>Actions</div>
               </div>
-              {upcomingPayments.map(payment => (
-                <div key={payment.id} style={styles.tableRow}>
-                  <div style={styles.tableCell}>
-                    {payment.due_date || 'TBD'}
-                  </div>
-                  <div style={styles.tableCell}>
-                    {payment.course_name}
-                  </div>
-                  <div style={styles.tableCell}>
-                    {payment.course_fees}
-                  </div>
-                  <div style={styles.tableCell}>
-                    <span style={styles.statusScheduled}>
-                      Scheduled
-                    </span>
-                  </div>
-                  <div style={styles.tableCell}>
-                    <button 
-                      style={styles.payButton}
-                      onClick={() => makePayment(payment)}
-                    >
-                      Pay Now
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {upcomingPayments.length === 0 && (
-                <div style={styles.noDataMessage}>
-                  No upcoming payments
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          )}
+          
+          {activeTab === "history" && (
+            <div style={styles.historyContainer}>
+              <h3 style={styles.sectionTitle}>Payment History</h3>
+              <div style={styles.paymentsTable}>
+                <div style={styles.tableHeader}>
+                  <div style={styles.tableCell}>Date</div>
+                  <div style={styles.tableCell}>Description</div>
+                  <div style={styles.tableCell}>Amount</div>
+                  <div style={styles.tableCell}>Status</div>
+                  <div style={styles.tableCell}>Actions</div>
+                </div>
+                {paymentHistory.map(payment => (
+                  <div key={payment.id} style={styles.tableRow}>
+                    <div style={styles.tableCell}>
+                      {new Date(payment.created_at).toLocaleDateString()}
+                    </div>
+                    <div style={styles.tableCell}>
+                      {payment.program_title}
+                    </div>
+                    <div style={styles.tableCell}>
+                      {payment.currency} {payment.amount}
+                    </div>
+                    <div style={styles.tableCell}>
+                      <span style={
+                        payment.status === 'paid' ? styles.statusCompleted : 
+                        payment.status === 'failed' ? styles.statusFailed : 
+                        styles.statusPending
+                      }>
+                        {payment.status}
+                      </span>
+                    </div>
+                    <div style={styles.tableCell}>
+                      {payment.status === 'paid' ? (
+                        <div style={styles.actionButtons}>
+                          <button 
+                            style={styles.receiptButton}
+                            onClick={() => viewReceipt(payment)}
+                            disabled={receiptLoading}
+                          >
+                            <MdReceipt style={styles.buttonIcon} /> <span style={styles.buttonText}>View</span>
+                          </button>
+                          <button 
+                            style={styles.downloadButton}
+                            onClick={() => generateReceipt(payment)}
+                            disabled={receiptLoading}
+                          >
+                            <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>Download</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span style={styles.noAction}>-</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {paymentHistory.length === 0 && (
+                  <div style={styles.noDataMessage}>
+                    No payment history available
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {activeTab === "upcoming" && (
+            <div style={styles.upcomingContainer}>
+              <h3 style={styles.sectionTitle}>Upcoming Payments</h3>
+              <div style={styles.paymentsTable}>
+                <div style={styles.tableHeader}>
+                  <div style={styles.tableCell}>Due Date</div>
+                  <div style={styles.tableCell}>Description</div>
+                  <div style={styles.tableCell}>Amount</div>
+                  <div style={styles.tableCell}>Status</div>
+                  <div style={styles.tableCell}>Actions</div>
+                </div>
+                {upcomingPayments.map(payment => (
+                  <div key={payment.id} style={styles.tableRow}>
+                    <div style={styles.tableCell}>
+                      {payment.due_date || 'TBD'}
+                    </div>
+                    <div style={styles.tableCell}>
+                      {payment.course_name}
+                    </div>
+                    <div style={styles.tableCell}>
+                      {payment.course_fees}
+                    </div>
+                    <div style={styles.tableCell}>
+                      <span style={styles.statusScheduled}>
+                        Scheduled
+                      </span>
+                    </div>
+                    <div style={styles.tableCell}>
+                      <button 
+                        style={styles.payButton}
+                        onClick={() => makePayment(payment)}
+                      >
+                        Pay Now
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {upcomingPayments.length === 0 && (
+                  <div style={styles.noDataMessage}>
+                    No upcoming payments
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       
-      {/* Receipt Modal */}
       {showReceipt && currentReceipt && (
         <div style={styles.receiptModal}>
           <div style={styles.receiptModalContent}>
@@ -594,7 +597,6 @@ const viewReceipt = (payment) => {
             </div>
             
             <div style={styles.receiptContainer}>
-              {/* Receipt Header */}
               <div style={styles.receiptHeader}>
                 <div style={styles.receiptLogo}>
                   <MdPayment style={styles.receiptLogoIcon} />
@@ -606,7 +608,6 @@ const viewReceipt = (payment) => {
                 </div>
               </div>
               
-              {/* Receipt Details */}
               <div style={styles.receiptDetails}>
                 <div style={styles.receiptDetailItem}>
                   <span style={styles.receiptDetailLabel}>Receipt #:</span>
@@ -626,7 +627,6 @@ const viewReceipt = (payment) => {
                 </div>
               </div>
               
-              {/* Student Information */}
               <div style={styles.receiptSection}>
                 <div style={styles.receiptSectionHeader}>
                   <MdAccountCircle style={styles.receiptSectionIcon} />
@@ -655,7 +655,6 @@ const viewReceipt = (payment) => {
                 </div>
               </div>
               
-              {/* Program Details */}
               <div style={styles.receiptSection}>
                 <div style={styles.receiptSectionHeader}>
                   <MdProgram style={styles.receiptSectionIcon} />
@@ -681,7 +680,6 @@ const viewReceipt = (payment) => {
                 </div>
               </div>
               
-              {/* Payment Details */}
               <div style={styles.receiptPaymentSection}>
                 <div style={styles.receiptSectionHeader}>
                   <MdPaymentIcon style={styles.receiptSectionIcon} />
@@ -715,7 +713,6 @@ const viewReceipt = (payment) => {
                 </div>
               </div>
               
-              {/* Receipt Footer */}
               <div style={styles.receiptFooter}>
                 <p style={styles.footerText}>This is a computer-generated receipt and does not require a signature.</p>
                 <p style={styles.footerText}>For any queries, please contact our support team.</p>
@@ -727,7 +724,6 @@ const viewReceipt = (payment) => {
               <button style={styles.receiptPrintButton} onClick={printReceipt}>
                 <MdPrint style={styles.buttonIcon} /> <span style={styles.buttonText}>Print Receipt</span>
               </button>
-              
             </div>
           </div>
         </div>
@@ -737,16 +733,17 @@ const viewReceipt = (payment) => {
 };
 
 const styles = {
-  // Existing styles remain unchanged
   paymentContainer: {
-    padding: "20px",
+    padding: "16px",
     backgroundColor: "#fff",
-    borderRadius: "16px",
-    boxShadow: "0 8px 24px rgba(17,24,39,0.06)",
+    borderRadius: "12px",
+    boxShadow: "0 4px 12px rgba(17,24,39,0.06)",
     border: "1px solid rgba(226,232,240,0.9)",
+    maxWidth: "100%",
+    margin: "0 auto",
   },
   paymentHeader: {
-    marginBottom: "24px",
+    marginBottom: "16px",
   },
   paymentTitle: {
     display: "flex",
@@ -754,187 +751,208 @@ const styles = {
     marginBottom: "8px",
   },
   paymentIcon: {
-    fontSize: "28px",
-    marginRight: "12px",
+    fontSize: "24px",
+    marginRight: "8px",
     color: "#2563eb",
   },
   paymentHeading: {
     margin: 0,
-    fontSize: "24px",
+    fontSize: "20px",
     fontWeight: "600",
     color: "#1e293b",
   },
   paymentSubtitle: {
     margin: 0,
-    fontSize: "14px",
+    fontSize: "12px",
     color: "#64748b",
   },
   tabContainer: {
+    marginBottom: "16px",
+    overflowX: "auto",
+    scrollbarWidth: "none",
+    msOverflowStyle: "none",
+    WebkitOverflowScrolling: "touch",
+    paddingBottom: "8px",
+  },
+  tabScrollWrapper: {
     display: "flex",
+    flexWrap: "nowrap",
+    gap: "8px",
+    minWidth: "max-content",
     borderBottom: "1px solid #e2e8f0",
-    marginBottom: "24px",
   },
   tabButton: {
     display: "flex",
     alignItems: "center",
-    padding: "12px 16px",
+    padding: "8px 12px",
     background: "none",
     border: "none",
     borderBottom: "2px solid transparent",
     cursor: "pointer",
     fontWeight: "500",
     color: "#64748b",
+    fontSize: "14px",
+    whiteSpace: "nowrap",
   },
   activeTab: {
     display: "flex",
     alignItems: "center",
-    padding: "12px 16px",
+    padding: "8px 12px",
     background: "none",
     border: "none",
     borderBottom: "2px solid #2563eb",
     cursor: "pointer",
     fontWeight: "600",
     color: "#2563eb",
+    fontSize: "14px",
+    whiteSpace: "nowrap",
   },
   tabIcon: {
-    marginRight: "8px",
-    fontSize: "20px",
+    marginRight: "6px",
+    fontSize: "18px",
   },
-  
-  // Profile Tab Styles
+  tabContent: {
+    minHeight: "300px",
+  },
   profileContainer: {
     display: "flex",
     flexDirection: "column",
   },
   profileHeader: {
-    marginBottom: "24px",
+    marginBottom: "16px",
   },
   profileCard: {
     backgroundColor: "#f8fafc",
-    borderRadius: "12px",
+    borderRadius: "8px",
     border: "1px solid #e2e8f0",
-    padding: "24px",
+    padding: "16px",
   },
   profileInfo: {
     display: "flex",
-    alignItems: "center",
-    marginBottom: "24px",
-    paddingBottom: "16px",
+    flexDirection: "column",
+    marginBottom: "16px",
+    paddingBottom: "12px",
     borderBottom: "1px solid #e2e8f0",
+    gap: "8px",
   },
   profileAvatar: {
-    width: "80px",
-    height: "80px",
+    width: "60px",
+    height: "60px",
     borderRadius: "50%",
     backgroundColor: "#e2e8f0",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    marginRight: "16px",
+    margin: "0 auto",
   },
   avatarIcon: {
-    fontSize: "48px",
+    fontSize: "36px",
     color: "#64748b",
   },
   profileDetails: {
     flex: 1,
+    textAlign: "center",
   },
   profileName: {
     margin: "0 0 4px 0",
-    fontSize: "24px",
+    fontSize: "18px",
     fontWeight: "600",
     color: "#1e293b",
   },
   profileMeta: {
     margin: 0,
-    fontSize: "14px",
+    fontSize: "12px",
     color: "#64748b",
   },
   profileSections: {
-    display: "grid",
-    gridTemplateColumns: "1fr",
-    gap: "24px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
   },
   profileSection: {
     backgroundColor: "#fff",
     borderRadius: "8px",
     border: "1px solid #e2e8f0",
-    padding: "16px",
+    padding: "12px",
   },
   profileSectionTitle: {
-    margin: "0 0 16px 0",
-    fontSize: "18px",
+    margin: "0 0 12px 0",
+    fontSize: "16px",
     fontWeight: "600",
     color: "#334155",
   },
   profileInfoGrid: {
-    display: "grid",
-    gridTemplateColumns: "1fr",
-    gap: "12px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
   },
   profileInfoItem: {
     display: "flex",
+    flexDirection: "column",
+    gap: "4px",
   },
   profileInfoLabel: {
     fontWeight: "600",
     color: "#4b5563",
-    width: "150px",
-    flexShrink: 0,
+    fontSize: "12px",
   },
   profileInfoValue: {
     color: "#1f2937",
+    fontSize: "12px",
   },
   profileActions: {
     display: "flex",
-    gap: "12px",
-    marginTop: "16px",
+    flexDirection: "column",
+    gap: "8px",
+    marginTop: "12px",
   },
   viewHistoryButton: {
     display: "flex",
     alignItems: "center",
-    padding: "12px 24px",
+    justifyContent: "center",
+    padding: "8px 16px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "1px solid cbd5e1",
-    borderRadius: "8px",
-    fontWeight: "600",
+    border: "1px solid #cbd5e1",
+    borderRadius: "6px",
+    fontWeight: "500",
     cursor: "pointer",
+    fontSize: "12px",
   },
-  
-  // Existing styles continue unchanged
   sectionTitle: {
     margin: 0,
-    fontSize: "18px",
+    fontSize: "16px",
     fontWeight: "600",
     color: "#1e293b",
   },
   balanceCard: {
-    padding: "24px",
+    padding: "16px",
     backgroundColor: "#f8fafc",
-    borderRadius: "12px",
+    borderRadius: "8px",
     border: "1px solid #e2e8f0",
   },
   balanceHeader: {
     display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "16px",
+    flexDirection: "column",
+    gap: "8px",
+    marginBottom: "12px",
   },
   balanceTitle: {
     margin: 0,
-    fontSize: "18px",
+    fontSize: "16px",
     fontWeight: "600",
     color: "#334155",
   },
   balanceAmount: {
     display: "flex",
     alignItems: "center",
-    fontSize: "24px",
+    justifyContent: "center",
+    fontSize: "18px",
     fontWeight: "700",
   },
   balanceIcon: {
-    fontSize: "28px",
-    marginRight: "8px",
+    fontSize: "20px",
+    marginRight: "6px",
     color: "#10b981",
   },
   balanceValue: {
@@ -942,64 +960,80 @@ const styles = {
   },
   balanceDue: {
     margin: 0,
-    fontSize: "14px",
+    fontSize: "12px",
     color: "#64748b",
+    textAlign: "center",
   },
   dueDate: {
     color: "#1e293b",
   },
   payNowButton: {
-    padding: "12px 24px",
+    padding: "8px 16px",
     backgroundColor: "#2563eb",
     color: "#fff",
     border: "none",
-    borderRadius: "8px",
-    fontWeight: "600",
+    borderRadius: "6px",
+    fontWeight: "500",
     cursor: "pointer",
+    fontSize: "12px",
+    textAlign: "center",
   },
   historyContainer: {},
   upcomingContainer: {},
   paymentsTable: {
-    marginTop: "16px",
+    marginTop: "12px",
     border: "1px solid #e2e8f0",
     borderRadius: "8px",
-    overflow: "hidden",
+    overflowX: "auto",
+    scrollbarWidth: "thin",
   },
   tableHeader: {
     display: "grid",
     gridTemplateColumns: "1fr 2fr 1fr 1fr 1fr",
-    padding: "12px 16px",
+    padding: "8px 12px",
     backgroundColor: "#f8fafc",
     fontWeight: "600",
     borderBottom: "1px solid #e2e8f0",
     color: "#334155",
+    fontSize: "12px",
+    minWidth: "600px",
   },
   tableRow: {
     display: "grid",
     gridTemplateColumns: "1fr 2fr 1fr 1fr 1fr",
-    padding: "12px 16px",
+    padding: "8px 12px",
     borderBottom: "1px solid #f1f5f9",
+    minWidth: "600px",
   },
   tableCell: {
     display: "flex",
     alignItems: "center",
     color: "#1e293b",
+    fontSize: "12px",
+    flexWrap: "wrap",
+    whiteSpace: "normal",
+    wordBreak: "break-word",
+    gap: "4px",
   },
   statusCompleted: {
     color: "#10b981",
     fontWeight: "600",
+    fontSize: "12px",
   },
   statusPending: {
     color: "#f59e0b",
     fontWeight: "600",
+    fontSize: "12px",
   },
   statusFailed: {
     color: "#ef4444",
     fontWeight: "600",
+    fontSize: "12px",
   },
   statusScheduled: {
     color: "#3b82f6",
     fontWeight: "600",
+    fontSize: "12px",
   },
   payButton: {
     padding: "6px 12px",
@@ -1009,7 +1043,7 @@ const styles = {
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
-    fontSize: "14px",
+    fontSize: "12px",
   },
   receiptButton: {
     display: "flex",
@@ -1021,7 +1055,7 @@ const styles = {
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
-    fontSize: "14px",
+    fontSize: "12px",
   },
   downloadButton: {
     display: "flex",
@@ -1033,45 +1067,51 @@ const styles = {
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
-    fontSize: "14px",
+    fontSize: "12px",
   },
   buttonIcon: {
     marginRight: "4px",
+    fontSize: "14px",
   },
   buttonText: {
-    fontSize: "14px",
+    fontSize: "12px",
   },
   actionButtons: {
     display: "flex",
     gap: "8px",
+    flexWrap: "wrap",
+    rowGap: "8px",
+    justifyContent: "flex-start",
   },
   noAction: {
     color: "#9ca3af",
+    fontSize: "12px",
   },
   noDataMessage: {
-    padding: "40px",
+    padding: "20px",
     textAlign: "center",
     color: "#6b7280",
     fontStyle: "italic",
+    fontSize: "12px",
   },
   loadingContainer: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    height: "300px",
+    height: "200px",
   },
   loadingSpinner: {
-    width: "40px",
-    height: "40px",
-    border: "4px solid #f3f4f6",
-    borderTop: "4px solid #2563eb",
+    width: "32px",
+    height: "32px",
+    border: "3px solid #f3f4f6",
+    borderTop: "3px solid #2563eb",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
-    marginBottom: "16px",
+    marginBottom: "12px",
   },
   errorContainer: {
-    padding: "20px",
+    padding: "16px",
     textAlign: "center",
     backgroundColor: "#fef2f2",
     borderRadius: "8px",
@@ -1079,13 +1119,13 @@ const styles = {
   },
   errorTitle: {
     margin: "0 0 8px 0",
-    fontSize: "18px",
+    fontSize: "16px",
     fontWeight: "600",
     color: "#b91c1c",
   },
   errorMessage: {
-    margin: "0 0 16px 0",
-    fontSize: "14px",
+    margin: "0 0 12px 0",
+    fontSize: "12px",
     color: "#7f1d1d",
   },
   retryButton: {
@@ -1096,9 +1136,8 @@ const styles = {
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
+    fontSize: "12px",
   },
-  
-  // Receipt Modal Styles
   receiptModal: {
     position: "fixed",
     top: "0",
@@ -1108,60 +1147,61 @@ const styles = {
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     display: "flex",
     justifyContent: "center",
-    alignItems: "center",
+    alignItems: "flex-start",
     zIndex: "1000",
+    overflowY: "auto",
   },
   receiptModalContent: {
     backgroundColor: "#fff",
-    borderRadius: "12px",
-    width: "90%",
-    maxWidth: "800px",
-    maxHeight: "90vh",
-    overflow: "auto",
-    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+    borderRadius: "8px",
+    width: "100%",
+    maxWidth: "600px",
+    margin: "16px",
+    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
   },
   receiptModalHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "16px 24px",
+    padding: "12px 16px",
     borderBottom: "1px solid #e2e8f0",
   },
   receiptModalTitle: {
     margin: 0,
-    fontSize: "20px",
+    fontSize: "16px",
     fontWeight: "600",
     color: "#1e293b",
   },
   closeButton: {
     background: "none",
     border: "none",
-    fontSize: "24px",
+    fontSize: "20px",
     cursor: "pointer",
     color: "#6b7280",
   },
   receiptContainer: {
-    padding: "24px",
+    padding: "16px",
   },
   receiptHeader: {
     display: "flex",
-    justifyContent: "space-between",
+    flexDirection: "column",
     alignItems: "center",
-    marginBottom: "24px",
-    paddingBottom: "16px",
+    marginBottom: "16px",
+    paddingBottom: "12px",
     borderBottom: "1px solid #e2e8f0",
   },
   receiptLogo: {
     display: "flex",
     alignItems: "center",
+    marginBottom: "8px",
   },
   receiptLogoIcon: {
-    fontSize: "32px",
+    fontSize: "24px",
     color: "#2563eb",
-    marginRight: "8px",
+    marginRight: "6px",
   },
   receiptLogoText: {
-    fontSize: "24px",
+    fontSize: "18px",
     fontWeight: "700",
     color: "#2563eb",
   },
@@ -1170,174 +1210,174 @@ const styles = {
   },
   receiptTitleH1: {
     margin: "0 0 4px 0",
-    fontSize: "24px",
+    fontSize: "18px",
     fontWeight: "700",
     color: "#1f2937",
   },
   receiptTitleP: {
     margin: "0",
-    fontSize: "14px",
+    fontSize: "12px",
     color: "#6b7280",
   },
   receiptDetails: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: "12px",
-    marginBottom: "24px",
-    padding: "16px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+    marginBottom: "16px",
+    padding: "12px",
     backgroundColor: "#f9fafb",
-    borderRadius: "8px",
+    borderRadius: "6px",
   },
   receiptDetailItem: {
     display: "flex",
+    flexDirection: "column",
+    gap: "4px",
   },
   receiptDetailLabel: {
     fontWeight: "600",
     color: "#4b5563",
-    width: "100px",
+    fontSize: "12px",
   },
   receiptDetailValue: {
     color: "#1f2937",
+    fontSize: "12px",
   },
   receiptSection: {
-    marginBottom: "24px",
+    marginBottom: "16px",
   },
   receiptSectionHeader: {
     display: "flex",
     alignItems: "center",
-    marginBottom: "12px",
+    marginBottom: "8px",
   },
   receiptSectionIcon: {
-    fontSize: "20px",
+    fontSize: "16px",
     color: "#2563eb",
-    marginRight: "8px",
+    marginRight: "6px",
   },
   receiptSectionTitle: {
     margin: "0",
-    fontSize: "18px",
+    fontSize: "14px",
     fontWeight: "600",
     color: "#1f2937",
   },
   receiptInfoGrid: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: "12px",
-    padding: "16px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+    padding: "12px",
     backgroundColor: "#f9fafb",
-    borderRadius: "8px",
+    borderRadius: "6px",
   },
   receiptInfoItem: {
     display: "flex",
+    flexDirection: "column",
+    gap: "4px",
   },
   receiptInfoLabel: {
     fontWeight: "600",
     color: "#4b5563",
-    width: "100px",
+    fontSize: "12px",
   },
   receiptInfoValue: {
     color: "#1f2937",
+    fontSize: "12px",
   },
   receiptPaymentSection: {
-    padding: "20px",
+    padding: "16px",
     backgroundColor: "#f9fafb",
-    borderRadius: "8px",
+    borderRadius: "6px",
     textAlign: "center",
-    marginBottom: "24px",
+    marginBottom: "16px",
   },
   receiptAmount: {
-    fontSize: "32px",
+    fontSize: "24px",
     fontWeight: "700",
     color: "#0f9d58",
-    margin: "0 0 16px 0",
+    margin: "0 0 12px 0",
   },
   receiptStatusContainer: {
-    marginBottom: "16px",
+    marginBottom: "12px",
   },
   receiptStatus: {
     display: "inline-block",
-    padding: "6px 12px",
-    borderRadius: "20px",
-    fontSize: "14px",
+    padding: "4px 8px",
+    borderRadius: "16px",
+    fontSize: "12px",
     fontWeight: "600",
   },
   receiptPaymentMethod: {
-    fontSize: "16px",
+    fontSize: "12px",
     color: "#4b5563",
     margin: "0 0 8px 0",
   },
   receiptTransactionId: {
-    fontSize: "14px",
+    fontSize: "12px",
     color: "#6b7280",
-    margin: "0 0 16px 0",
+    margin: "0 0 12px 0",
   },
   receiptQrCode: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    width: "100px",
-    height: "100px",
+    width: "80px",
+    height: "80px",
     backgroundColor: "#f3f4f6",
-    borderRadius: "8px",
+    borderRadius: "6px",
     margin: "0 auto",
   },
   receiptQrIcon: {
-    fontSize: "48px",
+    fontSize: "36px",
     color: "#9ca3af",
     marginBottom: "4px",
   },
   receiptQrText: {
-    fontSize: "10px",
+    fontSize: "8px",
     color: "#6b7280",
     textAlign: "center",
   },
   receiptFooter: {
     textAlign: "center",
-    padding: "16px",
-    fontSize: "12px",
+    padding: "12px",
+    fontSize: "10px",
     color: "#6b7280",
     borderTop: "1px solid #e2e8f0",
   },
   footerText: {
-    margin: "0 0 8px 0",
+    margin: "0 0 6px 0",
   },
   receiptActions: {
     display: "flex",
     justifyContent: "center",
-    gap: "16px",
-    padding: "16px 24px",
+    gap: "12px",
+    padding: "12px 16px",
     borderTop: "1px solid #e2e8f0",
   },
   receiptPrintButton: {
     display: "flex",
     alignItems: "center",
-    padding: "10px 16px",
+    padding: "8px 12px",
     backgroundColor: "#f3f4f6",
     color: "#4b5563",
     border: "1px solid #d1d5db",
-    borderRadius: "8px",
+    borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
-  },
-  receiptDownloadButton: {
-    display: "flex",
-    alignItems: "center",
-    padding: "10px 16px",
-    backgroundColor: "#2563eb",
-    color: "#fff",
-    border: "none",
-    borderRadius: "8px",
-    fontWeight: "500",
-    cursor: "pointer",
+    fontSize: "12px",
   },
 };
 
-// Add keyframes for spinner animation
 const styleSheet = document.styleSheets[0];
 styleSheet.insertRule(`
   @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+  }
+`, styleSheet.cssRules.length);
+styleSheet.insertRule(`
+  .tabContainer::-webkit-scrollbar {
+    display: none;
   }
 `, styleSheet.cssRules.length);
 

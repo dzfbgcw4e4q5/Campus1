@@ -1036,7 +1036,6 @@ router.get('/students', verifyToken, (req, res) => {
   });
 
   // Get all payments with partner information
-// Get all payments with partner information
 router.get('/payments', verifyToken, (req, res) => {
   console.log('Fetching payments for user:', req.user.id, 'Role:', req.user.role || 'partner');
   

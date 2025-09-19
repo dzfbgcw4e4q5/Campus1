@@ -553,12 +553,7 @@ const StudentRegister = () => {
                   Valid referral ID
                 </div>
               )}
-              {formData.referralId && !errors.referralId && referralStatus === null && (
-                <div className="info-message">
-                  <FontAwesomeIcon icon={faExclamationTriangle} />
-                  Referral ID not found in system (optional)
-                </div>
-              )}
+              
             </div>
             
             <div className="form-group">

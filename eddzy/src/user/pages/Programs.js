@@ -14,6 +14,13 @@ const Programs = () => {
   const [abroadLoading, setAbroadLoading] = useState(false);
   const [abroadError, setAbroadError] = useState("");
   const navigate = useNavigate();
+  // Track viewport width for responsive layout
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   // Mock specializations based on program titles
   const getSpecializations = (title) => {
     if (title.toLowerCase().includes("python")) {
@@ -131,7 +138,10 @@ const Programs = () => {
           ) : error ? (
             <div style={styles.error}>{error}</div>
           ) : (
-            <div style={styles.programsGrid}>
+            <div style={{
+              ...styles.programsGrid,
+              gridTemplateColumns: viewportWidth < 640 ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
+            }}>
               {programs.map((program) => (
                 <div key={program.id} style={styles.programCard}>
                   <div style={styles.programHeader}>
@@ -216,7 +226,10 @@ const Programs = () => {
           ) : abroadError ? (
             <div style={styles.error}>{abroadError}</div>
           ) : (
-            <div style={styles.programsGrid}>
+            <div style={{
+              ...styles.programsGrid,
+              gridTemplateColumns: viewportWidth < 640 ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
+            }}>
               {abroadPrograms.map((p) => (
                 <div key={p.id} style={styles.programCard}>
                   <div style={styles.programHeader}>
