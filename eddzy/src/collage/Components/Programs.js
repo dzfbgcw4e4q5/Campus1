@@ -1293,7 +1293,7 @@ function Programs() {
             <button>
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/collage/profile")}>
+            <button onClick={() => navigate("/college/profile")}>
               <i className="fa-solid fa-user"></i>
             </button>
           </div>
@@ -1558,7 +1558,7 @@ function Programs() {
                         className={`action-btn view-users-btn${isHeld ? " btn-disabled" : ""}`}
                         onClick={() => {
                           if (!isHeld) {
-                            navigate("/collage/users", {
+                            navigate("/college/users", {
                               state: {
                                 programTitle: program.title,
                                 highlightUserId: null,

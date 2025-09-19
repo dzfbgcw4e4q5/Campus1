@@ -246,83 +246,210 @@ module.exports = (db) => {
     .then(() => console.log('All tables verified'))
     .catch(err => console.error('Error ensuring tables:', err));
   
-  // Register route with OTP and referral ID
-  router.post('/register', async (req, res) => {
-    try {
-      const { username, email, password, mobileNumber, referralId } = req.body;
-      
-      console.log('Registration attempt:', { username, email, mobileNumber, referralId });
-      
-      if (!username || !email || !password || !mobileNumber) {
-        return res.status(400).json({ msg: 'All fields are required' });
+// Send OTP endpoint (doesn't store user data yet)
+router.post('/student-send-otp', async (req, res) => {
+  try {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ msg: 'Email is required' });
+    }
+    
+    // Check if email already exists in students table
+    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Server error' });
       }
       
-      // Check if email exists
-      db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+      if (results.length > 0) {
+        return res.status(400).json({ msg: 'Email already registered' });
+      }
+      
+      // Generate OTP
+      const otp = generateOTP();
+      const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+      
+      // Store OTP in the OTP table
+      db.query(
+        `INSERT INTO student_otps (email, otp, expires_at) 
+         VALUES (?, ?, ?) 
+         ON DUPLICATE KEY UPDATE otp = ?, expires_at = ?`,
+        [email, otp, otpExpires, otp, otpExpires],
+        async (err) => {
+          if (err) {
+            console.error('Error storing OTP:', err);
+            return res.status(500).json({ msg: 'Failed to generate OTP' });
+          }
+          
+          // Send OTP email
+          const emailSent = await sendOTPEmail(email, otp);
+          
+          if (emailSent) {
+            res.status(200).json({ 
+              msg: 'OTP sent successfully. Please check your email.',
+              emailSent: true
+            });
+          } else {
+            res.status(500).json({ 
+              msg: 'Failed to send OTP email. Please try again.',
+              emailSent: false
+            });
+          }
+        }
+      );
+    });
+  } catch (error) {
+    console.error('Unexpected error in send-otp:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
+
+// Verify OTP endpoint
+router.post('/student-verify-otp', (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    
+    if (!email || !otp) {
+      return res.status(400).json({ msg: 'Email and OTP are required' });
+    }
+    
+    // Check if OTP exists and is valid
+    db.query(
+      'SELECT * FROM student_otps WHERE email = ? AND otp = ? AND expires_at > NOW()',
+      [email, otp],
+      (err, results) => {
         if (err) {
           console.error('Database error:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
-        if (results.length > 0) return res.status(400).json({ msg: 'Email already exists' });
         
-        // Hash password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        if (results.length === 0) {
+          return res.status(400).json({ msg: 'Invalid or expired OTP' });
+        }
         
-        // Generate OTP
-        const otp = generateOTP();
-        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
-        
-        console.log('Generated OTP:', otp);
-        console.log('OTP Expires:', otpExpires);
-        
-        // Insert user with OTP and referral ID
-        db.query(
-          'INSERT INTO students (username, email, password, mobile_number, referral_id, otp, otp_expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [username, email, hashedPassword, mobileNumber, referralId, otp, otpExpires],
-          async (err, result) => {
-            if (err) {
-              console.error('Database error during insert:', err);
-              return res.status(500).json({ msg: 'Server error' });
-            }
-            
-            console.log('User inserted successfully. Insert ID:', result.insertId);
-            
-            // Verify the data was stored by retrieving it
-            db.query('SELECT otp, otp_expires, referral_id FROM students WHERE id = ?', [result.insertId], (err, rows) => {
-              if (err) {
-                console.error('Error verifying data storage:', err);
-              } else {
-                console.log('Stored data:', rows[0]);
-              }
-            });
-            
-            // Send OTP email
-            const emailSent = await sendOTPEmail(email, otp);
-            
-            if (emailSent) {
-              res.status(201).json({ 
-                msg: 'Registration successful. Please check your email for verification code.',
-                emailSent: true,
-                userId: result.insertId
-              });
-            } else {
-              // If email fails to send, still allow registration but inform user
-              res.status(201).json({ 
-                msg: 'Registration successful but verification email could not be sent. Please contact support.',
-                emailSent: false,
-                otp: otp, // Only for development/testing - remove in production
-                userId: result.insertId
-              });
-            }
-          }
-        );
-      });
-    } catch (error) {
-      console.error('Unexpected error in registration:', error);
-      res.status(500).json({ msg: 'Server error' });
+        // OTP is valid, mark as verified
+        res.status(200).json({ 
+          msg: 'Email verified successfully.',
+          verified: true
+        });
+      }
+    );
+  } catch (error) {
+    console.error('Unexpected error in verify-otp:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
+
+// Modified registration endpoint
+router.post('/register', async (req, res) => {
+  try {
+    const { username, email, password, mobileNumber, referralId } = req.body;
+    
+    console.log('Registration attempt:', { username, email, mobileNumber, referralId });
+    
+    if (!username || !email || !password || !mobileNumber) {
+      return res.status(400).json({ msg: 'All fields are required' });
     }
-  });
+    
+    // First verify that the email was verified via OTP
+    db.query(
+      'SELECT * FROM student_otps WHERE email = ? AND expires_at > NOW()',
+      [email],
+      async (err, otpResults) => {
+        if (err) {
+          console.error('Database error checking OTP:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        
+        if (otpResults.length === 0) {
+          return res.status(400).json({ msg: 'Email not verified. Please verify your email first.' });
+        }
+        
+        // Check if email already exists in students table
+        db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+          if (err) {
+            console.error('Database error:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          if (results.length > 0) {
+            return res.status(400).json({ msg: 'Email already exists' });
+          }
+          
+          // If referralId is provided, check the partner's status
+          if (referralId) {
+            db.query('SELECT status FROM partners WHERE referral_id = ?', [referralId], (err, partnerResults) => {
+              if (err) {
+                console.error('Database error checking partner:', err);
+                return res.status(500).json({ msg: 'Server error' });
+              }
+              
+              // If partner exists and status is not 'Active', return error
+              if (partnerResults.length > 0 && partnerResults[0].status !== 'Active') {
+                return res.status(400).json({ msg: 'The referral ID is not active. Please use an active referral ID.' });
+              }
+              
+              // If partner doesn't exist, we can still proceed (referral ID is optional)
+              // But if the partner exists and is active, we proceed
+              proceedWithRegistration();
+            });
+          } else {
+            // No referral ID provided, proceed with registration
+            proceedWithRegistration();
+          }
+          
+          function proceedWithRegistration() {
+            // Hash password
+            bcrypt.genSalt(10, (err, salt) => {
+              if (err) {
+                console.error('Error generating salt:', err);
+                return res.status(500).json({ msg: 'Server error' });
+              }
+              
+              bcrypt.hash(password, salt, (err, hashedPassword) => {
+                if (err) {
+                  console.error('Error hashing password:', err);
+                  return res.status(500).json({ msg: 'Server error' });
+                }
+                
+                // Insert user into students table
+                db.query(
+                  'INSERT INTO students (username, email, password, mobile_number, referral_id, is_verified) VALUES (?, ?, ?, ?, ?, 1)',
+                  [username, email, hashedPassword, mobileNumber, referralId],
+                  (err, result) => {
+                    if (err) {
+                      console.error('Database error during insert:', err);
+                      return res.status(500).json({ msg: 'Server error' });
+                    }
+                    
+                    console.log('User inserted successfully. Insert ID:', result.insertId);
+                    
+                    // Delete the OTP record after successful registration
+                    db.query('DELETE FROM student_otps WHERE email = ?', [email], (err) => {
+                      if (err) {
+                        console.error('Error deleting OTP record:', err);
+                        // Continue even if delete fails
+                      }
+                    });
+                    
+                    res.status(201).json({ 
+                      msg: 'Registration successful.',
+                      userId: result.insertId
+                    });
+                  }
+                );
+              });
+            });
+          }
+        });
+      }
+    );
+  } catch (error) {
+    console.error('Unexpected error in registration:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
   
   // Verify OTP route
   router.post('/verify-otp', (req, res) => {

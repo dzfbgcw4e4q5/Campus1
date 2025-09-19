@@ -1,6 +1,8 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Footer.css';
+import { BASE_URL } from "../config";
 
 // Social Media Icons (using SVG icons with updated styling)
 const FacebookIcon = () => (
@@ -51,10 +53,29 @@ const SocialLink = ({ platform, onClick, children, ariaLabel }) => (
   </button>
 );
 
-const Footer = ({ onStudentRegister }) => {
-  const handleNavigation = (section) => {
-    console.log(`Navigating to: ${section}`);
-    // Navigation logic can be implemented here
+const Footer = () => {
+  const navigate = useNavigate();
+  const [footerCourses, setFooterCourses] = useState([]);
+  const [footerSpecializations, setFooterSpecializations] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const coursesRes = await fetch(`${BASE_URL}/api/programs/courses`);
+        const specializationsRes = await fetch(`${BASE_URL}/api/programs/specializations`);
+        const coursesData = await coursesRes.json();
+        const specializationsData = await specializationsRes.json();
+        setFooterCourses(Array.isArray(coursesData) ? coursesData : []);
+        setFooterSpecializations(Array.isArray(specializationsData) ? specializationsData : []);
+      } catch (error) {
+        console.error('Failed to fetch footer data:', error);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleNavigation = (path) => {
+    navigate(path);
   };
 
   const handleSocialClick = (platform) => {
@@ -107,28 +128,46 @@ const Footer = ({ onStudentRegister }) => {
             </div>
           </div>
           
-          {/* Programs Section */}
+          {/* Programs Section (using fetched courses) */}
           <div className="f-footer-section">
             <h4 className="f-footer-title">Programs</h4>
             <ul className="f-footer-list">
-              <li><FooterLink href="top-programs" onClick={handleNavigation} ariaLabel="View Top Programs">Top Programs</FooterLink></li>
-              <li><FooterLink href="training-programs" onClick={handleNavigation} ariaLabel="View Training Programs">Training Programs</FooterLink></li>
-              <li><FooterLink href="bba" onClick={handleNavigation} ariaLabel="View BBA Program">BBA</FooterLink></li>
-              <li><FooterLink href="mba" onClick={handleNavigation} ariaLabel="View MBA Program">MBA</FooterLink></li>
-              <li><FooterLink href="mca" onClick={handleNavigation} ariaLabel="View MCA Program">MCA</FooterLink></li>
-              <li><FooterLink href="view-more" onClick={handleNavigation} ariaLabel="View More Programs">View More</FooterLink></li>
+              <li><FooterLink href="/programs" onClick={handleNavigation} ariaLabel="View Top Programs">Top Programs</FooterLink></li>
+              {footerCourses.slice(0, 3).map((course, index) => (
+                <li key={index}>
+                  <FooterLink 
+                    href={`/programs?course=${encodeURIComponent(course)}`} 
+                    onClick={handleNavigation} 
+                    ariaLabel={`View ${course} Program`}
+                  >
+                    {course}
+                  </FooterLink>
+                </li>
+              ))}
+              {footerCourses.length > 0 && (
+                <li><FooterLink href="/programs" onClick={handleNavigation} ariaLabel="View More Programs">View More</FooterLink></li>
+              )}
             </ul>
           </div>
           
-          {/* Courses Section */}
+          {/* Courses Section (using fetched specializations) */}
           <div className="f-footer-section">
             <h4 className="f-footer-title">Courses</h4>
             <ul className="f-footer-list">
-              <li><FooterLink href="finance" onClick={handleNavigation} ariaLabel="View Finance Courses">Finance</FooterLink></li>
-              <li><FooterLink href="marketing" onClick={handleNavigation} ariaLabel="View Marketing Courses">Marketing</FooterLink></li>
-              <li><FooterLink href="hr-human-resource" onClick={handleNavigation} ariaLabel="View HR Courses">HR - Human Resource</FooterLink></li>
-              <li><FooterLink href="hospital-healthcare" onClick={handleNavigation} ariaLabel="View Healthcare Courses">Hospital & Healthcare</FooterLink></li>
-              <li><FooterLink href="information-technology" onClick={handleNavigation} ariaLabel="View IT Courses">Information Technology</FooterLink></li>
+              {footerSpecializations.slice(0, 3).map((spec, index) => (
+                <li key={index}>
+                  <FooterLink 
+                    href={`/programs?specialization=${encodeURIComponent(spec)}`} 
+                    onClick={handleNavigation} 
+                    ariaLabel={`View ${spec} Courses`}
+                  >
+                    {spec}
+                  </FooterLink>
+                </li>
+              ))}
+              {footerSpecializations.length > 0 && (
+                <li><FooterLink href="/programs" onClick={handleNavigation} ariaLabel="View More Courses">View More</FooterLink></li>
+              )}
             </ul>
           </div>
           
@@ -136,11 +175,11 @@ const Footer = ({ onStudentRegister }) => {
           <div className="f-footer-section">
             <h4 className="f-footer-title">Information</h4>
             <ul className="f-footer-list">
-              <li><FooterLink href="about-us" onClick={handleNavigation} ariaLabel="About Us">About Us</FooterLink></li>
-              <li><FooterLink href="contact-us" onClick={handleNavigation} ariaLabel="Contact Us">Contact Us</FooterLink></li>
-              <li><FooterLink href="privacy-policy" onClick={handleNavigation} ariaLabel="View Privacy Policy">Privacy Policy</FooterLink></li>
-              <li><FooterLink href="terms-of-service" onClick={handleNavigation} ariaLabel="View Terms of Service">Terms of Service</FooterLink></li>
-              <li><FooterLink href="testimonials" onClick={handleNavigation} ariaLabel="View Testimonials">Testimonials</FooterLink></li>
+              <li><FooterLink href="/about-us" onClick={handleNavigation} ariaLabel="About Us">About Us</FooterLink></li>
+              <li><FooterLink href="/contact-us" onClick={handleNavigation} ariaLabel="Contact Us">Contact Us</FooterLink></li>
+              <li><FooterLink href="/privacy-policy" onClick={handleNavigation} ariaLabel="View Privacy Policy">Privacy Policy</FooterLink></li>
+              <li><FooterLink href="/terms-of-service" onClick={handleNavigation} ariaLabel="View Terms of Service">Terms of Service</FooterLink></li>
+              <li><FooterLink href="/testimonials" onClick={handleNavigation} ariaLabel="View Testimonials">Testimonials</FooterLink></li>
             </ul>
           </div>
         </div>

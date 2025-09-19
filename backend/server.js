@@ -56,6 +56,7 @@ db.connect((err) => {
     process.exit(1);
   }
   console.log('MySQL Connected');
+
   
   // JWT Authentication Middleware
   const authenticateToken = (req, res, next) => {
@@ -89,7 +90,8 @@ db.connect((err) => {
   app.use('/api/content', contentRoutes(db));
   app.use('/api/dashboard', dashboardRoutes(db));
   app.use('/api/exam-papers', examPapersRoutes(db));
-  app.use('/api/partners', partnersRoutes(db));  
+  app.use('/api/partners', partnersRoutes(db));
+
   // Start server
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

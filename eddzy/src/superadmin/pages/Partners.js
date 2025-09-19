@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col } from 'react-bootstrap';
-import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity } from 'react-icons/fa';
+import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity, FaCheck } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
 const Partners = () => {
@@ -37,10 +36,11 @@ const Partners = () => {
   
   // New state for college assignment
   const [colleges, setColleges] = useState([]);
-  const [partnerColleges, setPartnerColleges] = useState([]);
-  const [selectedCollege, setSelectedCollege] = useState('');
-  const [commissionRanges, setCommissionRanges] = useState([{ range: '', commission: '' }]);
-  const [editingCollegeIndex, setEditingCollegeIndex] = useState(-1);
+  const [selectedColleges, setSelectedColleges] = useState([]);
+  const [collegeRanges, setCollegeRanges] = useState({});
+  const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
+  const [collegeSearch, setCollegeSearch] = useState('');
+  const [filteredColleges, setFilteredColleges] = useState([]);
 
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
@@ -86,6 +86,18 @@ const Partners = () => {
     }
   }, [partnerSearch, partners]);
 
+  useEffect(() => {
+    // Filter colleges based on search term
+    if (collegeSearch) {
+      const filtered = colleges.filter(college => 
+        college.name.toLowerCase().includes(collegeSearch.toLowerCase())
+      );
+      setFilteredColleges(filtered);
+    } else {
+      setFilteredColleges(colleges);
+    }
+  }, [collegeSearch, colleges]);
+
   const fetchColleges = async () => {
     try {
       const token = getAuthToken();
@@ -97,6 +109,7 @@ const Partners = () => {
       const data = await response.json();
       if (data.success) {
         setColleges(data.colleges);
+        setFilteredColleges(data.colleges);
       } else {
         setError(data.message || 'Failed to fetch colleges');
       }
@@ -235,36 +248,24 @@ const Partners = () => {
   const handleEditClick = (partner) => {
     setEditingPartner(partner);
     
-    // Check if partner already has college commissions data
-    if (partner.college_commissions) {
-      try {
-        // Parse the JSON data from the partner object
-        const collegesData = typeof partner.college_commissions === 'string' 
-          ? JSON.parse(partner.college_commissions) 
-          : partner.college_commissions;
-        
-        // Convert the format to use range strings instead of min/max
-        const formattedColleges = collegesData.map(college => ({
-          ...college,
-          commissionRanges: college.commissionRanges.map(range => ({
+    // Initialize college selection and ranges
+    const selectedIds = [];
+    const ranges = {};
+    
+    if (partner.college_commissions && partner.college_commissions.length > 0) {
+      partner.college_commissions.forEach(college => {
+        selectedIds.push(college.collegeId);
+        if (college.commissionRanges && college.commissionRanges.length > 0) {
+          ranges[college.collegeId] = college.commissionRanges.map(range => ({
             range: `${range.min}:${range.max || '∞'}`,
-            commission: range.commission
-          }))
-        }));
-        
-        setPartnerColleges(formattedColleges || []);
-      } catch (err) {
-        console.error('Error parsing college commissions JSON:', err);
-        setPartnerColleges([]);
-      }
-    } else {
-      setPartnerColleges([]);
+            commission: range.commission.toString()
+          }));
+        }
+      });
     }
     
-    // Reset editing state
-    setSelectedCollege('');
-    setCommissionRanges([{ range: '', commission: '' }]);
-    setEditingCollegeIndex(-1);
+    setSelectedColleges(selectedIds);
+    setCollegeRanges(ranges);
     
     setShowEditModal(true);
   };
@@ -349,18 +350,22 @@ const Partners = () => {
     try {
       const token = getAuthToken();
       
-      // Convert commission ranges to the format expected by the backend
-      const formattedPartnerColleges = partnerColleges.map(college => ({
-        ...college,
-        commissionRanges: college.commissionRanges.map(range => {
-          const [min, max] = range.range.split(':');
-          return {
-            min: parseInt(min) || 0,
-            max: max === '∞' ? null : parseInt(max) || null,
-            commission: parseFloat(range.commission) || 0
-          };
-        })
-      }));
+      // Format the college commissions data
+      const formattedPartnerColleges = selectedColleges.map(collegeId => {
+        const college = colleges.find(c => c.id === collegeId);
+        return {
+          collegeId,
+          collegeName: college?.name || '',
+          commissionRanges: (collegeRanges[collegeId] || []).map(range => {
+            const [min, max] = range.range.split(':');
+            return {
+              min: parseInt(min) || 0,
+              max: max === '∞' ? null : parseInt(max) || null,
+              commission: parseFloat(range.commission) || 0
+            };
+          })
+        };
+      });
       
       const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
         method: 'PUT',
@@ -705,90 +710,86 @@ const Partners = () => {
     }
   };
 
-  // College assignment handlers
-  const handleCollegeSelect = (e) => {
-    const collegeId = e.target.value;
-    setSelectedCollege(collegeId);
-    
-    // Reset commission ranges when college changes
-    setCommissionRanges([{ range: '', commission: '' }]);
-    
-    // If college is already assigned, load its commission ranges
-    const existingCollege = partnerColleges.find(pc => pc.collegeId === collegeId);
-    if (existingCollege && existingCollege.commissionRanges.length > 0) {
-      setCommissionRanges(existingCollege.commissionRanges);
-    }
+  // College selection handlers
+  const handleCollegeCheckboxChange = (collegeId) => {
+    setSelectedColleges(prev => {
+      const isSelected = prev.includes(collegeId);
+      let newSelection;
+      
+      if (isSelected) {
+        // Remove college from selection
+        newSelection = prev.filter(id => id !== collegeId);
+        
+        // Remove ranges for this college
+        setCollegeRanges(prevRanges => {
+          const newRanges = { ...prevRanges };
+          delete newRanges[collegeId];
+          return newRanges;
+        });
+      } else {
+        // Add college to selection
+        newSelection = [...prev, collegeId];
+        
+        // Initialize ranges for this college
+        setCollegeRanges(prevRanges => ({
+          ...prevRanges,
+          [collegeId]: [{ range: '', commission: '' }]
+        }));
+      }
+      
+      return newSelection;
+    });
   };
 
-  const handleCommissionRangeChange = (index, field, value) => {
-    const newRanges = [...commissionRanges];
-    newRanges[index][field] = value;
-    setCommissionRanges(newRanges);
-  };
-
-  const addCommissionRange = () => {
-    setCommissionRanges([...commissionRanges, { range: '', commission: '' }]);
-  };
-
-  const removeCommissionRange = (index) => {
-    if (commissionRanges.length > 1) {
-      const newRanges = [...commissionRanges];
-      newRanges.splice(index, 1);
-      setCommissionRanges(newRanges);
-    }
-  };
-
-  const assignCollegeToPartner = () => {
-    if (!selectedCollege) return;
-    
-    const college = colleges.find(c => c.id === selectedCollege);
-    if (!college) return;
-    
-    // Check if college is already assigned
-    const existingIndex = partnerColleges.findIndex(pc => pc.collegeId === selectedCollege);
-    
-    if (existingIndex !== -1) {
-      // Update existing college commission ranges
-      const updatedPartnerColleges = [...partnerColleges];
-      updatedPartnerColleges[existingIndex] = {
-        ...updatedPartnerColleges[existingIndex],
-        commissionRanges: commissionRanges
+  const handleCollegeRangeChange = (collegeId, index, field, value) => {
+    setCollegeRanges(prev => {
+      const newRanges = { ...prev };
+      if (!newRanges[collegeId]) {
+        newRanges[collegeId] = [{ range: '', commission: '' }];
+      }
+      
+      newRanges[collegeId][index] = {
+        ...newRanges[collegeId][index],
+        [field]: value
       };
-      setPartnerColleges(updatedPartnerColleges);
-    } else {
-      // Add new college with commission ranges
-      setPartnerColleges([
-        ...partnerColleges,
-        {
-          collegeId: selectedCollege,
-          collegeName: college.name,
-          commissionRanges: commissionRanges
-        }
-      ]);
-    }
-    
-    // Reset selection
-    setSelectedCollege('');
-    setCommissionRanges([{ range: '', commission: '' }]);
-    setEditingCollegeIndex(-1);
+      
+      return newRanges;
+    });
   };
 
-  const editCollegeCommission = (index) => {
-    const college = partnerColleges[index];
-    setSelectedCollege(college.collegeId);
-    setCommissionRanges([...college.commissionRanges]);
-    setEditingCollegeIndex(index);
+  const addCollegeRange = (collegeId) => {
+    setCollegeRanges(prev => {
+      const newRanges = { ...prev };
+      if (!newRanges[collegeId]) {
+        newRanges[collegeId] = [];
+      }
+      
+      newRanges[collegeId] = [
+        ...newRanges[collegeId],
+        { range: '', commission: '' }
+      ];
+      
+      return newRanges;
+    });
   };
 
-  const removeCollegeFromPartner = (collegeId) => {
-    setPartnerColleges(partnerColleges.filter(pc => pc.collegeId !== collegeId));
-    
-    // If we're editing this college, reset the form
-    if (selectedCollege === collegeId) {
-      setSelectedCollege('');
-      setCommissionRanges([{ range: '', commission: '' }]);
-      setEditingCollegeIndex(-1);
-    }
+  const removeCollegeRange = (collegeId, index) => {
+    setCollegeRanges(prev => {
+      const newRanges = { ...prev };
+      if (newRanges[collegeId] && newRanges[collegeId].length > 1) {
+        newRanges[collegeId] = newRanges[collegeId].filter((_, i) => i !== index);
+      }
+      return newRanges;
+    });
+  };
+
+  const removeCollege = (collegeId) => {
+    setSelectedColleges(prev => prev.filter(id => id !== collegeId));
+    setCollegeRanges(prev => {
+      const newRanges = { ...prev };
+      delete newRanges[collegeId];
+      return newRanges;
+    });
   };
 
   // Function to get status badge color
@@ -931,7 +932,7 @@ const Partners = () => {
   };
 
   // Chart components
-  const PartnerViewLineChart = ({ labels, data }) => {
+  const PartnerLineChart = ({ labels, data }) => {
     const width = 600;
     const height = 200;
     const m = { top: 20, right: 20, bottom: 30, left: 40 };
@@ -979,7 +980,7 @@ const Partners = () => {
     );
   };
 
-  const PartnerViewBarChart = ({ labels, series }) => {
+  const PartnerBarChart = ({ labels, series }) => {
     const width = 600;
     const height = 220;
     const marg = { top: 10, right: 20, bottom: 30, left: 40 };
@@ -1446,130 +1447,118 @@ const Partners = () => {
             <div className="mt-4">
               <h5>College Assignments</h5>
               
-              <Row className="mb-3">
-                <Col md={4}>
-                  <Form.Group>
-                    <Form.Label>Select College</Form.Label>
-                    <Form.Select 
-                      value={selectedCollege}
-                      onChange={handleCollegeSelect}
-                    >
-                      <option value="">Select a college</option>
-                      {colleges.map(college => (
-                        <option key={college.id} value={college.id}>
-                          {college.name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                
-                <Col md={8}>
-                  <Form.Group>
-                    <Form.Label>Commission Ranges</Form.Label>
-                    {commissionRanges.map((range, index) => (
-                      <Row key={index} className="mb-2">
-                        <Col>
-                          <InputGroup>
-                            <Form.Control
-                              type="text"
-                              placeholder="Range (e.g., 1:10)"
-                              value={range.range}
-                              onChange={(e) => handleCommissionRangeChange(index, 'range', e.target.value)}
-                            />
-                            <InputGroup.Text>%</InputGroup.Text>
-                          </InputGroup>
-                        </Col>
-                        <Col>
-                          <InputGroup>
-                            <Form.Control
-                              type="number"
-                              placeholder="Commission %"
-                              value={range.commission}
-                              onChange={(e) => handleCommissionRangeChange(index, 'commission', e.target.value)}
-                              min="0"
-                              max="100"
-                              step="0.1"
-                            />
-                            <InputGroup.Text>%</InputGroup.Text>
-                          </InputGroup>
-                        </Col>
-                        <Col xs="auto">
-                          <Button 
-                            variant="outline-danger" 
-                            size="sm"
-                            onClick={() => removeCommissionRange(index)}
-                            disabled={commissionRanges.length <= 1}
-                          >
-                            <FaTrash />
-                          </Button>
-                        </Col>
-                      </Row>
-                    ))}
-                    <Button 
-                      variant="outline-primary" 
-                      size="sm"
-                      onClick={addCommissionRange}
-                      className="mt-2"
-                    >
-                      <FaPlus className="me-1" /> Add Range
-                    </Button>
-                  </Form.Group>
-                </Col>
-              </Row>
+              <Form.Group className="mb-3">
+                <Form.Label>Select Colleges</Form.Label>
+                <Dropdown show={showCollegeDropdown} onToggle={setShowCollegeDropdown}>
+                  <Dropdown.Toggle variant="outline-secondary" className="w-100 text-start">
+                    {selectedColleges.length > 0 
+                      ? `${selectedColleges.length} college${selectedColleges.length > 1 ? 'es' : ''} selected` 
+                      : 'Select colleges'}
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu className="w-100 p-0" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <div className="p-2 border-bottom">
+                      <FormControl
+                        placeholder="Search colleges..."
+                        value={collegeSearch}
+                        onChange={(e) => setCollegeSearch(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    </div>
+                    {filteredColleges.length > 0 ? (
+                      filteredColleges.map(college => (
+                        <div key={college.id} className="px-3 py-2">
+                          <Form.Check 
+                            type="checkbox"
+                            id={`college-${college.id}`}
+                            label={college.name}
+                            checked={selectedColleges.includes(college.id)}
+                            onChange={() => handleCollegeCheckboxChange(college.id)}
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="px-3 py-2 text-muted">No colleges found</div>
+                    )}
+                  </Dropdown.Menu>
+                </Dropdown>
+              </Form.Group>
               
-              <Button 
-                variant="primary" 
-                onClick={assignCollegeToPartner}
-                disabled={!selectedCollege}
-                className="mb-3"
-              >
-                {editingCollegeIndex >= 0 ? 'Update College Commission' : 'Assign College to Partner'}
-              </Button>
-              
-              {partnerColleges.length > 0 && (
+              {selectedColleges.length > 0 && (
                 <div>
-                  <h6>Assigned Colleges</h6>
-                  <Table striped bordered hover size="sm">
-                    <thead>
-                      <tr>
-                        <th>College Name</th>
-                        <th>Commission Ranges</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {partnerColleges.map((college, index) => (
-                        <tr key={college.collegeId}>
-                          <td>{college.collegeName}</td>
-                          <td>
-                            {college.commissionRanges.map((range, idx) => (
-                              <Badge key={idx} bg="info" className="me-1">
-                                {range.range}: {range.commission}%
-                              </Badge>
-                            ))}
-                          </td>
-                          <td>
-                            <Button 
-                              variant="outline-primary" 
-                              size="sm"
-                              className="me-2"
-                              onClick={() => editCollegeCommission(index)}
-                            >
-                              <FaEdit />
-                            </Button>
-                            <Button 
-                              variant="outline-danger" 
-                              size="sm"
-                              onClick={() => removeCollegeFromPartner(college.collegeId)}
-                            >
-                              <FaTrash />
-                            </Button>
-                          </td>
+                  <h6>College Assignment</h6>
+                  <div className="college-assignment-table" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <Table striped bordered hover size="sm">
+                      <thead>
+                        <tr>
+                          <th>College Name</th>
+                          <th>Range</th>
+                          <th>Commission (%)</th>
+                          <th style={{ width: '80px' }}>Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </Table>
+                      </thead>
+                      <tbody>
+                        {selectedColleges.map(collegeId => {
+                          const college = colleges.find(c => c.id === collegeId);
+                          const ranges = collegeRanges[collegeId] || [{ range: '', commission: '' }];
+                          
+                          return ranges.map((range, index) => (
+                            <tr key={`${collegeId}-${index}`}>
+                              {index === 0 && (
+                                <td rowSpan={ranges.length}>
+                                  {college?.name}
+                                </td>
+                              )}
+                              <td>
+                                <Form.Control
+                                  type="text"
+                                  placeholder="Range (e.g., 1:10)"
+                                  value={range.range}
+                                  onChange={(e) => handleCollegeRangeChange(
+                                    collegeId, index, 'range', e.target.value
+                                  )}
+                                />
+                              </td>
+                              <td>
+                                <Form.Control
+                                  type="number"
+                                  placeholder="Commission %"
+                                  value={range.commission}
+                                  onChange={(e) => handleCollegeRangeChange(
+                                    collegeId, index, 'commission', e.target.value
+                                  )}
+                                  min="0"
+                                  max="100"
+                                  step="0.1"
+                                />
+                              </td>
+                              <td>
+                                {index === ranges.length - 1 ? (
+                                  <Button 
+                                    variant="outline-primary" 
+                                    size="sm"
+                                    onClick={() => addCollegeRange(collegeId)}
+                                    title="Add Range"
+                                  >
+                                    <FaPlus />
+                                  </Button>
+                                ) : (
+                                  <Button 
+                                    variant="outline-danger" 
+                                    size="sm"
+                                    onClick={() => removeCollegeRange(collegeId, index)}
+                                    title="Remove Range"
+                                    disabled={ranges.length <= 1}
+                                  >
+                                    <FaTrash />
+                                  </Button>
+                                )}
+                              </td>
+                            </tr>
+                          ));
+                        })}
+                      </tbody>
+                    </Table>
+                  </div>
                 </div>
               )}
             </div>
@@ -1852,7 +1841,7 @@ const Partners = () => {
                   <div className="charts-spacing">
                     <div className="chart-panel">
                       <div className="chart-title">Student Growth</div>
-                      <PartnerViewLineChart 
+                      <PartnerLineChart 
                         labels={computePartnerMetrics().months} 
                         data={computePartnerMetrics().usersTrend} 
                       />
@@ -1860,7 +1849,7 @@ const Partners = () => {
                     <div className="chart-gap" />
                     <div className="chart-panel">
                       <div className="chart-title">Revenue & Commission</div>
-                      <PartnerViewBarChart 
+                      <PartnerBarChart 
                         labels={computePartnerMetrics().months} 
                         series={[
                           { label: "Revenue", values: computePartnerMetrics().revenuePerMonth, color: "#86efac" },

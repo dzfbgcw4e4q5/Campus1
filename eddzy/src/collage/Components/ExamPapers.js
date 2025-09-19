@@ -1,4 +1,4 @@
-// src/collage/Components/ExamPapers.js
+// src/college/Components/ExamPapers.js
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
@@ -235,7 +235,7 @@ const handleSubmit = async (e) => {
               <button>
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/collage/profile")}>
+              <button onClick={() => navigate("/college/profile")}>
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -262,7 +262,7 @@ const handleSubmit = async (e) => {
               <button>
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/collage/profile")}>
+              <button onClick={() => navigate("/college/profile")}>
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -289,7 +289,7 @@ const handleSubmit = async (e) => {
             <button>
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/collage/profile")}>
+            <button onClick={() => navigate("/college/profile")}>
               <i className="fa-solid fa-user"></i>
             </button>
           </div>

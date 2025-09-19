@@ -67,18 +67,18 @@ const AdminProtected = ({ children }) => {
   const isAdminAuthenticated = !!localStorage.getItem('adminToken');
   return isAdminAuthenticated ? children : <Navigate to="/superadmin/login" replace />;
 };
-// Collage auth protection uses localStorage flag "isLoggedIn"
-const CollageProtected = ({ children }) => {
-  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
-  return isCollageAuthenticated ? children : <Navigate to="/collage/login" replace />;
+// College auth protection uses localStorage flag "isLoggedIn"
+const CollegeProtected = ({ children }) => {
+  const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollegeAuthenticated ? children : <Navigate to="/college/login" replace />;
 };
-const CollageLoginRoute = () => {
-  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
-  return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageLogin />;
+const CollegeLoginRoute = () => {
+  const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollegeAuthenticated ? <Navigate to="/college/dashboard" replace /> : <CollageLogin />;
 };
-const CollageRegisterRoute = () => {
-  const isCollageAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
-  return isCollageAuthenticated ? <Navigate to="/collage/dashboard" replace /> : <CollageRegister />;
+const CollegeRegisterRoute = () => {
+  const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
+  return isCollegeAuthenticated ? <Navigate to="/college/dashboard" replace /> : <CollageRegister />;
 };
 // Partner auth protection
 const PartnerProtected = ({ children }) => {
@@ -159,12 +159,12 @@ const App = () => {
           </Route>
         </Route>
 
-        {/* Collage routes (login/register public; rest protected) */}
-        <Route path="/collage">
-          <Route index element={<Navigate to="/collage/login" replace />} />
-          <Route path="login" element={<CollageLoginRoute />} />
-          <Route path="register" element={<CollageRegisterRoute />} />
-          <Route element={<CollageProtected><Outlet /></CollageProtected>} >
+        {/* College routes (login/register public; rest protected) */}
+        <Route path="/college">
+          <Route index element={<Navigate to="/college/login" replace />} />
+          <Route path="login" element={<CollegeLoginRoute />} />
+          <Route path="register" element={<CollegeRegisterRoute />} />
+          <Route element={<CollegeProtected><Outlet /></CollegeProtected>} >
             <Route path="dashboard" element={<CollageDashboard />} />
             <Route path="notifications" element={<CollageNotifications />} />
             <Route path="users" element={<CollageUsers />} />

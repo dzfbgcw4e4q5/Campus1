@@ -149,7 +149,7 @@ function Dashboard() {
               <button>
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/collage/profile")}>
+              <button onClick={() => navigate("/college/profile")}>
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -177,7 +177,7 @@ function Dashboard() {
               <button>
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/collage/profile")}>
+              <button onClick={() => navigate("/college/profile")}>
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -206,7 +206,7 @@ function Dashboard() {
             <button>
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/collage/profile")}>
+            <button onClick={() => navigate("/college/profile")}>
               <i className="fa-solid fa-user"></i>
             </button>
           </div>
@@ -323,16 +323,16 @@ function Dashboard() {
                   <i className="fa-solid fa-bolt"></i>
                 </div>
                 <div className="dashboard-action-buttons">
-                  <button onClick={() => navigate("/collage/users")}>
+                  <button onClick={() => navigate("/college/users")}>
                     <i className="fa-solid fa-users"></i> View Users
                   </button>
-                  <button onClick={() => navigate("/collage/programs")}>
+                  <button onClick={() => navigate("/college/programs")}>
                     <i className="fa-solid fa-layer-group"></i> View Programs
                   </button>
-                  <button onClick={() => navigate("/collage/exam-papers")}>
+                  <button onClick={() => navigate("/college/exam-papers")}>
                     <i className="fa-solid fa-file-lines"></i> Exam Papers
                   </button>
-                  <button onClick={() => navigate("/collage/contactus")}>
+                  <button onClick={() => navigate("/college/contactus")}>
                     <i className="fa-solid fa-envelope"></i> Contact Support
                   </button>
                 </div>

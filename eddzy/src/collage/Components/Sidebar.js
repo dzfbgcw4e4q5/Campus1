@@ -85,7 +85,7 @@ function Sidebar() {
       localStorage.removeItem("adminProfile");
       localStorage.removeItem("tokenExpiration");
       localStorage.removeItem("adminToken");
-      navigate("/collage/login");
+      navigate("/college/login");
     }
   };
   
@@ -93,9 +93,9 @@ function Sidebar() {
       if (route) {
         // Special handling for exam-papers route
         if (route === "/exam-papers") {
-          navigate("/collage/exam-papers");
+          navigate("/college/exam-papers");
         } else {
-          navigate(`/collage${route}`);
+          navigate(`/college${route}`);
         }
         document.querySelector(".colg_menu")?.classList.remove("active");
       }
@@ -186,7 +186,7 @@ function Sidebar() {
             <li
               id="dashboardMenu"
               onClick={handleSidebarNav("/dashboard")}
-              className={location.pathname === "/collage/dashboard" ? "active" : ""}
+              className={location.pathname === "/college/dashboard" ? "active" : ""}
             >
               <i className="fa-solid fa-gauge"></i>
               <span>Dashboard</span>
@@ -194,7 +194,7 @@ function Sidebar() {
             <li
               id="usersMenu"
               onClick={handleSidebarNav("/users")}
-              className={location.pathname === "/collage/users" ? "active" : ""}
+              className={location.pathname === "/college/users" ? "active" : ""}
             >
               <i className="fa-solid fa-users"></i>
               <span>Users</span>
@@ -202,7 +202,7 @@ function Sidebar() {
             <li
               id="programsMenu"
               onClick={handleSidebarNav("/programs")}
-              className={location.pathname === "/collage/programs" ? "active" : ""}
+              className={location.pathname === "/college/programs" ? "active" : ""}
             >
               <i className="fa-solid fa-layer-group"></i>
               <span>Programs</span>
@@ -211,7 +211,7 @@ function Sidebar() {
             <li
               id="examPapersMenu"
               onClick={handleSidebarNav("/exam-papers")}
-              className={location.pathname === "/collage/exam-papers" ? "active" : ""}
+              className={location.pathname === "/college/exam-papers" ? "active" : ""}
             >
               <i className="fa-solid fa-file-lines"></i>
               <span>Exam Papers</span>
@@ -220,7 +220,7 @@ function Sidebar() {
             <li
               id="notificationsMenu"
               onClick={handleSidebarNav("/notifications")}
-              className={location.pathname === "/collage/notifications" ? "active" : ""}
+              className={location.pathname === "/college/notifications" ? "active" : ""}
             >
               <i className="fa-solid fa-bell"></i>
               <span>Notifications</span>

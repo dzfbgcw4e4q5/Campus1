@@ -111,7 +111,7 @@ function Profile() {
         // Session expired or unauthorized, force logout
         localStorage.removeItem("isLoggedIn");
         localStorage.removeItem("adminProfile");
-        window.location.href = "/collage/login";
+        window.location.href = "/college/login";
         return;
       }
       if (!res.ok) {
@@ -139,7 +139,7 @@ function Profile() {
             <button>
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/collage/profile")}>
+            <button onClick={() => navigate("/college/profile")}>
               <i className="fa-solid fa-user"></i>
             </button>
           </div>

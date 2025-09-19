@@ -63,6 +63,8 @@ const Dashboard = () => {
   const partnerId = dashboardData.partnerId || "";
   const commission = dashboardData.commission || 0;
 
+  
+
   // Compute last 12 months
   const now = new Date();
   const monthDates = [];

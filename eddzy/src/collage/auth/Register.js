@@ -213,7 +213,7 @@ function Register() {
         return;
       }
       
-      navigate('/collage/login');
+      navigate('/college/login');
     } catch (err) {
       setError('Registration failed. Please try again.');
     } finally {
@@ -252,7 +252,7 @@ function Register() {
         return;
       }
       
-      navigate('/collage/login');
+      navigate('/college/login');
     } catch (err) {
       setError('OTP verification failed. Please try again.');
     } finally {
@@ -529,7 +529,7 @@ function Register() {
                 </button>
                 
                 <div className="signup-link">
-                  Already have an account? <Link to="/collage/login">Login Now</Link>
+                  Already have an account? <Link to="/college/login">Login Now</Link>
                 </div>
               </>
             )}

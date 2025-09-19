@@ -39,7 +39,7 @@ function Login() {
       localStorage.setItem("isLoggedIn", "true");
       localStorage.setItem("adminProfile", JSON.stringify(data.admin));
       
-      navigate("/collage/dashboard");
+      navigate("/college/dashboard");
     } catch (err) {
       console.error("Login error:", err);
       setError("Login failed. Please try again.");
@@ -156,7 +156,7 @@ function Login() {
             </div>
             
             <div className="signup-link">
-              Don't have an account? <Link to="/collage/register">Sign Up Now</Link>
+              Don't have an account? <Link to="/college/register">Sign Up Now</Link>
             </div>
           </form>
         </div>
