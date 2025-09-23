@@ -13,13 +13,11 @@ const AdministrationDetails = () => {
   const [hoveredCard, setHoveredCard] = useState(null);
   const [copiedIndex, setCopiedIndex] = useState(null);
 
-  // Update time every second for the header
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  // Fetch administration data from backend
   useEffect(() => {
     const fetchAdminData = async () => {
       try {
@@ -108,7 +106,6 @@ const AdministrationDetails = () => {
 
   return (
     <div className="admin-container">
-      {/* Header Banner */}
       <div className="header-banner">
         <div className="header-banner__left">
           <div className="header-banner__icon" aria-hidden>💼</div>
@@ -116,7 +113,7 @@ const AdministrationDetails = () => {
             <div className="header-banner__title">Administration Details</div>
           </div>
         </div>
-        <div className="header-banner__right">
+        <div className="header-banner__right desktop-only">
           <div className="time-chip">
             <span className="time-chip__dot" />
             {formattedTime}

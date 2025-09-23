@@ -1890,7 +1890,6 @@ const Partners = () => {
                     <h4 className="title">Dashboard</h4>
                     <div className="partner-badge">
                       <div className="badge-item"><strong>Partner ID:</strong> {partnerDashboardData.partnerId || "N/A"}</div>
-                      <div className="badge-item"><strong>Commission (%):</strong> {partnerDashboardData.commission || "N/A"}</div>
                     </div>
                   </div>
 

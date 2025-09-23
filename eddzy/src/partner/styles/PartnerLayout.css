@@ -1,0 +1,55 @@
+/* Add these styles to Dashboard.css */
+
+/* Mobile menu button */
+.mobile-menu-button {
+  display: none;
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 1001;
+  background: #a3d9f7ff;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  transition: background 0.3s;
+}
+
+.mobile-menu-button:hover {
+  background: #7ec8e3;
+}
+
+/* Mobile menu overlay */
+.mobile-menu-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+/* Responsive styles */
+@media screen and (max-width: 768px) {
+  .mobile-menu-button {
+    display: flex;
+  }
+  
+  .mobile-menu-overlay.active {
+    display: block;
+  }
+  
+  nav {
+    width: 70% !important;
+  }
+  
+  .partner-content {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+}

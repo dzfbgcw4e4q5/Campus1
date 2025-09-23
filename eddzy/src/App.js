@@ -53,6 +53,8 @@ import PartnerUsers from './partner/components/Users';
 import PartnerNavbar from './partner/components/Navbar';
 import PaymentHistory from './partner/components/PaymentHistory';
 import PartnerNotifications from './partner/components/PartnerNotifications';
+import PartnerLayout from './partner/components/PartnerLayout'; 
+
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -107,17 +109,7 @@ const UserLayout = () => {
     </>
   );
 };
-// Partner Layout with Navbar
-const PartnerLayout = () => {
-  return (
-    <div style={{ display: 'flex' }}>
-      <PartnerNavbar />
-      <div style={{ marginLeft: '15%', padding: '20px', width: '85%' }}>
-        <Outlet />
-      </div>
-    </div>
-  );
-};
+
 const App = () => {
   return (
     <Router>
@@ -155,7 +147,7 @@ const App = () => {
             <Route path="users" element={<PartnerUsers />} />
             <Route path="payment-history" element={<PaymentHistory />} />
             <Route path="contact" element={<Contact />} />
-            <Route path="/partner/notifications" element={<PartnerNotifications />} />
+            <Route path="notifications" element={<PartnerNotifications />} />
           </Route>
         </Route>
 

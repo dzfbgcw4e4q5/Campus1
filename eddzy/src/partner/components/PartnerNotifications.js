@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { BASE_URL } from "../../config"; // Adjust the import path as needed
+import { BASE_URL } from "../../config";
 
 const PartnerNotifications = () => {
   const navigate = useNavigate();
@@ -9,7 +9,6 @@ const PartnerNotifications = () => {
   const [error, setError] = useState(null);
   const [partnerId, setPartnerId] = useState(null);
 
-  // Get partner ID from localStorage (assuming it's stored there after login)
   useEffect(() => {
     try {
       const partnerDataString = localStorage.getItem("partnerData");
@@ -32,7 +31,6 @@ const PartnerNotifications = () => {
     }
   }, []);
 
-  // Fetch notifications when partnerId is available
   useEffect(() => {
     if (partnerId) {
       fetchNotifications();
@@ -55,8 +53,135 @@ const PartnerNotifications = () => {
   };
 
   const handleLoginRedirect = () => {
-    // Redirect to login page
     navigate("/partner-login");
+  };
+
+  const styles = {
+    container: {
+      width: "100%",
+      marginLeft: "15px",
+      padding: "20px",
+      fontFamily: "Arial, sans-serif",
+    },
+    header: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: "20px",
+      paddingBottom: "10px",
+      borderBottom: "1px solid #eee",
+    },
+    headerActions: {
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+    },
+    unreadCount: {
+      fontSize: "14px",
+      color: "#666",
+      marginRight: "10px",
+    },
+    notificationList: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "10px",
+    },
+    notificationItem: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      padding: "15px",
+      borderRadius: "8px",
+      border: "1px solid #d9d9d9",
+      boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+    },
+    notificationContent: {
+      flex: 1,
+    },
+    notificationMessage: {
+      fontSize: "16px",
+      marginBottom: "5px",
+      fontWeight: "500",
+    },
+    notificationBody: {
+      fontSize: "14px",
+      marginBottom: "5px",
+      color: "#5f6368",
+      lineHeight: "1.4",
+    },
+    notificationTime: {
+      fontSize: "12px",
+      color: "#666",
+      marginBottom: "5px",
+    },
+    failedStatus: {
+      fontSize: "12px",
+      color: "#ff4d4f",
+      fontWeight: "500",
+    },
+    noNotifications: {
+      textAlign: "center",
+      padding: "40px 20px",
+      color: "#666",
+    },
+    noNotificationsIcon: {
+      fontSize: "48px",
+      marginBottom: "20px",
+    },
+    noNotificationsText: {
+      fontSize: "14px",
+      marginTop: "10px",
+    },
+    loading: {
+      textAlign: "center",
+      padding: "40px",
+      color: "#666",
+    },
+    error: {
+      textAlign: "center",
+      padding: "40px",
+      color: "#ff4d4f",
+      backgroundColor: "#fff2f0",
+      borderRadius: "8px",
+    },
+    retryButton: {
+      marginTop: "10px",
+      padding: "6px 12px",
+      background: "#1890ff",
+      color: "white",
+      border: "none",
+      borderRadius: "4px",
+      fontSize: "14px",
+      cursor: "pointer",
+    },
+    
+    /* Mobile styles */
+    "@media (max-width: 768px)": {
+      container: {
+        marginLeft: 0,
+        padding: "15px",
+        width: "100%",
+      },
+      header: {
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: "10px",
+      },
+      notificationItem: {
+        flexDirection: "column",
+        padding: "12px",
+      },
+      notificationMessage: {
+        fontSize: "14px",
+        marginBottom: "8px",
+      },
+      notificationBody: {
+        fontSize: "13px",
+      },
+      notificationTime: {
+        fontSize: "11px",
+      },
+    }
   };
 
   if (loading) {
@@ -139,106 +264,6 @@ const PartnerNotifications = () => {
       )}
     </div>
   );
-};
-
-const styles = {
-  container: {
-    width:"100%",
-    marginleft:"15px",
-    padding: "20px",
-    fontFamily: "Arial, sans-serif",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "20px",
-    paddingBottom: "10px",
-    borderBottom: "1px solid #eee",
-  },
-  headerActions: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-  },
-  unreadCount: {
-    fontSize: "14px",
-    color: "#666",
-    marginRight: "10px",
-  },
-  notificationList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-  },
-  notificationItem: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    padding: "15px",
-    borderRadius: "8px",
-    border: "1px solid #d9d9d9",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-  },
-  notificationContent: {
-    flex: 1,
-  },
-  notificationMessage: {
-    fontSize: "16px",
-    marginBottom: "5px",
-    fontWeight: "500",
-  },
-  notificationBody: {
-    fontSize: "14px",
-    marginBottom: "5px",
-    color: "#5f6368",
-    lineHeight: "1.4",
-  },
-  notificationTime: {
-    fontSize: "12px",
-    color: "#666",
-    marginBottom: "5px",
-  },
-  failedStatus: {
-    fontSize: "12px",
-    color: "#ff4d4f",
-    fontWeight: "500",
-  },
-  noNotifications: {
-    textAlign: "center",
-    padding: "40px 20px",
-    color: "#666",
-  },
-  noNotificationsIcon: {
-    fontSize: "48px",
-    marginBottom: "20px",
-  },
-  noNotificationsText: {
-    fontSize: "14px",
-    marginTop: "10px",
-  },
-  loading: {
-    textAlign: "center",
-    padding: "40px",
-    color: "#666",
-  },
-  error: {
-    textAlign: "center",
-    padding: "40px",
-    color: "#ff4d4f",
-    backgroundColor: "#fff2f0",
-    borderRadius: "8px",
-  },
-  retryButton: {
-    marginTop: "10px",
-    padding: "6px 12px",
-    background: "#1890ff",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "14px",
-    cursor: "pointer",
-  },
 };
 
 export default PartnerNotifications;

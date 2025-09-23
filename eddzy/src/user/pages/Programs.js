@@ -4,7 +4,7 @@ import { BASE_URL } from "../../config";
 import { MdSchool, MdComputer, MdBusiness, MdScience, MdEngineering } from 'react-icons/md';
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
-const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
+const getImageUrl = (u) => (!u ? "" : u.startsWith("https") ? u : `${API_ORIGIN}${u}`);
 const Programs = () => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -51,7 +51,7 @@ module.exports = (db) => {
 // In routes/content.js, make sure you have this endpoint
 router.get('/user/courses', verifyToken, (req, res) => {
   const userEmail = req.user.email;
-  
+
   const query = `
     SELECT e.id, e.course_id, p.course as degree_courses, p.duration_value, p.duration_unit, 
            p.specialization, e.status, p.colg_id, p.university_name, e.course_completed,
@@ -60,7 +60,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
     JOIN programs p ON e.course_id = p.id
     WHERE e.email = ? AND e.paid_status = 'paid'
   `;
-  
+
   db.query(query, [userEmail], (err, results) => {
     if (err) {
       console.error('Error fetching paid courses:', err);
@@ -70,105 +70,139 @@ router.get('/user/courses', verifyToken, (req, res) => {
     res.json(results);
   });
 });
-  
-  // Get course content (videos, documents, materials) grouped by semester
   router.get('/user/courses/:courseId/content', verifyToken, (req, res) => {
-    const userEmail = req.user.email;
-    const courseId = req.params.courseId;
-    
-    // First verify the user has paid for this course
-    const verifyQuery = `
-      SELECT e.colg_id, p.course, p.specialization
-      FROM enroll e
-      JOIN programs p ON e.course_id = p.id
-      WHERE e.email = ? AND e.course_id = ? AND e.paid_status = 'paid'
+  const userEmail = req.user.email;
+  const courseId = req.params.courseId;
+
+  // Verify the user has paid for this course
+  const verifyQuery = `
+    SELECT e.colg_id, p.course, p.specialization, e.course_completed
+    FROM enroll e
+    JOIN programs p ON e.course_id = p.id
+    WHERE e.email = ? AND e.course_id = ? AND e.paid_status = 'paid'
+  `;
+
+  db.query(verifyQuery, [userEmail, courseId], (err, results) => {
+    if (err) {
+      console.error('Error verifying course enrollment:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+
+    if (results.length === 0) {
+      return res.status(403).json({ msg: 'Not enrolled in this course or payment not completed' });
+    }
+
+    const { colg_id, course, specialization, course_completed } = results[0];
+
+    // Get all content grouped by semester with completion status
+    const contentQuery = `
+      SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, 
+             NULL as file_name, NULL as file_path, NULL as file_size,
+             (SELECT completed FROM video_completions vc WHERE vc.video_id = v.id AND vc.user_email = ? AND vc.course_id = ?) as is_completed
+      FROM videos v
+      WHERE v.college_id = ? AND v.course = ? AND v.specialization = ?
+      UNION ALL
+      SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
+      FROM documents 
+      WHERE college_id = ? AND course = ? AND specialization = ?
+      UNION ALL
+      SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
+      FROM materials 
+      WHERE college_id = ? AND course = ? AND specialization = ?
+      ORDER BY semester, type, title
     `;
-    
-    db.query(verifyQuery, [userEmail, courseId], (err, results) => {
+
+    db.query(contentQuery, [userEmail, courseId, colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
       if (err) {
-        console.error('Error verifying course enrollment:', err);
+        console.error('Error fetching course content:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
-      
-      if (results.length === 0) {
-        return res.status(403).json({ msg: 'Not enrolled in this course or payment not completed' });
-      }
-      
-      const { colg_id, course, specialization } = results[0];
-      
-      // Get all content grouped by semester
-      const contentQuery = `
-        SELECT 'video' as type, id, title, url, description, semester, NULL as file_name, NULL as file_path, NULL as file_size
-        FROM videos 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        UNION ALL
-        SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size
-        FROM documents 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        UNION ALL
-        SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size
-        FROM materials 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        ORDER BY semester, type, title
-      `;
-      
-      db.query(contentQuery, [colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
-        if (err) {
-          console.error('Error fetching course content:', err);
-          return res.status(500).json({ msg: 'Server error' });
+
+      // Group content by semester and calculate course-wide video stats
+      const contentBySemester = {};
+      let totalVideos = 0;
+      let completedVideos = 0;
+      const completedVideosBySemester = {};
+
+      contentResults.forEach(item => {
+        const semester = item.semester || 'Semester 1';
+        if (!contentBySemester[semester]) {
+          contentBySemester[semester] = {
+            videos: [],
+            documents: [],
+            materials: []
+          };
+          completedVideosBySemester[semester] = { total: 0, completed: 0 };
         }
-        
-        // Group content by semester
-        const contentBySemester = {};
-        contentResults.forEach(item => {
-          const semester = item.semester || 'Semester 1';
-          if (!contentBySemester[semester]) {
-            contentBySemester[semester] = {
-              videos: [],
-              documents: [],
-              materials: []
-            };
+
+        if (item.type === 'video') {
+          contentBySemester[semester].videos.push({
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            description: item.description,
+            is_completed: item.is_completed === 1
+          });
+          completedVideosBySemester[semester].total += 1;
+          totalVideos += 1;
+          if (item.is_completed === 1) {
+            completedVideosBySemester[semester].completed += 1;
+            completedVideos += 1;
           }
-          
-          if (item.type === 'video') {
-            contentBySemester[semester].videos.push({
-              id: item.id,
-              title: item.title,
-              url: item.url,
-              description: item.description
-            });
-          } else if (item.type === 'document') {
-            contentBySemester[semester].documents.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          } else if (item.type === 'material') {
-            contentBySemester[semester].materials.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          }
-        });
-        
-        res.json(contentBySemester);
+        } else if (item.type === 'document') {
+          contentBySemester[semester].documents.push({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            file_name: item.file_name,
+            file_path: item.file_path,
+            file_size: item.file_size
+          });
+        } else if (item.type === 'material') {
+          contentBySemester[semester].materials.push({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            file_name: item.file_name,
+            file_path: item.file_path,
+            file_size: item.file_size
+          });
+        }
+      });
+
+      // Determine which semesters are unlocked
+      const semesters = Object.keys(contentBySemester).sort((a, b) => {
+        const numA = parseInt(a.match(/\d+/)?.[0] || 0);
+        const numB = parseInt(b.match(/\d+/)?.[0] || 0);
+        return numA - numB;
+      });
+      const unlockedSemesters = [semesters[0]];
+      for (let i = 0; i < semesters.length - 1; i++) {
+        const currentSemester = semesters[i];
+        if (completedVideosBySemester[currentSemester].total > 0 &&
+            completedVideosBySemester[currentSemester].total === completedVideosBySemester[currentSemester].completed) {
+          unlockedSemesters.push(semesters[i + 1]);
+        }
+      }
+
+      res.json({
+        course_id: courseId,
+        course,
+        specialization,
+        content: contentBySemester,
+        unlockedSemesters,
+        courseVideoStats: { totalVideos, completedVideos },
+        course_completed
       });
     });
   });
-  
-  // Add this endpoint after the existing /user/courses/:courseId/content endpoint
+});
+  // Get course content by course name
   router.get('/user/courses/byname/:courseName/content', verifyToken, (req, res) => {
     const userEmail = req.user.email;
     const courseName = req.params.courseName;
     
-    // First verify the user has paid for this course
+    // Verify the user has paid for this course
     const verifyQuery = `
       SELECT e.colg_id, p.id as course_id, p.course, p.specialization
       FROM enroll e
@@ -188,30 +222,33 @@ router.get('/user/courses', verifyToken, (req, res) => {
       
       const { colg_id, course_id, course, specialization } = results[0];
       
-      // Get all content grouped by semester
+      // Get all content grouped by semester with completion status
       const contentQuery = `
-        SELECT 'video' as type, id, title, url, description, semester, NULL as file_name, NULL as file_path, NULL as file_size
-        FROM videos 
-        WHERE college_id = ? AND course = ? AND specialization = ?
+        SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, 
+               NULL as file_name, NULL as file_path, NULL as file_size,
+               (SELECT completed FROM video_completions vc WHERE vc.video_id = v.id AND vc.user_email = ? AND vc.course_id = ?) as is_completed
+        FROM videos v
+        WHERE v.college_id = ? AND v.course = ? AND v.specialization = ?
         UNION ALL
-        SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size
+        SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
         FROM documents 
         WHERE college_id = ? AND course = ? AND specialization = ?
         UNION ALL
-        SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size
+        SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
         FROM materials 
         WHERE college_id = ? AND course = ? AND specialization = ?
         ORDER BY semester, type, title
       `;
       
-      db.query(contentQuery, [colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
+      db.query(contentQuery, [userEmail, course_id, colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
         if (err) {
           console.error('Error fetching course content:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
         
-        // Group content by semester
+        // Group content by semester and determine unlocked semesters
         const contentBySemester = {};
+        const completedVideosBySemester = {};
         contentResults.forEach(item => {
           const semester = item.semester || 'Semester 1';
           if (!contentBySemester[semester]) {
@@ -220,6 +257,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
               documents: [],
               materials: []
             };
+            completedVideosBySemester[semester] = { total: 0, completed: 0 };
           }
           
           if (item.type === 'video') {
@@ -227,8 +265,13 @@ router.get('/user/courses', verifyToken, (req, res) => {
               id: item.id,
               title: item.title,
               url: item.url,
-              description: item.description
+              description: item.description,
+              is_completed: item.is_completed === 1
             });
+            completedVideosBySemester[semester].total += 1;
+            if (item.is_completed === 1) {
+              completedVideosBySemester[semester].completed += 1;
+            }
           } else if (item.type === 'document') {
             contentBySemester[semester].documents.push({
               id: item.id,
@@ -250,16 +293,131 @@ router.get('/user/courses', verifyToken, (req, res) => {
           }
         });
         
+        // Determine which semesters are unlocked
+        const semesters = Object.keys(contentBySemester).sort((a, b) => {
+          const numA = parseInt(a.match(/\d+/)?.[0] || 0);
+          const numB = parseInt(b.match(/\d+/)?.[0] || 0);
+          return numA - numB;
+        });
+        const unlockedSemesters = [semesters[0]];
+        for (let i = 0; i < semesters.length - 1; i++) {
+          const currentSemester = semesters[i];
+          if (completedVideosBySemester[currentSemester].total > 0 && 
+              completedVideosBySemester[currentSemester].total === completedVideosBySemester[currentSemester].completed) {
+            unlockedSemesters.push(semesters[i + 1]);
+          }
+        }
+        
         res.json({
           course_id,
           course,
           specialization,
-          content: contentBySemester
+          content: contentBySemester,
+          unlockedSemesters
         });
       });
     });
   });
+// Mark a video as completed
+router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
+  console.log('Received POST request to /user/videos/:videoId/complete', req.params, req.body); // Debug log
+  const userEmail = req.user.email;
+  const videoId = req.params.videoId;
+  const { courseId, semester } = req.body;
 
+  if (!courseId || !semester) {
+    return res.status(400).json({ msg: 'Course ID and semester are required' });
+  }
+
+  const query = `
+    INSERT INTO video_completions (user_email, video_id, course_id, semester, completed, completed_at)
+    VALUES (?, ?, ?, ?, TRUE, NOW())
+    ON DUPLICATE KEY UPDATE completed = TRUE, completed_at = NOW()
+  `;
+
+  db.query(query, [userEmail, videoId, courseId, semester], (err, result) => {
+    if (err) {
+      console.error('Error marking video as completed:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    console.log('Insert/Update result:', result); // Debug log
+
+    // Check if the course is now fully completed
+    const getCourseDetailsQuery = `
+      SELECT p.course, p.specialization, e.colg_id
+      FROM enroll e
+      JOIN programs p ON e.course_id = p.id
+      WHERE e.email = ? AND e.course_id = ?
+    `;
+
+    db.query(getCourseDetailsQuery, [userEmail, courseId], (detailsErr, detailsResults) => {
+      if (detailsErr || detailsResults.length === 0) {
+        console.error('Error getting course details:', detailsErr);
+        return res.status(201).json({ msg: 'Video marked as completed' });
+      }
+
+      const { course, specialization, colg_id } = detailsResults[0];
+
+      // Get total number of videos for the course
+      const totalVideosQuery = `
+        SELECT COUNT(*) as total
+        FROM videos
+        WHERE college_id = ? AND course = ? AND specialization = ?
+      `;
+
+      db.query(totalVideosQuery, [colg_id, course, specialization], (totalErr, totalResults) => {
+        if (totalErr) {
+          console.error('Error getting total videos:', totalErr);
+          return res.status(201).json({ msg: 'Video marked as completed' });
+        }
+
+        const totalVideos = totalResults[0].total;
+
+        // If no videos, optionally mark course as completed (adjust logic if needed)
+        if (totalVideos === 0) {
+          const updateEnrollQuery = `UPDATE enroll SET course_completed = 1 WHERE email = ? AND course_id = ?`;
+          db.query(updateEnrollQuery, [userEmail, courseId], (updateErr) => {
+            if (updateErr) console.error('Error updating enroll (no videos):', updateErr);
+          });
+          return res.status(201).json({ msg: 'Video marked as completed' });
+        }
+
+        // Get number of completed videos
+        const completedVideosQuery = `
+          SELECT COUNT(DISTINCT video_id) as completed
+          FROM video_completions
+          WHERE user_email = ? AND course_id = ? AND completed = 1
+        `;
+
+        db.query(completedVideosQuery, [userEmail, courseId], (compErr, compResults) => {
+          if (compErr) {
+            console.error('Error getting completed videos count:', compErr);
+            return res.status(201).json({ msg: 'Video marked as completed' });
+          }
+
+          const completedVideos = compResults[0].completed;
+
+          // If all videos are completed, update enroll.course_completed to 1
+          if (completedVideos >= totalVideos) {
+            const updateEnrollQuery = `
+              UPDATE enroll 
+              SET course_completed = 1 
+              WHERE email = ? AND course_id = ?
+            `;
+            db.query(updateEnrollQuery, [userEmail, courseId], (updateErr, updateResult) => {
+              if (updateErr) {
+                console.error('Error updating enroll:', updateErr);
+              }
+              return res.status(201).json({ msg: 'Video marked as completed' });
+            });
+          } else {
+            return res.status(201).json({ msg: 'Video marked as completed' });
+          }
+        });
+      });
+    });
+  });
+});
   // Get all courses for a college (admin)
   router.get('/admin/courses', (req, res) => {
     const { colg_id } = req.query;
@@ -327,36 +485,53 @@ router.get('/user/courses', verifyToken, (req, res) => {
       res.json(results);
     });
   });
-  
   router.post('/videos', (req, res) => {
-    console.log('POST /videos endpoint called');
-    console.log('Request body:', req.body);
-    
-    const { title, url, description, college_id, course, specialization, semester } = req.body;
-    
-    if (!title || !url || !college_id || !course || !specialization || !semester) {
-      console.log('Missing required fields');
-      return res.status(400).json({ msg: 'All required fields must be filled' });
+  console.log('POST /videos endpoint called');
+  console.log('Request body:', req.body);
+
+  const { title, url, description, college_id, course, specialization, semester } = req.body;
+
+  if (!title || !url || !college_id || !course || !specialization || !semester) {
+    console.log('Missing required fields');
+    return res.status(400).json({ msg: 'All required fields must be filled' });
+  }
+
+  const insertVideoQuery = `
+    INSERT INTO videos (title, url, description, college_id, course, specialization, semester, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+  `;
+
+  const values = [title, url, description, college_id, course, specialization, semester];
+  console.log('Query values:', values);
+
+  db.query(insertVideoQuery, values, (err, result) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ msg: 'Server error' });
     }
-    
-    const query = `
-      INSERT INTO videos (title, url, description, college_id, course, specialization, semester, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+
+    console.log('Insert result:', result);
+
+    // Reset course_completed flag for all users enrolled in this course
+    const resetCourseCompletedQuery = `
+      UPDATE enroll
+      SET course_completed = 0
+      WHERE course_id = (
+        SELECT id FROM programs WHERE course = ? AND specialization = ? AND colg_id = ?
+      ) AND paid_status = 'paid'
     `;
-    
-    const values = [title, url, description, college_id, course, specialization, semester];
-    console.log('Query values:', values);
-    
-    db.query(query, values, (err, result) => {
-      if (err) {
-        console.error('Database error:', err);
-        return res.status(500).json({ msg: 'Server error' });
+
+    db.query(resetCourseCompletedQuery, [course, specialization, college_id], (resetErr, resetResult) => {
+      if (resetErr) {
+        console.error('Error resetting course_completed:', resetErr);
+        // Continue with response even if reset fails to avoid blocking video creation
       }
-      
-      console.log('Insert result:', result);
+      console.log('Reset course_completed result:', resetResult);
+
       res.status(201).json({ id: result.insertId, ...req.body });
     });
   });
+});
   
   router.put('/videos/:id', (req, res) => {
     const { id } = req.params;

@@ -63,6 +63,30 @@ function Notifications() {
     return () => document.head.removeChild(link);
   }, []);
 
+  // Add this useEffect to fetch admin profile and set sendFrom
+useEffect(() => {
+  const loadAdminProfile = () => {
+    try {
+      const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
+      if (adminProfile) {
+        // Try multiple possible fields for the admin name
+        const adminName = adminProfile.name || 
+                         adminProfile.Name || 
+                         adminProfile.admin_name || 
+                         adminProfile.AdminName || 
+                         adminProfile.username || 
+                         adminProfile.Username || 
+                         'Admin';
+        setSendFrom(adminName);
+      }
+    } catch (error) {
+      console.error('Error loading admin profile:', error);
+    }
+  };
+  
+  loadAdminProfile();
+}, []);
+
   // Fetch all notification types and store separately
   const fetchAllNotifications = async () => {
     setLoadingNotifications(true);
@@ -143,79 +167,91 @@ function Notifications() {
   }, []);
 
   // Get current user's college and fetch users
-  useEffect(() => {
-    const loadUsers = async () => {
-      setLoadingUsers(true);
-      setError(null);
+useEffect(() => {
+  const loadUsers = async () => {
+    setLoadingUsers(true);
+    setError(null);
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+      console.log("Loading users from:", `${baseUrl}/api/enroll`);
+      
+      // Read admin profile from localStorage to get registered colg_id and name
+      let adminColgId = null;
+      let adminName = null;
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-        console.log("Loading users from:", `${baseUrl}/api/enroll`);
-        // Read admin profile from localStorage to get registered colg_id
-        let adminColgId = null;
-        try {
-          const raw = localStorage.getItem('adminProfile');
-          if (raw) {
-            const ap = JSON.parse(raw);
-            adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
-          }
-        } catch (e) {
-          console.error("Error reading admin profile from localStorage:", e);
+        const raw = localStorage.getItem('adminProfile');
+        if (raw) {
+          const ap = JSON.parse(raw);
+          adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
+          adminName = ap?.name || ap?.Name || ap?.admin_name || ap?.AdminName || null;
         }
-        // Fetch enrollments from backend
-        const res = await fetch(`${baseUrl}/api/enroll`);
-        if (!res.ok) {
-          throw new Error(`Failed to fetch users: ${res.status} ${res.statusText}`);
-        }
-        const rows = await res.json();
-        console.log("Users loaded:", rows.length);
-        // Filter by admin's colg_id if available
-        const filtered = Array.isArray(rows) && adminColgId != null
-          ? rows.filter((r) => {
-            const val = r.colg_id ?? r.ColgId ?? r.colgID ?? r.college_id ?? r.collegeId;
-            if (val == null) return false;
-            return String(val).trim() === String(adminColgId).trim();
-          })
-          : rows;
-        console.log("Filtered users:", filtered.length);
-        // Format users to match component expectations
-        const formattedUsers = filtered.map((user) => {
-          // Try multiple possible schema keys for email with better validation
-          let email = user.email || user.Email || user.EmailId || user.email_id ||
-            user.contact_email || user.ContactEmail || user.user_email ||
-            user.UserEmail || user.emailAddress || user.EmailAddress || '-';
-          // Clean up the email if it exists
-          if (email !== '-') {
-            email = email.trim().toLowerCase();
-          }
-          const contact = pickPhone(user);
-          // Name handling: prefer separate fields, otherwise split a combined name
-          const Fname = user.Fname || user.fname || user.first_name || user.firstname ||
-            user.firstName || user.FirstName || user.first || user.First || '';
-          const Lname = user.Lname || user.lname || user.last_name || user.lastname ||
-            user.lastName || user.LastName || user.last || user.Last || '';
-          return {
-            id: user.id,
-            Fname: Fname,
-            Lname: Lname,
-            Email: email,
-            Phone: contact || '-',
-            college: user.colg_id || user.ColgId || null
-          };
-        });
-        setCollegeUsers(formattedUsers);
-        if (formattedUsers.length === 0) {
-          setError("No users found for your college");
-        }
-      } catch (error) {
-        console.error('Error loading users:', error);
-        setError('Failed to load users. Please try again.');
-        setCollegeUsers([]);
-      } finally {
-        setLoadingUsers(false);
+      } catch (e) {
+        console.error("Error reading admin profile from localStorage:", e);
       }
-    };
-    loadUsers();
-  }, []);
+      
+      // Set sendFrom if we have the admin name and it's not already set
+      if (adminName && !sendFrom) {
+        setSendFrom(adminName);
+      }
+      
+      // Rest of the loadUsers function remains the same...
+      const res = await fetch(`${baseUrl}/api/enroll`);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch users: ${res.status} ${res.statusText}`);
+      }
+      const rows = await res.json();
+      console.log("Users loaded:", rows.length);
+      
+      // Filter by admin's colg_id if available
+      const filtered = Array.isArray(rows) && adminColgId != null
+        ? rows.filter((r) => {
+          const val = r.colg_id ?? r.ColgId ?? r.colgID ?? r.college_id ?? r.collegeId;
+          if (val == null) return false;
+          return String(val).trim() === String(adminColgId).trim();
+        })
+        : rows;
+      console.log("Filtered users:", filtered.length);
+      
+      // Format users to match component expectations
+      const formattedUsers = filtered.map((user) => {
+        // Try multiple possible schema keys for email with better validation
+        let email = user.email || user.Email || user.EmailId || user.email_id ||
+          user.contact_email || user.ContactEmail || user.user_email ||
+          user.UserEmail || user.emailAddress || user.EmailAddress || '-';
+        // Clean up the email if it exists
+        if (email !== '-') {
+          email = email.trim().toLowerCase();
+        }
+        const contact = pickPhone(user);
+        // Name handling: prefer separate fields, otherwise split a combined name
+        const Fname = user.Fname || user.fname || user.first_name || user.firstname ||
+          user.firstName || user.FirstName || user.first || user.First || '';
+        const Lname = user.Lname || user.lname || user.last_name || user.lastname ||
+          user.lastName || user.LastName || user.last || user.Last || '';
+        return {
+          id: user.id,
+          Fname: Fname,
+          Lname: Lname,
+          Email: email,
+          Phone: contact || '-',
+          college: user.colg_id || user.ColgId || null
+        };
+      });
+      setCollegeUsers(formattedUsers);
+      if (formattedUsers.length === 0) {
+        setError("No users found for your college");
+      }
+    } catch (error) {
+      console.error('Error loading users:', error);
+      setError('Failed to load users. Please try again.');
+      setCollegeUsers([]);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+  
+  loadUsers();
+}, [sendFrom]);
 
   // Separate state for main search and notification container search
   const [mainSearch, setMainSearch] = useState("");

@@ -63,8 +63,6 @@ const Dashboard = () => {
   const partnerId = dashboardData.partnerId || "";
   const commission = dashboardData.commission || 0;
 
-  
-
   // Compute last 12 months
   const now = new Date();
   const monthDates = [];
@@ -128,11 +126,8 @@ const Dashboard = () => {
     { label: "Total", values: usersTrend, color: "#6366f1" }
   ], [usersTrend]);
 
-  // --- Revenue & Commission with Paid/Balance/Total ---
-
   // Helper: get month number from month name (1-based)
   const getMonthNumber = (monthName) => {
-    // Accepts "January", "Jan", etc.
     const months = [
       "January", "February", "March", "April", "May", "June",
       "July", "August", "September", "October", "November", "December"
@@ -145,16 +140,12 @@ const Dashboard = () => {
   };
 
   // For each month, calculate:
-  // - total commission (from students)
-  // - paid amount (sum of payments.paid_amount for that month)
-  // - balance amount (total commission - paid)
   const paidPerMonth = [];
   const balancePerMonth = [];
   const totalCommissionPerMonth = [];
 
   for (let i = 0; i < 12; i++) {
     const m = monthDates[i];
-    // Total commission for this month (from students)
     let monthCommission = 0;
     students.forEach(s => {
       const d = new Date(s.date_joined);
@@ -165,12 +156,8 @@ const Dashboard = () => {
     monthCommission = Number(monthCommission.toFixed(2));
     totalCommissionPerMonth.push(monthCommission);
 
-    // Paid amount for this month (from payments)
     let paid = 0;
     payments.forEach(p => {
-      // p.month can be "January", "Jan", etc.
-      // m.label is "Jan", "Feb", etc.
-      // Accept both full and short month names
       if (
         p.month &&
         p.status === "Completed" &&
@@ -185,11 +172,9 @@ const Dashboard = () => {
     paid = Number(paid.toFixed(2));
     paidPerMonth.push(paid);
 
-    // Balance = total commission - paid
     balancePerMonth.push(Number((monthCommission - paid).toFixed(2)));
   }
 
-  // For the chart, show all three
   const revenueSeries = [
     { label: "Revenue", values: revenuePerMonth, color: "#86efac" },
     { label: "Total Commission", values: totalCommissionPerMonth, color: "#6366f1" },
@@ -197,11 +182,9 @@ const Dashboard = () => {
     { label: "Balance Amount", values: balancePerMonth, color: "#f59e42" }
   ];
 
-  // Metrics
   const totals = { total: students.length };
   const displayTotals = totals;
 
-  // Chart helpers
   const niceMax = (n) => {
     if (n <= 0) return 1;
     const pow = Math.pow(10, Math.floor(Math.log10(n)));
@@ -396,20 +379,18 @@ const Dashboard = () => {
       <div className="header-row">
         <h2 className="title">Dashboard</h2>
         <div className="partner-badge">
-  <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
-  <div className="badge-item"><strong>Commission (%):</strong> {commission || "N/A"}</div>
-  <div className="badge-item">
-    <button
-      className="badge-item-button"
-      onClick={handleGenerateReferralLink}
-    >
-      <strong>Generate Referral Link</strong>
-    </button>
-  </div>
-</div>
+          <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
+          <div className="badge-item">
+            <button
+              className="badge-item-button"
+              onClick={handleGenerateReferralLink}
+            >
+              <strong>Generate Referral Link</strong>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Metrics */}
       <div className="cards-row">
         {Object.entries(cardVariants).map(([key, variant]) => (
           <div
@@ -425,7 +406,6 @@ const Dashboard = () => {
         ))}
       </div>
 
-      {/* Charts */}
       <div className="charts-spacing">
         <div className="chart-panel">
           <div className="chart-title">User Growth</div>

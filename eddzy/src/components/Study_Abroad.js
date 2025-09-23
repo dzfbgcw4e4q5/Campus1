@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { FaClock, FaUser, FaWallet, FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 import "./Study_Abroad.css";
 import Footer from "./Footer";
+import { BASE_URL } from "../config";
 
-const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 
 export default function StudyAbroad() {
   const navigate = useNavigate();

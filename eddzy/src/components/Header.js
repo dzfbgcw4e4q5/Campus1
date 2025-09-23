@@ -401,7 +401,7 @@ export default function Navbar() {
     <header style={styles.header} ref={headerRef}>
       <nav style={styles.nav}>
         <div style={styles.navLeft}>
-          <img src="/campus1.png" alt="Campus1 Logo" style={styles.logo} />
+          <img src="/Campus1.png" alt="Campus1 Logo" style={styles.logo} />
           <ul style={styles.navList}>
             {location.pathname !== "/" && (
               <li style={styles.navItem}>

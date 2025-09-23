@@ -17,13 +17,11 @@ const Contact = () => {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
-  // Update time every second for the header
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  // Fetch contact data from backend
   useEffect(() => {
     const fetchContactData = async () => {
       try {
@@ -57,7 +55,6 @@ const Contact = () => {
     setPasswordError('');
     setPasswordSuccess('');
     
-    // Validate passwords
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setPasswordError("New passwords don't match");
       return;
@@ -113,7 +110,6 @@ const Contact = () => {
   };
 
   const togglePasswordModal = () => {
-    console.log("Toggling password modal, current state:", showPasswordModal);
     setShowPasswordModal(!showPasswordModal);
     setPasswordError('');
     setPasswordSuccess('');
@@ -127,6 +123,14 @@ const Contact = () => {
     minute: "2-digit",
     hour12: true,
   }).format(now);
+
+  const contactDetails = [
+    { icon: "fa-solid fa-envelope", label: "Email", value: contactData.email || "N/A" },
+    { icon: "fa-solid fa-user", label: "Contact Person", value: contactData.contactPerson || "N/A" },
+    { icon: "fa-solid fa-phone", label: "Contact Mobile", value: contactData.contactMobile || "N/A" },
+    { icon: "fa-solid fa-building", label: "Registered Office", value: contactData.registeredOffice || "N/A" },
+    { icon: "fa-solid fa-map-marker-alt", label: "Branch Office", value: contactData.branchOffice || "N/A" },
+  ];
 
   if (loading) {
     return (
@@ -146,7 +150,6 @@ const Contact = () => {
 
   return (
     <div className="contact-container">
-      {/* Header Banner */}
       <div className="header-banner">
         <div className="header-banner__left">
           <div className="header-banner__icon" aria-hidden>📞</div>
@@ -154,7 +157,7 @@ const Contact = () => {
             <div className="header-banner__title">Contact Details</div>
           </div>
         </div>
-        <div className="header-banner__right">
+        <div className="header-banner__right desktop-only">
           <div className="time-chip">
             <span className="time-chip__dot" />
             {formattedTime}
@@ -166,29 +169,14 @@ const Contact = () => {
         <div className="contact-card">
           <h2 className="contact-title">Contact Details</h2>
           <div className="contact-details">
-            <div className="contact-detail">
-              <i className="fa-solid fa-envelope"></i>
-              <span>Email: {contactData.email || "N/A"}</span>
-            </div>
-            <div className="contact-detail">
-              <i className="fa-solid fa-user"></i>
-              <span>Contact Person: {contactData.contactPerson || "N/A"}</span>
-            </div>
-            <div className="contact-detail">
-              <i className="fa-solid fa-phone"></i>
-              <span>Contact Mobile: {contactData.contactMobile || "N/A"}</span>
-            </div>
-            <div className="contact-detail">
-              <i className="fa-solid fa-building"></i>
-              <span>Registered Office: {contactData.registeredOffice || "N/A"}</span>
-            </div>
-            <div className="contact-detail">
-              <i className="fa-solid fa-map-marker-alt"></i>
-              <span>Branch Office: {contactData.branchOffice || "N/A"}</span>
-            </div>
+            {contactDetails.map((detail, index) => (
+              <div key={index} className="contact-detail">
+                <i className={detail.icon}></i>
+                <span>{detail.label}: {detail.value}</span>
+              </div>
+            ))}
           </div>
           
-          {/* Change Password Button */}
           <div className="change-password-section">
             <button 
               type="button"
@@ -201,7 +189,6 @@ const Contact = () => {
         </div>
       </div>
 
-      {/* Change Password Modal - Simplified implementation */}
       {showPasswordModal && (
         <div className="password-modal-overlay">
           <div className="password-modal">

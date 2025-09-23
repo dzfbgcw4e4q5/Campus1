@@ -1,4 +1,3 @@
-/* Ensure border-box sizing globally */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -10,9 +9,8 @@ body {
   background-color: #f5f7fa;
 }
 
-/* Container for the entire Contact component */
 .contact-container {
-  margin-left: 17px; /* matches sidebar width */
+  margin-left: 15px;
   padding: 20px;
   min-height: 100vh;
   background: white;
@@ -20,11 +18,10 @@ body {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  width:100%; /* Fit within viewport after sidebar */
-  overflow-x: hidden; /* Prevent horizontal scrollbar */
+  width: 100%;
+  overflow-x: hidden;
 }
 
-/* Header banner styles */
 .header-banner {
   height: 72px;
   display: flex;
@@ -37,7 +34,7 @@ body {
   box-shadow: 0 6px 18px rgba(64, 64, 64, 0.25);
   margin-top: 3px;
   width: 100%;
-  max-width: 100%; /* Prevent overflow */
+  max-width: 100%;
 }
 
 .header-banner__left {
@@ -85,34 +82,33 @@ body {
   display: inline-block;
 }
 
-/* Contact section */
 .contact-section {
   padding: 24px;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  color: #1f2937; /* slate-800 */
+  color: #1f2937;
   width: 100%;
-  max-width: 100%; /* Prevent overflow */
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
-/* Contact card */
 .contact-card {
-  width: 50%;
-  max-width: 800px; /* Reduced from 1200px to ensure fit */
+  width: 100%;
+  max-width: 800px;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
   padding: 24px;
-  margin: 16px auto 0; /* Reduced margin-top from 68px */
+  margin: 16px auto 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* Title */
 .contact-title {
   font-size: 24px;
   font-weight: 700;
-  color: #111827; /* gray-900 */
+  color: #111827;
   margin: 0 0 16px;
   text-align: center;
 }
@@ -127,14 +123,12 @@ body {
   margin: 8px auto 0;
 }
 
-/* Contact details */
 .contact-details {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
 }
 
-/* Individual contact detail */
 .contact-detail {
   font-size: 1.1rem;
   color: #333;
@@ -157,7 +151,6 @@ body {
   color: #1976d2;
 }
 
-/* Change Password Button */
 .change-password-section {
   margin-top: 20px;
   text-align: center;
@@ -184,7 +177,6 @@ body {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Password Modal Styles */
 .password-modal-overlay {
   position: fixed;
   top: 0;
@@ -345,8 +337,8 @@ body {
   font-weight: 500;
 }
 
-/* Loading and error states */
-.loading-spinner, .error-message {
+.loading-spinner,
+.error-message {
   padding: 20px;
   text-align: center;
   font-size: 18px;
@@ -363,59 +355,76 @@ body {
 .error-message {
   color: #e53935;
   background-color: #ffebee;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
-/* Responsive tweaks */
-@media screen and (max-width: 1024px) {
-  .contact-card {
-    width: 80%;
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .contact-container {
+    margin-left: 0;
+    width: 100%;
+    padding: 16px;
   }
-}
-
-@media screen and (max-width: 768px) {
-  .contact-card {
-    width: 90%;
-    padding: 20px;
+  
+  .header-banner {
+    margin-left: 0;
+    border-radius: 0;
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
   }
+  
+  .header-banner__right {
+    align-self: flex-end;
+  }
+  
+  .contact-section {
+    padding: 16px;
+  }
+  
+  .contact-card {
+    width: 100%;
+    padding: 16px;
+  }
+  
   .contact-title {
     font-size: 20px;
   }
+  
   .contact-detail {
     font-size: 1rem;
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+    padding: 12px;
   }
-}
-
-@media screen and (max-width: 640px) {
-  .contact-container {
-    margin-left: 0;
-    width: 100%; /* Full width on mobile */
+  
+  .change-password-btn {
+    width: 100%;
+    justify-content: center;
   }
-  .header-banner {
-    margin-left: 0;
-    border-radius: 0;
-  }
-  .contact-card {
-    width: calc(100% - 20px);
-    margin: 10px auto;
-    padding: 16px;
-  }
-  .contact-title {
-    font-size: 18px;
-  }
-  .contact-detail {
-    font-size: 0.95rem;
-  }
+  
   .password-modal {
     width: 95%;
+    padding: 16px;
   }
+  
   .password-form-actions {
     flex-direction: column;
   }
+  
   .password-form-actions button {
     width: 100%;
+  }
+  
+  .desktop-only {
+    display: none;
+  }
+}
+
+@media (min-width: 769px) {
+  .desktop-only {
+    display: block;
   }
 }

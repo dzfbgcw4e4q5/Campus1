@@ -4,6 +4,7 @@ import "./Register.css";
 import { BASE_URL } from "../../config";
 import { FaUser, FaEnvelope, FaPhone, FaLock, FaImage, FaUniversity, FaShieldAlt, FaCheck } from "react-icons/fa";
 
+
 function Register() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -296,7 +297,7 @@ function Register() {
     const fetchColgOptions = async () => {
       try {
         setColgOptionsLoading(true);
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
         const res = await fetch(`${baseUrl}/api/colleges`);
         if (!res.ok) throw new Error('Failed to load colleges');
         const data = await res.json();

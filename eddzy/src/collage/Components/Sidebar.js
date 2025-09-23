@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import image from "../assets/ai.jpg";
 import "../Styles/Sidebar.css";
+import { BASE_URL } from "../../config";
 
 function Sidebar() {
   const navigate = useNavigate();
@@ -61,7 +62,7 @@ function Sidebar() {
         throw new Error("No admin ID found");
       }
       
-      const response = await fetch(`${process.env.REACT_APP_BASE_URL || 'http://localhost:5000'}/api/auth/admin/logout`, {
+      const response = await fetch(`${process.env.REACT_APP_BASE_URL || BASE_URL}/api/auth/admin/logout`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -108,7 +109,7 @@ function Sidebar() {
     if (!colgId) return;
     const fetchLogo = async () => {
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
         const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
         const data = await res.json();
         const logo = data.find(p => p.university_logo)?.university_logo;
@@ -128,7 +129,7 @@ function Sidebar() {
     const colgId = adminProfile?.colg_id;
     if (!colgId) return;
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
       const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
       const data = await res.json();
       if (!data.length) return;

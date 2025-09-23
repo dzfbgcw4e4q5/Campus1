@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   MdSchool, MdPlayCircle, MdDescription, MdLibraryBooks,
   MdTimer, MdStar, MdLock, MdClose, MdDownload,
@@ -8,6 +8,35 @@ import {
 } from "react-icons/md";
 import { BASE_URL } from "../../config";
 import "./Courses.css";
+
+// Custom Hook for YouTube player setup
+const useYouTubePlayer = (subject, iframeRef, courseId, semester, handleVideoComplete) => {
+  useEffect(() => {
+    if (!subject || subject.is_completed || !window.YT || !iframeRef.current) return;
+
+    try {
+      const player = new window.YT.Player(iframeRef.current, {
+        events: {
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.ENDED) {
+              console.log('YouTube video ended:', subject.id);
+              handleVideoComplete(subject.id, courseId, semester, true);
+            }
+          },
+          onError: (error) => {
+            console.error('YouTube player error:', error);
+          }
+        }
+      });
+
+      return () => {
+        player.destroy();
+      };
+    } catch (err) {
+      console.error('Error setting up YouTube player:', err);
+    }
+  }, [subject, iframeRef, courseId, semester, handleVideoComplete]);
+};
 
 const Courses = () => {
   const [enrolledCourses, setEnrolledCourses] = useState([]);
@@ -21,19 +50,23 @@ const Courses = () => {
     url: "", 
     isEmbed: false, 
     isS3: false, 
-    isLocal: false 
+    isLocal: false,
+    subject: null,
+    hasEnded: false
   });
   const [documentModal, setDocumentModal] = useState({ open: false, content: null });
   const [expandedSubjects, setExpandedSubjects] = useState({});
   const [previewContent, setPreviewContent] = useState(null);
-  const [activeContentType, setActiveContentType] = useState('all'); // 'all', 'video', 'document', 'material'
-  const [unlockedSemesters, setUnlockedSemesters] = useState([0]); // Initially only first semester is unlocked
+  const [activeContentType, setActiveContentType] = useState('all');
+  const [unlockedSemesters, setUnlockedSemesters] = useState(['Semester 1']);
+  const [courseVideoStats, setCourseVideoStats] = useState({ totalVideos: 0, completedVideos: 0 });
+  const [courseCompleted, setCourseCompleted] = useState(false); // New state for course completion
+  const previewIframeRef = useRef(null);
+  const modalIframeRef = useRef(null);
 
-  // Fixed buildFileUrl function to handle local paths correctly
   const buildFileUrl = (file_path_or_obj) => {
     if (!file_path_or_obj) return null;
     
-    // If user passed an object (raw), try common keys
     if (typeof file_path_or_obj === "object") {
       const obj = file_path_or_obj;
       const candidates = [obj.file_path, obj.fileUrl, obj.url, obj.path, obj.link];
@@ -44,33 +77,20 @@ const Courses = () => {
     const file_path = String(file_path_or_obj);
     if (!file_path) return null;
     
-    // If it's already a full URL, return it as is
     if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
     
-    // Handle Windows absolute paths (like C:/Users/...)
     if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
-      // Extract just the filename from the absolute path
       const parts = file_path.split("\\");
       const filename = parts[parts.length - 1];
-      // Use the uploads endpoint without /api prefix
-      return `${BASE_URL}/uploads/${filename}`;
+      return `${BASE_URL}/Uploads/${filename}`;
     }
     
-    // Handle Unix absolute paths (like /home/user/...)
-    if (file_path.startsWith("/") && !file_path.startsWith("/uploads/")) {
-      // Extract just the filename from the absolute path
+    if (file_path.startsWith("/") && !file_path.startsWith("/Uploads/")) {
       const parts = file_path.split("/");
       const filename = parts[parts.length - 1];
-      // Use the uploads endpoint without /api prefix
-      return `${BASE_URL}/uploads/${filename}`;
+      return `${BASE_URL}/Uploads/${filename}`;
     }
     
-    // If it's a relative path starting with /uploads/, use it as is
-    if (file_path.startsWith("/uploads/")) {
-      return `${BASE_URL}${file_path}`;
-    }
-    
-    // Avoid duplicate slashes for other relative paths
     return `${BASE_URL}${file_path.startsWith("/") ? file_path : "/" + file_path}`;
   };
 
@@ -78,11 +98,10 @@ const Courses = () => {
     if (!url) return { embedUrl: "", isEmbed: false, isS3: false, isLocal: false };
     
     try {
-      // Check if it's a YouTube URL
       if (url.includes("youtube.com/watch")) {
         const videoId = url.split("v=")[1]?.split("&")[0];
         return { 
-          embedUrl: `https://www.youtube.com/embed/${videoId}`, 
+          embedUrl: `https://www.youtube.com/embed/${videoId}?enablejsapi=1`, 
           isEmbed: true, 
           isS3: false, 
           isLocal: false 
@@ -90,14 +109,12 @@ const Courses = () => {
       } else if (url.includes("youtu.be/")) {
         const videoId = url.split("youtu.be/")[1]?.split("?")[0];
         return { 
-          embedUrl: `https://www.youtube.com/embed/${videoId}`, 
+          embedUrl: `https://www.youtube.com/embed/${videoId}?enablejsapi=1`, 
           isEmbed: true, 
           isS3: false, 
           isLocal: false 
         };
-      } 
-      // Check if it's a Vimeo URL
-      else if (url.includes("vimeo.com/")) {
+      } else if (url.includes("vimeo.com/")) {
         const videoId = url.split("vimeo.com/")[1]?.split("?")[0];
         return { 
           embedUrl: `https://player.vimeo.com/video/${videoId}`, 
@@ -105,18 +122,14 @@ const Courses = () => {
           isS3: false, 
           isLocal: false 
         };
-      }
-      // Check if it's an S3 URL
-      else if (url.includes("amazonaws.com") || url.includes("s3.")) {
+      } else if (url.includes("amazonaws.com") || url.includes("s3.") || url.includes("commondatastorage.googleapis.com")) {
         return { 
           embedUrl: url, 
           isEmbed: false, 
           isS3: true, 
           isLocal: false 
         };
-      }
-      // Check if it's a local URL
-      else if (url.startsWith("/") || url.startsWith(BASE_URL) || 
+      } else if (url.startsWith("/") || url.startsWith(BASE_URL) || 
                url.startsWith("http://localhost") || url.startsWith("blob:")) {
         return { 
           embedUrl: url, 
@@ -124,9 +137,7 @@ const Courses = () => {
           isS3: false, 
           isLocal: true 
         };
-      }
-      // Default case - treat as direct video URL
-      else {
+      } else {
         return { 
           embedUrl: url, 
           isEmbed: false, 
@@ -144,11 +155,9 @@ const Courses = () => {
     }
   };
 
-  // robust downloader: tries fetch->blob (works when CORS/same-origin allows), otherwise fallback to window.open
   const downloadFile = async (url, suggestedName = "download") => {
     if (!url) return;
     try {
-      // Try to fetch file as blob (this will fail for cross-origin without CORS)
       const resp = await fetch(url, { method: "GET" });
       if (!resp.ok) throw new Error("Network response not ok");
       const blob = await resp.blob();
@@ -161,7 +170,6 @@ const Courses = () => {
       a.remove();
       window.URL.revokeObjectURL(blobUrl);
     } catch (e) {
-      // Fallback: open in new tab (user can manually save)
       window.open(url, "_blank", "noopener,noreferrer");
     }
   };
@@ -196,96 +204,118 @@ const Courses = () => {
     fetchEnrolledCourses();
   }, [fetchEnrolledCourses]);
 
-  useEffect(() => {
+  const fetchCourseContent = useCallback(async () => {
     if (!selectedCourse) {
       setSemesters([]);
       setExpandedSubjects({});
       setPreviewContent(null);
+      setUnlockedSemesters(['Semester 1']);
+      setCourseVideoStats({ totalVideos: 0, completedVideos: 0 });
+      setCourseCompleted(false);
       return;
     }
     
-    const fetchCourseContent = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) throw new Error("Authentication required.");
-        
-        let response = await fetch(
-          `${BASE_URL}/api/content/user/courses/${selectedCourse.course_id}/content`,
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Authentication required.");
+      
+      let response = await fetch(
+        `${BASE_URL}/api/content/user/courses/${selectedCourse.course_id}/content`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      if (!response.ok) {
+        response = await fetch(
+          `${BASE_URL}/api/content/user/courses/byname/${encodeURIComponent(selectedCourse.degree_courses)}/content`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        
-        if (!response.ok) {
-          response = await fetch(
-            `${BASE_URL}/api/content/user/courses/byname/${encodeURIComponent(selectedCourse.degree_courses)}/content`,
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-        }
-        
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}));
-          throw new Error(err.msg || "Failed to fetch course content");
-        }
-        
-        const contentData = await response.json();
-        processContentData(contentData);
-      } catch (err) {
-        setError(err.message || "Failed to load course content");
       }
-    };
-    
-    const processContentData = (contentData) => {
-      const content = contentData?.content ?? contentData ?? {};
       
-      const semestersArray = Object.keys(content).map((semesterName) => {
-        const sem = content[semesterName];
-        if (!sem) return null;
-        
-        const videos = (sem.videos || []).map((v) => ({
-          id: `video-${v.id || v._id || Math.random()}`,
-          title: v.title || v.name || "Untitled Video",
-          duration: v.duration || v.length || "Video",
-          type: "video",
-          url: v.url || v.video_url || v.file_path || v.link,
-          raw: v,
-        }));
-        
-        const documents = (sem.documents || []).map((d) => ({
-          id: `doc-${d.id || d._id || Math.random()}`,
-          title: d.title || d.name || "Document",
-          duration: d.file_size || d.size || "Document",
-          type: "document",
-          file_path: d.file_path || d.url || d.fileUrl || d.path || d.link,
-          raw: d,
-        }));
-        
-        const materials = (sem.materials || []).map((m) => ({
-          id: `mat-${m.id || m._id || Math.random()}`,
-          title: m.title || m.name || "Material",
-          duration: m.file_size || m.size || "Material",
-          type: "material",
-          file_path: m.file_path || m.url || m.fileUrl || m.path || m.link,
-          raw: m,
-        }));
-        
-        const all = [...videos, ...documents, ...materials];
-        return { name: semesterName, subjects: all };
-      }).filter(Boolean);
-      
-      setSemesters(semestersArray);
-      setActiveSemester(0);
-      setExpandedSubjects({});
-      setUnlockedSemesters([0]); // Reset to only first semester unlocked
-      
-      if (semestersArray.length && semestersArray[0].subjects.length > 0) {
-        setPreviewContent(semestersArray[0].subjects[0]);
-        setExpandedSubjects({ [`0-0`]: true });
-      } else {
-        setPreviewContent(null);
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.msg || "Failed to fetch course content");
       }
-    };
-    
-    fetchCourseContent();
+      
+      const contentData = await response.json();
+      console.log('Fetched course content:', contentData);
+      processContentData(contentData);
+      setCourseCompleted(contentData.course_completed === 1); // Set course completion status
+    } catch (err) {
+      console.error('Error fetching course content:', err);
+      setError(err.message || "Failed to load course content");
+    }
   }, [selectedCourse]);
+
+  useEffect(() => {
+    fetchCourseContent();
+  }, [selectedCourse, fetchCourseContent]);
+
+  // Periodic polling to refresh course content
+  useEffect(() => {
+    if (!selectedCourse) return;
+
+    const intervalId = setInterval(() => {
+      fetchCourseContent();
+    }, 60000); // Refresh every 60 seconds
+
+    return () => clearInterval(intervalId);
+  }, [selectedCourse, fetchCourseContent]);
+
+  const processContentData = (contentData) => {
+    const content = contentData?.content ?? contentData ?? {};
+    const unlockedSemesters = contentData.unlockedSemesters ?? ['Semester 1'];
+    const courseVideoStats = contentData.courseVideoStats ?? { totalVideos: 0, completedVideos: 0 };
+    
+    const semestersArray = Object.keys(content).map((semesterName) => {
+      const sem = content[semesterName];
+      if (!sem) return null;
+      
+      const videos = (sem.videos || []).map((v) => ({
+        id: `video-${v.id || v._id || Math.random()}`,
+        title: v.title || v.name || "Untitled Video",
+        duration: v.duration || v.length || "Video",
+        type: "video",
+        url: v.url || v.video_url || v.file_path || v.link,
+        raw: v,
+        is_completed: v.is_completed || false
+      }));
+      
+      const documents = (sem.documents || []).map((d) => ({
+        id: `doc-${d.id || d._id || Math.random()}`,
+        title: d.title || d.name || "Document",
+        duration: d.file_size || d.size || "Document",
+        type: "document",
+        file_path: d.file_path || d.url || d.fileUrl || d.path || d.link,
+        raw: d,
+      }));
+      
+      const materials = (sem.materials || []).map((m) => ({
+        id: `mat-${m.id || m._id || Math.random()}`,
+        title: m.title || m.name || "Material",
+        duration: m.file_size || m.size || "Material",
+        type: "material",
+        file_path: m.file_path || m.url || m.fileUrl || m.path || m.link,
+        raw: m,
+      }));
+      
+      const all = [...videos, ...documents, ...materials];
+      return { name: semesterName, subjects: all };
+    }).filter(Boolean);
+    
+    setSemesters(semestersArray);
+    setUnlockedSemesters(unlockedSemesters);
+    setCourseVideoStats(courseVideoStats);
+    setActiveSemester(semestersArray.findIndex(sem => sem.name === unlockedSemesters[0]));
+    
+    if (semestersArray.length && semestersArray[0].subjects.length > 0) {
+      setPreviewContent(semestersArray[0].subjects[0]);
+      setExpandedSubjects({ [`0-0`]: true });
+    } else {
+      setPreviewContent(null);
+    }
+    console.log('Processed semesters:', semestersArray);
+    console.log('Course video stats:', courseVideoStats);
+  };
 
   const toggleSubject = (semesterIndex, subjectIndex, subject) => {
     const key = `${semesterIndex}-${subjectIndex}`;
@@ -293,9 +323,10 @@ const Courses = () => {
     setPreviewContent(subject);
   };
 
-  const openVideoModal = (url) => {
-    const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(url);
-    setVideoModal({ open: true, url: embedUrl, isEmbed, isS3, isLocal });
+  const openVideoModal = (subject) => {
+    const rawUrl = subject.url || subject.raw?.url || subject.raw?.video_url || subject.file_path;
+    const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(rawUrl);
+    setVideoModal({ open: true, url: embedUrl, isEmbed, isS3, isLocal, subject, hasEnded: false });
   };
 
   const openDocumentModal = (subject) => {
@@ -304,10 +335,8 @@ const Courses = () => {
   };
 
   const handleSemesterChange = (index) => {
-    // Only allow changing to unlocked semesters
-    if (unlockedSemesters.includes(index)) {
+    if (unlockedSemesters.includes(semesters[index].name)) {
       setActiveSemester(index);
-      // Set preview to first subject of the selected semester
       if (semesters[index]?.subjects?.length > 0) {
         setPreviewContent(semesters[index].subjects[0]);
         setExpandedSubjects({ [`${index}-0`]: true });
@@ -315,6 +344,138 @@ const Courses = () => {
         setPreviewContent(null);
       }
     }
+  };
+
+  const handleVideoComplete = useCallback(async (videoId, courseId, semester, fromPlayer = false) => {
+    if (!videoId || !courseId || !semester) {
+      console.error('Missing parameters for handleVideoComplete:', { videoId, courseId, semester });
+      return;
+    }
+    
+    // Check if the video is already completed
+    const video = semesters[activeSemester]?.subjects.find(s => s.id === videoId);
+    if (video?.is_completed) {
+      console.log('Video already completed:', videoId);
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Authentication required.");
+
+      const videoIdNum = videoId.replace('video-', '');
+      const url = `${BASE_URL}/api/content/user/videos/${videoIdNum}/complete`;
+      console.log('Marking video as completed:', { videoId: videoIdNum, courseId, semester, fromPlayer });
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ courseId, semester })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.msg || "Failed to mark video as completed");
+      }
+
+      console.log('Video marked as completed successfully:', videoId);
+      // Update local state to reflect completion immediately
+      setSemesters(prev => {
+        const newSemesters = [...prev];
+        const semesterIdx = newSemesters.findIndex(s => s.name === semester);
+        if (semesterIdx !== -1) {
+          const subjectIdx = newSemesters[semesterIdx].subjects.findIndex(s => s.id === videoId);
+          if (subjectIdx !== -1) {
+            newSemesters[semesterIdx].subjects[subjectIdx] = {
+              ...newSemesters[semesterIdx].subjects[subjectIdx],
+              is_completed: true
+            };
+          }
+        }
+        console.log('Updated local semesters:', newSemesters);
+        return newSemesters;
+      });
+      // Update course video stats immediately
+      setCourseVideoStats(prev => {
+        const newStats = {
+          ...prev,
+          completedVideos: prev.completedVideos + 1
+        };
+        console.log('Updated course video stats:', newStats);
+        // Update course completion status
+        setCourseCompleted(newStats.completedVideos >= newStats.totalVideos);
+        return newStats;
+      });
+      // Refresh course content in background to sync with server
+      fetchCourseContent();
+    } catch (err) {
+      console.error('Error marking video as completed:', err);
+      setError(err.message || "Failed to mark video as completed");
+    }
+  }, [fetchCourseContent, semesters, activeSemester]);
+
+  // Load YouTube IFrame API
+  useEffect(() => {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    const firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+  }, []);
+
+  // Setup YouTube player for preview
+  useYouTubePlayer(
+    previewContent?.type === 'video' ? previewContent : null,
+    previewIframeRef,
+    selectedCourse?.course_id,
+    semesters[activeSemester]?.name,
+    handleVideoComplete
+  );
+
+  // Setup YouTube player for modal
+  useYouTubePlayer(
+    videoModal.subject,
+    modalIframeRef,
+    selectedCourse?.course_id,
+    semesters[activeSemester]?.name,
+    handleVideoComplete
+  );
+
+  const renderVideoProgressBar = () => {
+    const videoSubjects = semesters[activeSemester]?.subjects?.filter(s => s.type === "video") || [];
+    const semesterCompletedCount = videoSubjects.filter(v => v.is_completed).length;
+    const semesterTotal = videoSubjects.length;
+    const semesterPercent = semesterTotal > 0 ? Math.round((semesterCompletedCount / semesterTotal) * 100) : 0;
+    
+    const courseCompletedCount = courseVideoStats.completedVideos;
+    const courseTotal = courseVideoStats.totalVideos;
+    const coursePercent = courseTotal > 0 ? Math.round((courseCompletedCount / courseTotal) * 100) : 0;
+
+    return (
+      <div className="video-progress-container">
+        <div className="video-progress-bar">
+          <div className="progress-label">
+            Semester Progress: {semesterCompletedCount} / {semesterTotal} ({semesterPercent}%)
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${semesterPercent}%` }} />
+          </div>
+        </div>
+        <div className="video-progress-bar course-progress">
+          <div className="progress-label">
+            Course Progress: {courseCompletedCount} / {courseTotal} ({coursePercent}%)
+            {courseCompleted && <span className="completed-label"> - Course Completed</span>}
+            {!courseCompleted && courseTotal > courseCompletedCount && (
+              <span className="incomplete-label"> - {courseTotal - courseCompletedCount} videos remaining</span>
+            )}
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${coursePercent}%` }} />
+          </div>
+        </div>
+      </div>
+    );
   };
 
   const renderPreview = (content) => {
@@ -330,11 +491,13 @@ const Courses = () => {
     if (content.type === "video") {
       const rawUrl = content.url || content.raw?.url || content.raw?.video_url || content.file_path;
       const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(rawUrl);
-      
+
       return (
         <div className="preview-video">
           {isEmbed ? (
             <iframe 
+              ref={previewIframeRef}
+              id={`preview-youtube-${content.id}`}
               src={embedUrl} 
               title={content.title} 
               frameBorder="0" 
@@ -345,8 +508,15 @@ const Courses = () => {
             <video 
               src={embedUrl} 
               controls 
+              autoPlay={false}
+              onEnded={() => {
+                if (!content.is_completed) {
+                  console.log('HTML5 preview video ended:', content.id);
+                  handleVideoComplete(content.id, selectedCourse.course_id, semesters[activeSemester].name, true);
+                }
+              }}
               onError={(e) => {
-                // Fallback for S3 videos that might have CORS issues
+                console.error('Video playback error:', e);
                 if (isS3) {
                   window.open(embedUrl, "_blank");
                 }
@@ -354,7 +524,7 @@ const Courses = () => {
             />
           )}
           <div className="preview-actions">
-            <button className="btn btn-outline" onClick={() => openVideoModal(rawUrl)}>
+            <button className="btn btn-outline" onClick={() => openVideoModal(content)}>
               <MdOpenInFull /> Open Fullscreen
             </button>
             {isS3 && (
@@ -364,6 +534,9 @@ const Courses = () => {
               >
                 <MdDownload /> Download Video
               </button>
+            )}
+            {content.is_completed && (
+              <span className="completed-label">Completed</span>
             )}
           </div>
         </div>
@@ -387,7 +560,6 @@ const Courses = () => {
               title={content.title} 
               frameBorder="0"
               onError={(e) => {
-                // Fallback if iframe fails to load
                 e.target.style.display = "none";
                 document.getElementById(`pdf-fallback-${content.id}`).style.display = "block";
               }}
@@ -407,7 +579,7 @@ const Courses = () => {
             src={url} 
             alt={content.title} 
             onError={(e) => {
-              e.target.src = "/images/placeholder-document.png"; // Fallback image
+              e.target.src = "/images/placeholder-document.png";
             }}
           />
         ) : (
@@ -440,11 +612,13 @@ const Courses = () => {
     );
   };
 
-  // Filter subjects based on active content type
   const filteredSubjects = semesters[activeSemester]?.subjects?.filter(subject => {
     if (activeContentType === 'all') return true;
     return subject.type === activeContentType;
   }) || [];
+
+  const videoSubjects = semesters[activeSemester]?.subjects?.filter(s => s.type === "video") || [];
+  const firstUncompletedIdx = videoSubjects.findIndex(v => !v.is_completed);
 
   if (loading) {
     return <div className="loading-container"><div className="spinner" /><p>Loading your courses…</p></div>;
@@ -514,7 +688,12 @@ const Courses = () => {
                 <h3 className="modal-title">{selectedCourse.degree_courses}</h3>
                 <p className="modal-sub">
                   <MdPerson /> {selectedCourse.university_name || selectedCourse.colg_id} &nbsp; | &nbsp;
-                  <MdCalendarToday /> Enrolled: {new Date().toLocaleDateString()}
+                  <MdCalendarToday /> Enrolled: {new Date().toLocaleDateString()} &nbsp; | &nbsp;
+                  {courseCompleted ? (
+                    <span className="completed-label">Course Completed</span>
+                  ) : (
+                    <span className="incomplete-label">In Progress</span>
+                  )}
                 </p>
               </div>
             </div>
@@ -523,7 +702,7 @@ const Courses = () => {
               <div className="left-col">
                 <div className="semester-tabs">
                   {semesters.map((s, idx) => {
-                    const isUnlocked = unlockedSemesters.includes(idx);
+                    const isUnlocked = unlockedSemesters.includes(s.name);
                     return (
                       <button
                         key={s.name}
@@ -538,7 +717,8 @@ const Courses = () => {
                   })}
                 </div>
                 
-                {/* Content Type Filter */}
+                {renderVideoProgressBar()}
+                
                 <div className="content-filter">
                   <div className="filter-header">
                     <MdFilterList className="filter-icon" />
@@ -572,21 +752,32 @@ const Courses = () => {
                   </div>
                 </div>
                 
-                <div className="subjects-list">
+                <div className="subjects-list scrollable-list">
                   {filteredSubjects.length > 0 ? (
                     filteredSubjects.map((subject, index) => {
-                      // Find the original index in the unfiltered list
                       const originalIndex = semesters[activeSemester].subjects.findIndex(s => s.id === subject.id);
                       const key = `${activeSemester}-${originalIndex}`;
                       const isExpanded = !!expandedSubjects[key];
-                      
+
+                      let isLocked = false;
+                      if (subject.type === "video") {
+                        const videoIdx = videoSubjects.findIndex(v => v.id === subject.id);
+                        if (videoIdx > 0 && !videoSubjects[videoIdx - 1].is_completed) {
+                          isLocked = true;
+                        }
+                      }
+
                       return (
-                        <div className="subject-item" key={subject.id || `${subject.title}-${index}`}>
-                          <div className="subject-row" onClick={() => toggleSubject(activeSemester, originalIndex, subject)}>
+                        <div className={`subject-item${isLocked ? " locked" : ""}`} key={subject.id || `${subject.title}-${index}`}>
+                          <div
+                            className="subject-row"
+                            onClick={() => !isLocked && toggleSubject(activeSemester, originalIndex, subject)}
+                            style={isLocked ? { opacity: 0.5, pointerEvents: "none" } : {}}
+                          >
                             <div className="subject-left">
                               <div className="sub-icon">
-                                {subject.type === "video" ? <MdVideoLibrary /> : 
-                                 subject.type === "document" ? <MdDescription /> : <MdFolder />}
+                                {subject.type === "video" ? <MdVideoLibrary /> :
+                                  subject.type === "document" ? <MdDescription /> : <MdFolder />}
                               </div>
                               <div className="sub-info">
                                 <div className="sub-title">{subject.title}</div>
@@ -595,7 +786,7 @@ const Courses = () => {
                             </div>
                             <div className={`chev ${isExpanded ? "open" : ""}`}><MdChevronRight /></div>
                           </div>
-                          
+
                           {isExpanded && (
                             <div className="subject-actions">
                               {subject.type === "video" ? (
@@ -603,9 +794,12 @@ const Courses = () => {
                                   <button className="btn" onClick={() => setPreviewContent(subject)}>
                                     <MdPlayCircle /> Preview
                                   </button>
-                                  <button className="btn btn-outline" onClick={() => openVideoModal(subject.url || subject.raw?.url || subject.file_path)}>
+                                  <button className="btn btn-outline" onClick={() => openVideoModal(subject)}>
                                     <MdOpenInFull /> Fullscreen
                                   </button>
+                                  {subject.is_completed && (
+                                    <span className="completed-label">Completed</span>
+                                  )}
                                 </>
                               ) : (
                                 <>
@@ -651,11 +845,26 @@ const Courses = () => {
       {videoModal.open && (
         <div className="modal-overlay">
           <div className="modal-content video-modal">
-            <button className="close-btn" onClick={() => setVideoModal({ open: false, url: "", isEmbed: false, isS3: false, isLocal: false })}>
+            <button 
+              className="close-btn" 
+              onClick={() => {
+                console.log('Closing video modal:', { 
+                  videoId: videoModal.subject?.id, 
+                  hasEnded: videoModal.hasEnded, 
+                  isCompleted: videoModal.subject?.is_completed,
+                  isEmbed: videoModal.isEmbed
+                });
+                setVideoModal({ open: false, url: "", isEmbed: false, isS3: false, isLocal: false, subject: null, hasEnded: false });
+                // Refresh content in background after closing
+                fetchCourseContent();
+              }}
+            >
               <MdClose />
             </button>
             {videoModal.isEmbed ? (
               <iframe 
+                ref={modalIframeRef}
+                id="modal-youtube-player"
                 src={videoModal.url} 
                 title="Course Video" 
                 frameBorder="0" 
@@ -666,8 +875,20 @@ const Courses = () => {
                 src={videoModal.url} 
                 controls 
                 autoPlay 
+                onEnded={() => {
+                  if (videoModal.subject && !videoModal.subject.is_completed) {
+                    console.log('Modal HTML5 video ended:', videoModal.subject.id);
+                    setVideoModal(prev => ({ ...prev, hasEnded: true }));
+                    handleVideoComplete(
+                      videoModal.subject.id,
+                      selectedCourse.course_id,
+                      semesters[activeSemester].name,
+                      true
+                    );
+                  }
+                }}
                 onError={(e) => {
-                  // Fallback for S3 videos that might have CORS issues
+                  console.error('Modal video playback error:', e);
                   if (videoModal.isS3) {
                     window.open(videoModal.url, "_blank");
                   }
@@ -683,6 +904,11 @@ const Courses = () => {
                 >
                   <MdDownload /> Download Video
                 </button>
+              </div>
+            )}
+            {videoModal.subject?.is_completed && (
+              <div className="s3-fallback-notice">
+                <span className="completed-label">Completed</span>
               </div>
             )}
           </div>
@@ -720,7 +946,6 @@ const Courses = () => {
                         title={documentModal.content.title} 
                         frameBorder="0"
                         onError={(e) => {
-                          // Fallback if iframe fails to load
                           e.target.style.display = "none";
                           document.getElementById("pdf-modal-fallback").style.display = "block";
                         }}
@@ -742,7 +967,7 @@ const Courses = () => {
                       src={url} 
                       alt={documentModal.content.title} 
                       onError={(e) => {
-                        e.target.src = "/images/placeholder-document.png"; // Fallback image
+                        e.target.src = "/images/placeholder-document.png";
                       }}
                     />
                   );

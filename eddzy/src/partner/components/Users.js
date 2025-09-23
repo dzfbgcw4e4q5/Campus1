@@ -10,7 +10,6 @@ const Users = () => {
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
 
-  // Fetch users (students) from backend
   const fetchUsers = async () => {
     try {
       setLoading(true);
@@ -35,7 +34,7 @@ const Users = () => {
       
       if (data.success) {
         setUsers(data.students || []);
-        setRetryCount(0); // Reset retry count on successful fetch
+        setRetryCount(0);
       } else {
         setError(data.message || 'Failed to fetch users');
       }
@@ -47,7 +46,6 @@ const Users = () => {
     }
   };
 
-  // Retry fetch if it fails
   const retryFetch = () => {
     if (retryCount < 3) {
       setRetryCount(prev => prev + 1);
@@ -59,7 +57,6 @@ const Users = () => {
     fetchUsers();
   }, []);
 
-  // Update time every second
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
@@ -74,7 +71,6 @@ const Users = () => {
     hour12: true,
   }).format(now);
 
-  // Filter users
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return users;
@@ -85,7 +81,6 @@ const Users = () => {
     );
   }, [query, users]);
 
-  // Calculate totals
   const totals = useMemo(() => {
     let totalAmount = 0;
     let totalPartnerAmount = 0;
@@ -100,7 +95,6 @@ const Users = () => {
     };
   }, [filtered]);
 
-  // Function to format commission display - showing only percentage
   const renderCommissionRate = (user) => {
     return (
       <div className="commission-cell">
@@ -133,7 +127,6 @@ const Users = () => {
 
   return (
     <div className="users-container">
-      {/* Header Banner */}
       <div className="header-banner">
         <div className="header-banner__left">
           <div className="header-banner__icon" aria-hidden>👤</div>
@@ -145,7 +138,6 @@ const Users = () => {
             </div>
           </div>
         </div>
-        {/* Search bar */}
         <input
           type="text"
           placeholder="Search by name, email, university, course, amount, date..."
@@ -162,7 +154,6 @@ const Users = () => {
       </div>
 
       <div className="users-section">
-        {/* Users table */}
         <div className="table-container">
           <table className="users-table">
             <thead>

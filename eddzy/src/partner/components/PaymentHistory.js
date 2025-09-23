@@ -16,7 +16,6 @@ const dateFmt = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-// Month formatter for table + search
 const monthFmt = new Intl.DateTimeFormat(undefined, { month: "long" });
 
 const statusOptions = ["All", "Completed", "Pending", "Failed"];
@@ -29,12 +28,10 @@ const PaymentHistory = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Function to get auth token
   const getAuthToken = () => {
     return localStorage.getItem('partnerToken');
   };
 
-  // Fetch payments from backend
   useEffect(() => {
     const fetchPayments = async () => {
       setLoading(true);
@@ -48,11 +45,10 @@ const PaymentHistory = () => {
         });
         const data = await response.json();
         if (data.success) {
-          // Transform backend data to match the component's expected structure
           const transformedPayments = data.payments.map(payment => ({
             id: payment.transaction_id,
             userId: payment.partner_referral_id || "N/A",
-            paid_amount: payment.paid_amount, // <-- use paid_amount here
+            paid_amount: payment.paid_amount,
             method: payment.method,
             status: payment.status,
             date: payment.date,
@@ -92,7 +88,7 @@ const PaymentHistory = () => {
             p.partnerEmail,
             p.method,
             p.status,
-            p.paid_amount, // <-- use paid_amount for search
+            p.paid_amount,
             p.month,
           ]
             .filter(Boolean)
@@ -107,7 +103,7 @@ const PaymentHistory = () => {
   const summary = useMemo(() => {
     return filtered.reduce(
       (acc, p) => {
-        const amt = Number(p.paid_amount) || 0; // <-- use paid_amount for all calculations
+        const amt = Number(p.paid_amount) || 0;
         acc.totalCount += 1;
         acc.totalAmount += amt;
         if (p.status === "Completed") {
@@ -124,7 +120,6 @@ const PaymentHistory = () => {
 
   return (
     <div className="payments-container">
-      {/* Header */}
       <div className="payments-header">
         <div className="payments-title">
           <span className="payments-icon" aria-hidden>💳</span>
@@ -134,16 +129,16 @@ const PaymentHistory = () => {
           </div>
         </div>
 
-        {/* Search */}
-        <input
-          type="text"
-          placeholder="Search by Payment ID, Account Name, Partner, Method, Status, Amount, Month..."
-          className="payments-search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className="payments-search-container">
+          <input
+            type="text"
+            placeholder="Search by Payment ID, Account Name, Partner, Method, Status, Amount, Month..."
+            className="payments-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
 
-        {/* Filters */}
         <div className="payments-filters">
           <div className="filter-group">
             <label>Status</label>
@@ -175,7 +170,6 @@ const PaymentHistory = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="stats">
         <div className="card">
           <div className="card__label">Total Transactions</div>
@@ -191,7 +185,6 @@ const PaymentHistory = () => {
         </div>
       </div>
 
-      {/* Table */}
       <div className="payments-table__wrap">
         {loading ? (
           <div className="loading-container">
@@ -253,12 +246,10 @@ const PaymentHistory = () => {
         )}
       </div>
 
-      {/* Footer action (optional) */}
       <div className="payments-footer">
         <button
           className="export-btn"
           onClick={() => {
-            // Simple CSV export of filtered rows matching visible columns
             const headers = [
               "Payment ID",
               "Account Name",

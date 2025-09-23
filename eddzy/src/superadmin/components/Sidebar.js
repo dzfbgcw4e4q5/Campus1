@@ -22,7 +22,7 @@ export default function Sidebar({ collapsed }) {
       <div className={`sidebar adminsidebar ${collapsed ? "collapsed" : ""}`}>
         {/* Logo */}
         <div className="sidebar-logo text-center mb-4">
-          <img src="/campus1.png" alt="University Logo" className="sidebar-logo-circle" />
+          <img src="/Campus1.png" alt="University Logo" className="sidebar-logo-circle" />
         </div>
 
         {/* Menu Links */}

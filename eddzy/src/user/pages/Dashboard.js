@@ -185,7 +185,7 @@ function UserDashboard() {
       }}>
         <div style={styles.logoWrap}>
           <div style={styles.logoCircle}>
-            <img src="\campus1.png" alt="Campus1 logo" style={styles.logoImg} />
+            <img src="\Campus1.png" alt="Campus1 logo" style={styles.logoImg} />
           </div>
         </div>
         <nav>

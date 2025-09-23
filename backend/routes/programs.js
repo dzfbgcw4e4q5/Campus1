@@ -493,7 +493,6 @@ router.get('/debug/referral/:referral_id', (req, res) => {
     }
   });
 
-  // Upload new program
   router.post('/programs', (req, res) => {
     try {
       const {
@@ -515,7 +514,7 @@ router.get('/debug/referral/:referral_id', (req, res) => {
           course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
           price_amount, price_period, currency, eligibility, language, deadline, description, status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
@@ -527,11 +526,13 @@ router.get('/debug/referral/:referral_id', (req, res) => {
 
       db.query(query, params, (err, result) => {
         if (err) {
+          console.error('Insert program error:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
         const insertedId = result.insertId;
         db.query('SELECT * FROM programs WHERE id = ?', [insertedId], (err, results) => {
           if (err) {
+            console.error('Fetch inserted program error:', err);
             return res.status(500).json({ msg: 'Server error' });
           }
           const program = results[0];
@@ -544,6 +545,7 @@ router.get('/debug/referral/:referral_id', (req, res) => {
         });
       });
     } catch (e) {
+      console.error('Unexpected error in POST /programs:', e);
       res.status(500).json({ msg: 'Server error' });
     }
   });
@@ -596,10 +598,12 @@ router.get('/debug/referral/:referral_id', (req, res) => {
 
       db.query(query, params, (err) => {
         if (err) {
+          console.error('Update program error:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
         db.query('SELECT * FROM programs WHERE id = ?', [id], (err, results) => {
           if (err) {
+            console.error('Fetch updated program error:', err);
             return res.status(500).json({ msg: 'Server error' });
           }
           if (results.length === 0) return res.status(404).json({ msg: 'Program not found' });
@@ -613,6 +617,7 @@ router.get('/debug/referral/:referral_id', (req, res) => {
         });
       });
     } catch (e) {
+      console.error('Unexpected error in PUT /programs/:id:', e);
       res.status(500).json({ msg: 'Server error' });
     }
   });

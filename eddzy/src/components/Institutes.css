@@ -1,4 +1,3 @@
-
 .institutes-container {
   font-family: 'Gilroy', sans-serif;
   background: #f8f9fa;
@@ -103,8 +102,8 @@
 
 .courses-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.2rem; /* Reduced gap for more compact layout */
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.2rem;
   margin: 2rem 0;
 }
 
@@ -117,12 +116,12 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 250px; /* Reduced max-width for smaller cards */
+  max-width: 250px;
 }
 
 .course-img {
   width: 100%;
-  height: 120px; /* Set image height to 120px */
+  height: 140px;
   object-fit: cover;
   border-radius: 12px 12px 0 0;
 }
@@ -130,61 +129,76 @@
 .horizontal-card {
   flex-direction: row;
   align-items: stretch;
-  min-height: 120px; /* Adjusted to match image height */
+  min-height: 180px;
+  max-width: 100%;
 }
 
 .horizontal-card .course-img {
-  width: 120px; /* Set image width to 120px for horizontal cards */
-  height: 100%;
-  object-fit: cover;
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
   border-radius: 12px 0 0 12px;
   flex-shrink: 0;
 }
 
+
 .course-info {
-  padding: 1rem; /* Reduced padding for smaller card */
+  padding: 1rem;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
+  overflow: hidden;
+  min-width: 0; /* Critical for text truncation */
 }
 
 .course-info h4 {
-  font-size: 1.1rem; /* Slightly reduced font size */
+  font-size: 1.1rem;
   font-weight: 800;
   margin-bottom: 0.4rem;
   color: #222;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .course-desc {
-  font-size: 0.95rem; /* Slightly reduced font size */
+  font-size: 0.95rem;
   color: #2979ff;
   font-weight: 500;
   margin-bottom: 0.6rem;
   line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .course-details {
-  font-size: 0.9rem; /* Slightly reduced font size */
+  font-size: 0.9rem;
   color: #555;
   margin-bottom: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .course-actions {
   display: flex;
-  gap: 0.4rem; /* Reduced gap for buttons */
+  gap: 0.4rem;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .apply-btn, .details-btn {
-  padding: 0.4rem 1rem; /* Reduced padding for smaller buttons */
+  padding: 0.4rem 1rem;
   border: none;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 500;
-  font-size: 0.9rem; /* Slightly reduced font size */
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .apply-btn {
@@ -244,27 +258,26 @@
 
   .courses-grid {
     grid-template-columns: 1fr;
-    gap: 1.2rem; /* Reduced gap for mobile */
+    gap: 1.2rem;
     margin: 1rem 0;
   }
 
   .course-card {
     border-radius: 8px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
-    max-width: 100%; /* Full width for mobile */
   }
 
   .course-img {
-    height: 120px; /* Consistent 120px height for mobile */
+    height: 180px;
     border-radius: 8px 8px 0 0;
   }
 
   .course-info {
-    padding: 0.6rem; /* Further reduced padding */
+    padding: 0.6rem;
   }
 
   .course-info h4 {
-    font-size: 0.95rem; /* Further reduced font size */
+    font-size: 0.95rem;
     margin-bottom: 0.3rem;
   }
 
@@ -279,7 +292,7 @@
   }
 
   .apply-btn, .details-btn {
-    padding: 0.3rem 0.7rem; /* Further reduced button size */
+    padding: 0.3rem 0.7rem;
     font-size: 0.85rem;
   }
 
@@ -290,7 +303,7 @@
 
   .horizontal-card .course-img {
     width: 100%;
-    height: 120px; /* Consistent 120px height for mobile */
+    height: 180px;
     border-radius: 8px 8px 0 0;
   }
 
@@ -307,20 +320,15 @@
   }
 
   .course-img {
- width: 100%;          /* fill card width */
-  height: 180px;        /* fixed consistent height (adjust as needed) */
-  object-fit: cover;    /* crop excess so images don’t stretch */
-  border-radius: 12px 12px 0 0;
-
-    height: 120px; /* Consistent 120px height for tablets */
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 12px 12px 0 0;
   }
 
   .horizontal-card .course-img {
-    width: 120px; /* Consistent 120px width for tablets */
-  }
-
-  .course-card {
-    max-width: 280px; /* Slightly larger max-width for tablets */
+    width: 180px;
+    height: 180px;
   }
 
   .apply-btn, .details-btn {

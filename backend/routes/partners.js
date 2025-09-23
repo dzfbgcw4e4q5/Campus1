@@ -77,7 +77,7 @@ module.exports = (db) => {
     try {
       // Generate a unique referral ID
       const referralId = await generateUniqueReferralId();
-      const registrationLink = `http://localhost:3000/partner/register?referral=${referralId}`;
+      const registrationLink = `https://campus1.in/partner/register?referral=${referralId}`;
       
       // Set expiration time (2 hours from now)
       const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);

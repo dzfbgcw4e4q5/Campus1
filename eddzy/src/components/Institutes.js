@@ -68,7 +68,7 @@ const Institutes = () => {
                 <img
                   src={getImageUrl(item.image_url)}
                   alt={item.title}
-                  className={`course-img${(idx % 19) + 1}`}
+                  className={`course-img course-img${(idx % 19) + 1}`}
                 />
                 <div className="course-info">
                   <h4>{(item.title || "").toUpperCase()}</h4>

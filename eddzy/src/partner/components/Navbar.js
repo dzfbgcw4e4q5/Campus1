@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { BASE_URL } from "../../config"; // Adjusted the import path
+import { BASE_URL } from "../../config"; 
+import { FiMenu, FiX } from "react-icons/fi";
+import '../styles/Dashboard.css';
 
-const Navbar = () => {
+const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const navigate = useNavigate();
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
-  // State for notifications
   const [unreadCount, setUnreadCount] = useState(0);
   const [partnerId, setPartnerId] = useState(null);
 
-  // Get partner ID from localStorage
   useEffect(() => {
     if (isLoggedIn) {
       const partnerData = JSON.parse(localStorage.getItem("partnerData") || "{}");
@@ -20,7 +20,6 @@ const Navbar = () => {
     }
   }, [isLoggedIn]);
 
-  // Fetch notification count when partnerId is available
   useEffect(() => {
     if (partnerId) {
       fetchNotificationCount();
@@ -46,141 +45,193 @@ const Navbar = () => {
     navigate("/partner/login");
   };
   
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [setIsMobileMenuOpen]);
+  
+  useEffect(() => {
+    const handleRouteChange = () => {
+      if (window.innerWidth <= 768) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('popstate', handleRouteChange);
+    
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+    };
+  }, [setIsMobileMenuOpen]);
+  
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (isMobileMenuOpen) {
+        const navbar = document.querySelector('.mobile-navbar');
+        const menuButton = document.querySelector('.mobile-menu-button');
+        
+        if (navbar && !navbar.contains(e.target) && menuButton && !menuButton.contains(e.target)) {
+          setIsMobileMenuOpen(false);
+        }
+      }
+    };
+
+    if (isMobileMenuOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [isMobileMenuOpen, setIsMobileMenuOpen]);
+  
   if (!isLoggedIn) {
     return null;
   }
 
   return (
-    <nav style={styles.navbar}>
-      <div style={styles.navContent}>
-        <div style={styles.navLinks}>
-          <NavLink
-            to="/partner/dashboard"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-            })}
-          >
-            📊 Dashboard
-          </NavLink>
-          <NavLink
-            to="/partner/administration"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-            })}
-          >
-            🏢 Administration
-          </NavLink>
-          <NavLink
-            to="/partner/users"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-            })}
-          >
-            👥 Users
-          </NavLink>
-          <NavLink
-            to="/partner/payment-history"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-            })}
-          >
-            💳 Payment History
-          </NavLink>
-          <NavLink
-            to="/partner/contact"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-            })}
-          >
-            📞 Contact
-          </NavLink>
-
-          {/* Notifications Tab with Badge */}
-          <NavLink
-            to="/partner/notifications"
-            style={({ isActive }) => ({
-              ...styles.navLink,
-              backgroundColor: isActive ? "#b3d9ff" : "transparent",
-              color: isActive ? "#fff" : "#333",
-              position: "relative",
-            })}
-          >
-            🔔 Notifications
-
-          </NavLink>
+    <>
+      {/* Only show menu button when sidebar is closed */}
+      {!isMobileMenuOpen && (
+        <div className="mobile-menu-button" onClick={() => setIsMobileMenuOpen(true)}>
+          <FiMenu size={24} />
         </div>
-        <button style={styles.logoutButton} onClick={handleLogout}>
-          🚪 Logout
-        </button>
-      </div>
-    </nav>
-  );
-};
+      )}
+      
+      <nav className="desktop-navbar">
+        <div className="nav-content">
+          <div className="nav-header">
+            <div className="nav-logo">
+              <span>Partner Portal</span>
+            </div>
+          </div>
+          <div className="nav-links">
+            <NavLink
+              to="/partner/dashboard"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              📊 Dashboard
+            </NavLink>
+            <NavLink
+              to="/partner/administration"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              🏢 Administration
+            </NavLink>
+            <NavLink
+              to="/partner/users"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              👥 Users
+            </NavLink>
+            <NavLink
+              to="/partner/payment-history"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              💳 Payment History
+            </NavLink>
+            <NavLink
+              to="/partner/contact"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              📞 Contact
+            </NavLink>
 
-const styles = {
-  navbar: {
-    width: "15%",
-    height: "100vh",
-    backgroundColor: "#a3d9f7ff",
-    boxShadow: "2px 0 4px rgba(0,0,0,0.1)",
-    position: "fixed",
-    top: 0,
-    left: 0,
-    display: "flex",
-    flexDirection: "column",
-    padding: "20px",
-    overflow: "hidden",
-  },
-  navContent: {
-    display: "flex",
-    flexDirection: "column",
-    height: "100%",
-  },
-  navLinks: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "15px",
-  },
-  navLink: {
-    textDecoration: "none",
-    fontSize: "16px",
-    padding: "10px 15px",
-    borderRadius: "4px",
-    transition: "background-color 0.3s, color 0.3s",
-  },
-  logoutButton: {
-    marginTop: "auto", // Changed from fixed value to auto to push to bottom
-    padding: "10px",
-    background: "#dc3545",
-    color: "#fff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "14px",
-    cursor: "pointer",
-    transition: "background 0.3s",
-  },
-  notificationBadge: {
-    position: "absolute",
-    top: "-5px",
-    right: "-10px",
-    backgroundColor: "red",
-    color: "white",
-    borderRadius: "50%",
-    padding: "2px 6px",
-    fontSize: "12px",
-    minWidth: "20px",
-    textAlign: "center",
-  },
+            <NavLink
+              to="/partner/notifications"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              🔔 Notifications
+
+            </NavLink>
+          </div>
+          <button className="logout-button" onClick={handleLogout}>
+            🚪 Logout
+          </button>
+        </div>
+      </nav>
+      
+      {isMobileMenuOpen && (
+        <nav className="mobile-navbar">
+          <div className="nav-content">
+            <div className="mobile-navbar-header">
+              <div className="nav-logo">
+                <span>Partner Portal</span>
+              </div>
+              <button 
+                className="mobile-navbar-close" 
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <FiX size={24} />
+              </button>
+            </div>
+            <div className="nav-links">
+              <NavLink
+                to="/partner/dashboard"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                📊 Dashboard
+              </NavLink>
+              <NavLink
+                to="/partner/administration"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                🏢 Administration
+              </NavLink>
+              <NavLink
+                to="/partner/users"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                👥 Users
+              </NavLink>
+              <NavLink
+                to="/partner/payment-history"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                💳 Payment History
+              </NavLink>
+              <NavLink
+                to="/partner/contact"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                📞 Contact
+              </NavLink>
+
+              <NavLink
+                to="/partner/notifications"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                🔔 Notifications
+
+              </NavLink>
+            </div>
+            <button className="logout-button" onClick={handleLogout}>
+              🚪 Logout
+            </button>
+          </div>
+        </nav>
+      )}
+      
+      {isMobileMenuOpen && (
+        <div 
+          className="mobile-menu-overlay" 
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+    </>
+  );
 };
 
 export default Navbar;
