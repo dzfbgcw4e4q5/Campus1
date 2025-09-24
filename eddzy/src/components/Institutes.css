@@ -100,10 +100,11 @@
   text-align: left;
 }
 
+/* === GRID === */
 .courses-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.2rem;
+  gap: 0.5rem;
   margin: 2rem 0;
 }
 
@@ -114,18 +115,17 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 250px;
+  width: 280px;
 }
 
 .course-img {
   width: 100%;
   height: 140px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 12px 12px 0 0;
 }
 
+/* Horizontal Card */
 .horizontal-card {
   flex-direction: row;
   align-items: stretch;
@@ -136,62 +136,63 @@
 .horizontal-card .course-img {
   width: 100%;
   height: 140px;
-  object-fit: contain;
+  object-fit: contain; /* FIXED */
   border-radius: 12px 0 0 12px;
   flex-shrink: 0;
 }
 
-
 .course-info {
   padding: 1rem;
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   text-align: center;
-  overflow: hidden;
-  min-width: 0; /* Critical for text truncation */
+  flex: 1;
+}
+
+.course-type {
+  font-size: 0.85rem;
+  color: #666;
+  margin-bottom: 0.3rem;
 }
 
 .course-info h4 {
   font-size: 1.1rem;
-  font-weight: 800;
-  margin-bottom: 0.4rem;
-  color: #222;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 700;
+  margin: 0.2rem 0;
 }
 
 .course-desc {
-  font-size: 0.95rem;
-  color: #2979ff;
+  font-size: 1rem;
   font-weight: 500;
+  color: #2979ff;
   margin-bottom: 0.6rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
+/* ✅ Better details styling */
 .course-details {
-  font-size: 0.9rem;
-  color: #555;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   margin-bottom: 0.8rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.course-price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 1rem;
 }
 
 .course-actions {
+  margin-top: auto;
   display: flex;
-  gap: 0.4rem;
   justify-content: center;
-  flex-wrap: wrap;
+  gap: 0.8rem;
 }
 
-.apply-btn, .details-btn {
+.apply-btn,
+.details-btn {
   padding: 0.4rem 1rem;
   border: none;
   border-radius: 6px;
@@ -211,7 +212,7 @@
   color: #fff;
 }
 
-/* Mobile styles */
+/* === MOBILE === */
 @media (max-width: 600px) {
   .institutes-container {
     padding-bottom: 2rem;
@@ -291,7 +292,13 @@
     margin-bottom: 0.6rem;
   }
 
-  .apply-btn, .details-btn {
+  .course-price {
+    font-size: 0.95rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .apply-btn,
+  .details-btn {
     padding: 0.3rem 0.7rem;
     font-size: 0.85rem;
   }
@@ -312,7 +319,7 @@
   }
 }
 
-/* Tablet styles */
+/* === TABLET === */
 @media (min-width: 601px) and (max-width: 1024px) {
   .courses-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -328,10 +335,11 @@
 
   .horizontal-card .course-img {
     width: 180px;
-    height: 180px;
+    height: 100%;
   }
 
-  .apply-btn, .details-btn {
+  .apply-btn,
+  .details-btn {
     padding: 0.4rem 0.9rem;
     font-size: 0.9rem;
   }

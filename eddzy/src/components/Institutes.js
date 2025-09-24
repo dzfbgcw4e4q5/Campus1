@@ -39,6 +39,12 @@ const Institutes = () => {
     navigate("/institutes/details", { state: { institute } });
   };
 
+  const formatPrice = (amount, currency) => {
+    if (!amount) return "";
+    const formatted = Number(amount).toLocaleString();
+    return currency === "INR" ? `₹ ${formatted}` : formatted;
+  };
+
   return (
     <div className="institutes-container">
       <div className="institutes-banner">
@@ -58,45 +64,53 @@ const Institutes = () => {
 
         <h3>All Institute Courses</h3>
         {loading ? (
-          <div style={{ padding: 16 }}>Loading...</div>
+          <div className="loading-container">Loading...</div>
         ) : error ? (
-          <div style={{ padding: 16, color: "red" }}>{error}</div>
+          <div className="error-container">{error}</div>
         ) : (
           <div className="courses-grid">
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="course-card horizontal-card">
+              <div key={item.id || idx} className="course-card">
                 <img
                   src={getImageUrl(item.image_url)}
                   alt={item.title}
-                  className={`course-img course-img${(idx % 19) + 1}`}
+                  className="course-img"
                 />
                 <div className="course-info">
-                  <h4>{(item.title || "").toUpperCase()}</h4>
+                  <div className="course-category">Training Programs</div>
+                  <h4>{item.title || ""}</h4>
                   <div className="course-desc">{item.description || ""}</div>
+                  
                   <div className="course-details">
-                    <span>{item.duration_hours ? `${item.duration_hours} Hours` : ""}</span>
-                    {item.schedule ? (
-                      <>
-                        {" "}| <span>{item.schedule}</span>
-                      </>
-                    ) : null}
-                    {item.mode ? (
-                      <>
-                        {" "}| <span>{item.mode}</span>
-                      </>
-                    ) : null}
-                    {item.price_amount ? (
-                      <>
-                        {" "}| <span>
-                          {item.currency === "INR" ? "₹ " : ""}
-                          {Number(item.price_amount).toLocaleString()}
-                        </span>
-                      </>
-                    ) : null}
+                    {item.duration_hours && (
+                      <div className="course-detail-item duration">
+                        {item.duration_hours} Hours
+                      </div>
+                    )}
+                    {item.schedule && (
+                      <div className="course-detail-item schedule">
+                        {item.schedule}
+                      </div>
+                    )}
+                    {item.mode && (
+                      <div className="course-detail-item mode">
+                        {item.mode}
+                      </div>
+                    )}
+                    {item.price_amount && (
+                      <div className="course-detail-item price">
+                        {formatPrice(item.price_amount, item.currency)}
+                      </div>
+                    )}
                   </div>
+                  
                   <div className="course-actions">
-                    <button className="apply-btn" onClick={() => goApply(item)}>Apply</button>
-                    <button className="details-btn" onClick={() => goDetails(item)}>Details</button>
+                    <button className="apply-btn" onClick={() => goApply(item)}>
+                      Apply
+                    </button>
+                    <button className="details-btn" onClick={() => goDetails(item)}>
+                      Details
+                    </button>
                   </div>
                 </div>
               </div>

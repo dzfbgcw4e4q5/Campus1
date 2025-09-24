@@ -1,0 +1,135 @@
+/* mobile-styles.css */
+@media (max-width: 768px) {
+  /* Home Page Banner Mobile Styles */
+  .page-scroll {
+    margin-top: var(--header-height, 60px) !important;
+    height: auto !important;
+    min-height: calc(100vh - var(--header-height, 60px)) !important;
+    overflow-x: hidden !important;
+  }
+
+  .banner-container {
+    max-height: 200px !important;
+    height: 200px !important;
+  }
+
+  .banner-image {
+    height: 200px !important;
+    object-fit: cover !important;
+  }
+
+  /* Stats Section Mobile Styles */
+  .stats-wrapper {
+    padding: 16px 0 8px !important;
+  }
+
+  .stats-container {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 16px !important;
+  }
+
+  .stat-item {
+    padding: 12px 0 !important;
+  }
+
+  .stat-with-divider:nth-child(odd) {
+    border-left: none !important;
+  }
+
+  .stat-with-divider:nth-child(even) {
+    border-left: 2px dashed rgba(0, 168, 132, 0.3) !important;
+  }
+
+  .stat-with-divider:nth-child(3),
+  .stat-with-divider:nth-child(4) {
+    border-top: 2px dashed rgba(0, 168, 132, 0.3) !important;
+    padding-top: 16px !important;
+    margin-top: 8px !important;
+  }
+
+  .stat-value {
+    font-size: 24px !important;
+  }
+
+  .stat-label {
+    font-size: 10px !important;
+    letter-spacing: 1px !important;
+    margin-top: 4px !important;
+  }
+
+  /* Partners Section Mobile Styles */
+  .partners-heading {
+    font-size: 14px !important;
+    margin: 8px auto !important;
+    padding: 0 16px !important;
+    line-height: 1.4 !important;
+  }
+
+  .partners-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 12px !important;
+    padding: 0 16px !important;
+  }
+
+  .partner-logo {
+    max-width: 100px !important;
+  }
+
+  /* Companies Section Mobile Styles */
+  .companies-section {
+    padding: 20px 16px !important;
+  }
+
+  .companies-title {
+    font-size: 20px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .companies-logos {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .company-logo {
+    max-width: 120px !important;
+    height: 40px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-container {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stat-with-divider {
+    border-left: none !important;
+    border-top: 2px dashed rgba(0, 168, 132, 0.3) !important;
+    padding-top: 16px !important;
+    margin-top: 8px !important;
+  }
+
+  .stat-with-divider:first-child {
+    border-top: none !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+
+  .partners-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .companies-logos {
+    grid-template-columns: 1fr !important;
+    justify-items: center !important;
+  }
+
+  .banner-container {
+    max-height: 150px !important;
+    height: 150px !important;
+  }
+
+  .banner-image {
+    height: 150px !important;
+  }
+}

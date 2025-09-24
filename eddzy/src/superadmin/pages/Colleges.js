@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal } from "react-bootstrap";
+import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal, Pagination } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes } from "react-icons/fa";
 import "../css/CoursesPage.css";
@@ -15,6 +15,8 @@ const College = ({ setCollegesListForParent }) => {
   const [selectedColgId, setSelectedColgId] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedSpecialization, setSelectedSpecialization] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const emptyForm = {
     id: null,
@@ -59,6 +61,10 @@ const College = ({ setCollegesListForParent }) => {
     }
     fetchPrograms();
   }, [navigate]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery]);
 
   const fetchPrograms = async () => {
     try {
@@ -339,6 +345,51 @@ const College = ({ setCollegesListForParent }) => {
       String(s.colg_id || '').toLowerCase().includes(q)
     );
   }, [specializationsForSelected, searchQuery]);
+
+  // Pagination logic
+  const getCurrentPageData = (data) => {
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    return data.slice(indexOfFirstItem, indexOfLastItem);
+  };
+
+  const renderPagination = (totalItems) => {
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    
+    if (totalPages <= 1) return null;
+    
+    return (
+      <Pagination className="justify-content-center mt-3">
+        <Pagination.First 
+          onClick={() => setCurrentPage(1)} 
+          disabled={currentPage === 1} 
+        />
+        <Pagination.Prev 
+          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
+          disabled={currentPage === 1} 
+        />
+        
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+          <Pagination.Item 
+            key={page} 
+            active={page === currentPage} 
+            onClick={() => setCurrentPage(page)}
+          >
+            {page}
+          </Pagination.Item>
+        ))}
+        
+        <Pagination.Next 
+          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
+          disabled={currentPage === totalPages} 
+        />
+        <Pagination.Last 
+          onClick={() => setCurrentPage(totalPages)} 
+          disabled={currentPage === totalPages} 
+        />
+      </Pagination>
+    );
+  };
 
   return (
     <div className="programs-container">
@@ -792,7 +843,7 @@ const College = ({ setCollegesListForParent }) => {
                 </tr>
               </thead>
               <tbody>
-                {uniqueCollegesFiltered.map((group) => (
+                {getCurrentPageData(uniqueCollegesFiltered).map((group) => (
                   <tr key={group.key}>
                     <td>{group.program.id}</td>
                     <td>{group.university_name}</td>
@@ -824,6 +875,7 @@ const College = ({ setCollegesListForParent }) => {
                 )}
               </tbody>
             </Table>
+            {renderPagination(uniqueCollegesFiltered.length)}
           </Card>
         </Tab>
         <Tab eventKey="courses" title={<><FaBook className="me-2" /> Courses</>}>
@@ -840,7 +892,7 @@ const College = ({ setCollegesListForParent }) => {
                 </tr>
               </thead>
               <tbody>
-                {uniqueCoursesFiltered.map((cours) => (
+                {getCurrentPageData(uniqueCoursesFiltered).map((cours) => (
                   <tr key={cours.course}>
                     <td>{cours.course}</td>
                     <td>{cours.course_name}</td>
@@ -865,6 +917,7 @@ const College = ({ setCollegesListForParent }) => {
                 )}
               </tbody>
             </Table>
+            {renderPagination(uniqueCoursesFiltered.length)}
           </Card>
         </Tab>
         <Tab eventKey="specializations" title={<><FaGraduationCap className="me-2" /> Specializations</>}>
@@ -880,7 +933,7 @@ const College = ({ setCollegesListForParent }) => {
                 </tr>
               </thead>
               <tbody>
-                {specializationsFiltered.map((spec) => (
+                {getCurrentPageData(specializationsFiltered).map((spec) => (
                   <tr key={`${spec.university_name}||${spec.colg_id}||${spec.name || 'General'}`}>
                     <td>{spec.name || 'General'}</td>
                     <td>{spec.university_name}</td>
@@ -904,6 +957,7 @@ const College = ({ setCollegesListForParent }) => {
                 )}
               </tbody>
             </Table>
+            {renderPagination(specializationsFiltered.length)}
           </Card>
         </Tab>
         <Tab eventKey="programs" title={<><FaEdit className="me-2" /> Programs</>}>
@@ -923,7 +977,7 @@ const College = ({ setCollegesListForParent }) => {
                 </tr>
               </thead>
               <tbody>
-                {filteredPrograms.map((program) => (
+                {getCurrentPageData(filteredPrograms).map((program) => (
                   <tr key={program.id}>
                     <td>{program.course_name}</td>
                     <td>{program.university_name}</td>
@@ -960,6 +1014,7 @@ const College = ({ setCollegesListForParent }) => {
                 )}
               </tbody>
             </Table>
+            {renderPagination(filteredPrograms.length)}
           </Card>
         </Tab>
       </Tabs>

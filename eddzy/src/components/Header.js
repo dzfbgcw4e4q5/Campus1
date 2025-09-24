@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FaAngleDown } from "react-icons/fa"; // Import FaAngleDown for dropdown arrow
+import { FaAngleDown, FaBars, FaTimes } from "react-icons/fa";
 import { BASE_URL } from "../config";
 
 function isTokenExpired(token) {
   if (!token) return true;
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    // exp is in seconds, Date.now() in ms
     return payload.exp * 1000 < Date.now();
   } catch {
     return true;
@@ -17,32 +16,51 @@ function isTokenExpired(token) {
 export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [hoveredItem, setHoveredItem] = useState(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const [isLoggedIn, setIsLoggedIn] = useState(false); // Track login state
-  const [hasPaidEnrollment, setHasPaidEnrollment] = useState(false); // Track paid enrollment status
-  const [isLoading, setIsLoading] = useState(true); // Track loading state
-  const [courses, setCourses] = useState([]); // Fetched courses for Programs dropdown
-  const dropdownRefs = useRef({}); // Map of refs for dropdown containers
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [hasPaidEnrollment, setHasPaidEnrollment] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [courses, setCourses] = useState([]);
+  const [careerLeft, setCareerLeft] = useState(0);
+  const dropdownRefs = useRef({});
+  const mobileMenuRef = useRef(null);
   
-  // Check login state on mount and when storage/login events change
+  // Fix: Use state for isMobile instead of direct window.innerWidth
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  // Fix: Add proper mobile detection with resize listener
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+      
+      // Close mobile menu when switching to desktop
+      if (window.innerWidth > 768 && isMobileMenuOpen) {
+        setIsMobileMenuOpen(false);
+        setOpenDropdown(null);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isMobileMenuOpen]);
+
+  // Check login state
   useEffect(() => {
     const updateLoginState = () => {
       const token = localStorage.getItem('token');
       const loggedIn = !!token && !isTokenExpired(token);
       setIsLoggedIn(loggedIn);
 
-      // If logged in, check enrollment status
       if (loggedIn) {
         checkEnrollmentStatus();
       } else {
         setHasPaidEnrollment(false);
         setIsLoading(false);
-        // If token exists but expired, force logout
         if (token) {
           localStorage.removeItem('token');
           localStorage.removeItem('isLoggedIn');
           localStorage.removeItem('user');
-          window.location.href = '/student-login';
         }
       }
     };
@@ -55,7 +73,6 @@ export default function Navbar() {
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('loginStateChange', handleLoginEvent);
 
-    // Add interval to check token expiry every 10 seconds
     const interval = setInterval(updateLoginState, 10000);
 
     return () => {
@@ -65,7 +82,7 @@ export default function Navbar() {
     };
   }, []);
 
-  // Function to check if user has paid enrollment
+  // Check enrollment status
   const checkEnrollmentStatus = async () => {
     setIsLoading(true);
     try {
@@ -97,7 +114,7 @@ export default function Navbar() {
     }
   };
 
-  // Fetch courses for Programs dropdown
+  // Fetch courses
   useEffect(() => {
     const fetchCourses = async () => {
       try {
@@ -111,33 +128,57 @@ export default function Navbar() {
     fetchCourses();
   }, []);
 
-  // Close any open dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
-      if (!openDropdown) return;
-      const ref = dropdownRefs.current[openDropdown];
-      if (ref && !ref.contains(e.target)) {
+      if (!openDropdown && !isMobileMenuOpen) return;
+      
+      // Check mobile menu
+      if (isMobileMenuOpen && mobileMenuRef.current && !mobileMenuRef.current.contains(e.target)) {
+        setIsMobileMenuOpen(false);
         setOpenDropdown(null);
+        return;
+      }
+      
+      // Check dropdowns
+      if (openDropdown) {
+        const ref = dropdownRefs.current[openDropdown];
+        if (ref && !ref.contains(e.target)) {
+          setOpenDropdown(null);
+        }
       }
     };
+    
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [openDropdown]);
+  }, [openDropdown, isMobileMenuOpen]);
 
+  // Toggle dropdowns
   const toggleDropdown = (menu) => {
-    setOpenDropdown(openDropdown === menu ? null : menu);
+    if (isMobile) {
+      setOpenDropdown(openDropdown === menu ? null : menu);
+    } else {
+      setOpenDropdown(openDropdown === menu ? null : menu);
+    }
   };
 
-  useEffect(() => {
-    document.body.style.overflow = "auto";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  // Toggle mobile menu
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen(!isMobileMenuOpen);
+    if (isMobileMenuOpen) {
+      setOpenDropdown(null);
+    }
+  };
 
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setOpenDropdown(null);
+  }, [location.pathname]);
+
+  // Header height management
   const headerRef = useRef(null);
   const [headerHeight, setHeaderHeight] = useState(0);
-  const [careerLeft, setCareerLeft] = useState(0);
 
   useEffect(() => {
     const updateHeight = () => {
@@ -145,6 +186,7 @@ export default function Navbar() {
         setHeaderHeight(headerRef.current.getBoundingClientRect().height);
       }
     };
+    
     updateHeight();
     window.addEventListener("resize", updateHeight);
     
@@ -160,12 +202,25 @@ export default function Navbar() {
       window.removeEventListener("resize", updateHeight);
       ro.disconnect();
     };
-  }, []);
+  }, [isMobileMenuOpen]);
+
+  // Body overflow management
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "auto";
+    }
+    
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, [isMobileMenuOpen]);
 
   const styles = {
     header: {
       backgroundColor: "white",
-      padding: "10px 30px",
+      padding: isMobile ? "10px 15px" : "10px 30px",
       borderBottom: "1px solid #ddd",
       boxShadow: "0 1px 4px rgba(0,0,0,0.1)",
       position: "fixed",
@@ -187,39 +242,45 @@ export default function Navbar() {
     navLeft: {
       display: "flex",
       alignItems: "center",
+      flex: 1,
     },
     logo: {
-      height: "40px",
-      width: "60px",
-      marginRight: "30px",
-      borderRadius:"50%"
+      height: isMobile ? "35px" : "40px",
+      width: isMobile ? "50px" : "60px",
+      marginRight: isMobile ? "15px" : "30px",
+      borderRadius: "50%"
     },
+    
+    // Fix: Show navList only on desktop, hide on mobile
     navList: {
-      display: "flex",
+      display: isMobile ? "none" : "flex", // Changed this line
       listStyle: "none",
-      gap: "30px",
+      gap: isMobile ? "15px" : "30px",
       margin: 0,
-      marginLeft: "50px",
+      marginLeft: isMobile ? "0" : "50px",
       padding: 0,
       flexWrap: "nowrap",
     },
     navItem: {
       position: "relative",
-      marginRight: "20px",
+      marginRight: isMobile ? "10px" : "20px",
     },
     navLink: {
       textDecoration: "none",
       color: "black",
-      fontSize: "16px",
+      fontSize: isMobile ? "14px" : "16px",
       cursor: "pointer",
       whiteSpace: "nowrap",
       display: "flex",
       alignItems: "center",
+      padding: isMobile ? "8px 0" : "0",
     },
     dropdownArrow: {
       marginLeft: "5px",
       fontSize: "12px",
       fontWeight: "300",
+      transition: "transform 0.3s ease",
+      transform: openDropdown ? "rotate(180deg)" : "rotate(0deg)",
     },
     suggestBtn: {
       backgroundColor: "red",
@@ -230,9 +291,12 @@ export default function Navbar() {
       fontWeight: "bold",
       border: "none",
       whiteSpace: "nowrap",
+      fontSize: isMobile ? "14px" : "16px",
     },
+    
+    // Fix: Show navRight only on desktop, hide on mobile
     navRight: {
-      display: "flex",
+      display: isMobile ? "none" : "flex", // Changed this line
       gap: "20px",
       alignItems: "center",
       listStyle: "none",
@@ -240,71 +304,149 @@ export default function Navbar() {
       padding: 0,
       marginRight: "67px",
     },
+    
+    // Fix: Show mobile menu button only on mobile
+    mobileMenuButton: {
+      display: isMobile ? "flex" : "none", // Changed this line
+      background: "none",
+      border: "none",
+      fontSize: "24px",
+      color: "black",
+      cursor: "pointer",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "5px",
+      marginLeft: "auto",
+    },
+    mobileMenuOverlay: {
+      display: isMobileMenuOpen ? "block" : "none",
+      position: "fixed",
+      top: headerHeight,
+      left: 0,
+      width: "100%",
+      height: `calc(100vh - ${headerHeight}px)`,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      zIndex: 999,
+    },
+    mobileMenu: {
+      position: "fixed",
+      top: headerHeight,
+      right: 0,
+      width: "85%",
+      maxWidth: "300px",
+      height: `calc(100vh - ${headerHeight}px)`,
+      backgroundColor: "white",
+      boxShadow: "-2px 0 10px rgba(0,0,0,0.1)",
+      transform: isMobileMenuOpen ? "translateX(0)" : "translateX(100%)",
+      transition: "transform 0.3s ease",
+      zIndex: 1000,
+      overflowY: "auto",
+      padding: "20px",
+    },
+    mobileNavList: {
+      listStyle: "none",
+      padding: 0,
+      margin: 0,
+    },
+    mobileNavItem: {
+      borderBottom: "1px solid #eee",
+    },
+    mobileNavLink: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: "15px 0",
+      textDecoration: "none",
+      color: "black",
+      fontSize: "16px",
+      fontWeight: "500",
+    },
+    mobileDropdown: {
+      backgroundColor: "#f9f9f9",
+      paddingLeft: "15px",
+      maxHeight: openDropdown ? "300px" : "0",
+      overflow: "hidden",
+      transition: "max-height 0.3s ease",
+    },
+    mobileDropdownItem: {
+      borderBottom: "1px solid #e0e0e0",
+    },
+    mobileDropdownLink: {
+      display: "block",
+      padding: "12px 0",
+      textDecoration: "none",
+      color: "#666",
+      fontSize: "14px",
+    },
+    
+    // Dropdown styles
     dropdown: {
       display: "none",
-      position: "absolute",
+      position: isMobile ? "static" : "absolute",
       top: "100%",
       left: 0,
       background: "white",
-      boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+      boxShadow: isMobile ? "none" : "0 2px 6px rgba(0,0,0,0.15)",
       borderRadius: "4px",
-      minWidth: "180px",
+      minWidth: isMobile ? "100%" : "180px",
       zIndex: 10,
       padding: 0,
       margin: 0,
-      borderBottom: "3px solid transparent",
+      borderBottom: isMobile ? "none" : "3px solid transparent",
     },
     dropdownShow: {
-      display: "block",
-      borderBottom: "3px solid #00A884",
-      boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+      display: isMobile ? "block" : "block",
+      borderBottom: isMobile ? "none" : "3px solid #00A884",
+      boxShadow: isMobile ? "none" : "0 4px 8px rgba(0,0,0,0.1)",
     },
     dropdownItem: {
       listStyle: "none",
     },
     dropdownLink: {
       display: "block",
-      padding: "12px 15px",
+      padding: isMobile ? "12px 15px" : "12px 15px",
       textDecoration: "none",
       color: "black",
       transition: "all 0.3s ease",
+      fontSize: isMobile ? "14px" : "16px",
     },
     dropdownLinkHover: {
       color: "#00A884",
     },
     megaDropdown: {
-      position: "fixed",
-      left: "50%",
-      transform: "translateX(-50%)",
-      top: 0,
+      position: isMobile ? "static" : "fixed",
+      left: isMobile ? "0" : "50%",
+      transform: isMobile ? "none" : "translateX(-50%)",
+      top: isMobile ? "0" : headerHeight,
       background: "#fff",
-      boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-      borderRadius: "6px",
-      padding: "24px 32px",
+      boxShadow: isMobile ? "none" : "0 2px 6px rgba(0,0,0,0.15)",
+      borderRadius: isMobile ? "0" : "6px",
+      padding: isMobile ? "15px" : "24px 32px",
       zIndex: 999,
-      borderBottom: "3px solid #00A884",
+      borderBottom: isMobile ? "none" : "3px solid #00A884",
       display: "none",
-      width: "80%",
-      maxWidth: "1000px",
+      width: isMobile ? "100%" : "80%",
+      maxWidth: isMobile ? "100%" : "1000px",
     },
     megaDropdownShow: {
       display: "block",
     },
     megaColumns: {
       display: "grid",
-      gridTemplateColumns: "repeat(3, 1fr)",
-      gap: "8px 80px",
+      gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
+      gap: isMobile ? "5px" : "8px 80px",
     },
     megaColumn: {
       listStyle: "none",
       padding: 0,
       margin: 0,
     },
-    // New styles for buttons
+    
+    // Button styles
     loginButton: {
       backgroundColor: "#4A90E2",
       color: "white",
-      padding: "10px 20px",
+      padding: isMobile ? "8px 16px" : "10px 20px",
       borderRadius: "8px",
       fontWeight: "600",
       border: "none",
@@ -314,6 +456,10 @@ export default function Navbar() {
       alignItems: "center",
       boxShadow: "0 2px 5px rgba(74, 144, 226, 0.3)",
       textDecoration: "none",
+      fontSize: isMobile ? "14px" : "16px",
+      width: isMobile ? "100%" : "auto",
+      justifyContent: "center",
+      margin: isMobile ? "5px 0" : "0",
     },
     loginButtonHover: {
       backgroundColor: "#3A7BC8",
@@ -322,7 +468,7 @@ export default function Navbar() {
     registerButton: {
       backgroundColor: "#00A884",
       color: "white",
-      padding: "10px 20px",
+      padding: isMobile ? "8px 16px" : "10px 20px",
       borderRadius: "8px",
       fontWeight: "600",
       border: "none",
@@ -332,10 +478,24 @@ export default function Navbar() {
       alignItems: "center",
       boxShadow: "0 2px 5px rgba(0, 168, 132, 0.3)",
       textDecoration: "none",
+      fontSize: isMobile ? "14px" : "16px",
+      width: isMobile ? "100%" : "auto",
+      justifyContent: "center",
+      margin: isMobile ? "5px 0" : "0",
     },
     registerButtonHover: {
       backgroundColor: "#008F6F",
       boxShadow: "0 4px 8px rgba(0, 168, 132, 0.4)",
+    },
+    
+    // Mobile auth buttons container
+    mobileAuthButtons: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "10px",
+      marginTop: "20px",
+      paddingTop: "20px",
+      borderTop: "1px solid #eee",
     },
   };
 
@@ -380,8 +540,9 @@ export default function Navbar() {
               ...styles.dropdownLink,
               ...(hoveredItem === `${menu}-${index}` ? styles.dropdownLinkHover : {}),
             }}
-            onMouseEnter={() => setHoveredItem(`${menu}-${index}`)}
-            onMouseLeave={() => setHoveredItem(null)}
+            onMouseEnter={() => !isMobile && setHoveredItem(`${menu}-${index}`)}
+            onMouseLeave={() => !isMobile && setHoveredItem(null)}
+            onClick={() => isMobile && setOpenDropdown(null)}
           >
             {item}
           </Link>
@@ -391,10 +552,162 @@ export default function Navbar() {
   );
 
   const handleLogout = () => {
-    localStorage.removeItem('token'); // Remove token
-    setIsLoggedIn(false); // Update state
-    setHasPaidEnrollment(false); // Reset enrollment status
-    window.location.href = '/'; // Redirect to home
+    localStorage.removeItem('token');
+    setIsLoggedIn(false);
+    setHasPaidEnrollment(false);
+    setIsMobileMenuOpen(false);
+    window.location.href = '/';
+  };
+
+  // Mobile menu content - Only render when isMobile is true
+  const renderMobileMenu = () => {
+    if (!isMobile) return null;
+    
+    return (
+      <>
+        <div 
+          style={styles.mobileMenuOverlay}
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+        <div style={styles.mobileMenu} ref={mobileMenuRef}>
+          <ul style={styles.mobileNavList}>
+            {location.pathname !== "/" && (
+              <li style={styles.mobileNavItem}>
+                <Link
+                  to="/"
+                  style={styles.mobileNavLink}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Home
+                </Link>
+              </li>
+            )}
+            
+            {/* Programs Dropdown */}
+            <li style={styles.mobileNavItem}>
+              <span
+                style={styles.mobileNavLink}
+                onClick={() => toggleDropdown("programs")}
+              >
+                Programs <FaAngleDown style={{
+                  ...styles.dropdownArrow,
+                  transform: openDropdown === "programs" ? "rotate(180deg)" : "rotate(0deg)"
+                }} />
+              </span>
+              <div style={styles.mobileDropdown}>
+                {["Top Programs", ...courses].map((item, index) => (
+                  <div key={index} style={styles.mobileDropdownItem}>
+                    <Link
+                      to={item === "Top Programs" ? "/programs" : `/programs?course=${encodeURIComponent(item)}`}
+                      style={styles.mobileDropdownLink}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      {item}
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </li>
+            
+            {/* Career Support Dropdown */}
+            <li style={styles.mobileNavItem}>
+              <span
+                style={styles.mobileNavLink}
+                onClick={() => toggleDropdown("career")}
+              >
+                Career Support <FaAngleDown style={{
+                  ...styles.dropdownArrow,
+                  transform: openDropdown === "career" ? "rotate(180deg)" : "rotate(0deg)"
+                }} />
+              </span>
+              <div style={styles.mobileDropdown}>
+                {["Job Internships", "For Recruiter", "Jobs", "About us"].map((item, index) => (
+                  <div key={index} style={styles.mobileDropdownItem}>
+                    <Link
+                      to={getPathForMenuItem("career", item)}
+                      style={styles.mobileDropdownLink}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      {item}
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </li>
+            
+            <li style={styles.mobileNavItem}>
+              <Link
+                to="/institutes"
+                style={styles.mobileNavLink}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Institutes
+              </Link>
+            </li>
+            
+            <li style={styles.mobileNavItem}>
+              <Link
+                to="/study-abroad"
+                style={styles.mobileNavLink}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Study Abroad
+              </Link>
+            </li>
+            
+            <li style={styles.mobileNavItem}>
+              <Link
+                to="/suggest-university"
+                style={{...styles.mobileNavLink, color: "red", fontWeight: "bold"}}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Suggest University
+              </Link>
+            </li>
+          </ul>
+          
+          {/* Mobile Auth Buttons */}
+          <div style={styles.mobileAuthButtons}>
+            {isLoggedIn ? (
+              <>
+                {!isLoading && hasPaidEnrollment && (
+                  <Link 
+                    to="/user/dashboard" 
+                    style={styles.loginButton}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                <button
+                  style={{...styles.registerButton, backgroundColor: '#ff4444'}}
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/student-login"
+                  style={styles.loginButton}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/student-register"
+                  style={styles.registerButton}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </>
+    );
   };
 
   return (
@@ -402,205 +715,230 @@ export default function Navbar() {
       <nav style={styles.nav}>
         <div style={styles.navLeft}>
           <img src="/Campus1.png" alt="Campus1 Logo" style={styles.logo} />
-          <ul style={styles.navList}>
-            {location.pathname !== "/" && (
-              <li style={styles.navItem}>
-                <Link
-                  to="/"
-                  style={{
-                    ...styles.navLink,
-                    ...(hoveredItem === "home" ? styles.navLinkHover : {}),
-                  }}
-                  onMouseEnter={() => setHoveredItem("home")}
-                  onMouseLeave={() => setHoveredItem(null)}
-                >
-                  Home
-                </Link>
-              </li>
-            )}
-            <li
-              style={styles.navItem}
-            >
-              <span
-                style={{
-                  ...styles.navLink,
-                  ...(hoveredItem === "programs" ? styles.navLinkHover : {}),
-                }}
-                onClick={() => toggleDropdown("programs")}
-                onMouseEnter={() => setHoveredItem("programs")}
-                onMouseLeave={() => setHoveredItem(null)}
-              >
-                Programs <FaAngleDown style={styles.dropdownArrow} />
-              </span>
-              {openDropdown === "programs" && (
-                <div
-                  ref={(el) => { if (el) dropdownRefs.current["programs"] = el; }}
-                  style={{
-                    ...styles.megaDropdown,
-                    ...(openDropdown === "programs" ? styles.megaDropdownShow : {}),
-                    top: headerHeight,
-                  }}
-                >
-                  {(() => {
-                    const items = ["Top Programs", ...courses];
-                    const columnCount = 3;
-                    const columns = Array.from({ length: columnCount }, (_, i) => items.filter((_, idx) => idx % columnCount === i));
-                    return (
-                      <div style={styles.megaColumns}>
-                        {columns.map((col, colIdx) => (
-                          <ul key={colIdx} style={styles.megaColumn}>
-                            {col.map((item, idx) => (
-                              <li key={`col${colIdx}-${idx}`} style={styles.dropdownItem}>
-                                <Link
-                                  to={item === "Top Programs" ? "/programs" : `/programs?course=${encodeURIComponent(item)}`}
-                                  style={{
-                                    ...styles.dropdownLink,
-                                    ...(hoveredItem === `programs-${colIdx}-${idx}` ? styles.dropdownLinkHover : {}),
-                                  }}
-                                  onMouseEnter={() => setHoveredItem(`programs-${colIdx}-${idx}`)}
-                                  onMouseLeave={() => setHoveredItem(null)}
-                                >
-                                  {item}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
-            </li>
-            <li style={styles.navItem}>
-              <span
-                style={{
-                  ...styles.navLink,
-                  ...(hoveredItem === "career" ? styles.navLinkHover : {}),
-                }}
-                onClick={() => {
-                  const left = document.querySelector('[data-career-anchor]')?.getBoundingClientRect()?.left || 0;
-                  setCareerLeft(left);
-                  toggleDropdown("career");
-                }}
-                onMouseEnter={() => setHoveredItem("career")}
-                onMouseLeave={() => setHoveredItem(null)}
-                data-career-anchor
-              >
-                Career Support <FaAngleDown style={styles.dropdownArrow} />
-              </span>
-              {openDropdown === "career" && renderDropdown(
-                "career",
-                ["Job Internships", "For Recruiter", "Jobs", "About us"],
-                {
-                  position: "fixed",
-                  top: headerHeight,
-                  left: careerLeft,
-                }
-              )}
-            </li>
-            <li style={styles.navItem}>
-              <Link
-                to="/institutes"
-                style={{
-                  ...styles.navLink,
-                  ...(hoveredItem === "institutes" ? styles.navLinkHover : {}),
-                }}
-                onMouseEnter={() => setHoveredItem("institutes")}
-                onMouseLeave={() => setHoveredItem(null)}
-              >
-                Institutes
-              </Link>
-            </li>
-            <li style={styles.navItem}>
-              <Link
-                to="/study-abroad"
-                style={{
-                  ...styles.navLink,
-                  ...(hoveredItem === "study-abroad" ? styles.navLinkHover : {}),
-                }}
-                onMouseEnter={() => setHoveredItem("study-abroad")}
-                onMouseLeave={() => setHoveredItem(null)}
-              >
-                Study Abroad
-              </Link>
-            </li>
-            <li style={styles.navItem}>
-              <Link
-                to="/suggest-university"
-                style={styles.suggestBtn}
-              >
-                Suggest University
-              </Link>
-            </li>
-          </ul>
-        </div>
-        <ul style={styles.navRight}>
-          {isLoggedIn ? (
-            <>
-              {/* Only show Dashboard button if user has paid enrollment */}
-              {!isLoading && hasPaidEnrollment && (
+          
+          {/* Desktop Navigation - Only show when NOT mobile */}
+          {!isMobile && (
+            <ul style={styles.navList}>
+              {location.pathname !== "/" && (
                 <li style={styles.navItem}>
-                  <Link to="/user/dashboard" style={{ 
-                    ...styles.navLink, 
-                    backgroundColor: '#00A884', 
-                    color: 'white', 
-                    padding: '8px 15px', 
-                    borderRadius: '6px', 
-                    textDecoration: 'none' 
-                  }}>
-                    Dashboard
+                  <Link
+                    to="/"
+                    style={{
+                      ...styles.navLink,
+                      ...(hoveredItem === "home" ? styles.navLinkHover : {}),
+                    }}
+                    onMouseEnter={() => setHoveredItem("home")}
+                    onMouseLeave={() => setHoveredItem(null)}
+                  >
+                    Home
                   </Link>
                 </li>
               )}
               <li style={styles.navItem}>
-                <button
+                <span
                   style={{
                     ...styles.navLink,
-                    backgroundColor: '#ff4444',
-                    padding: '8px 15px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'white',
+                    ...(hoveredItem === "programs" ? styles.navLinkHover : {}),
                   }}
-                  onClick={handleLogout}
-                >
-                  Logout
-                </button>
-              </li>
-            </>
-          ) : (
-            <>
-              <li style={styles.navItem}>
-                <Link
-                  to="/student-login"
-                  style={{
-                    ...styles.loginButton,
-                    ...(hoveredItem === "login" ? styles.loginButtonHover : {}),
-                  }}
-                  onMouseEnter={() => setHoveredItem("login")}
+                  onClick={() => toggleDropdown("programs")}
+                  onMouseEnter={() => setHoveredItem("programs")}
                   onMouseLeave={() => setHoveredItem(null)}
                 >
-                  Login
+                  Programs <FaAngleDown style={{
+                    ...styles.dropdownArrow,
+                    transform: openDropdown === "programs" ? "rotate(180deg)" : "rotate(0deg)"
+                  }} />
+                </span>
+                {openDropdown === "programs" && (
+                  <div
+                    ref={(el) => { if (el) dropdownRefs.current["programs"] = el; }}
+                    style={{
+                      ...styles.megaDropdown,
+                      ...(openDropdown === "programs" ? styles.megaDropdownShow : {}),
+                      top: headerHeight,
+                    }}
+                  >
+                    {(() => {
+                      const items = ["Top Programs", ...courses];
+                      const columnCount = 3;
+                      const columns = Array.from({ length: columnCount }, (_, i) => 
+                        items.filter((_, idx) => idx % columnCount === i)
+                      );
+                      return (
+                        <div style={styles.megaColumns}>
+                          {columns.map((col, colIdx) => (
+                            <ul key={colIdx} style={styles.megaColumn}>
+                              {col.map((item, idx) => (
+                                <li key={`col${colIdx}-${idx}`} style={styles.dropdownItem}>
+                                  <Link
+                                    to={item === "Top Programs" ? "/programs" : `/programs?course=${encodeURIComponent(item)}`}
+                                    style={{
+                                      ...styles.dropdownLink,
+                                      ...(hoveredItem === `programs-${colIdx}-${idx}` ? styles.dropdownLinkHover : {}),
+                                    }}
+                                    onMouseEnter={() => setHoveredItem(`programs-${colIdx}-${idx}`)}
+                                    onMouseLeave={() => setHoveredItem(null)}
+                                  >
+                                    {item}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </li>
+              <li style={styles.navItem}>
+                <span
+                  style={{
+                    ...styles.navLink,
+                    ...(hoveredItem === "career" ? styles.navLinkHover : {}),
+                  }}
+                  onClick={() => {
+                    const left = document.querySelector('[data-career-anchor]')?.getBoundingClientRect()?.left || 0;
+                    setCareerLeft(left);
+                    toggleDropdown("career");
+                  }}
+                  onMouseEnter={() => setHoveredItem("career")}
+                  onMouseLeave={() => setHoveredItem(null)}
+                  data-career-anchor
+                >
+                  Career Support <FaAngleDown style={{
+                    ...styles.dropdownArrow,
+                    transform: openDropdown === "career" ? "rotate(180deg)" : "rotate(0deg)"
+                  }} />
+                </span>
+                {openDropdown === "career" && renderDropdown(
+                  "career",
+                  ["Job Internships", "For Recruiter", "Jobs", "About us"],
+                  {
+                    position: "fixed",
+                    top: headerHeight,
+                    left: careerLeft,
+                  }
+                )}
+              </li>
+              <li style={styles.navItem}>
+                <Link
+                  to="/institutes"
+                  style={{
+                    ...styles.navLink,
+                    ...(hoveredItem === "institutes" ? styles.navLinkHover : {}),
+                  }}
+                  onMouseEnter={() => setHoveredItem("institutes")}
+                  onMouseLeave={() => setHoveredItem(null)}
+                >
+                  Institutes
                 </Link>
               </li>
               <li style={styles.navItem}>
                 <Link
-                  to="/student-register"
+                  to="/study-abroad"
                   style={{
-                    ...styles.registerButton,
-                    ...(hoveredItem === "register" ? styles.registerButtonHover : {}),
+                    ...styles.navLink,
+                    ...(hoveredItem === "study-abroad" ? styles.navLinkHover : {}),
                   }}
-                  onMouseEnter={() => setHoveredItem("register")}
+                  onMouseEnter={() => setHoveredItem("study-abroad")}
                   onMouseLeave={() => setHoveredItem(null)}
                 >
-                  Register
+                  Study Abroad
                 </Link>
               </li>
-            </>
+              <li style={styles.navItem}>
+                <Link
+                  to="/suggest-university"
+                  style={styles.suggestBtn}
+                >
+                  Suggest University
+                </Link>
+              </li>
+            </ul>
           )}
-        </ul>
+        </div>
+        
+        {/* Desktop Auth Buttons - Only show when NOT mobile */}
+        {!isMobile && (
+          <ul style={styles.navRight}>
+            {isLoggedIn ? (
+              <>
+                {!isLoading && hasPaidEnrollment && (
+                  <li style={styles.navItem}>
+                    <Link to="/user/dashboard" style={{ 
+                      ...styles.navLink, 
+                      backgroundColor: '#00A884', 
+                      color: 'white', 
+                      padding: '8px 15px', 
+                      borderRadius: '6px', 
+                      textDecoration: 'none' 
+                    }}>
+                      Dashboard
+                    </Link>
+                  </li>
+                )}
+                <li style={styles.navItem}>
+                  <button
+                    style={{
+                      ...styles.navLink,
+                      backgroundColor: '#ff4444',
+                      padding: '8px 15px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'white',
+                    }}
+                    onClick={handleLogout}
+                  >
+                    Logout
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li style={styles.navItem}>
+                  <Link
+                    to="/student-login"
+                    style={{
+                      ...styles.loginButton,
+                      ...(hoveredItem === "login" ? styles.loginButtonHover : {}),
+                    }}
+                    onMouseEnter={() => setHoveredItem("login")}
+                    onMouseLeave={() => setHoveredItem(null)}
+                  >
+                    Login
+                  </Link>
+                </li>
+                <li style={styles.navItem}>
+                  <Link
+                    to="/student-register"
+                    style={{
+                      ...styles.registerButton,
+                      ...(hoveredItem === "register" ? styles.registerButtonHover : {}),
+                    }}
+                    onMouseEnter={() => setHoveredItem("register")}
+                    onMouseLeave={() => setHoveredItem(null)}
+                  >
+                    Register
+                  </Link>
+                </li>
+              </>
+            )}
+          </ul>
+        )}
+        
+        {/* Mobile Menu Button - Only show when IS mobile */}
+        <button 
+          style={styles.mobileMenuButton}
+          onClick={toggleMobileMenu}
+          aria-label="Toggle menu"
+        >
+          {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
+        </button>
+        
+        {/* Mobile Menu - Only render when IS mobile */}
+        {renderMobileMenu()}
       </nav>
     </header>
   );

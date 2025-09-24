@@ -18,22 +18,47 @@ export default function Programs() {
   const [error, setError] = useState("");
   const [isMobile, setIsMobile] = useState(false);
   const [studentReferralId, setStudentReferralId] = useState(null);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [programsPerPage] = useState(5);
 
   // Track viewport for responsive behavior
   useEffect(() => {
-    const compute = () => setIsMobile(window.innerWidth <= 400);
+    const compute = () => setIsMobile(window.innerWidth <= 768);
     compute();
     window.addEventListener('resize', compute);
     return () => window.removeEventListener('resize', compute);
   }, []);
 
-  // Get student referral ID from localStorage
+  // Main effect to handle referral ID and token changes
   useEffect(() => {
-    const referralId = localStorage.getItem('referral_id');
-    // Only set referralId if it exists and is not empty
-    if (referralId && referralId.trim() !== '') {
-      setStudentReferralId(referralId);
-    }
+    const updateReferralId = () => {
+      const token = localStorage.getItem('token');
+      const referralId = localStorage.getItem('referral_id');
+      
+      // Only use referral ID if user is logged in
+      if (token && referralId && referralId.trim() !== '') {
+        setStudentReferralId(referralId);
+      } else {
+        setStudentReferralId(null);
+      }
+      setFiltersChanged(true);
+    };
+
+    // Initial check
+    updateReferralId();
+
+    // Listen to storage changes (from other tabs)
+    const handleStorageChange = (e) => {
+      if (e.key === 'token' || e.key === 'referral_id') {
+        updateReferralId();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Sync filters from URL query on initial load
@@ -60,8 +85,9 @@ export default function Programs() {
       fetchPrograms();
       fetchDependentFilterOptions();
       setFiltersChanged(false);
+      setCurrentPage(1); // Reset to first page when filters change
     }
-  }, [filtersChanged]);
+  }, [filtersChanged, studentReferralId]);
 
   const fetchPrograms = async () => {
     setLoading(true);
@@ -193,7 +219,266 @@ export default function Programs() {
     }
   };
 
-  const styles = {
+  // Pagination logic
+  const indexOfLastProgram = currentPage * programsPerPage;
+  const indexOfFirstProgram = indexOfLastProgram - programsPerPage;
+  const currentPrograms = programs.slice(indexOfFirstProgram, indexOfLastProgram);
+  const totalPages = Math.ceil(programs.length / programsPerPage);
+
+  const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+  const nextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const prevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  // Mobile responsive styles
+  const mobileStyles = {
+    programsSection: {
+      background: "#f5f7f8",
+      padding: "calc(16px + var(--header-height, 85px)) 12px 12px",
+      minHeight: "100vh",
+    },
+    programsTitle: {
+      textAlign: "center",
+      fontSize: "28px",
+      letterSpacing: "1px",
+      color: "#3b3b62",
+      margin: "0 0 16px",
+      fontWeight: 800,
+      padding: "0 8px",
+    },
+    filterBar: {
+      maxWidth: "100%",
+      margin: "0 auto 16px",
+      background: "#e6fff3",
+      borderRadius: "8px",
+      display: "flex",
+      flexDirection: "column",
+      gap: "12px",
+      alignItems: "stretch",
+      padding: "16px",
+      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+    },
+    filterField: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "6px",
+      width: "100%",
+    },
+    filterLabel: {
+      color: "#6b6b6b",
+      fontWeight: 600,
+      fontSize: "14px",
+      marginBottom: "4px",
+    },
+    input: {
+      width: "100%",
+      padding: "14px 12px",
+      borderRadius: "8px",
+      border: "1px solid #e1e1e1",
+      outline: "none",
+      fontSize: "16px",
+      background: "#fff",
+      WebkitAppearance: "none",
+      minHeight: "48px",
+    },
+    searchBtn: {
+      background: "#18a57f",
+      color: "#fff",
+      fontWeight: 700,
+      border: "none",
+      borderRadius: "8px",
+      padding: "16px",
+      cursor: "pointer",
+      fontSize: "16px",
+      minHeight: "48px",
+      marginTop: "8px",
+    },
+    programCardsContainer: {
+      display: "grid",
+      gridTemplateColumns: "1fr",
+      gap: "16px",
+      maxWidth: "100%",
+      margin: "0 auto",
+      padding: "0 8px",
+    },
+    courseCard: {
+      background: "#fff",
+      borderRadius: "12px",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+      display: "flex",
+      flexDirection: "column",
+      padding: "16px",
+      textAlign: "center",
+      transition: "transform 0.2s ease, box-shadow 0.2s ease",
+      width: "100%",
+      margin: "0 auto",
+      border: "1px solid #e8e8e8",
+    },
+    courseImage: {
+      position: "relative",
+      borderRadius: "8px",
+      overflow: "visible",
+      marginBottom: "60px",
+    },
+    logoContainer: {
+      position: "absolute",
+      top: "100%",
+      left: "50%",
+      transform: "translate(-50%, -50%)",
+      width: "80px",
+      height: "80px",
+      borderRadius: "50%",
+      background: "#fff",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 2,
+      border: "3px solid #f0f0f0",
+    },
+    universityName: {
+      textAlign: "center",
+      fontWeight: "bold",
+      margin: "40px 0 12px 0",
+      letterSpacing: "0.5px",
+      fontSize: "14px",
+      textTransform: "uppercase",
+      color: "#0074d9",
+    },
+    courseTitle: {
+      color: "#002147",
+      fontSize: "18px",
+      margin: "12px 0 8px 0",
+      fontWeight: 600,
+      lineHeight: "1.3",
+    },
+    degree: {
+      fontSize: "14px",
+      color: "#444",
+      marginBottom: "12px",
+      fontWeight: 500,
+    },
+    courseMeta: {
+      fontSize: "13px",
+      color: "#555",
+      display: "flex",
+      flexDirection: "column",
+      gap: "6px",
+      justifyContent: "center",
+      marginBottom: "16px",
+      lineHeight: "1.4",
+    },
+    cardButtons: {
+      display: "flex",
+      justifyContent: "space-between",
+      gap: "12px",
+      marginTop: "auto",
+    },
+    applyBtn: {
+      background: "#000",
+      color: "white",
+      padding: "12px 16px",
+      border: "none",
+      borderRadius: "8px",
+      fontSize: "14px",
+      fontWeight: 600,
+      cursor: "pointer",
+      transition: "background 0.3s ease",
+      flex: 1,
+      minHeight: "44px",
+    },
+    detailsBtn: {
+      background: "#20ad96",
+      color: "white",
+      padding: "12px 16px",
+      border: "none",
+      borderRadius: "8px",
+      fontSize: "14px",
+      fontWeight: 600,
+      cursor: "pointer",
+      transition: "background 0.3s ease",
+      flex: 1,
+      minHeight: "44px",
+    },
+    noProgramsMessage: {
+      textAlign: "center",
+      padding: "20px",
+      background: "#fff3cd",
+      border: "1px solid #ffeeba",
+      borderRadius: "8px",
+      margin: "16px 8px",
+      color: "#856404",
+    },
+    // Pagination styles
+    paginationContainer: {
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: "24px",
+      padding: "0 8px",
+      flexWrap: "wrap",
+      gap: "8px",
+    },
+    paginationButton: {
+      background: "#18a57f",
+      color: "white",
+      border: "none",
+      borderRadius: "6px",
+      padding: "10px 16px",
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: 600,
+      minWidth: "44px",
+      minHeight: "44px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    paginationDisabled: {
+      background: "#ccc",
+      cursor: "not-allowed",
+      opacity: 0.6,
+    },
+    pageNumber: {
+      background: "#f0f0f0",
+      color: "#333",
+      border: "1px solid #ddd",
+      borderRadius: "6px",
+      padding: "10px 16px",
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: 600,
+      minWidth: "44px",
+      minHeight: "44px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    activePage: {
+      background: "#18a57f",
+      color: "white",
+      border: "1px solid #18a57f",
+    },
+    paginationInfo: {
+      textAlign: "center",
+      fontSize: "14px",
+      color: "#666",
+      marginTop: "8px",
+      width: "100%",
+    },
+  };
+
+  // Desktop styles (fallback)
+  const desktopStyles = {
     programsSection: {
       background: "#f5f7f8",
       padding: "calc(16px + var(--header-height, 85px)) 16px 16px",
@@ -357,34 +642,86 @@ export default function Programs() {
       margin: "16px 0",
       color: "#856404",
     },
+    // Desktop pagination
+    paginationContainer: {
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: "24px",
+      gap: "8px",
+    },
+    paginationButton: {
+      background: "#18a57f",
+      color: "white",
+      border: "none",
+      borderRadius: "6px",
+      padding: "8px 12px",
+      cursor: "pointer",
+      fontSize: "12px",
+      fontWeight: 600,
+    },
+    paginationDisabled: {
+      background: "#ccc",
+      cursor: "not-allowed",
+      opacity: 0.6,
+    },
+    pageNumber: {
+      background: "#f0f0f0",
+      color: "#333",
+      border: "1px solid #ddd",
+      borderRadius: "6px",
+      padding: "8px 12px",
+      cursor: "pointer",
+      fontSize: "12px",
+      fontWeight: 600,
+    },
+    activePage: {
+      background: "#18a57f",
+      color: "white",
+      border: "1px solid #18a57f",
+    },
+    paginationInfo: {
+      textAlign: "center",
+      fontSize: "12px",
+      color: "#666",
+      marginTop: "8px",
+    },
   };
 
-  // Mobile responsive styles
-  if (isMobile) {
-    styles.filterBar.gridTemplateColumns = "1fr";
-    styles.filterBar.gap = "12px";
-    styles.filterBar.alignItems = "stretch";
-    styles.filterBar.padding = "12px";
-    styles.input.width = "100%";
-    styles.input.padding = "12px";
-    styles.input.fontSize = "16px";
-    styles.searchBtn.gridColumn = "1 / -1";
-    styles.searchBtn.padding = "14px";
-    styles.searchBtn.fontSize = "16px";
-    styles.programCardsContainer.gridTemplateColumns = "repeat(2, 1fr)";
-    styles.programCardsContainer.gap = "12px";
-    styles.courseCard.maxWidth = "unset";
-    styles.courseCard.width = "100%";
-    styles.courseCard.margin = 0;
-    styles.courseCard.padding = "10px";
+  const styles = isMobile ? mobileStyles : desktopStyles;
+
+  // Generate page numbers for pagination
+  const pageNumbers = [];
+  for (let i = 1; i <= totalPages; i++) {
+    pageNumbers.push(i);
   }
+
+  // Show limited page numbers on mobile
+  const getVisiblePageNumbers = () => {
+    if (isMobile) {
+      const maxVisiblePages = 3;
+      let startPage = Math.max(1, currentPage - 1);
+      let endPage = Math.min(totalPages, currentPage + 1);
+      
+      if (currentPage === 1) {
+        endPage = Math.min(totalPages, maxVisiblePages);
+      } else if (currentPage === totalPages) {
+        startPage = Math.max(1, totalPages - maxVisiblePages + 1);
+      }
+      
+      return pageNumbers.slice(startPage - 1, endPage);
+    }
+    return pageNumbers;
+  };
+
+  const visiblePageNumbers = getVisiblePageNumbers();
 
   return (
     <section style={styles.programsSection}>
       <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
       
       {error && (
-        <div style={{ color: "red", textAlign: "center", marginBottom: 16 }}>
+        <div style={{ color: "red", textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
           {error}
         </div>
       )}
@@ -436,7 +773,7 @@ export default function Programs() {
       </div>
       
       {loading ? (
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16 }}>Loading programs...</div>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>
       ) : (
         <>
           {programs.length === 0 && (
@@ -451,57 +788,105 @@ export default function Programs() {
             </div>
           )}
           
-          <div style={styles.programCardsContainer}>
-            {programs.map((program, index) => (
-              <div key={index} style={styles.courseCard}>
-                <div style={styles.courseImage}>
-                  <img
-                    src={program.course_image}
-                    alt={program.course_name}
-                    style={{ width: "100%", height: "160px", objectFit: "contain", borderRadius: "8px" }}
-                  />
-                  <div style={styles.logoContainer}>
-                    <img
-                      src={program.university_logo}
-                      alt={`${program.university_name} Logo`}
-                      style={{
-                        width: "62px",
-                        height: "62px",
-                        borderRadius: "50%",
-                        objectFit: "contain",
-                      }}
-                    />
+          {programs.length > 0 && (
+            <>
+              <div style={styles.programCardsContainer}>
+                {currentPrograms.map((program, index) => (
+                  <div key={index} style={styles.courseCard}>
+                    <div style={styles.courseImage}>
+                      <img
+                        src={program.course_image}
+                        alt={program.course_name}
+                        style={{ width: "100%", height: isMobile ? "180px" : "160px", objectFit: "contain", borderRadius: "8px" }}
+                      />
+                      <div style={styles.logoContainer}>
+                        <img
+                          src={program.university_logo}
+                          alt={`${program.university_name} Logo`}
+                          style={{
+                            width: isMobile ? "72px" : "62px",
+                            height: isMobile ? "72px" : "62px",
+                            borderRadius: "50%",
+                            objectFit: "contain",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div style={styles.universityName}>
+                      {program.university_name}
+                    </div>
+                    <h4 style={styles.courseTitle}>{program.course_name}</h4>
+                    <p style={styles.degree}>{program.course}</p>
+                    <div style={styles.courseMeta}>
+                      <span>📄 {program.duration_value} {program.duration_unit}</span>
+                      <span>👤 {program.schedule_type}</span>
+                      <span>💻 {program.mode_of_program}</span>
+                      <span>₹ {program.price_amount}/{program.price_period}</span>
+                    </div>
+                    <div style={styles.cardButtons}>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+                        <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
+                        <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }}>
+                          <FaPhone color="#000" size={isMobile ? 24 : 22} style={{ transform: "scaleX(-1)" }} />
+                        </a>
+                      </div>
+                      <div style={{ width: isMobile ? "12px" : "8px" }} />
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+                        <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
+                        <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }}>
+                          <FaWhatsapp color="#25D366" size={isMobile ? 30 : 28} />
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div style={styles.universityName}>
-                  {program.university_name}
-                </div>
-                <h4 style={styles.courseTitle}>{program.course_name}</h4>
-                <p style={styles.degree}>{program.course}</p>
-                <div style={styles.courseMeta}>
-                  <span>📄 {program.duration_value} {program.duration_unit}</span>
-                  <span>👤 {program.schedule_type}</span>
-                  <span>💻 {program.mode_of_program}</span>
-                  <span>₹ {program.price_amount}/{program.price_period}</span>
-                </div>
-                <div style={styles.cardButtons}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                    <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
-                    <a href={`tel:${program.contact_no}`} style={{ marginTop: "6px" }}>
-                      <FaPhone color="#000" size={22} style={{ transform: "scaleX(-1)" }} />
-                    </a>
-                  </div>
-                  <div style={{ width: 8 }} />
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                    <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
-                    <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "6px" }}>
-                      <FaWhatsapp color="#25D366" size={28} />
-                    </a>
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Pagination */}
+              {programs.length > programsPerPage && (
+                <div style={styles.paginationContainer}>
+                  <button 
+                    onClick={prevPage} 
+                    disabled={currentPage === 1}
+                    style={{
+                      ...styles.paginationButton,
+                      ...(currentPage === 1 && styles.paginationDisabled)
+                    }}
+                  >
+                    Prev
+                  </button>
+                  
+                  {visiblePageNumbers.map(number => (
+                    <button
+                      key={number}
+                      onClick={() => paginate(number)}
+                      style={{
+                        ...styles.pageNumber,
+                        ...(currentPage === number && styles.activePage)
+                      }}
+                    >
+                      {number}
+                    </button>
+                  ))}
+                  
+                  <button 
+                    onClick={nextPage} 
+                    disabled={currentPage === totalPages}
+                    style={{
+                      ...styles.paginationButton,
+                      ...(currentPage === totalPages && styles.paginationDisabled)
+                    }}
+                  >
+                    Next
+                  </button>
+                  
+                  <div style={styles.paginationInfo}>
+                    Showing {indexOfFirstProgram + 1}-{Math.min(indexOfLastProgram, programs.length)} of {programs.length} programs
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
     </section>

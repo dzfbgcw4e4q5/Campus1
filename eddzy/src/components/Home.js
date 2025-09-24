@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Footer from './Footer';
 import Program from './Programs';
-
+import './Home.css'; // Import the mobile CSS
 
 // Centralized program constants used by Home.js and Program.js
 export const PROGRAMS = [
@@ -66,6 +66,21 @@ export default function Home() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [fade, setFade] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check if mobile on component mount and resize
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => {
+      window.removeEventListener('resize', checkMobile);
+    };
+  }, []);
 
   useEffect(() => {
     const intervalMs = 3000;
@@ -83,11 +98,12 @@ export default function Home() {
   }, [images.length]);
 
   return (
-    <div style={styles.pageScroll}>
-      <div style={styles.bannerContainer}>
+    <div className="page-scroll" style={styles.pageScroll}>
+      <div className="banner-container" style={styles.bannerContainer}>
         <img
           src={images[currentIndex]}
           alt={`Slide ${currentIndex + 1}`}
+          className="banner-image"
           style={{
             ...styles.bannerImage,
             opacity: fade ? 1 : 0,
@@ -95,42 +111,42 @@ export default function Home() {
         />
       </div>
 
-      <section style={styles.statsWrapper}>
-        <div style={styles.statsContainer}>
-          <div style={styles.statItem}>
-            <div style={styles.statValue}>
+      <section className="stats-wrapper" style={styles.statsWrapper}>
+        <div className="stats-container" style={styles.statsContainer}>
+          <div className="stat-item" style={styles.statItem}>
+            <div className="stat-value" style={styles.statValue}>
               <StatsCounter target={1926} />
             </div>
-            <div style={styles.statLabel}>PLACEMENTS</div>
+            <div className="stat-label" style={styles.statLabel}>PLACEMENTS</div>
           </div>
-          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
-            <div style={styles.statValue}>
+          <div className="stat-item stat-with-divider" style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div className="stat-value" style={styles.statValue}>
               <StatsCounter target={300} />
             </div>
-            <div style={styles.statLabel}>SPECIALIZATIONS</div>
+            <div className="stat-label" style={styles.statLabel}>SPECIALIZATIONS</div>
           </div>
-          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
-            <div style={styles.statValue}>
+          <div className="stat-item stat-with-divider" style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div className="stat-value" style={styles.statValue}>
               <StatsCounter target={3092} />
             </div>
-            <div style={styles.statLabel}>ENROLLED LEARNERS</div>
+            <div className="stat-label" style={styles.statLabel}>ENROLLED LEARNERS</div>
           </div>
-          <div style={{ ...styles.statItem, ...styles.statWithDivider }}>
-            <div style={styles.statValue}>
+          <div className="stat-item stat-with-divider" style={{ ...styles.statItem, ...styles.statWithDivider }}>
+            <div className="stat-value" style={styles.statValue}>
               <StatsCounter target={20} />
             </div>
-            <div style={styles.statLabel}>HIRING PARTNERS</div>
+            <div className="stat-label" style={styles.statLabel}>HIRING PARTNERS</div>
           </div>
         </div>
-        <h4 style={styles.partnersHeading}>
+        <h4 className="partners-heading" style={styles.partnersHeading}>
           We&apos;ve Partnered With Leading Indian Institutions And Corporations
         </h4>
-        <div style={styles.partnersRow}>
+        <div className="partners-row" style={styles.partnersRow}>
           {partnerLogos.map((src, i) => (
-            <img key={i} src={src} alt={`Partner ${i + 1}`} style={styles.partnerLogo} />
+            <img key={i} src={src} alt={`Partner ${i + 1}`} className="partner-logo" style={styles.partnerLogo} />
           ))}
         </div>
-        <h4 style={styles.partnersHeading}>
+        <h4 className="partners-heading" style={styles.partnersHeading}>
           We&apos;ve Partnered With Leading International Institutions And Corporations
         </h4>
       </section>
@@ -231,26 +247,5 @@ const styles = {
     height: "auto",
     filter: "none",
     opacity: 1,
-  },
-  stats: {
-    width: "100%",
-    maxWidth: "1200px",
-    margin: "0 auto",
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    alignItems: "center",
-    textAlign: "center",
-    gap: "0",
-    padding: "24px 0",
-  },
-  statItemNew: {
-    padding: "16px 0",
-  },
-  statLabelNew: {
-    marginTop: "8px",
-    color: "#333",
-    letterSpacing: "3px",
-    fontSize: "14px",
-    textTransform: "capitalize",
   },
 };
