@@ -1,4 +1,3 @@
-// Updated Student_Register.js
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -137,14 +136,6 @@ const StudentRegister = () => {
     } else if (!/^[0-9]{10}$/.test(formData.mobileNumber)) {
       newErrors.mobileNumber = 'Mobile number must be 10 digits';
     }
-    
-    // if (formData.referralId) {
-    //   if (!/^[a-zA-Z0-9]{6,20}$/i.test(formData.referralId)) {
-    //     newErrors.referralId = 'Referral ID must be 6-20 alphanumeric characters';
-    //   } else if (referralStatus === 'invalid') {
-    //     newErrors.referralId = 'This referral ID is not active';
-    //   }
-    // }
     
     if (!formData.password) {
       newErrors.password = 'Password is required';
@@ -476,7 +467,7 @@ const StudentRegister = () => {
                     />
                     <button 
                       type="button" 
-                      className={`otp-verify-btn ${otpLoading ? 'btn-loading' : ''}`}
+                      className={`otp-verify-btn ${otpLoading ? 'auth-btn-loading' : ''}`}
                       onClick={handleVerifyOtp}
                       disabled={otpLoading}
                     >
@@ -660,7 +651,7 @@ const StudentRegister = () => {
             
             <button 
               type="submit" 
-              className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
+              className={`auth-btn auth-btn-primary auth-btn-full ${isLoading ? 'auth-btn-loading' : ''}`}
               disabled={isLoading || !emailVerified || (formData.referralId && referralStatus === 'invalid')}
             >
               {isLoading ? 'Registering...' : 'Register'}

@@ -349,7 +349,7 @@ const StudentLogin = () => {
               
               <button 
                 type="submit" 
-                className={`btn btn-primary btn-full ${isLoading ? 'btn-loading' : ''}`}
+                className={`auth-btn auth-btn-primary auth-btn-full ${isLoading ? 'auth-btn-loading' : ''}`}
                 disabled={isLoading}
               >
                 {isLoading ? 'Signing In...' : 'Sign In'}
@@ -447,7 +447,7 @@ const StudentLogin = () => {
               <div className="form-actions">
                 <button 
                   type="button" 
-                  className="btn btn-outline"
+                  className="auth-btn auth-btn-outline"
                   onClick={backToLogin}
                 >
                   <FontAwesomeIcon icon={faArrowLeft} /> Back to Login
@@ -455,7 +455,7 @@ const StudentLogin = () => {
                 
                 <button 
                   type="submit" 
-                  className={`btn btn-primary ${resetLoading ? 'btn-loading' : ''}`}
+                  className={`auth-btn auth-btn-primary ${resetLoading ? 'auth-btn-loading' : ''}`}
                   disabled={resetLoading}
                 >
                   {resetLoading ? 'Resetting...' : 'Reset Password'}
@@ -506,7 +506,7 @@ const StudentLogin = () => {
               <div className="form-actions">
                 <button 
                   type="button" 
-                  className="btn btn-outline"
+                  className="auth-btn auth-btn-outline"
                   onClick={backToLogin}
                 >
                   <FontAwesomeIcon icon={faArrowLeft} /> Back to Login
@@ -514,7 +514,7 @@ const StudentLogin = () => {
                 
                 <button 
                   type="submit" 
-                  className={`btn btn-primary ${resetLoading ? 'btn-loading' : ''}`}
+                  className={`auth-btn auth-btn-primary ${resetLoading ? 'auth-btn-loading' : ''}`}
                   disabled={resetLoading}
                 >
                   {resetLoading ? 'Sending...' : 'Send Reset Code'}

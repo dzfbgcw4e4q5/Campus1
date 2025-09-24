@@ -643,29 +643,46 @@ router.get('/students', verifyToken, (req, res) => {
         const calculateCommission = (university, position) => {
           // If no university or no college commissions, return 0 commission
           if (!university || !collegeCommissions.length) {
+            console.log('No university or college commissions');
             return {
               commissionRate: 0,
               commissionType: 'none'
             };
           }
           
-          // Try to match university name with college name
-          const universityWords = university.toLowerCase().split(/\s+/);
+          // Normalize the university name: remove non-alphanumeric (except spaces) and convert to lower case
+          const normalize = (str) => str.replace(/[^a-z0-9\s]/gi, '').toLowerCase().trim();
+          const normalizedUniversity = normalize(university);
+          
+          console.log(`Normalized university: "${normalizedUniversity}"`);
+          
           let matchedCollege = null;
           
+          // Try to match university name with college name
           for (const college of collegeCommissions) {
             if (college.collegeName) {
-              const collegeNameLower = college.collegeName.toLowerCase();
-              // Check if college name is exactly one of the words in university name
-              if (universityWords.includes(collegeNameLower)) {
+              const normalizedCollegeName = normalize(college.collegeName);
+              console.log(`Comparing with college: "${normalizedCollegeName}"`);
+              
+              // Check if the normalized college name is a substring of the normalized university or vice versa
+              if (normalizedUniversity.includes(normalizedCollegeName) || normalizedCollegeName.includes(normalizedUniversity)) {
                 matchedCollege = college;
+                console.log(`Matched college:`, college);
                 break;
               }
             }
           }
           
-          if (!matchedCollege || !matchedCollege.commissionRanges || !Array.isArray(matchedCollege.commissionRanges)) {
-            // No matching college found, return 0 commission
+          if (!matchedCollege) {
+            console.log('No matching college found');
+            return {
+              commissionRate: 0,
+              commissionType: 'none'
+            };
+          }
+          
+          if (!matchedCollege.commissionRanges || !Array.isArray(matchedCollege.commissionRanges)) {
+            console.log('No commission ranges found for matched college');
             return {
               commissionRate: 0,
               commissionType: 'none'
@@ -674,10 +691,12 @@ router.get('/students', verifyToken, (req, res) => {
           
           // Sort commission ranges by min value to ensure proper order
           const sortedRanges = [...matchedCollege.commissionRanges].sort((a, b) => {
-            const aMin = a.min || 0;
-            const bMin = b.min || 0;
+            const aMin = parseInt(a.min) || 0;
+            const bMin = parseInt(b.min) || 0;
             return aMin - bMin;
           });
+          
+          console.log('Sorted ranges:', sortedRanges);
           
           // Find applicable commission range based on student position
           for (const range of sortedRanges) {
@@ -703,8 +722,11 @@ router.get('/students', verifyToken, (req, res) => {
               min = 21;
             }
             
+            console.log(`Checking position ${position} against range ${min}:${max === Infinity ? '∞' : max}`);
+            
             // Check if student position falls within this range
             if (position >= min && (max === Infinity || position <= max)) {
+              console.log(`Found matching range. Commission rate: ${range.commission}`);
               return {
                 commissionRate: range.commission || 0,
                 commissionType: 'college',
@@ -714,7 +736,7 @@ router.get('/students', verifyToken, (req, res) => {
             }
           }
           
-          // No matching range found, return 0 commission
+          console.log('No matching range found for position', position);
           return {
             commissionRate: 0,
             commissionType: 'none'

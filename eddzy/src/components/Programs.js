@@ -1,11 +1,22 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { FaPhone, FaWhatsapp } from "react-icons/fa";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import { FaPhone, FaWhatsapp, FaSearch, FaChevronDown } from "react-icons/fa";
 import { BASE_URL } from "../config";
+
+const handleFetchResponse = async (response) => {
+  if (response.status === 404) {
+    return []; // Return empty array for 404 (no data)
+  }
+  if (!response.ok) {
+    throw new Error(`Server error: ${response.status}`);
+  }
+  return response.json();
+};
 
 export default function Programs() {
   const navigate = useNavigate();
   const location = useLocation();
+  const programListRef = useRef(null);
   const [programs, setPrograms] = useState([]);
   const [universities, setUniversities] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -18,10 +29,25 @@ export default function Programs() {
   const [error, setError] = useState("");
   const [isMobile, setIsMobile] = useState(false);
   const [studentReferralId, setStudentReferralId] = useState(null);
+  const [showAllPrograms, setShowAllPrograms] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(false);
   
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [programsPerPage] = useState(5);
+  // Dropdown states
+  const [universityDropdownOpen, setUniversityDropdownOpen] = useState(false);
+  const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
+  const [specializationDropdownOpen, setSpecializationDropdownOpen] = useState(false);
+  
+  // Search states
+  const [universitySearch, setUniversitySearch] = useState("");
+  const [courseSearch, setCourseSearch] = useState("");
+  const [specializationSearch, setSpecializationSearch] = useState("");
+
+  // Helper function to get auth headers
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token');
+    return token ? { 'Authorization': `Bearer ${token}` } : {};
+  };
 
   // Track viewport for responsive behavior
   useEffect(() => {
@@ -33,32 +59,65 @@ export default function Programs() {
 
   // Main effect to handle referral ID and token changes
   useEffect(() => {
-    const updateReferralId = () => {
+    const updateAuthState = () => {
       const token = localStorage.getItem('token');
       const referralId = localStorage.getItem('referral_id');
       
-      // Only use referral ID if user is logged in
-      if (token && referralId && referralId.trim() !== '') {
-        setStudentReferralId(referralId);
-      } else {
-        setStudentReferralId(null);
+      // Check if user is logged in
+      const wasLoggedIn = isLoggedIn;
+      const newIsLoggedIn = !!token;
+      setIsLoggedIn(newIsLoggedIn);
+      
+      // Only use referral ID if user is logged in and has a referral ID
+      const newReferralId = (token && referralId && referralId.trim() !== '') ? referralId : null;
+      
+      // Reset filters when auth state changes
+      if (wasLoggedIn !== newIsLoggedIn || studentReferralId !== newReferralId) {
+        setSelectedUniversity('');
+        setSelectedCourse('');
+        setSelectedSpecialization('');
+        setFiltersChanged(true);
       }
-      setFiltersChanged(true);
+      
+      setStudentReferralId(newReferralId);
+      setAuthInitialized(true);
     };
 
     // Initial check
-    updateReferralId();
+    updateAuthState();
 
     // Listen to storage changes (from other tabs)
     const handleStorageChange = (e) => {
       if (e.key === 'token' || e.key === 'referral_id') {
-        updateReferralId();
+        updateAuthState();
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
 
     return () => window.removeEventListener('storage', handleStorageChange);
+  }, [isLoggedIn, studentReferralId]);
+
+  // Effect to clear referral_id when user logs out
+  useEffect(() => {
+    const handleLogout = () => {
+      const token = localStorage.getItem('token');
+      // If token is removed (user logged out), clear referral_id
+      if (!token) {
+        localStorage.removeItem('referral_id');
+        setStudentReferralId(null);
+      }
+    };
+
+    // Check for logout event
+    window.addEventListener('storage', handleLogout);
+    
+    // Also check on initial load and when component mounts
+    handleLogout();
+
+    return () => {
+      window.removeEventListener('storage', handleLogout);
+    };
   }, []);
 
   // Sync filters from URL query on initial load
@@ -67,17 +126,21 @@ export default function Programs() {
     const universityParam = params.get('university') || '';
     const courseParam = params.get('course') || '';
     const specParam = params.get('specialization') || '';
+    const showAllParam = params.get('showAll') === 'true';
     
     setSelectedUniversity(universityParam);
     setSelectedCourse(courseParam);
     setSelectedSpecialization(specParam);
+    setShowAllPrograms(showAllParam);
     setFiltersChanged(true);
   }, [location.search]);
 
   // Fetch initial filter options
   useEffect(() => {
-    fetchFilterOptions();
-  }, []);
+    if (authInitialized) {
+      fetchFilterOptions();
+    }
+  }, [authInitialized]);
 
   // Fetch programs and dependent filter options when filters change
   useEffect(() => {
@@ -85,117 +148,181 @@ export default function Programs() {
       fetchPrograms();
       fetchDependentFilterOptions();
       setFiltersChanged(false);
-      setCurrentPage(1); // Reset to first page when filters change
     }
-  }, [filtersChanged, studentReferralId]);
+  }, [filtersChanged, studentReferralId, isLoggedIn]);
 
-  const fetchPrograms = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const queryParams = new URLSearchParams({
-        university_name: selectedUniversity,
-        course: selectedCourse,
-        specialization: selectedSpecialization,
-      });
-      
-      // Only append referral_id if it exists
-      if (studentReferralId) {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      const url = `${BASE_URL}/api/programs?${queryParams}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      setPrograms(data);
-    } catch (error) {
-      setError('Failed to load programs. Please try again later.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchFilterOptions = async () => {
-    setError("");
-    try {
-      const queryParams = new URLSearchParams();
-      // Only append referral_id if it exists
-      if (studentReferralId) {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch(`${BASE_URL}/api/programs/university-names?${queryParams}`),
-        fetch(`${BASE_URL}/api/programs/courses?${queryParams}`),
-        fetch(`${BASE_URL}/api/programs/specializations?${queryParams}`),
-      ]);
-      
-      const [uniData, courseData, specData] = await Promise.all([
-        uniRes.json(),
-        courseRes.json(),
-        specRes.json(),
-      ]);
-      
-      setUniversities(uniData);
-      setCourses(courseData);
-      setSpecializations(specData);
-    } catch (error) {
-      setError('Failed to load filter options. Please try again later.');
-    }
-  };
-
-  const fetchDependentFilterOptions = async () => {
-    setError("");
-    try {
-      const queryParams = new URLSearchParams();
-      // Only append referral_id if it exists
-      if (studentReferralId) {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      // Fetch universities based on selected course and specialization
-      const uniQueryParams = new URLSearchParams(queryParams);
-      uniQueryParams.append('course', selectedCourse);
-      uniQueryParams.append('specialization', selectedSpecialization);
-      
-      // Fetch courses based on selected university and specialization
-      const courseQueryParams = new URLSearchParams(queryParams);
-      courseQueryParams.append('university', selectedUniversity);
-      courseQueryParams.append('specialization', selectedSpecialization);
-      
-      // Fetch specializations based on selected university and course
-      const specQueryParams = new URLSearchParams(queryParams);
-      specQueryParams.append('university', selectedUniversity);
-      specQueryParams.append('course', selectedCourse);
-      
-      const [uniRes, courseRes, specRes] = await Promise.all([
-        fetch(`${BASE_URL}/api/programs/university-names?${uniQueryParams}`),
-        fetch(`${BASE_URL}/api/programs/courses?${courseQueryParams}`),
-        fetch(`${BASE_URL}/api/programs/specializations?${specQueryParams}`),
-      ]);
-      
-      const [uniData, courseData, specData] = await Promise.all([
-        uniRes.json(),
-        courseRes.json(),
-        specRes.json(),
-      ]);
-      
-      setUniversities(uniData);
-      setCourses(courseData);
-      setSpecializations(specData);
-    } catch (error) {
-      setError('Failed to load filter options. Please try again later.');
-    }
-  };
-
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
+ // Update the fetchFilterOptions function
+const fetchFilterOptions = async () => {
+  setError("");
+  try {
+    const queryParams = new URLSearchParams();
     
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
+    }
+    
+    console.log('Fetching filter options with params:', queryParams.toString());
+    
+    const [uniRes, courseRes, specRes] = await Promise.all([
+      fetch(`${BASE_URL}/api/programs/university-names?${queryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/courses?${queryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/specializations?${queryParams}`, {
+        headers: getAuthHeaders()
+      }),
+    ]);
+    
+    // Check each response individually
+    const [uniData, courseData, specData] = await Promise.all([
+      handleFetchResponse(uniRes).catch(e => {
+        console.error('Error fetching universities:', e);
+        return [];
+      }),
+      handleFetchResponse(courseRes).catch(e => {
+        console.error('Error fetching courses:', e);
+        return [];
+      }),
+      handleFetchResponse(specRes).catch(e => {
+        console.error('Error fetching specializations:', e);
+        return [];
+      }),
+    ]);
+    
+    setUniversities(uniData);
+    setCourses(courseData);
+    setSpecializations(specData);
+    
+    // Only set error if all requests failed
+    if (uniData.length === 0 && courseData.length === 0 && specData.length === 0) {
+      setError('Failed to load filter options. Please try again later.');
+    }
+  } catch (error) {
+    console.error('Error in fetchFilterOptions:', error);
+    setError('Failed to load filter options. Please try again later.');
+  }
+};
+
+// Update the fetchDependentFilterOptions function similarly
+const fetchDependentFilterOptions = async () => {
+  setError("");
+  try {
+    const queryParams = new URLSearchParams();
+    
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
+    }
+    
+    console.log('Fetching dependent filter options with base params:', queryParams.toString());
+    
+    const uniQueryParams = new URLSearchParams(queryParams);
+    if (selectedCourse) uniQueryParams.append('course', selectedCourse);
+    if (selectedSpecialization) uniQueryParams.append('specialization', selectedSpecialization);
+    
+    const courseQueryParams = new URLSearchParams(queryParams);
+    if (selectedUniversity) courseQueryParams.append('university', selectedUniversity);
+    if (selectedSpecialization) courseQueryParams.append('specialization', selectedSpecialization);
+    
+    const specQueryParams = new URLSearchParams(queryParams);
+    if (selectedUniversity) specQueryParams.append('university', selectedUniversity);
+    if (selectedCourse) specQueryParams.append('course', selectedCourse);
+    
+    console.log('University query params:', uniQueryParams.toString());
+    console.log('Course query params:', courseQueryParams.toString());
+    console.log('Specialization query params:', specQueryParams.toString());
+    
+    const [uniRes, courseRes, specRes] = await Promise.all([
+      fetch(`${BASE_URL}/api/programs/university-names?${uniQueryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/courses?${courseQueryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/specializations?${specQueryParams}`, {
+        headers: getAuthHeaders()
+      }),
+    ]);
+    
+    // Check each response individually
+    const [uniData, courseData, specData] = await Promise.all([
+      handleFetchResponse(uniRes).catch(e => {
+        console.error('Error fetching universities (dependent):', e);
+        return [];
+      }),
+      handleFetchResponse(courseRes).catch(e => {
+        console.error('Error fetching courses (dependent):', e);
+        return [];
+      }),
+      handleFetchResponse(specRes).catch(e => {
+        console.error('Error fetching specializations (dependent):', e);
+        return [];
+      }),
+    ]);
+    
+    setUniversities(uniData);
+    setCourses(courseData);
+    setSpecializations(specData);
+    
+    // Only set error if all requests failed
+    if (uniData.length === 0 && courseData.length === 0 && specData.length === 0) {
+      setError('Failed to load filter options. Please try again later.');
+    }
+  } catch (error) {
+    console.error('Error in fetchDependentFilterOptions:', error);
+    setError('Failed to load filter options. Please try again later.');
+  }
+};
+
+// Update the fetchPrograms function with better error handling
+const fetchPrograms = async () => {
+  setLoading(true);
+  setError("");
+  try {
+    const queryParams = new URLSearchParams();
+    
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
+    }
+    
+    // Add other filters if they are selected
+    if (selectedUniversity) queryParams.append('university_name', selectedUniversity);
+    if (selectedCourse) queryParams.append('course', selectedCourse);
+    if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
+    
+    const url = `${BASE_URL}/api/programs?${queryParams}`;
+    console.log('Fetching programs from:', url); // Debug log
+    
+    const response = await fetch(url, {
+      headers: getAuthHeaders()
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    console.log('Programs received:', data.length); // Debug log
+    setPrograms(data);
+  } catch (error) {
+    console.error('Error fetching programs:', error);
+    setError('Failed to load programs. Please try again later.');
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const handleFilterChange = (name, value) => {
     if (name === "university_name") {
       setSelectedUniversity(value);
     } else if (name === "course") {
@@ -219,25 +346,52 @@ export default function Programs() {
     }
   };
 
-  // Pagination logic
-  const indexOfLastProgram = currentPage * programsPerPage;
-  const indexOfFirstProgram = indexOfLastProgram - programsPerPage;
-  const currentPrograms = programs.slice(indexOfFirstProgram, indexOfLastProgram);
-  const totalPages = Math.ceil(programs.length / programsPerPage);
-
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
-
-  const nextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
+  const handleViewMore = () => {
+    // Navigate to the Programs page with current filters and showAll flag
+    const queryParams = new URLSearchParams();
+    if (selectedUniversity) queryParams.append('university', selectedUniversity);
+    if (selectedCourse) queryParams.append('course', selectedCourse);
+    if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
+    queryParams.append('showAll', 'true');
+    
+    const queryString = queryParams.toString();
+    const url = `/programs?${queryString}`;
+    
+    navigate(url);
   };
 
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
+  // Filter options based on search terms
+  const filteredUniversities = universities.filter(uni => 
+    uni.toLowerCase().includes(universitySearch.toLowerCase())
+  );
+  
+  const filteredCourses = courses.filter(course => 
+    course.toLowerCase().includes(courseSearch.toLowerCase())
+  );
+  
+  const filteredSpecializations = specializations.filter(spec => 
+    spec.toLowerCase().includes(specializationSearch.toLowerCase())
+  );
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (universityDropdownOpen && !event.target.closest('.university-dropdown')) {
+        setUniversityDropdownOpen(false);
+      }
+      if (courseDropdownOpen && !event.target.closest('.course-dropdown')) {
+        setCourseDropdownOpen(false);
+      }
+      if (specializationDropdownOpen && !event.target.closest('.specialization-dropdown')) {
+        setSpecializationDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [universityDropdownOpen, courseDropdownOpen, specializationDropdownOpen]);
 
   // Mobile responsive styles
   const mobileStyles = {
@@ -279,7 +433,11 @@ export default function Programs() {
       fontSize: "14px",
       marginBottom: "4px",
     },
-    input: {
+    dropdownContainer: {
+      position: "relative",
+      width: "100%",
+    },
+    dropdownButton: {
       width: "100%",
       padding: "14px 12px",
       borderRadius: "8px",
@@ -287,8 +445,61 @@ export default function Programs() {
       outline: "none",
       fontSize: "16px",
       background: "#fff",
-      WebkitAppearance: "none",
       minHeight: "48px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      cursor: "pointer",
+    },
+    dropdownMenu: {
+      position: "absolute",
+      top: "100%",
+      left: "0",
+      right: "0",
+      background: "#fff",
+      border: "1px solid #e1e1e1",
+      borderRadius: "8px",
+      marginTop: "4px",
+      zIndex: 10,
+      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+      maxHeight: "200px",
+      overflowY: "auto",
+    },
+    searchContainer: {
+      position: "sticky",
+      top: "0",
+      padding: "8px",
+      background: "#fff",
+      borderBottom: "1px solid #eee",
+      zIndex: 11,
+    },
+    searchInput: {
+      width: "100%",
+      padding: "8px 12px 8px 40px",
+      borderRadius: "6px",
+      border: "1px solid #e1e1e1",
+      outline: "none",
+      fontSize: "14px",
+      background: "#fff",
+    },
+    searchIcon: {
+      position: "absolute",
+      left: "16px",
+      top: "50%",
+      transform: "translateY(-50%)",
+      color: "#999",
+    },
+    optionsList: {
+      maxHeight: "140px",
+      overflowY: "auto",
+    },
+    optionItem: {
+      padding: "10px 12px",
+      cursor: "pointer",
+      transition: "background-color 0.2s",
+    },
+    optionItemHover: {
+      backgroundColor: "#f0f0f0",
     },
     searchBtn: {
       background: "#18a57f",
@@ -328,6 +539,8 @@ export default function Programs() {
       borderRadius: "8px",
       overflow: "visible",
       marginBottom: "60px",
+      height: "180px",
+      backgroundColor: "#f9f9f9",
     },
     logoContainer: {
       position: "absolute",
@@ -390,7 +603,7 @@ export default function Programs() {
       border: "none",
       borderRadius: "8px",
       fontSize: "14px",
-      fontWeight: 600,
+      fontWeight: "600",
       cursor: "pointer",
       transition: "background 0.3s ease",
       flex: 1,
@@ -403,7 +616,7 @@ export default function Programs() {
       border: "none",
       borderRadius: "8px",
       fontSize: "14px",
-      fontWeight: 600,
+      fontWeight: "600",
       cursor: "pointer",
       transition: "background 0.3s ease",
       flex: 1,
@@ -418,62 +631,52 @@ export default function Programs() {
       margin: "16px 8px",
       color: "#856404",
     },
-    // Pagination styles
-    paginationContainer: {
+    viewMoreContainer: {
       display: "flex",
       justifyContent: "center",
-      alignItems: "center",
       marginTop: "24px",
-      padding: "0 8px",
-      flexWrap: "wrap",
-      gap: "8px",
+      marginBottom: "16px",
     },
-    paginationButton: {
+    viewMoreBtn: {
       background: "#18a57f",
-      color: "white",
+      color: "#fff",
+      fontWeight: 700,
       border: "none",
-      borderRadius: "6px",
-      padding: "10px 16px",
+      borderRadius: "8px",
+      padding: "16px 32px",
       cursor: "pointer",
-      fontSize: "14px",
-      fontWeight: 600,
-      minWidth: "44px",
-      minHeight: "44px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
+      fontSize: "16px",
+      transition: "background 0.3s ease",
     },
-    paginationDisabled: {
-      background: "#ccc",
-      cursor: "not-allowed",
-      opacity: 0.6,
-    },
-    pageNumber: {
-      background: "#f0f0f0",
-      color: "#333",
-      border: "1px solid #ddd",
-      borderRadius: "6px",
-      padding: "10px 16px",
-      cursor: "pointer",
-      fontSize: "14px",
-      fontWeight: 600,
-      minWidth: "44px",
-      minHeight: "44px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    activePage: {
-      background: "#18a57f",
-      color: "white",
-      border: "1px solid #18a57f",
-    },
-    paginationInfo: {
+    partnerInfo: {
+      background: "#e6f7ff",
+      border: "1px solid #91d5ff",
+      borderRadius: "8px",
+      padding: "12px",
+      margin: "0 8px 16px",
+      color: "#0050b3",
       textAlign: "center",
+    },
+    allProgramsInfo: {
+      background: "#f6ffed",
+      border: "1px solid #b7eb8f",
+      borderRadius: "8px",
+      padding: "12px",
+      margin: "0 8px 16px",
+      color: "#135200",
+      textAlign: "center",
+    },
+    resetFiltersBtn: {
+      background: "transparent",
+      color: "#18a57f",
+      border: "1px solid #18a57f",
+      borderRadius: "8px",
+      padding: "8px 16px",
+      cursor: "pointer",
       fontSize: "14px",
-      color: "#666",
+      fontWeight: "600",
       marginTop: "8px",
-      width: "100%",
+      alignSelf: "center",
     },
   };
 
@@ -511,15 +714,74 @@ export default function Programs() {
       color: "#6b6b6b",
       fontWeight: 600,
     },
-    input: {
+    dropdownContainer: {
+      position: "relative",
       width: "90%",
+    },
+    dropdownButton: {
+      width: "100%",
       padding: "10px 12px",
       borderRadius: "6px",
       border: "1px solid #e1e1e1",
       outline: "none",
       fontSize: "14px",
       background: "#fff",
-      WebkitAppearance: "none",
+      minHeight: "40px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      cursor: "pointer",
+    },
+    dropdownMenu: {
+      position: "absolute",
+      top: "100%",
+      left: "0",
+      right: "0",
+      background: "#fff",
+      border: "1px solid #e1e1e1",
+      borderRadius: "6px",
+      marginTop: "4px",
+      zIndex: 10,
+      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+      maxHeight: "200px",
+      overflowY: "auto",
+    },
+    searchContainer: {
+      position: "sticky",
+      top: "0",
+      padding: "8px",
+      background: "#fff",
+      borderBottom: "1px solid #eee",
+      zIndex: 11,
+    },
+    searchInput: {
+      width: "100%",
+      padding: "6px 12px 6px 32px",
+      borderRadius: "4px",
+      border: "1px solid #e1e1e1",
+      outline: "none",
+      fontSize: "12px",
+      background: "#fff",
+    },
+    searchIcon: {
+      position: "absolute",
+      left: "12px",
+      top: "50%",
+      transform: "translateY(-50%)",
+      color: "#999",
+      fontSize: "12px",
+    },
+    optionsList: {
+      maxHeight: "140px",
+      overflowY: "auto",
+    },
+    optionItem: {
+      padding: "8px 12px",
+      cursor: "pointer",
+      transition: "background-color 0.2s",
+    },
+    optionItemHover: {
+      backgroundColor: "#f0f0f0",
     },
     searchBtn: {
       background: "#18a57f",
@@ -556,6 +818,8 @@ export default function Programs() {
       position: "relative",
       borderRadius: "8px",
       overflow: "visible",
+      height: "160px",
+      backgroundColor: "#f9f9f9",
     },
     logoContainer: {
       position: "absolute",
@@ -616,7 +880,7 @@ export default function Programs() {
       border: "none",
       borderRadius: "6px",
       fontSize: "12px",
-      fontWeight: 600,
+      fontWeight: "600",
       cursor: "pointer",
       transition: "background 0.3s ease",
       width: 90,
@@ -628,7 +892,7 @@ export default function Programs() {
       border: "none",
       borderRadius: "6px",
       fontSize: "12px",
-      fontWeight: 600,
+      fontWeight: "600",
       cursor: "pointer",
       transition: "background 0.3s ease",
       width: 90,
@@ -642,79 +906,134 @@ export default function Programs() {
       margin: "16px 0",
       color: "#856404",
     },
-    // Desktop pagination
-    paginationContainer: {
+    viewMoreContainer: {
       display: "flex",
       justifyContent: "center",
-      alignItems: "center",
       marginTop: "24px",
-      gap: "8px",
+      marginBottom: "16px",
     },
-    paginationButton: {
+    viewMoreBtn: {
       background: "#18a57f",
-      color: "white",
+      color: "#fff",
+      fontWeight: 700,
       border: "none",
-      borderRadius: "6px",
-      padding: "8px 12px",
+      borderRadius: "8px",
+      padding: "12px 24px",
       cursor: "pointer",
-      fontSize: "12px",
-      fontWeight: 600,
+      fontSize: "14px",
+      transition: "background 0.3s ease",
     },
-    paginationDisabled: {
-      background: "#ccc",
-      cursor: "not-allowed",
-      opacity: 0.6,
-    },
-    pageNumber: {
-      background: "#f0f0f0",
-      color: "#333",
-      border: "1px solid #ddd",
-      borderRadius: "6px",
-      padding: "8px 12px",
-      cursor: "pointer",
-      fontSize: "12px",
-      fontWeight: 600,
-    },
-    activePage: {
-      background: "#18a57f",
-      color: "white",
-      border: "1px solid #18a57f",
-    },
-    paginationInfo: {
+    partnerInfo: {
+      background: "#e6f7ff",
+      border: "1px solid #91d5ff",
+      borderRadius: "8px",
+      padding: "12px",
+      margin: "0 0 16px",
+      color: "#0050b3",
       textAlign: "center",
-      fontSize: "12px",
-      color: "#666",
+    },
+    allProgramsInfo: {
+      background: "#f6ffed",
+      border: "1px solid #b7eb8f",
+      borderRadius: "8px",
+      padding: "12px",
+      margin: "0 0 16px",
+      color: "#135200",
+      textAlign: "center",
+    },
+    resetFiltersBtn: {
+      background: "transparent",
+      color: "#18a57f",
+      border: "1px solid #18a57f",
+      borderRadius: "8px",
+      padding: "8px 16px",
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: "600",
       marginTop: "8px",
+      alignSelf: "center",
     },
   };
 
   const styles = isMobile ? mobileStyles : desktopStyles;
 
-  // Generate page numbers for pagination
-  const pageNumbers = [];
-  for (let i = 1; i <= totalPages; i++) {
-    pageNumbers.push(i);
-  }
+  // Get the programs to display
+  const programsToShow = showAllPrograms ? programs : programs.slice(0, 10);
 
-  // Show limited page numbers on mobile
-  const getVisiblePageNumbers = () => {
-    if (isMobile) {
-      const maxVisiblePages = 3;
-      let startPage = Math.max(1, currentPage - 1);
-      let endPage = Math.min(totalPages, currentPage + 1);
-      
-      if (currentPage === 1) {
-        endPage = Math.min(totalPages, maxVisiblePages);
-      } else if (currentPage === totalPages) {
-        startPage = Math.max(1, totalPages - maxVisiblePages + 1);
-      }
-      
-      return pageNumbers.slice(startPage - 1, endPage);
-    }
-    return pageNumbers;
+  // Custom dropdown component
+  const CustomDropdown = ({ 
+    label, 
+    options, 
+    value, 
+    onChange, 
+    placeholder,
+    searchPlaceholder,
+    isOpen,
+    setIsOpen,
+    searchValue,
+    setSearchValue,
+    className
+  }) => {
+    return (
+      <div style={styles.filterField} className={className}>
+        <label style={styles.filterLabel}>{label}</label>
+        <div style={styles.dropdownContainer}>
+          <div 
+            style={styles.dropdownButton}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            <span>{value || placeholder}</span>
+            <FaChevronDown />
+          </div>
+          {isOpen && (
+            <div style={styles.dropdownMenu}>
+              <div style={styles.searchContainer}>
+                <FaSearch style={styles.searchIcon} />
+                <input
+                  type="text"
+                  placeholder={searchPlaceholder}
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  style={styles.searchInput}
+                />
+              </div>
+              <div style={styles.optionsList}>
+                {options.length > 0 ? (
+                  options.map((option, index) => (
+                    <div
+                      key={index}
+                      style={styles.optionItem}
+                      onClick={() => {
+                        onChange(option);
+                        setIsOpen(false);
+                        setSearchValue("");
+                      }}
+                      onMouseEnter={(e) => e.target.style.backgroundColor = styles.optionItemHover.backgroundColor}
+                      onMouseLeave={(e) => e.target.style.backgroundColor = ""}
+                    >
+                      {option}
+                    </div>
+                  ))
+                ) : (
+                  <div style={{padding: "10px 12px", color: "#999", textAlign: "center"}}>
+                    No options found
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
 
-  const visiblePageNumbers = getVisiblePageNumbers();
+  // Function to reset all filters
+  const resetFilters = () => {
+    setSelectedUniversity('');
+    setSelectedCourse('');
+    setSelectedSpecialization('');
+    setFiltersChanged(true);
+  };
 
   return (
     <section style={styles.programsSection}>
@@ -727,50 +1046,57 @@ export default function Programs() {
       )}
       
       <div style={styles.filterBar}>
-        <div style={styles.filterField}>
-          <label style={styles.filterLabel}>University</label>
-          <select
-            name="university_name"
-            value={selectedUniversity}
-            onChange={handleFilterChange}
-            style={styles.input}
-          >
-            <option value="">All Universities</option>
-            {universities.map((uni, index) => (
-              <option key={index} value={uni}>{uni}</option>
-            ))}
-          </select>
+        <CustomDropdown
+          label="University"
+          options={filteredUniversities}
+          value={selectedUniversity}
+          onChange={(value) => handleFilterChange("university_name", value)}
+          placeholder="All Universities"
+          searchPlaceholder="Search universities..."
+          isOpen={universityDropdownOpen}
+          setIsOpen={setUniversityDropdownOpen}
+          searchValue={universitySearch}
+          setSearchValue={setUniversitySearch}
+          className="university-dropdown"
+        />
+        
+        <CustomDropdown
+          label="Course"
+          options={filteredCourses}
+          value={selectedCourse}
+          onChange={(value) => handleFilterChange("course", value)}
+          placeholder="All Courses"
+          searchPlaceholder="Search courses..."
+          isOpen={courseDropdownOpen}
+          setIsOpen={setCourseDropdownOpen}
+          searchValue={courseSearch}
+          setSearchValue={setCourseSearch}
+          className="course-dropdown"
+        />
+        
+        <CustomDropdown
+          label="Specialization"
+          options={filteredSpecializations}
+          value={selectedSpecialization}
+          onChange={(value) => handleFilterChange("specialization", value)}
+          placeholder="All Specializations"
+          searchPlaceholder="Search specializations..."
+          isOpen={specializationDropdownOpen}
+          setIsOpen={setSpecializationDropdownOpen}
+          searchValue={specializationSearch}
+          setSearchValue={setSpecializationSearch}
+          className="specialization-dropdown"
+        />
+        
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
+          {(selectedUniversity || selectedCourse || selectedSpecialization) && (
+            <button style={styles.resetFiltersBtn} onClick={resetFilters}>Reset Filters</button>
+          )}
         </div>
-        <div style={styles.filterField}>
-          <label style={styles.filterLabel}>Course</label>
-          <select
-            name="course"
-            value={selectedCourse}
-            onChange={handleFilterChange}
-            style={styles.input}
-          >
-            <option value="">All Courses</option>
-            {courses.map((course, index) => (
-              <option key={index} value={course}>{course}</option>
-            ))}
-          </select>
-        </div>
-        <div style={styles.filterField}>
-          <label style={styles.filterLabel}>Specialization</label>
-          <select
-            name="specialization"
-            value={selectedSpecialization}
-            onChange={handleFilterChange}
-            style={styles.input}
-          >
-            <option value="">All Specializations</option>
-            {specializations.map((spec, index) => (
-              <option key={index} value={spec}>{spec}</option>
-            ))}
-          </select>
-        </div>
-        <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
       </div>
+      
+     
       
       {loading ? (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>
@@ -790,15 +1116,34 @@ export default function Programs() {
           
           {programs.length > 0 && (
             <>
-              <div style={styles.programCardsContainer}>
-                {currentPrograms.map((program, index) => (
+              <div ref={programListRef} style={styles.programCardsContainer}>
+                {programsToShow.map((program, index) => (
                   <div key={index} style={styles.courseCard}>
                     <div style={styles.courseImage}>
-                      <img
-                        src={program.course_image}
-                        alt={program.course_name}
-                        style={{ width: "100%", height: isMobile ? "180px" : "160px", objectFit: "contain", borderRadius: "8px" }}
-                      />
+                      {program.course_image ? (
+                        <img
+                          src={program.course_image}
+                          alt={program.course_name}
+                          style={{ 
+                            width: "100%", 
+                            height: "100%", 
+                            objectFit: "contain", 
+                            borderRadius: "8px" 
+                          }}
+                        />
+                      ) : (
+                        <div style={{ 
+                          width: "100%", 
+                          height: "100%", 
+                          display: "flex", 
+                          alignItems: "center", 
+                          justifyContent: "center",
+                          backgroundColor: "#f9f9f9",
+                          borderRadius: "8px"
+                        }}>
+                          <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
+                        </div>
+                      )}
                       <div style={styles.logoContainer}>
                         <img
                           src={program.university_logo}
@@ -842,47 +1187,15 @@ export default function Programs() {
                 ))}
               </div>
 
-              {/* Pagination */}
-              {programs.length > programsPerPage && (
-                <div style={styles.paginationContainer}>
+              {/* View More Button */}
+              {programs.length > 10 && !showAllPrograms && (
+                <div style={styles.viewMoreContainer}>
                   <button 
-                    onClick={prevPage} 
-                    disabled={currentPage === 1}
-                    style={{
-                      ...styles.paginationButton,
-                      ...(currentPage === 1 && styles.paginationDisabled)
-                    }}
+                    style={styles.viewMoreBtn}
+                    onClick={handleViewMore}
                   >
-                    Prev
+                    View More Programs
                   </button>
-                  
-                  {visiblePageNumbers.map(number => (
-                    <button
-                      key={number}
-                      onClick={() => paginate(number)}
-                      style={{
-                        ...styles.pageNumber,
-                        ...(currentPage === number && styles.activePage)
-                      }}
-                    >
-                      {number}
-                    </button>
-                  ))}
-                  
-                  <button 
-                    onClick={nextPage} 
-                    disabled={currentPage === totalPages}
-                    style={{
-                      ...styles.paginationButton,
-                      ...(currentPage === totalPages && styles.paginationDisabled)
-                    }}
-                  >
-                    Next
-                  </button>
-                  
-                  <div style={styles.paginationInfo}>
-                    Showing {indexOfFirstProgram + 1}-{Math.min(indexOfLastProgram, programs.length)} of {programs.length} programs
-                  </div>
                 </div>
               )}
             </>

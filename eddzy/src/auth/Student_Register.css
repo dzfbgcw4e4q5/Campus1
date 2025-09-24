@@ -14,7 +14,7 @@
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
   --transition: all 0.3s ease;
-  --header-height-mobile: 70px; /* Added for header spacing */
+  --header-height-mobile: 70px;
 }
 
 * {
@@ -29,7 +29,7 @@ body {
   color: var(--text-color);
   line-height: 1.6;
   -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent; /* Remove tap highlight */
+  -webkit-tap-highlight-color: transparent;
 }
 
 .auth-section {
@@ -40,7 +40,7 @@ body {
   padding: 15px;
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
   min-height: -webkit-fill-available;
-  padding-top: calc(var(--header-height-mobile) + 15px); /* Space for fixed header */
+  padding-top: calc(var(--header-height-mobile) + 15px);
 }
 
 .auth-container {
@@ -77,7 +77,7 @@ body {
   .auth-section {
     padding: 5px;
     padding-top: calc(var(--header-height-mobile) + 5px);
-    background: white; /* Remove gradient on very small screens */
+    background: white;
   }
   
   .auth-container {
@@ -239,12 +239,12 @@ body {
   padding: 12px 15px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  font-size: 16px; /* Prevent iOS zoom */
+  font-size: 16px;
   transition: var(--transition);
   background-color: white;
   -webkit-appearance: none;
   appearance: none;
-  min-height: 44px; /* Minimum touch target */
+  min-height: 44px;
 }
 
 .form-input:focus {
@@ -266,7 +266,7 @@ body {
   .form-input {
     font-size: 16px;
     padding: 14px 12px;
-    min-height: 48px; /* Larger touch targets */
+    min-height: 48px;
   }
 }
 
@@ -328,7 +328,7 @@ body {
   color: var(--text-light);
   cursor: pointer;
   z-index: 2;
-  width: 44px; /* Minimum touch target */
+  width: 44px;
   height: 44px;
   display: flex;
   align-items: center;
@@ -607,8 +607,8 @@ body {
   transform: rotate(45deg);
 }
 
-/* Enhanced Buttons */
-.btn {
+/* Enhanced Auth Buttons */
+.auth-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -620,37 +620,37 @@ body {
   transition: var(--transition);
   border: none;
   text-align: center;
-  min-height: 50px; /* Larger touch target */
+  min-height: 50px;
   width: 100%;
   position: relative;
 }
 
-.btn-primary {
+.auth-btn-primary {
   background-color: var(--primary-color);
   color: white;
 }
 
-.btn-primary:hover:not(:disabled) {
+.auth-btn-primary:hover:not(:disabled) {
   background-color: var(--primary-dark);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
 
-.btn-primary:active:not(:disabled) {
+.auth-btn-primary:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.btn:disabled {
+.auth-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none !important;
 }
 
-.btn-loading {
+.auth-btn-loading {
   color: transparent;
 }
 
-.btn-loading:after {
+.auth-btn-loading:after {
   content: "";
   position: absolute;
   width: 20px;
@@ -671,7 +671,7 @@ body {
 
 /* Enhanced Mobile Buttons */
 @media (max-width: 768px) {
-  .btn {
+  .auth-btn {
     min-height: 52px;
     font-size: 16px;
     padding: 16px 20px;
@@ -952,7 +952,7 @@ body {
     transition-duration: 0.01ms !important;
   }
   
-  .btn:hover,
+  .auth-btn:hover,
   .social-button:hover {
     transform: none !important;
   }
@@ -969,7 +969,7 @@ body {
     max-width: 100%;
   }
   
-  .btn {
+  .auth-btn {
     border: 1px solid #000;
   }
 }
