@@ -735,3 +735,42 @@
     margin-bottom: 54px;
   }
 }
+
+
+/* Mobile sidebar specific styles */
+.mobile-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 1050;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+}
+
+.mobile-sidebar:not(.collapsed) {
+  transform: translateX(0);
+}
+
+/* Overlay for mobile when sidebar is open */
+@media (max-width: 991.98px) {
+  .sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1040;
+    display: none;
+  }
+  
+  .sidebar-overlay.active {
+    display: block;
+  }
+  
+  .adminsidebar.mobile-sidebar:not(.collapsed) + .sidebar-overlay {
+    display: block;
+  }
+}

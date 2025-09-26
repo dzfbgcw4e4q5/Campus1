@@ -11,6 +11,40 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const particlesRef = useRef(null);
+
+  // In your Login.js component, add this useEffect to check initial auth state
+useEffect(() => {
+  const checkInitialAuth = async () => {
+    const isLoggedIn = localStorage.getItem('isLoggedIn');
+    if (isLoggedIn === 'true') {
+      try {
+        const response = await fetch(`${BASE_URL}/api/auth/admin/check-session`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+        
+        if (!response.ok) {
+          // Session is invalid, clear localStorage
+          localStorage.removeItem('isLoggedIn');
+          localStorage.removeItem('adminProfile');
+        } else {
+          const sessionData = await response.json();
+          if (!sessionData.active) {
+            // Session is inactive, clear localStorage
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('adminProfile');
+          }
+        }
+      } catch (err) {
+        console.error('Initial auth check error:', err);
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('adminProfile');
+      }
+    }
+  };
+  
+  checkInitialAuth();
+}, []);
   
   const handleLogin = async (e) => {
     e.preventDefault();

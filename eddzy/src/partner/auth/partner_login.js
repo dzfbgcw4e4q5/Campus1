@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { BASE_URL } from '../../config'; // Add this config file with your API base URL
+import { BASE_URL } from '../../config';
 
 const PartnerLogin = () => {
   const navigate = useNavigate();
@@ -44,6 +44,19 @@ const PartnerLogin = () => {
     }
   };
 
+  // Clear partner session on tab close (logout on close)
+  useEffect(() => {
+    const handleTabClose = () => {
+      localStorage.removeItem('partnerToken');
+      localStorage.removeItem('partnerData');
+      localStorage.removeItem('isLoggedIn');
+    };
+    window.addEventListener('beforeunload', handleTabClose);
+    return () => {
+      window.removeEventListener('beforeunload', handleTabClose);
+    };
+  }, []);
+
   return (
     <div style={styles.page}>
       <div style={styles.card}>
@@ -75,12 +88,7 @@ const PartnerLogin = () => {
           </button>
         </form>
 
-        <p style={styles.text}>
-          Don't have an account?{" "}
-          <Link to="/partner/register" style={styles.link}>
-            Register here
-          </Link>
-        </p>
+
       </div>
     </div>
   );

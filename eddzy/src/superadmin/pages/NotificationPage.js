@@ -289,7 +289,7 @@ const NotificationPage = () => {
         </Col>
         
         <Col xs={12} md={6}>
-          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "100%", overflowY: "auto" }}>
+          <Card className="shadow p-4" style={{ borderRadius: "15px", height: "75vh", overflowY: "auto" }}>
             <h4 className="mb-3 text-center">Sent Notifications</h4>
             {notifications.length === 0 ? (
               <p className="text-center">No notifications sent yet.</p>

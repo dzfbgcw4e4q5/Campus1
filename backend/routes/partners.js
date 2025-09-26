@@ -380,14 +380,31 @@ router.post('/register', async (req, res) => {
   });
 
   // Email verification endpoint
-  router.post('/verify-email', async (req, res) => {
-    const { email } = req.body;
-    
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Email is required' });
-    }
+// Email verification endpoint
+router.post('/verify-email', async (req, res) => {
+  const { email } = req.body;
+  
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email is required' });
+  }
 
-    try {
+  try {
+    // First check if email is already registered
+    const checkEmailSql = 'SELECT id FROM partners WHERE email = ?';
+    db.query(checkEmailSql, [email], async (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      // If email already exists, return error
+      if (results.length > 0) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'This email is already registered' 
+        });
+      }
+      
       // Generate a random 6-digit code
       const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
       
@@ -434,11 +451,12 @@ router.post('/register', async (req, res) => {
           });
         });
       });
-    } catch (error) {
-      console.error('Server error:', error);
-      res.status(500).json({ success: false, message: 'Server error' });
-    }
-  });
+    });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
 
   // Verify email code endpoint
   router.post('/verify-code', (req, res) => {
@@ -480,7 +498,7 @@ router.post('/register', async (req, res) => {
     const partnerId = req.user.id;
     
     const sql = `
-      SELECT email, contact_person, contact_mobile, registered_office, branch_office 
+      SELECT email,name, contact_mobile, registered_office, branch_office 
       FROM partners 
       WHERE id = ?
     `;
@@ -501,7 +519,7 @@ router.post('/register', async (req, res) => {
         success: true,
         contact: {
           email: contactData.email,
-          contactPerson: contactData.contact_person,
+          name: contactData.name,
           contactMobile: contactData.contact_mobile,
           registeredOffice: contactData.registered_office,
           branchOffice: contactData.branch_office
@@ -515,7 +533,7 @@ router.post('/register', async (req, res) => {
     const partnerId = req.user.id;
     
     const sql = `
-      SELECT company_name, company_type, gst, aadhaar, pan, company_pan, company_gst, 
+      SELECT company_name, company_type, gst, aadhaar, pan,  
              bank_name, account_number, ifsc, branch
       FROM partners 
       WHERE id = ?
@@ -1047,7 +1065,7 @@ router.get('/students', verifyToken, (req, res) => {
       const token = jwt.sign(
         { id: partner.id, email: partner.email, role: 'partner' },
         process.env.JWT_SECRET || 'your_jwt_secret',
-        { expiresIn: '5m' } // Token expires in 5 minutes
+        { expiresIn: '24h' } // Token expires in 5 minutes
       );
 
       res.json({
@@ -1199,6 +1217,23 @@ router.put('/payments/:id', verifyToken, (req, res) => {
     });
   });
 });
+
+
+  // Add this endpoint for partner existence check
+  router.get('/:id', (req, res) => {
+    const partnerId = req.params.id;
+    const sql = 'SELECT id FROM partners WHERE id = ?';
+    db.query(sql, [partnerId], (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      if (results.length === 0) {
+        return res.status(404).json({ success: false, message: 'Partner not found' });
+      }
+      res.json({ success: true, id: partnerId });
+    });
+  });
   
   return router;
 };

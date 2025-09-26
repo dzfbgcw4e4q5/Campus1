@@ -4,6 +4,21 @@ import { BASE_URL } from "../../config";
 import { FiMenu, FiX } from "react-icons/fi";
 import '../styles/Dashboard.css';
 
+// Helper to decode JWT and get expiration time
+function getTokenExpiration(token) {
+  if (!token) return 0;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.exp * 1000 ; // ms
+  } catch {
+    return 0;
+  }
+}
+function isTokenExpired(token) {
+  const exp = getTokenExpiration(token);
+  return exp < Date.now();
+}
+
 const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const navigate = useNavigate();
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
@@ -38,11 +53,51 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     }
   };
 
+  // Partner auto-logout logic (superadmin style)
+  useEffect(() => {
+    const token = localStorage.getItem('partnerToken');
+    if (!token || isTokenExpired(token)) {
+      handleLogout();
+      return;
+    }
+    const expTime = getTokenExpiration(token);
+    const timeLeft = expTime - Date.now();
+    const logoutTimer = setTimeout(() => {
+      handleLogout();
+    }, timeLeft);
+
+    return () => clearTimeout(logoutTimer);
+  // eslint-disable-next-line
+  }, [navigate]);
+
+  // Periodically check if partner still exists in DB, logout if deleted
+  useEffect(() => {
+    let interval;
+    const checkPartnerExists = async () => {
+      const token = localStorage.getItem('partnerToken');
+      const partnerData = JSON.parse(localStorage.getItem('partnerData') || '{}');
+      if (!token || !partnerData?.id) return;
+      try {
+        const res = await fetch(`${BASE_URL}/api/partners/${partnerData.id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 404) {
+          // Partner deleted, logout immediately
+          handleLogout();
+        }
+      } catch (e) {
+        // Optionally handle network errors
+      }
+    };
+    interval = setInterval(checkPartnerExists, 10000); // every 30 seconds
+    return () => clearInterval(interval);
+  }, [navigate]);
+
   const handleLogout = () => {
     localStorage.removeItem("isLoggedIn");
     localStorage.removeItem("partnerToken");
     localStorage.removeItem("partnerData");
-    navigate("/partner/login");
+    navigate("/");
   };
   
   useEffect(() => {
@@ -91,6 +146,19 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     };
   }, [isMobileMenuOpen, setIsMobileMenuOpen]);
   
+  // Clear partner session on tab close (logout on close)
+  useEffect(() => {
+    const handleTabClose = () => {
+      localStorage.removeItem('partnerToken');
+      localStorage.removeItem('partnerData');
+      localStorage.removeItem('isLoggedIn');
+    };
+    window.addEventListener('beforeunload', handleTabClose);
+    return () => {
+      window.removeEventListener('beforeunload', handleTabClose);
+    };
+  }, []);
+
   if (!isLoggedIn) {
     return null;
   }

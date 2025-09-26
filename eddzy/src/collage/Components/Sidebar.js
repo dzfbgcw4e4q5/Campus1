@@ -86,7 +86,7 @@ function Sidebar() {
       localStorage.removeItem("adminProfile");
       localStorage.removeItem("tokenExpiration");
       localStorage.removeItem("adminToken");
-      navigate("/college/login");
+      navigate("/");
     }
   };
   

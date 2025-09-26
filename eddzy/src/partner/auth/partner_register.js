@@ -13,8 +13,6 @@ const PartnerRegister = () => {
     gst: "",
     aadhaar: "",
     pan: "",
-    // companyPan: "",
-    // companyGst: "",
     bankName: "",
     accountNumber: "",
     ifsc: "",
@@ -94,24 +92,32 @@ const PartnerRegister = () => {
       if (!formData.companyType) newErrors.companyType = "Company Type is required";
       // GST validation is now optional - only validate if a value is provided
       if (formData.gst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.gst)) newErrors.gst = "Invalid GST format";
-      if (formData.aadhaar && !/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
-      if (formData.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
-      // if (formData.commission && (isNaN(formData.commission) || formData.commission < 0 || formData.commission > 100)) newErrors.commission = "Commission must be a number between 0 and 100";
-      isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType;
+      if (!formData.aadhaar) newErrors.aadhaar = "Aadhaar is required";
+      else if (!/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
+      if (!formData.pan) newErrors.pan = "PAN is required";
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
+      isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType && formData.aadhaar && formData.pan;
       setIsCompanyValid(isValid);
     } else if (tab === "bank") {
-      // if (formData.companyPan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.companyPan)) newErrors.companyPan = "Invalid Company PAN format";
-      // if (formData.companyGst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.companyGst)) newErrors.companyGst = "Invalid Company GST format";
-      if (formData.accountNumber && !/^\d{9,18}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 9-18 digits";
-      if (formData.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
-      isValid = Object.keys(newErrors).length === 0;
+      if (!formData.bankName) newErrors.bankName = "Bank Name is required";
+      if (!formData.accountNumber) newErrors.accountNumber = "Account Number is required";
+      else if (!/^\d{9,18}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 9-18 digits";
+      if (!formData.ifsc) newErrors.ifsc = "IFSC is required";
+      else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
+      if (!formData.branch) newErrors.branch = "Branch is required";
+      isValid = Object.keys(newErrors).length === 0 && formData.bankName && formData.accountNumber && formData.ifsc && formData.branch;
       setIsBankValid(isValid);
     } else if (tab === "contact") {
       if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = "Valid Email is required";
       if (!formData.password) newErrors.password = "Password is required";
       if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
-      if (formData.contactMobile && !/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be 10 digits";
-      isValid = Object.keys(newErrors).length === 0 && formData.email && formData.password && formData.confirmPassword;
+      if (!formData.contactName) newErrors.contactName = "Contact Name is required";
+      if (!formData.contactMobile) newErrors.contactMobile = "Contact Mobile is required";
+      else if (!/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be 10 digits";
+      if (!formData.registeredOffice) newErrors.registeredOffice = "Registered Office is required";
+      if (!formData.branchOffice) newErrors.branchOffice = "Branch Office is required";
+      isValid = Object.keys(newErrors).length === 0 && formData.email && formData.password && formData.confirmPassword && 
+                formData.contactName && formData.contactMobile && formData.registeredOffice && formData.branchOffice;
     }
     setErrors(newErrors);
     return isValid;
@@ -144,33 +150,34 @@ const PartnerRegister = () => {
     }
   };
 
-  const sendVerificationEmail = async () => {
-    if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      setErrors({ ...errors, email: "Valid Email is required" });
-      return;
-    }
+const sendVerificationEmail = async () => {
+  if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    setErrors({ ...errors, email: "Valid Email is required" });
+    return;
+  }
 
-    setEmailVerificationLoading(true);
-    try {
-      const response = await fetch(`${BASE_URL}/api/partners/verify-email`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ email: formData.email })
-      });
-      const data = await response.json();
-      if (data.success) {
-        setShowVerificationInput(true);
-      } else {
-        setError(data.message || 'Failed to send verification email');
-      }
-    } catch (err) {
-      setError('An error occurred while sending verification email');
-    } finally {
-      setEmailVerificationLoading(false);
+  setEmailVerificationLoading(true);
+  try {
+    const response = await fetch(`${BASE_URL}/api/partners/verify-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email: formData.email })
+    });
+    const data = await response.json();
+    if (data.success) {
+      setShowVerificationInput(true);
+      setError(''); // Clear any previous errors
+    } else {
+      setError(data.message || 'Failed to send verification email');
     }
-  };
+  } catch (err) {
+    setError('An error occurred while sending verification email');
+  } finally {
+    setEmailVerificationLoading(false);
+  }
+};
 
   const verifyEmailCode = async () => {
     try {
@@ -222,8 +229,6 @@ const PartnerRegister = () => {
           gst: formData.gst,
           aadhaar: formData.aadhaar,
           pan: formData.pan,
-          // companyPan: formData.companyPan,
-          // companyGst: formData.companyGst,
           bankName: formData.bankName,
           accountNumber: formData.accountNumber,
           ifsc: formData.ifsc,
@@ -400,32 +405,24 @@ const PartnerRegister = () => {
                   <input
                     type="text"
                     name="aadhaar"
-                    placeholder="Aadhaar Number"
+                    placeholder="Aadhaar Number *"
                     value={formData.aadhaar}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.aadhaar ? "red" : "#ccc" }}
+                    required
                   />
                   {errors.aadhaar && <p style={styles.error}>{errors.aadhaar}</p>}
 
                   <input
                     type="text"
                     name="pan"
-                    placeholder="PAN Number"
+                    placeholder="PAN Number *"
                     value={formData.pan}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.pan ? "red" : "#ccc" }}
+                    required
                   />
                   {errors.pan && <p style={styles.error}>{errors.pan}</p>}
-
-                  {/* <input
-                    type="number"
-                    name="commission"
-                    placeholder="Commission (%)"
-                    value={formData.commission}
-                    onChange={handleChange}
-                    style={{ ...styles.input, borderColor: errors.commission ? "red" : "#ccc" }}
-                  />
-                  {errors.commission && <p style={styles.error}>{errors.commission}</p>} */}
 
                   <input
                     type="text"
@@ -446,63 +443,49 @@ const PartnerRegister = () => {
 
               {activeTab === "bank" && (
                 <>
-                  {/* <input
-                    type="text"
-                    name="companyPan"
-                    placeholder="Company PAN"
-                    value={formData.companyPan}
-                    onChange={handleChange}
-                    style={{ ...styles.input, borderColor: errors.companyPan ? "red" : "#ccc" }}
-                  />
-                  {errors.companyPan && <p style={styles.error}>{errors.companyPan}</p>}
-
-                  <input
-                    type="text"
-                    name="companyGst"
-                    placeholder="Company GST"
-                    value={formData.companyGst}
-                    onChange={handleChange}
-                    style={{ ...styles.input, borderColor: errors.companyGst ? "red" : "#ccc" }}
-                  />
-                  {errors.companyGst && <p style={styles.error}>{errors.companyGst}</p>} */}
-
                   <input
                     type="text"
                     name="bankName"
-                    placeholder="Bank Name"
+                    placeholder="Bank Name *"
                     value={formData.bankName}
                     onChange={handleChange}
-                    style={styles.input}
+                    style={{ ...styles.input, borderColor: errors.bankName ? "red" : "#ccc" }}
+                    required
                   />
+                  {errors.bankName && <p style={styles.error}>{errors.bankName}</p>}
 
                   <input
                     type="text"
                     name="accountNumber"
-                    placeholder="Account Number"
+                    placeholder="Account Number *"
                     value={formData.accountNumber}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.accountNumber ? "red" : "#ccc" }}
+                    required
                   />
                   {errors.accountNumber && <p style={styles.error}>{errors.accountNumber}</p>}
 
                   <input
                     type="text"
                     name="ifsc"
-                    placeholder="IFSC Code"
+                    placeholder="IFSC Code *"
                     value={formData.ifsc}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.ifsc ? "red" : "#ccc" }}
+                    required
                   />
                   {errors.ifsc && <p style={styles.error}>{errors.ifsc}</p>}
 
                   <input
                     type="text"
                     name="branch"
-                    placeholder="Branch"
+                    placeholder="Branch *"
                     value={formData.branch}
                     onChange={handleChange}
-                    style={styles.input}
+                    style={{ ...styles.input, borderColor: errors.branch ? "red" : "#ccc" }}
+                    required
                   />
+                  {errors.branch && <p style={styles.error}>{errors.branch}</p>}
 
                   <div style={styles.buttonGroup}>
                     <button type="button" style={styles.button} onClick={() => setActiveTab("company")}>
@@ -537,37 +520,44 @@ const PartnerRegister = () => {
                   <input
                     type="text"
                     name="contactName"
-                    placeholder="Contact Name"
+                    placeholder="Contact Name *"
                     value={formData.contactName}
                     onChange={handleChange}
-                    style={styles.input}
+                    style={{ ...styles.input, borderColor: errors.contactName ? "red" : "#ccc" }}
+                    required
                   />
+                  {errors.contactName && <p style={styles.error}>{errors.contactName}</p>}
 
                   <input
                     type="text"
                     name="contactMobile"
-                    placeholder="Contact Mobile"
+                    placeholder="Contact Mobile *"
                     value={formData.contactMobile}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.contactMobile ? "red" : "#ccc" }}
+                    required
                   />
                   {errors.contactMobile && <p style={styles.error}>{errors.contactMobile}</p>}
 
                   <textarea
                     name="registeredOffice"
-                    placeholder="Registered Office Address"
+                    placeholder="Registered Office Address *"
                     value={formData.registeredOffice}
                     onChange={handleChange}
-                    style={styles.textarea}
+                    style={{ ...styles.textarea, borderColor: errors.registeredOffice ? "red" : "#ccc" }}
+                    required
                   />
+                  {errors.registeredOffice && <p style={styles.error}>{errors.registeredOffice}</p>}
 
                   <textarea
                     name="branchOffice"
-                    placeholder="Branch Office Address"
+                    placeholder="Branch Office Address *"
                     value={formData.branchOffice}
                     onChange={handleChange}
-                    style={styles.textarea}
+                    style={{ ...styles.textarea, borderColor: errors.branchOffice ? "red" : "#ccc" }}
+                    required
                   />
+                  {errors.branchOffice && <p style={styles.error}>{errors.branchOffice}</p>}
 
                   <input
                     type="password"

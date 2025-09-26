@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect } from "react";
-import { Container, Row, Col, Table, Button, Modal, Form } from "react-bootstrap";
+import { Container, Row, Col, Table, Button, Modal, Form, Pagination } from "react-bootstrap";
 import { Eye, PencilSquare, PauseCircle, PlayCircle, Trash } from "react-bootstrap-icons";
 import { useLocation } from "react-router-dom";
 import "../css/UsersPage.css";
@@ -26,6 +25,10 @@ const Users = () => {
   const [show, setShow] = useState(false);
   const [editData, setEditData] = useState(null);
   const [showEdit, setShowEdit] = useState(false);
+  
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
 
   useEffect(() => {
     fetch(`${BASE_URL}/api/enroll`)
@@ -60,6 +63,7 @@ const Users = () => {
           FatherPhone: item.father_phone,
         }));
         setUsers(mappedData.sort((a, b) => a.id - b.id));
+        setCurrentPage(1); // Reset to first page when data changes
       })
       .catch((error) => console.error('Error fetching students:', error));
   }, []);
@@ -72,6 +76,11 @@ const Users = () => {
       const result = await response.json();
       if (response.ok) {
         setUsers(users.filter((s) => s.id !== id));
+        // Adjust current page if necessary after deletion
+        const totalPages = Math.ceil((users.length - 1) / itemsPerPage);
+        if (currentPage > totalPages && totalPages > 0) {
+          setCurrentPage(totalPages);
+        }
       } else {
         console.error('Delete error:', result.msg);
         alert(`Failed to delete student: ${result.msg}`);
@@ -143,7 +152,7 @@ const Users = () => {
           colg_id: editData.ColgId,
           country_id: editData.CountryId,
           state_id: editData.StateId,
- city_id: editData.CityId,
+          city_id: editData.CityId,
           mname: editData.Mname,
         }),
       });
@@ -171,6 +180,7 @@ const Users = () => {
     setPreviewData(null);
   };
 
+  // Pagination logic
   const filteredData = users
     .filter((u) => {
       if (selectedCollege && selectedSpec) {
@@ -183,6 +193,27 @@ const Users = () => {
         val?.toString().toLowerCase().includes(search.toLowerCase())
       )
     );
+
+  // Get current items
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+
+  // Calculate total pages
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+  // Handle page change
+  const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+  // Create pagination items
+  const paginationItems = [];
+  for (let number = 1; number <= totalPages; number++) {
+    paginationItems.push(
+      <Pagination.Item key={number} active={number === currentPage} onClick={() => paginate(number)}>
+        {number}
+      </Pagination.Item>
+    );
+  }
 
   return (
     <Container fluid className="px-3 py-2">
@@ -202,7 +233,10 @@ const Users = () => {
                   placeholder="🔍 Search by any field..."
                   className="shadow-sm rounded-3"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setCurrentPage(1); // Reset to first page on search
+                  }}
                 />
               </Col>
             </Row>
@@ -221,8 +255,8 @@ const Users = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredData.length > 0 ? (
-                filteredData.map((student) => (
+              {currentItems.length > 0 ? (
+                currentItems.map((student) => (
                   <tr key={student.id}>
                     {visibleColumns.map((col) => (
                       <td key={col} className="align-middle text-center">
@@ -275,6 +309,32 @@ const Users = () => {
               )}
             </tbody>
           </Table>
+
+          {/* Pagination */}
+          {filteredData.length > itemsPerPage && (
+            <Row className="mt-3">
+              <Col className="d-flex justify-content-center">
+                <Pagination className="shadow-sm rounded-3">
+                  <Pagination.Prev 
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
+                    disabled={currentPage === 1}
+                  />
+                  {paginationItems}
+                  <Pagination.Next 
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
+                    disabled={currentPage === totalPages}
+                  />
+                </Pagination>
+              </Col>
+            </Row>
+          )}
+
+          {/* Items per page info */}
+          <Row className="mt-2">
+            <Col className="text-center text-muted">
+              Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
+            </Col>
+          </Row>
         </Col>
       </Row>
 

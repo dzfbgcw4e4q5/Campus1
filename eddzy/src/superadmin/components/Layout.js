@@ -1,7 +1,5 @@
-// Updated Layout.js with session timer implementation
-
-import React, { useState, useEffect } from "react";
-import { Outlet, useNavigate } from "react-router-dom"; // Import useNavigate
+import React, { useState, useEffect, useRef } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import Footer from "./Footer";
@@ -12,9 +10,45 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
-  const navigate = useNavigate(); // Hook for navigation
+  const [isMobile, setIsMobile] = useState(false);
+  const navigate = useNavigate();
+  const sidebarRef = useRef(null);
 
   const toggleSidebar = () => setCollapsed(!collapsed);
+
+  // Check if we're in mobile view
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 991.98);
+      if (window.innerWidth <= 991.98) {
+        setCollapsed(true); // auto-collapse on mobile
+      }
+    };
+
+    // Initial check
+    checkMobile();
+
+    // Add resize listener
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Handle clicks outside sidebar in mobile view
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (isMobile && !collapsed && 
+          sidebarRef.current && 
+          !sidebarRef.current.contains(event.target)) {
+        setCollapsed(true);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMobile, collapsed]);
 
   // Session timer logic
   const INACTIVITY_TIMEOUT = 2 * 60 * 60 * 1000; // 2 hours in milliseconds
@@ -28,50 +62,37 @@ export default function Layout() {
   };
 
   const handleLogout = () => {
-    // Clear all admin-related localStorage items
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminUsername');
     localStorage.removeItem('adminImageUrl');
-    // Dispatch event if needed (optional, based on your existing login logic)
     window.dispatchEvent(new Event('adminLoginStateChange'));
-    // Redirect to login
     navigate('/superadmin/login', { replace: true });
   };
 
   useEffect(() => {
-    // Check if authenticated (redundant safety, but good practice)
     const token = localStorage.getItem('adminToken');
     if (!token) {
       navigate('/superadmin/login', { replace: true });
       return;
     }
 
-    // Start the timer
     resetTimer();
 
-    // Add event listeners for user activity
     const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart', 'touchmove'];
     events.forEach(event => window.addEventListener(event, resetTimer));
 
-    // Cleanup on unmount
     return () => {
       if (inactivityTimer) {
         clearTimeout(inactivityTimer);
       }
       events.forEach(event => window.removeEventListener(event, resetTimer));
     };
-  }, [navigate]); // Dependency on navigate
-
-  useEffect(() => {
-    if (window.innerWidth <= 991.98) {
-      setCollapsed(true); // auto-collapse on mobile
-    }
-  }, []);
+  }, [navigate]);
 
   return (
     <div className="adminbody d-flex">
       {/* Sidebar */}
-      <Sidebar collapsed={collapsed} />
+      <Sidebar ref={sidebarRef} collapsed={collapsed} isMobile={isMobile} />
 
       {/* Main Content Area */}
       <div

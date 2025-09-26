@@ -126,7 +126,7 @@ const Contact = () => {
 
   const contactDetails = [
     { icon: "fa-solid fa-envelope", label: "Email", value: contactData.email || "N/A" },
-    { icon: "fa-solid fa-user", label: "Contact Person", value: contactData.contactPerson || "N/A" },
+    { icon: "fa-solid fa-user", label: "Name", value: contactData.name || "N/A" },
     { icon: "fa-solid fa-phone", label: "Contact Mobile", value: contactData.contactMobile || "N/A" },
     { icon: "fa-solid fa-building", label: "Registered Office", value: contactData.registeredOffice || "N/A" },
     { icon: "fa-solid fa-map-marker-alt", label: "Branch Office", value: contactData.branchOffice || "N/A" },

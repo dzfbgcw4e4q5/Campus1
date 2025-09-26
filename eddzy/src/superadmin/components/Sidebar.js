@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, forwardRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo from "../Assets/university-logo.jpg";
 
-export default function Sidebar({ collapsed }) {
+const Sidebar = forwardRef(({ collapsed, isMobile }, ref) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -19,7 +19,10 @@ export default function Sidebar({ collapsed }) {
 
   return (
     <>
-      <div className={`sidebar adminsidebar ${collapsed ? "collapsed" : ""}`}>
+      <div 
+        ref={ref}
+        className={`sidebar adminsidebar ${collapsed ? "collapsed" : ""} ${isMobile ? "mobile-sidebar" : ""}`}
+      >
         {/* Logo */}
         <div className="sidebar-logo text-center mb-4">
           <img src="/Campus1.png" alt="University Logo" className="sidebar-logo-circle" />
@@ -140,4 +143,6 @@ export default function Sidebar({ collapsed }) {
       {showLogoutModal && <div className="modal-backdrop fade show"></div>}
     </>
   );
-}
+});
+
+export default Sidebar;

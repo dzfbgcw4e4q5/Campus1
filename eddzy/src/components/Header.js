@@ -155,11 +155,7 @@ export default function Navbar() {
 
   // Toggle dropdowns
   const toggleDropdown = (menu) => {
-    if (isMobile) {
-      setOpenDropdown(openDropdown === menu ? null : menu);
-    } else {
-      setOpenDropdown(openDropdown === menu ? null : menu);
-    }
+    setOpenDropdown(openDropdown === menu ? null : menu);
   };
 
   // Toggle mobile menu
@@ -245,7 +241,7 @@ export default function Navbar() {
       flex: 1,
     },
     logo: {
-      height: isMobile ? "35px" : "40px",
+      height: isMobile ? "50px" : "60px",
       width: isMobile ? "50px" : "60px",
       marginRight: isMobile ? "15px" : "30px",
       borderRadius: "50%"
@@ -364,9 +360,12 @@ export default function Navbar() {
     mobileDropdown: {
       backgroundColor: "#f9f9f9",
       paddingLeft: "15px",
-      maxHeight: openDropdown ? "300px" : "0",
+      maxHeight: "0",
       overflow: "hidden",
       transition: "max-height 0.3s ease",
+    },
+    mobileDropdownOpen: {
+      maxHeight: "300px",
     },
     mobileDropdownItem: {
       borderBottom: "1px solid #e0e0e0",
@@ -518,6 +517,17 @@ export default function Navbar() {
           default:
             return "/";
         }
+      case "login":
+        switch (item) {
+          case "Student Login":
+            return "/student-login";
+          case "College Login":
+            return "/college/login";
+          case "Partner Login":
+            return "/partner/login";
+          default:
+            return "/";
+        }
       default:
         return "/";
     }
@@ -594,7 +604,10 @@ export default function Navbar() {
                   transform: openDropdown === "programs" ? "rotate(180deg)" : "rotate(0deg)"
                 }} />
               </span>
-              <div style={styles.mobileDropdown}>
+              <div style={{
+                ...styles.mobileDropdown,
+                ...(openDropdown === "programs" ? styles.mobileDropdownOpen : {})
+              }}>
                 {["Top Programs", ...courses].map((item, index) => (
                   <div key={index} style={styles.mobileDropdownItem}>
                     <Link
@@ -620,7 +633,10 @@ export default function Navbar() {
                   transform: openDropdown === "career" ? "rotate(180deg)" : "rotate(0deg)"
                 }} />
               </span>
-              <div style={styles.mobileDropdown}>
+              <div style={{
+                ...styles.mobileDropdown,
+                ...(openDropdown === "career" ? styles.mobileDropdownOpen : {})
+              }}>
                 {["Job Internships", "For Recruiter", "Jobs", "About us"].map((item, index) => (
                   <div key={index} style={styles.mobileDropdownItem}>
                     <Link
@@ -664,6 +680,37 @@ export default function Navbar() {
                 Suggest University
               </Link>
             </li>
+            
+            {/* Login Dropdown */}
+            {!isLoggedIn && (
+              <li style={styles.mobileNavItem}>
+                <span
+                  style={styles.mobileNavLink}
+                  onClick={() => toggleDropdown("login")}
+                >
+                  Login <FaAngleDown style={{
+                    ...styles.dropdownArrow,
+                    transform: openDropdown === "login" ? "rotate(180deg)" : "rotate(0deg)"
+                  }} />
+                </span>
+                <div style={{
+                  ...styles.mobileDropdown,
+                  ...(openDropdown === "login" ? styles.mobileDropdownOpen : {})
+                }}>
+                  {["Student Login", "College Login", "Partner Login"].map((item, index) => (
+                    <div key={index} style={styles.mobileDropdownItem}>
+                      <Link
+                        to={getPathForMenuItem("login", item)}
+                        style={styles.mobileDropdownLink}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        {item}
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </li>
+            )}
           </ul>
           
           {/* Mobile Auth Buttons */}
@@ -688,16 +735,28 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link
-                  to="/student-login"
-                  style={styles.loginButton}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  style={{
+                    ...styles.loginButton,
+                    ...(hoveredItem === "login" ? styles.loginButtonHover : {}),
+                  }}
+                  onClick={() => toggleDropdown("login")}
+                  onMouseEnter={() => setHoveredItem("login")}
+                  onMouseLeave={() => setHoveredItem(null)}
                 >
-                  Login
-                </Link>
+                  Login <FaAngleDown style={{
+                    ...styles.dropdownArrow,
+                    transform: openDropdown === "login" ? "rotate(180deg)" : "rotate(0deg)"
+                  }} />
+                </button>
                 <Link
                   to="/student-register"
-                  style={styles.registerButton}
+                  style={{
+                    ...styles.registerButton,
+                    ...(hoveredItem === "register" ? styles.registerButtonHover : {}),
+                  }}
+                  onMouseEnter={() => setHoveredItem("register")}
+                  onMouseLeave={() => setHoveredItem(null)}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Register
@@ -898,17 +957,24 @@ export default function Navbar() {
             ) : (
               <>
                 <li style={styles.navItem}>
-                  <Link
-                    to="/student-login"
+                  <button
                     style={{
                       ...styles.loginButton,
                       ...(hoveredItem === "login" ? styles.loginButtonHover : {}),
                     }}
+                    onClick={() => toggleDropdown("login")}
                     onMouseEnter={() => setHoveredItem("login")}
                     onMouseLeave={() => setHoveredItem(null)}
                   >
-                    Login
-                  </Link>
+                    Login <FaAngleDown style={{
+                      ...styles.dropdownArrow,
+                      transform: openDropdown === "login" ? "rotate(180deg)" : "rotate(0deg)"
+                    }} />
+                  </button>
+                  {openDropdown === "login" && renderDropdown(
+                    "login",
+                    ["Student Login", "College Login", "Partner Login"]
+                  )}
                 </li>
                 <li style={styles.navItem}>
                   <Link

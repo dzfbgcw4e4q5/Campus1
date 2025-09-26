@@ -71,121 +71,7 @@ const getCollegeIdsForReferral = (referral_id, callback) => {
 };
 
 // Update the programs endpoint
-router.get('/programs', (req, res) => {
-  const { 
-    university_name, 
-    course, 
-    specialization, 
-    mode_of_program, 
-    schedule_type, 
-    duration_unit, 
-    price_period, 
-    eligibility, 
-    language, 
-    deadline, 
-    colg_id, 
-    email,
-    referral_id 
-  } = req.query;
-  
-  let query = 'SELECT * FROM programs';
-  const params = [];
-  let conditions = [];
-  conditions.push('status = "Active"');
-  
-  // Handle referral_id filtering
-  if (referral_id && referral_id.trim() !== '') {
-    getCollegeIdsForReferral(referral_id, (err, collegeIds) => {
-      if (err) {
-        console.error('Error getting college IDs for referral:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      if (collegeIds.length > 0) {
-        conditions.push('colg_id IN (?)');
-        params.push(collegeIds);
-      } else {
-        // If referral_id is provided but no collegeIds found, don't filter by college
-        // This allows showing all programs if referral_id is invalid or not found
-        console.log(`No college IDs found for referral_id: ${referral_id}`);
-      }
-      
-      applyOtherFilters();
-    });
-  } else {
-    // No referral_id, so don't filter by college
-    applyOtherFilters();
-  }
-  
-  function applyOtherFilters() {
-    if (university_name) {
-      conditions.push('university_name LIKE ?');
-      params.push(`%${university_name}%`);
-    }
-    if (course) {
-      conditions.push('course = ?');
-      params.push(course);
-    }
-    if (specialization) {
-      conditions.push('specialization LIKE ?');
-      params.push(`%${specialization}%`);
-    }
-    if (mode_of_program) {
-      conditions.push('mode_of_program = ?');
-      params.push(mode_of_program);
-    }
-    if (schedule_type) {
-      conditions.push('schedule_type = ?');
-      params.push(schedule_type);
-    }
-    if (duration_unit) {
-      conditions.push('duration_unit = ?');
-      params.push(duration_unit);
-    }
-    if (price_period) {
-      conditions.push('price_period = ?');
-      params.push(price_period);
-    }
-    if (eligibility) {
-      conditions.push('eligibility LIKE ?');
-      params.push(`%${eligibility}%`);
-    }
-    if (language) {
-      conditions.push('language = ?');
-      params.push(language);
-    }
-    if (deadline) {
-      conditions.push('deadline = ?');
-      params.push(deadline);
-    }
-    if (colg_id) {
-      conditions.push('colg_id = ?');
-      params.push(colg_id);
-    }
-    if (email) {
-      conditions.push('email LIKE ?');
-      params.push(`%${email}%`);
-    }
-    
-    if (conditions.length > 0) {
-      query += ' WHERE ' + conditions.join(' AND ');
-    }
-    
-    db.query(query, params, (err, results) => {
-      if (err) {
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      const programs = results.map(program => ({
-        ...program,
-        course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-        university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
-      }));
-      
-      res.json(programs);
-    });
-  }
-});
+
 
 // Add this to your programs router
 router.get('/debug/referral/:referral_id', (req, res) => {
@@ -352,7 +238,123 @@ router.get('/debug/referral/:referral_id', (req, res) => {
     });
   });
 
-  // Fetch unique university names (only active programs)
+  router.get('/programs', (req, res) => {
+    const { 
+      university_name, 
+      course, 
+      specialization, 
+      mode_of_program, 
+      schedule_type, 
+      duration_unit, 
+      price_period, 
+      eligibility, 
+      language, 
+      deadline, 
+      colg_id, 
+      email,
+      referral_id 
+    } = req.query;
+    
+    let query = 'SELECT * FROM programs';
+    const params = [];
+    let conditions = [];
+    conditions.push('status = "Active"');
+    
+    // Handle referral_id filtering
+    if (referral_id && referral_id.trim() !== '') {
+      getCollegeIdsForReferral(referral_id, (err, collegeIds) => {
+        if (err) {
+          console.error('Error getting college IDs for referral:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        
+        if (collegeIds.length > 0) {
+          conditions.push('colg_id IN (?)');
+          params.push(collegeIds);
+        } else {
+          // FIXED: If referral_id is provided but no collegeIds found, add a condition that returns no results
+          conditions.push('1=0');
+          console.log(`No college IDs found for referral_id: ${referral_id}. Adding condition 1=0 to return no results.`);
+        }
+        
+        applyOtherFilters();
+      });
+    } else {
+      // No referral_id, so don't filter by college
+      applyOtherFilters();
+    }
+    
+    function applyOtherFilters() {
+      if (university_name) {
+        conditions.push('university_name LIKE ?');
+        params.push(`%${university_name}%`);
+      }
+      if (course) {
+        conditions.push('course = ?');
+        params.push(course);
+      }
+      if (specialization) {
+        conditions.push('specialization LIKE ?');
+        params.push(`%${specialization}%`);
+      }
+      if (mode_of_program) {
+        conditions.push('mode_of_program = ?');
+        params.push(mode_of_program);
+      }
+      if (schedule_type) {
+        conditions.push('schedule_type = ?');
+        params.push(schedule_type);
+      }
+      if (duration_unit) {
+        conditions.push('duration_unit = ?');
+        params.push(duration_unit);
+      }
+      if (price_period) {
+        conditions.push('price_period = ?');
+        params.push(price_period);
+      }
+      if (eligibility) {
+        conditions.push('eligibility LIKE ?');
+        params.push(`%${eligibility}%`);
+      }
+      if (language) {
+        conditions.push('language = ?');
+        params.push(language);
+      }
+      if (deadline) {
+        conditions.push('deadline = ?');
+        params.push(deadline);
+      }
+      if (colg_id) {
+        conditions.push('colg_id = ?');
+        params.push(colg_id);
+      }
+      if (email) {
+        conditions.push('email LIKE ?');
+        params.push(`%${email}%`);
+      }
+      
+      if (conditions.length > 0) {
+        query += ' WHERE ' + conditions.join(' AND ');
+      }
+      
+      db.query(query, params, (err, results) => {
+        if (err) {
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        
+        const programs = results.map(program => ({
+          ...program,
+          course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+          university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
+        }));
+        
+        res.json(programs);
+      });
+    }
+  });
+
+  // Fetch unique university names (only active programs) - FIXED VERSION
   router.get('/programs/university-names', (req, res) => {
     const { course, specialization, referral_id } = req.query;
     
@@ -370,7 +372,9 @@ router.get('/debug/referral/:referral_id', (req, res) => {
           query += ' AND colg_id IN (?)';
           params.push(collegeIds);
         } else {
+          // FIXED: If referral_id is provided but no collegeIds found, add a condition that returns no results
           query += ' AND 1=0';
+          console.log(`No college IDs found for referral_id: ${referral_id}. Adding condition 1=0 to return no results.`);
         }
         
         applyOtherFilters();
@@ -398,7 +402,7 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       });
     }
   });
-
+  
   // Fetch unique courses (only active programs)
   router.get('/programs/courses', (req, res) => {
     const { university, specialization, referral_id } = req.query;

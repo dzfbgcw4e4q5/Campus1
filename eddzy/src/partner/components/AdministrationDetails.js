@@ -56,17 +56,16 @@ const AdministrationDetails = () => {
   }).format(now);
 
   const fields = [
-    { label: "Company Name", icon: <FiType />, value: adminData.companyName || "CYE TECHNOLOGY" },
-    { label: "Company Type", icon: <FiGlobe />, value: adminData.companyType || "Private Limited" },
-    { label: "GST", icon: <FiHash />, value: adminData.gst || "27ABCDE1234F1Z5" },
-    { label: "Aadhaar", icon: <AiOutlineIdcard />, value: adminData.aadhaar || "123456789012" },
-    { label: "PAN", icon: <FiCreditCard />, value: adminData.pan || "BWJPV3020R" },
-    { label: "Company PAN", icon: <FiCreditCard />, value: adminData.companyPan || "XYZAB9876K" },
-    { label: "Company GST", icon: <FiHash />, value: adminData.companyGst || "29XYZAB9876K1Z3" },
-    { label: "Bank Name", icon: <FaUniversity />, value: adminData.bankName || "State Bank of India" },
-    { label: "Account Number", icon: <AiOutlineNumber />, value: adminData.accountNumber || "213456789012345" },
-    { label: "IFSC", icon: <FiHash />, value: adminData.ifsc || "SBIN0001234" },
-    { label: "Branch", icon: <FiMapPin />, value: adminData.branch || "Main Branch, Mumbai" },
+    { label: "Company Name", icon: <FiType />, value: adminData.companyName || "N/A" },
+    { label: "Company Type", icon: <FiGlobe />, value: adminData.companyType || "N/A" },
+    { label: "GST", icon: <FiHash />, value: adminData.gst || "N/A" },
+    { label: "Aadhaar", icon: <AiOutlineIdcard />, value: adminData.aadhaar || "N/A" },
+    { label: "PAN", icon: <FiCreditCard />, value: adminData.pan || "N/A" },
+    
+    { label: "Bank Name", icon: <FaUniversity />, value: adminData.bankName || "N/A" },
+    { label: "Account Number", icon: <AiOutlineNumber />, value: adminData.accountNumber || "N/A" },
+    { label: "IFSC", icon: <FiHash />, value: adminData.ifsc || "N/A" },
+    { label: "Branch", icon: <FiMapPin />, value: adminData.branch || "N/A" },
   ];
 
   const copyToClipboard = async (text, index) => {

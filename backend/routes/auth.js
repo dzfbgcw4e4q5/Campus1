@@ -22,7 +22,7 @@ module.exports = (db) => {
     resave: false,
     saveUninitialized: false,
     cookie: {
-      maxAge: 1000 * 60 * 1, // 1 minute
+      maxAge: 1000 * 60 * 60 * 24 ,
       secure: process.env.NODE_ENV === 'production',
       httpOnly: true
     }
@@ -33,10 +33,58 @@ module.exports = (db) => {
   // Admin authentication middleware
   const requireAdminAuth = (req, res, next) => {
     if (req.session && req.session.adminId) {
-      return next();
-    }
-    return res.status(401).json({ error: 'Unauthorized' });
+      // Verify the admin still exists in database
+      db.query('SELECT id FROM admin WHERE id = ? AND is_verified = 1', [req.session.adminId], (err, results) => {
+        if (err) {
+          console.error('Database error in auth middleware:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        if (results.length === 0) {
+          // Admin no longer exists, destroy session
+          req.session.destroy((err) => {
+            if (err) {
+              console.error('Error destroying invalid session:', err);
+            }
+          });
+          return res.status(401).json({ error: 'Unauthorized - admin no longer exists' });
+        }
+        
+        // Admin exists, proceed
+        next();
+      });
+    } else {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
   };
+
+
+  // Check session endpoint - UPDATED VERSION
+router.get('/admin/check-session', requireAdminAuth, (req, res) => {
+  const adminId = req.session.adminId;
+  
+  // Check if admin still exists in database
+  db.query('SELECT id FROM admin WHERE id = ? AND is_verified = 1', [adminId], (err, results) => {
+    if (err) {
+      console.error('Database error checking admin existence:', err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    
+    // If admin doesn't exist or is not verified, session is invalid
+    if (results.length === 0) {
+      // Destroy the session since admin no longer exists
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Error destroying invalid session:', err);
+        }
+      });
+      return res.status(401).json({ active: false, error: 'Admin no longer exists' });
+    }
+    
+    // Session and admin are valid
+    res.json({ active: true });
+  });
+});
   
   // Helper function to generate OTP
   const generateOTP = () => {
@@ -1287,73 +1335,82 @@ router.post('/register', async (req, res) => {
   });
     
   // Update the admin login endpoint to check verification status
-  router.post('/admin/login', (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-    
-    db.query('SELECT * FROM admin WHERE email = ?', [email.toLowerCase()], async (err, rows) => {
-      if (err) return res.status(500).json({ error: 'Server error' });
-      if (rows.length === 0) return res.status(400).json({ error: 'Invalid credentials' });
-      
-      const admin = rows[0];
-      
-      // Check if admin is verified
-      if (!admin.is_verified) {
-        return res.status(401).json({ 
-          error: 'Please verify your email before logging in',
-          verified: false
-        });
+   router.post('/admin/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+  // Case-sensitive email query
+  db.query('SELECT * FROM admin WHERE email = ?', [email], async (err, rows) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'Invalid credentials' });
+    }
+
+    const admin = rows[0];
+
+    // Check if admin is verified
+    if (!admin.is_verified) {
+      return res.status(401).json({
+        error: 'Please verify your email before logging in',
+        verified: false
+      });
+    }
+
+    // Compare password
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) {
+      return res.status(400).json({ error: 'Invalid credentials' });
+    }
+
+    // Check if session exists
+    if (!req.session) {
+      return res.status(500).json({ error: 'Session not available' });
+    }
+
+    // Create a new session
+    req.session.regenerate((err) => {
+      if (err) {
+        console.error('Session regeneration error:', err);
+        return res.status(500).json({ error: 'Server error' });
       }
-      
-      const isMatch = await bcrypt.compare(password, admin.password);
-      if (!isMatch) return res.status(400).json({ error: 'Invalid credentials' });
-      
-      // Check if session exists
-      if (!req.session) {
-        return res.status(500).json({ error: 'Session not available' });
-      }
-      
-      // Create a new session
-      req.session.regenerate((err) => {
+
+      // Set session data
+      req.session.adminId = admin.id;
+      req.session.role = 'admin';
+
+      // Update admin record with session ID
+      db.query('UPDATE admin SET session_id = ? WHERE id = ?', [req.sessionID, admin.id], (err) => {
         if (err) {
-          console.error('Session regeneration error:', err);
+          console.error('Error updating session ID:', err);
           return res.status(500).json({ error: 'Server error' });
         }
-        
-        // Set session data
-        req.session.adminId = admin.id;
-        req.session.role = 'admin';
-        
-        // Update admin record with session ID
-        db.query('UPDATE admin SET session_id = ? WHERE id = ?', [req.sessionID, admin.id], (err) => {
+
+        // Save session
+        req.session.save((err) => {
           if (err) {
-            console.error('Error updating session ID:', err);
+            console.error('Session save error:', err);
             return res.status(500).json({ error: 'Server error' });
           }
-          
-          // Save session
-          req.session.save((err) => {
-            if (err) {
-              console.error('Session save error:', err);
-              return res.status(500).json({ error: 'Server error' });
+
+          res.json({
+            msg: 'Login successful',
+            admin: {
+              id: admin.id,
+              name: admin.name,
+              email: admin.email,
+              phone_no: admin.phone_no,
+              colg_id: admin.colg_id,
+              image_url: `/api/auth/admin/photo/${admin.id}`
             }
-            
-            res.json({
-              msg: 'Login successful',
-              admin: {
-                id: admin.id,
-                name: admin.name,
-                email: admin.email,
-                phone_no: admin.phone_no,
-                colg_id: admin.colg_id,
-                image_url: `/api/auth/admin/photo/${admin.id}`
-              }
-            });
           });
         });
       });
     });
   });
+});
     
   // Admin: Logout - Fixed
   router.post('/admin/logout', (req, res) => {

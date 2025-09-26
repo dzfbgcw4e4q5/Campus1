@@ -54,7 +54,7 @@ import PartnerNavbar from './partner/components/Navbar';
 import PaymentHistory from './partner/components/PaymentHistory';
 import PartnerNotifications from './partner/components/PartnerNotifications';
 import PartnerLayout from './partner/components/PartnerLayout'; 
-
+import CollegeLayout from './collage/Components/CollegeLayout';
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -101,6 +101,7 @@ const PartnerRegisterRoute = () => {
   const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
   return isPartnerAuthenticated ? <Navigate to="/partner/dashboard" replace /> : <PartnerRegister />;
 };
+
 const UserLayout = () => {
   return (
     <>
@@ -152,21 +153,21 @@ const App = () => {
         </Route>
 
         {/* College routes (login/register public; rest protected) */}
-        <Route path="/college">
-          <Route index element={<Navigate to="/college/login" replace />} />
-          <Route path="login" element={<CollegeLoginRoute />} />
-          <Route path="register" element={<CollegeRegisterRoute />} />
-          <Route element={<CollegeProtected><Outlet /></CollegeProtected>} >
-            <Route path="dashboard" element={<CollageDashboard />} />
-            <Route path="notifications" element={<CollageNotifications />} />
-            <Route path="users" element={<CollageUsers />} />
-            <Route path="profile" element={<CollageProfile />} />
-            <Route path="contactus" element={<CollageContactus />} />
-            <Route path="programs" element={<CollagePrograms />} />
-            <Route path="exam-papers" element={<ExamPapers />} />
-            <Route index element={<Navigate to="dashboard" replace />} />
-          </Route>
+      <Route path="/college">
+        <Route index element={<Navigate to="/college/login" replace />} />
+        <Route path="login" element={<CollegeLoginRoute />} />
+        <Route path="register" element={<CollegeRegisterRoute />} />
+        <Route element={<CollegeProtected><CollegeLayout /></CollegeProtected>}>
+          <Route path="dashboard" element={<CollageDashboard />} />
+          <Route path="notifications" element={<CollageNotifications />} />
+          <Route path="users" element={<CollageUsers />} />
+          <Route path="profile" element={<CollageProfile />} />
+          <Route path="contactus" element={<CollageContactus />} />
+          <Route path="programs" element={<CollagePrograms />} />
+          <Route path="exam-papers" element={<ExamPapers />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
         </Route>
+</Route>
         {/* User dashboard route */}
         <Route 
           path="/user/dashboard" 

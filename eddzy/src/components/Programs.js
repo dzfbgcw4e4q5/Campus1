@@ -32,6 +32,8 @@ export default function Programs() {
   const [showAllPrograms, setShowAllPrograms] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [noCollegesForPartner, setNoCollegesForPartner] = useState(false);
+  const [filterOptionsError, setFilterOptionsError] = useState(false);
   
   // Dropdown states
   const [universityDropdownOpen, setUniversityDropdownOpen] = useState(false);
@@ -123,7 +125,7 @@ export default function Programs() {
   // Sync filters from URL query on initial load
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const universityParam = params.get('university') || '';
+    const universityParam = params.get('university_name') || '';
     const courseParam = params.get('course') || '';
     const specParam = params.get('specialization') || '';
     const showAllParam = params.get('showAll') === 'true';
@@ -154,6 +156,7 @@ export default function Programs() {
  // Update the fetchFilterOptions function
 const fetchFilterOptions = async () => {
   setError("");
+  setFilterOptionsError(false);
   try {
     const queryParams = new URLSearchParams();
     
@@ -198,19 +201,24 @@ const fetchFilterOptions = async () => {
     setCourses(courseData);
     setSpecializations(specData);
     
-    // Only set error if all requests failed
-    if (uniData.length === 0 && courseData.length === 0 && specData.length === 0) {
+    // Only set error if all requests failed with actual errors (not just empty data)
+    if (uniRes.status >= 400 && uniRes.status !== 404 && 
+        courseRes.status >= 400 && courseRes.status !== 404 && 
+        specRes.status >= 400 && specRes.status !== 404) {
+      setFilterOptionsError(true);
       setError('Failed to load filter options. Please try again later.');
     }
   } catch (error) {
     console.error('Error in fetchFilterOptions:', error);
+    setFilterOptionsError(true);
     setError('Failed to load filter options. Please try again later.');
   }
 };
 
-// Update the fetchDependentFilterOptions function similarly
+// Update the fetchDependentFilterOptions function
 const fetchDependentFilterOptions = async () => {
   setError("");
+  setFilterOptionsError(false);
   try {
     const queryParams = new URLSearchParams();
     
@@ -228,11 +236,11 @@ const fetchDependentFilterOptions = async () => {
     if (selectedSpecialization) uniQueryParams.append('specialization', selectedSpecialization);
     
     const courseQueryParams = new URLSearchParams(queryParams);
-    if (selectedUniversity) courseQueryParams.append('university', selectedUniversity);
+    if (selectedUniversity) courseQueryParams.append('university_name', selectedUniversity);
     if (selectedSpecialization) courseQueryParams.append('specialization', selectedSpecialization);
     
     const specQueryParams = new URLSearchParams(queryParams);
-    if (selectedUniversity) specQueryParams.append('university', selectedUniversity);
+    if (selectedUniversity) specQueryParams.append('university_name', selectedUniversity);
     if (selectedCourse) specQueryParams.append('course', selectedCourse);
     
     console.log('University query params:', uniQueryParams.toString());
@@ -271,20 +279,25 @@ const fetchDependentFilterOptions = async () => {
     setCourses(courseData);
     setSpecializations(specData);
     
-    // Only set error if all requests failed
-    if (uniData.length === 0 && courseData.length === 0 && specData.length === 0) {
+    // Only set error if all requests failed with actual errors (not just empty data)
+    if (uniRes.status >= 400 && uniRes.status !== 404 && 
+        courseRes.status >= 400 && courseRes.status !== 404 && 
+        specRes.status >= 400 && specRes.status !== 404) {
+      setFilterOptionsError(true);
       setError('Failed to load filter options. Please try again later.');
     }
   } catch (error) {
     console.error('Error in fetchDependentFilterOptions:', error);
+    setFilterOptionsError(true);
     setError('Failed to load filter options. Please try again later.');
   }
 };
 
-// Update the fetchPrograms function with better error handling
+// Fixed fetchPrograms function
 const fetchPrograms = async () => {
   setLoading(true);
   setError("");
+  setNoCollegesForPartner(false);
   try {
     const queryParams = new URLSearchParams();
     
@@ -295,8 +308,11 @@ const fetchPrograms = async () => {
       queryParams.append('referral_id', studentReferralId);
     }
     
-    // Add other filters if they are selected
-    if (selectedUniversity) queryParams.append('university_name', selectedUniversity);
+    // FIXED: Use the correct parameter name for university
+    if (selectedUniversity) {
+      queryParams.append('university_name', selectedUniversity);
+      console.log('Adding university filter:', selectedUniversity);
+    }
     if (selectedCourse) queryParams.append('course', selectedCourse);
     if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
     
@@ -313,7 +329,19 @@ const fetchPrograms = async () => {
     
     const data = await response.json();
     console.log('Programs received:', data.length); // Debug log
+    
     setPrograms(data);
+    
+    // Check if partner has no colleges
+    if (studentReferralId && 
+        isLoggedIn && 
+        data.length === 0 && 
+        !selectedUniversity && 
+        !selectedCourse && 
+        !selectedSpecialization) {
+      setNoCollegesForPartner(true);
+      
+    }
   } catch (error) {
     console.error('Error fetching programs:', error);
     setError('Failed to load programs. Please try again later.');
@@ -322,9 +350,11 @@ const fetchPrograms = async () => {
   }
 };
 
+  // FIXED: Changed parameter name to match backend expectations
   const handleFilterChange = (name, value) => {
-    if (name === "university_name") {
+    if (name === "university") {
       setSelectedUniversity(value);
+      console.log('University selected:', value);
     } else if (name === "course") {
       setSelectedCourse(value);
     } else if (name === "specialization") {
@@ -349,7 +379,7 @@ const fetchPrograms = async () => {
   const handleViewMore = () => {
     // Navigate to the Programs page with current filters and showAll flag
     const queryParams = new URLSearchParams();
-    if (selectedUniversity) queryParams.append('university', selectedUniversity);
+    if (selectedUniversity) queryParams.append('university_name', selectedUniversity);
     if (selectedCourse) queryParams.append('course', selectedCourse);
     if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
     queryParams.append('showAll', 'true');
@@ -376,15 +406,20 @@ const fetchPrograms = async () => {
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (universityDropdownOpen && !event.target.closest('.university-dropdown')) {
-        setUniversityDropdownOpen(false);
+      // Check if the click is inside any of the dropdowns
+      const isInsideUniversity = universityDropdownOpen && event.target.closest('.university-dropdown');
+      const isInsideCourse = courseDropdownOpen && event.target.closest('.course-dropdown');
+      const isInsideSpecialization = specializationDropdownOpen && event.target.closest('.specialization-dropdown');
+      
+      // If the click is inside any of the dropdowns, do nothing
+      if (isInsideUniversity || isInsideCourse || isInsideSpecialization) {
+        return;
       }
-      if (courseDropdownOpen && !event.target.closest('.course-dropdown')) {
-        setCourseDropdownOpen(false);
-      }
-      if (specializationDropdownOpen && !event.target.closest('.specialization-dropdown')) {
-        setSpecializationDropdownOpen(false);
-      }
+      
+      // Otherwise, close all dropdowns
+      setUniversityDropdownOpen(false);
+      setCourseDropdownOpen(false);
+      setSpecializationDropdownOpen(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -631,6 +666,15 @@ const fetchPrograms = async () => {
       margin: "16px 8px",
       color: "#856404",
     },
+    noCollegesMessage: {
+      textAlign: "center",
+      padding: "20px",
+      background: "#f8d7da",
+      border: "1px solid #f5c6cb",
+      borderRadius: "8px",
+      margin: "16px 8px",
+      color: "#721c24",
+    },
     viewMoreContainer: {
       display: "flex",
       justifyContent: "center",
@@ -640,7 +684,7 @@ const fetchPrograms = async () => {
     viewMoreBtn: {
       background: "#18a57f",
       color: "#fff",
-      fontWeight: 700,
+      fontWeight: "700",
       border: "none",
       borderRadius: "8px",
       padding: "16px 32px",
@@ -906,6 +950,15 @@ const fetchPrograms = async () => {
       margin: "16px 0",
       color: "#856404",
     },
+    noCollegesMessage: {
+      textAlign: "center",
+      padding: "20px",
+      background: "#f8d7da",
+      border: "1px solid #f5c6cb",
+      borderRadius: "8px",
+      margin: "16px 0",
+      color: "#721c24",
+    },
     viewMoreContainer: {
       display: "flex",
       justifyContent: "center",
@@ -915,7 +968,7 @@ const fetchPrograms = async () => {
     viewMoreBtn: {
       background: "#18a57f",
       color: "#fff",
-      fontWeight: 700,
+      fontWeight: "700",
       border: "none",
       borderRadius: "8px",
       padding: "12px 24px",
@@ -960,7 +1013,7 @@ const fetchPrograms = async () => {
   // Get the programs to display
   const programsToShow = showAllPrograms ? programs : programs.slice(0, 10);
 
-  // Custom dropdown component
+  // Custom dropdown component with fixed search input
   const CustomDropdown = ({ 
     label, 
     options, 
@@ -974,6 +1027,15 @@ const fetchPrograms = async () => {
     setSearchValue,
     className
   }) => {
+    const searchInputRef = useRef(null);
+
+    // Focus the search input when dropdown opens
+    useEffect(() => {
+      if (isOpen && searchInputRef.current) {
+        searchInputRef.current.focus();
+      }
+    }, [isOpen]);
+
     return (
       <div style={styles.filterField} className={className}>
         <label style={styles.filterLabel}>{label}</label>
@@ -990,11 +1052,20 @@ const fetchPrograms = async () => {
               <div style={styles.searchContainer}>
                 <FaSearch style={styles.searchIcon} />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   placeholder={searchPlaceholder}
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   style={styles.searchInput}
+                  // Prevent the dropdown from closing when clicking on the input
+                  onMouseDown={(e) => e.stopPropagation()}
+                  // Keep the dropdown open when the input is focused
+                  onFocus={(e) => e.stopPropagation()}
+                  // Prevent the dropdown from closing when typing
+                  onKeyDown={(e) => e.stopPropagation()}
+                  // Prevent the dropdown from closing when the input is clicked
+                  onClick={(e) => e.stopPropagation()}
                 />
               </div>
               <div style={styles.optionsList}>
@@ -1039,7 +1110,7 @@ const fetchPrograms = async () => {
     <section style={styles.programsSection}>
       <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
       
-      {error && (
+      {error && filterOptionsError && (
         <div style={{ color: "red", textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
           {error}
         </div>
@@ -1050,7 +1121,7 @@ const fetchPrograms = async () => {
           label="University"
           options={filteredUniversities}
           value={selectedUniversity}
-          onChange={(value) => handleFilterChange("university_name", value)}
+          onChange={(value) => handleFilterChange("university", value)}
           placeholder="All Universities"
           searchPlaceholder="Search universities..."
           isOpen={universityDropdownOpen}
@@ -1096,13 +1167,16 @@ const fetchPrograms = async () => {
         </div>
       </div>
       
-     
-      
       {loading ? (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>
       ) : (
         <>
-          {programs.length === 0 && (
+          {noCollegesForPartner ? (
+            <div style={styles.noCollegesMessage}>
+              <h3>No colleges found</h3>
+              <p>No colleges are present under your partner. Please contact support for assistance.</p>
+            </div>
+          ) : programs.length === 0 ? (
             <div style={styles.noProgramsMessage}>
               <h3>No programs found</h3>
               <p>
@@ -1112,9 +1186,7 @@ const fetchPrograms = async () => {
                 }
               </p>
             </div>
-          )}
-          
-          {programs.length > 0 && (
+          ) : (
             <>
               <div ref={programListRef} style={styles.programCardsContainer}>
                 {programsToShow.map((program, index) => (
