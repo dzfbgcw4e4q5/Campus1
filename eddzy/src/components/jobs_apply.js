@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../config";
 
@@ -21,6 +21,14 @@ export default function JobsApply() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+
+  // Check if user is authenticated
+  useEffect(() => {
+    const isAuthenticated = !!localStorage.getItem("token");
+    if (!isAuthenticated) {
+      navigate("/student-login", { state: { from: "/jobs/apply", job } });
+    }
+  }, [navigate, job]);
 
   if (!job) {
     return (

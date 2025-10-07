@@ -690,86 +690,91 @@ router.post('/register', async (req, res) => {
   });
   
   // Forgot password route
-  router.post('/forgot-password', (req, res) => {
-    try {
-      const { email } = req.body;
-      
-      console.log('Forgot password request for:', email);
-      
-      if (!email) {
-        return res.status(400).json({ msg: 'Email is required' });
+router.post('/forgot-password', (req, res) => {
+  try {
+    const { email } = req.body;
+    
+    console.log('Forgot password request for:', email);
+    
+    if (!email) {
+      return res.status(400).json({ msg: 'Email is required' });
+    }
+    
+    // First, check if email exists in students table
+    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, studentResults) => {
+      if (err) {
+        console.error('Database error checking student:', err);
+        return res.status(500).json({ msg: 'Server error' });
       }
       
-      // Generate OTP
-      const otp = generateOTP();
-      const resetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
-      
-      console.log('Generated reset OTP:', otp);
-      console.log('Reset expires at:', resetExpires);
-      
-      // First, delete any existing token for this email
-      db.query('DELETE FROM password_resets WHERE email = ?', [email], (err) => {
-        if (err) {
-          console.error('Error deleting existing reset token:', err);
-          // Continue even if delete fails
-        }
+      // Only proceed if email exists in the database
+      if (studentResults.length > 0) {
+        // Generate OTP
+        const otp = generateOTP();
+        const resetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
         
-        // Insert new reset token
-        db.query(
-          'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
-          [email, otp, resetExpires],
-          async (err, result) => {
-            if (err) {
-              console.error('Database error during token insertion:', err);
-              return res.status(500).json({ msg: 'Server error' });
-            }
-            
-            console.log('Reset token stored with ID:', result.insertId);
-            
-            // Verify the token was stored
-            db.query('SELECT * FROM password_resets WHERE id = ?', [result.insertId], (err, rows) => {
+        console.log('Generated reset OTP for registered email:', otp);
+        console.log('Reset expires at:', resetExpires);
+        
+        // First, delete any existing token for this email
+        db.query('DELETE FROM password_resets WHERE email = ?', [email], (err) => {
+          if (err) {
+            console.error('Error deleting existing reset token:', err);
+            // Continue even if delete fails
+          }
+          
+          // Insert new reset token only for registered emails
+          db.query(
+            'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
+            [email, otp, resetExpires],
+            async (err, result) => {
               if (err) {
-                console.error('Error verifying token storage:', err);
-              } else {
-                console.log('Stored token data:', rows[0]);
-              }
-            });
-            
-            // Check if email exists in students table
-            db.query('SELECT * FROM students WHERE email = ?', [email], async (err, studentResults) => {
-              if (err) {
-                console.error('Database error checking student:', err);
+                console.error('Database error during token insertion:', err);
                 return res.status(500).json({ msg: 'Server error' });
               }
               
-              if (studentResults.length > 0) {
-                // Student exists, send email
-                const emailSent = await sendPasswordResetEmail(email, otp);
-                
-                if (emailSent) {
-                  return res.status(200).json({ 
-                    msg: 'If your email is registered, you will receive a reset code'
-                  });
+              console.log('Reset token stored with ID:', result.insertId);
+              
+              // Verify the token was stored
+              db.query('SELECT * FROM password_resets WHERE id = ?', [result.insertId], (err, rows) => {
+                if (err) {
+                  console.error('Error verifying token storage:', err);
                 } else {
-                  return res.status(500).json({ 
-                    msg: 'Failed to send reset email. Please try again.'
-                  });
+                  console.log('Stored token data:', rows[0]);
                 }
-              } else {
-                // Student doesn't exist, but don't reveal this for security
+              });
+              
+              // Send reset email only for registered emails
+              const emailSent = await sendPasswordResetEmail(email, otp);
+              
+              if (emailSent) {
+                console.log('Reset email sent to registered email:', email);
                 return res.status(200).json({ 
-                  msg: 'If your email is registered, you will receive a reset code'
+                  msg: 'Reset code sent to your email',
+                  emailSent: true
+                });
+              } else {
+                return res.status(500).json({ 
+                  msg: 'Failed to send reset email. Please try again.'
                 });
               }
-            });
-          }
-        );
-      });
-    } catch (error) {
-      console.error('Unexpected error in forgot password:', error);
-      res.status(500).json({ msg: 'Server error' });
-    }
-  });
+            }
+          );
+        });
+      } else {
+        // Email doesn't exist in database - return error
+        console.log('Forgot password attempt with unregistered email:', email);
+        return res.status(404).json({ 
+          msg: 'Email is not registered',
+          emailSent: false
+        });
+      }
+    });
+  } catch (error) {
+    console.error('Unexpected error in forgot password:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
   
   // Reset password route
   router.post('/reset-password', async (req, res) => {

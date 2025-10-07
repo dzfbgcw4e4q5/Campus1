@@ -36,6 +36,16 @@ const Jobs = () => {
     fetchJobs();
   }, []);
 
+  // Function to handle apply button click with authentication check
+  const handleApply = (job) => {
+    const isAuthenticated = !!localStorage.getItem("token");
+    if (!isAuthenticated) {
+      navigate("/student-login", { state: { from: "/jobs", job } });
+      return;
+    }
+    navigate('/jobs/apply', { state: { job } });
+  };
+
   return (
     <div className="jobs-page">
       {/* Hero */}
@@ -74,7 +84,7 @@ const Jobs = () => {
                     </div>
                     <div className="job-actions">
                       <button className="btn btn-details" type="button" onClick={() => navigate('/jobs/details', { state: { job } })}>Details</button>
-                      <button className="btn btn-apply" type="button" onClick={() => navigate('/jobs/apply', { state: { job } })}>Apply Now</button>
+                      <button className="btn btn-apply" type="button" onClick={() => handleApply(job)}>Apply Now</button>
                     </div>
                   </div>
                 ))

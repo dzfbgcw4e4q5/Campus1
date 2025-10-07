@@ -8,7 +8,7 @@ function ForRecruiter() {
       {/* Section 1 - Background Image */}
       <section className="hero-section">
         <div className="hero-overlay">
-          <h1>Job Internships</h1>
+          <h1>Job Recriuter</h1>
         </div>
       </section>
 

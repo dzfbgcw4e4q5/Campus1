@@ -64,9 +64,9 @@ export default function StudyAbroad() {
 
   return (
     <div className="study-abroad-container">
-      <div className="subheading" style={{ marginTop: "80px" }}>All Abroad Courses</div>
-
-      <div className="courses-container">
+      <div className="content-wrapper">
+        <div className="subheading" style={{ marginTop: "80px" }}>All Abroad Courses</div>
+        <div className="courses-container">
         {loading && <div className="text-center py-5">Loading...</div>}
         {!loading && error && <div className="text-center text-danger py-5">{error}</div>}
         {!loading && !error && programs.length === 0 && (
@@ -181,11 +181,11 @@ export default function StudyAbroad() {
       </div>
 
       {showScroll && (
-        <button id="scrollTopBtn" title="Go to top" onClick={scrollToTop}>
-          &#8679;
-        </button>
-      )}
-
+          <button id="scrollTopBtn" title="Go to top" onClick={scrollToTop}>
+            &#8679;
+          </button>
+        )}
+      </div>
       <Footer />
     </div>
   );

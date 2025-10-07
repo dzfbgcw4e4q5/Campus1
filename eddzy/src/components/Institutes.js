@@ -36,7 +36,7 @@ const Institutes = () => {
   const goApply = (institute) => {
     const isAuthenticated = !!localStorage.getItem("token");
     if (!isAuthenticated) {
-      navigate("/student-register", { state: { from: "/institutes", institute } });
+      navigate("/student-login", { state: { from: "/institutes", institute } });
       return;
     }
     navigate("/institutes/apply", { state: { institute } });

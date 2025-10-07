@@ -1290,7 +1290,7 @@ function Programs() {
         <header className="main-header">
           <h1>Programs</h1>
           <div className="main-actions">
-            <button>
+            <button onClick={() => navigate("/college/notifications")}>
               <i className="fa-solid fa-bell"></i>
             </button>
             <button onClick={() => navigate("/college/profile")}>

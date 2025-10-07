@@ -7,7 +7,7 @@ const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 export default function InstitueApply() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const institute = state?.institute || null; // passed from Institutes.js
+  const institute = state?.institute || null;
 
   const [form, setForm] = useState({
     name: "",

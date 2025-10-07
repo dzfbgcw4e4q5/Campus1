@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import "../Styles/Users.css";
 import Sidebar from "./Sidebar";
 import { BASE_URL } from "../../config";
+
 // Helper: find a phone/mobile/contact field in arbitrary schemas
 const pickPhone = (row) => {
   // Direct common keys first
@@ -28,6 +29,7 @@ const pickPhone = (row) => {
   }
   return '';
 };
+
 function highlightMatch(text, searchTerm) {
   if (!searchTerm) return text;
   const regex = new RegExp(`(${searchTerm})`, "gi");
@@ -39,6 +41,7 @@ function highlightMatch(text, searchTerm) {
     />
   );
 }
+
 function Users() {
   const [mainSearch, setMainSearch] = useState("");
   const [tableSearchTerm, setTableSearchTerm] = useState("");
@@ -52,6 +55,32 @@ function Users() {
   const location = useLocation();
   const programTitle = location.state?.programTitle || null;
   const highlightUserId = location.state?.highlightUserId || null;
+
+  // Define non-editable fields
+  const nonEditableFields = [
+    'id', 
+    'EmailId', 
+    'DisplayName', 
+    'Fname', 
+    'Mname', 
+    'Lname', 
+    'ColgId', 
+    'CourseId',
+    // Academic Info fields
+    'SscYear', 
+    'SscPercentage', 
+    'SscInstitution',
+    'HsscYear', 
+    'HsscPercentage', 
+    'HsscInstitution',
+    'GradYear', 
+    'GradPercentage', 
+    'GradInstitution',
+    'PgYear', 
+    'PgPercentage', 
+    'PgInstitution'
+  ];
+
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -59,6 +88,7 @@ function Users() {
     document.head.appendChild(link);
     return () => document.head.removeChild(link);
   }, []);
+
   // Load students/enrollments filtered by admin's registered colg_id
   useEffect(() => {
     const load = async () => {
@@ -196,6 +226,7 @@ function Users() {
     };
     load();
   }, []);
+
   const handleStatusChange = async (userId, newStatus) => {
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
@@ -227,18 +258,25 @@ function Users() {
       setError('Failed to update user status');
     }
   };
+
   const handleEditClick = () => {
     // Create a deep copy of the selected user object to avoid reference issues
     const userCopy = JSON.parse(JSON.stringify(selectedUser));
     setEditedUser(userCopy);
     setEditMode(true);
   };
+
   const handleSaveClick = async () => {
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
       
       // Prepare the data for the API - we need to convert the field names to match the backend expectations
       const updateData = { ...editedUser };
+      
+      // Remove non-editable fields from update data
+      nonEditableFields.forEach(field => {
+        delete updateData[field];
+      });
       
       // Check if roll_no was updated from null to a value
       const originalRollNo = selectedUser.roll_no;
@@ -534,10 +572,12 @@ function Users() {
       alert('Error updating user: ' + error.message);
     }
   };
+
   const handleCancelClick = () => {
     setEditMode(false);
     setEditedUser(null);
   };
+
   const handleInputChange = (field, value) => {
     setEditedUser(prev => {
       if (!prev) return null;
@@ -560,6 +600,7 @@ function Users() {
       }
     });
   };
+
   // Filter users based on search term and status filter
   const filteredUsers = userData.filter((user) => {
     const searchTerm = tableSearchTerm.toLowerCase();
@@ -573,6 +614,7 @@ function Users() {
     const statusMatch = statusFilter === null || user.Status === statusFilter;
     return searchMatch && statusMatch;
   });
+
   const getStatusColorClass = () => {
     switch (statusFilter) {
       case 1:
@@ -585,8 +627,19 @@ function Users() {
         return "highlight-total-row";
     }
   };
+
   // Render editable field with support for different field types
   const renderEditableField = (label, value, field, type = "text") => {
+    // Check if this field is non-editable
+    if (nonEditableFields.includes(field)) {
+      return (
+        <div>
+          <span className="user-details-label">{label}:</span>
+          <span>{value}</span>
+        </div>
+      );
+    }
+    
     // For display name, we need to handle it differently since it's a combination of fields
     if (field === "DisplayName") {
       return (
@@ -601,6 +654,7 @@ function Users() {
                 onChange={(e) => handleInputChange('Fname', e.target.value)}
                 className="user-details-input"
                 style={{ width: '30%' }}
+                disabled={nonEditableFields.includes('Fname')}
               />
               <input
                 type="text"
@@ -609,6 +663,7 @@ function Users() {
                 onChange={(e) => handleInputChange('Mname', e.target.value)}
                 className="user-details-input"
                 style={{ width: '30%' }}
+                disabled={nonEditableFields.includes('Mname')}
               />
               <input
                 type="text"
@@ -617,6 +672,7 @@ function Users() {
                 onChange={(e) => handleInputChange('Lname', e.target.value)}
                 className="user-details-input"
                 style={{ width: '30%' }}
+                disabled={nonEditableFields.includes('Lname')}
               />
             </div>
           ) : (
@@ -703,6 +759,7 @@ function Users() {
       </div>
     );
   };
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -710,7 +767,7 @@ function Users() {
         <header className="main-header">
           <h1>{programTitle ? `${programTitle} - Users` : "Users"}</h1>
           <div className="main-actions">
-            <button>
+            <button onClick={() => navigate("/college/notifications")}>
               <i className="fa-solid fa-bell"></i>
             </button>
             <button onClick={() => navigate("/college/profile")}>
@@ -1040,4 +1097,5 @@ function Users() {
     </div>
   );
 }
+
 export default Users;

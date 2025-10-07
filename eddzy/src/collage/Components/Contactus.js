@@ -36,13 +36,9 @@ function Contactus() {
             <main className="main-content">
                 <header className="main-header">
                     <h1>Contact Us</h1>
-                    <div className="main-search">
-                        {/* No search for contact page, but keep structure */}
-                        <input type="text" placeholder="Search..." disabled />
-                        <button><i className="fa-solid fa-magnifying-glass"></i></button>
-                    </div>
+
                     <div className="main-actions">
-                        <button>
+                        <button onClick={() => navigate("/college/notifications")}>
                             <i className="fa-solid fa-bell"></i>
                         </button>
                          <button onClick={() => navigate("/profile")}>

@@ -35,6 +35,9 @@ const StudentLogin = () => {
   const [resetErrors, setResetErrors] = useState({});
   const [resetSuccess, setResetSuccess] = useState(false);
   const [showResetForm, setShowResetForm] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmResetPassword, setShowConfirmResetPassword] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState(0);
   const navigate = useNavigate();
   
   const handleInputChange = (e) => {
@@ -133,6 +136,27 @@ const StudentLogin = () => {
     setShowPassword(!showPassword);
   };
   
+  // Password validation functions for reset
+  const calculatePasswordStrength = (password) => {
+    let strength = 0;
+    if (password.length >= 8) strength += 20;
+    if (/[a-z]/.test(password)) strength += 20;
+    if (/[A-Z]/.test(password)) strength += 20;
+    if (/[0-9]/.test(password)) strength += 20;
+    if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) strength += 20;
+    return strength;
+  };
+  
+  const getPasswordRequirements = (password) => {
+    return {
+      length: password.length >= 8,
+      lowercase: /[a-z]/.test(password),
+      uppercase: /[A-Z]/.test(password),
+      digit: /[0-9]/.test(password),
+      special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+    };
+  };
+  
   // Handle forgot password request
   const handleForgotPassword = async (e) => {
     e.preventDefault();
@@ -153,15 +177,31 @@ const StudentLogin = () => {
         email: resetEmail
       });
       
-      setResetSuccess(true);
-      setTimeout(() => {
-        setShowResetForm(true);
-        setResetSuccess(false);
-      }, 1500);
+      // Check if email was sent successfully
+      if (response.data.emailSent) {
+        setResetSuccess(true);
+        setTimeout(() => {
+          setShowResetForm(true);
+          setResetSuccess(false);
+        }, 1500);
+      } else {
+        // Handle case where email wasn't sent but no error was thrown
+        setResetErrors({ general: response.data.msg || 'Failed to send reset code' });
+      }
       
     } catch (error) {
       console.error("Forgot password error:", error);
-      setResetErrors({ general: error.response?.data?.msg || 'Failed to send reset code' });
+      
+      // Handle specific error for unregistered email
+      if (error.response?.status === 404) {
+        setResetErrors({ 
+          email: error.response.data.msg || 'Email is not registered' 
+        });
+      } else {
+        setResetErrors({ 
+          general: error.response?.data?.msg || 'Failed to send reset code' 
+        });
+      }
     } finally {
       setResetLoading(false);
     }
@@ -179,8 +219,16 @@ const StudentLogin = () => {
     
     if (!newPassword) {
       newErrors.newPassword = 'New password is required';
-    } else if (newPassword.length < 6) {
-      newErrors.newPassword = 'Password must be at least 6 characters';
+    } else if (newPassword.length < 8) {
+      newErrors.newPassword = 'Password must be at least 8 characters';
+    } else if (!/[a-z]/.test(newPassword)) {
+      newErrors.newPassword = 'Password must contain at least one lowercase letter';
+    } else if (!/[A-Z]/.test(newPassword)) {
+      newErrors.newPassword = 'Password must contain at least one uppercase letter';
+    } else if (!/[0-9]/.test(newPassword)) {
+      newErrors.newPassword = 'Password must contain at least one digit';
+    } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword)) {
+      newErrors.newPassword = 'Password must contain at least one special character';
     }
     
     if (!confirmPassword) {
@@ -213,6 +261,7 @@ const StudentLogin = () => {
         setNewPassword('');
         setConfirmPassword('');
         setResetSuccess(false);
+        setPasswordStrength(0);
       }, 2000);
       
     } catch (error) {
@@ -232,7 +281,19 @@ const StudentLogin = () => {
     setConfirmPassword('');
     setResetErrors({});
     setResetSuccess(false);
+    setPasswordStrength(0);
   };
+  
+  const toggleNewPassword = () => {
+    setShowNewPassword(!showNewPassword);
+  };
+  
+  const toggleConfirmResetPassword = () => {
+    setShowConfirmResetPassword(!showConfirmResetPassword);
+  };
+  
+  // Get password requirements status
+  const passwordRequirements = getPasswordRequirements(newPassword);
   
   return (
     <section className="auth-section">
@@ -389,14 +450,20 @@ const StudentLogin = () => {
                     <FontAwesomeIcon icon={faLock} />
                   </div>
                   <input
-                    type="password"
+                    type={showNewPassword ? 'text' : 'password'}
                     id="newPassword"
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className={`form-input ${resetErrors.newPassword ? 'form-error' : newPassword ? 'form-success' : ''}`}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setPasswordStrength(calculatePasswordStrength(e.target.value));
+                    }}
+                    className={`form-input ${resetErrors.newPassword ? 'form-error' : newPassword && passwordStrength === 100 ? 'form-success' : ''}`}
                     placeholder="Enter your new password"
                     required
                   />
+                  <button type="button" className="password-toggle" onClick={toggleNewPassword}>
+                    <FontAwesomeIcon icon={showNewPassword ? faEyeSlash : faEye} />
+                  </button>
                 </div>
                 {resetErrors.newPassword && (
                   <div className="error-message">
@@ -404,6 +471,53 @@ const StudentLogin = () => {
                     {resetErrors.newPassword}
                   </div>
                 )}
+                
+                {/* Password Requirements */}
+                <div className="password-requirements">
+                  <p>Password must contain:</p>
+                  <ul className="requirements-list">
+                    <li className={passwordRequirements.length ? 'requirement-met' : ''}>
+                      <FontAwesomeIcon icon={passwordRequirements.length ? faCheckCircle : faExclamationCircle} />
+                      At least 8 characters
+                    </li>
+                    <li className={passwordRequirements.lowercase ? 'requirement-met' : ''}>
+                      <FontAwesomeIcon icon={passwordRequirements.lowercase ? faCheckCircle : faExclamationCircle} />
+                      At least one lowercase letter (a-z)
+                    </li>
+                    <li className={passwordRequirements.uppercase ? 'requirement-met' : ''}>
+                      <FontAwesomeIcon icon={passwordRequirements.uppercase ? faCheckCircle : faExclamationCircle} />
+                      At least one uppercase letter (A-Z)
+                    </li>
+                    <li className={passwordRequirements.digit ? 'requirement-met' : ''}>
+                      <FontAwesomeIcon icon={passwordRequirements.digit ? faCheckCircle : faExclamationCircle} />
+                      At least one digit (0-9)
+                    </li>
+                    <li className={passwordRequirements.special ? 'requirement-met' : ''}>
+                      <FontAwesomeIcon icon={passwordRequirements.special ? faCheckCircle : faExclamationCircle} />
+                      At least one special character (!@#$%^&*)
+                    </li>
+                  </ul>
+                </div>
+                
+                <div className="password-strength">
+                  <div className="strength-bar">
+                    <div 
+                      className={`strength-fill ${
+                        passwordStrength <= 20 ? 'weak' :
+                        passwordStrength <= 40 ? 'fair' :
+                        passwordStrength <= 60 ? 'good' :
+                        passwordStrength <= 80 ? 'strong' : 'very-strong'
+                      }`}
+                      style={{ width: `${passwordStrength}%` }}
+                    ></div>
+                  </div>
+                  <span className="strength-text">
+                    {passwordStrength <= 20 ? 'Very Weak' :
+                     passwordStrength <= 40 ? 'Weak' :
+                     passwordStrength <= 60 ? 'Fair' :
+                     passwordStrength <= 80 ? 'Strong' : 'Very Strong'}
+                  </span>
+                </div>
               </div>
               
               <div className="form-group">
@@ -413,7 +527,7 @@ const StudentLogin = () => {
                     <FontAwesomeIcon icon={faLock} />
                   </div>
                   <input
-                    type="password"
+                    type={showConfirmResetPassword ? 'text' : 'password'}
                     id="confirmPassword"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -421,6 +535,9 @@ const StudentLogin = () => {
                     placeholder="Confirm your new password"
                     required
                   />
+                  <button type="button" className="password-toggle" onClick={toggleConfirmResetPassword}>
+                    <FontAwesomeIcon icon={showConfirmResetPassword ? faEyeSlash : faEye} />
+                  </button>
                 </div>
                 {resetErrors.confirmPassword && (
                   <div className="error-message">

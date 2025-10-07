@@ -69,11 +69,22 @@ const StudentRegister = () => {
 
   const calculatePasswordStrength = (password) => {
     let strength = 0;
-    if (password.length >= 8) strength += 25;
-    if (/[a-z]/.test(password)) strength += 25;
-    if (/[A-Z]/.test(password)) strength += 25;
-    if (/[0-9]/.test(password)) strength += 25;
+    if (password.length >= 8) strength += 20;
+    if (/[a-z]/.test(password)) strength += 20;
+    if (/[A-Z]/.test(password)) strength += 20;
+    if (/[0-9]/.test(password)) strength += 20;
+    if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) strength += 20;
     return strength;
+  };
+
+  const getPasswordRequirements = (password) => {
+    return {
+      length: password.length >= 8,
+      lowercase: /[a-z]/.test(password),
+      uppercase: /[A-Z]/.test(password),
+      digit: /[0-9]/.test(password),
+      special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+    };
   };
 
   const handleInputChange = (e) => {
@@ -139,8 +150,16 @@ const StudentRegister = () => {
     
     if (!formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+    } else if (formData.password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
+    } else if (!/[a-z]/.test(formData.password)) {
+      newErrors.password = 'Password must contain at least one lowercase letter';
+    } else if (!/[A-Z]/.test(formData.password)) {
+      newErrors.password = 'Password must contain at least one uppercase letter';
+    } else if (!/[0-9]/.test(formData.password)) {
+      newErrors.password = 'Password must contain at least one digit';
+    } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password)) {
+      newErrors.password = 'Password must contain at least one special character';
     }
     
     if (!formData.confirmPassword) {
@@ -334,6 +353,9 @@ const StudentRegister = () => {
   const toggleConfirmPassword = () => {
     setShowConfirmPassword(!showConfirmPassword);
   };
+
+  // Get password requirements status
+  const passwordRequirements = getPasswordRequirements(formData.password);
 
   return (
     <section className="auth-section">
@@ -559,7 +581,7 @@ const StudentRegister = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleInputChange}
-                  className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength >= 75 ? 'form-success' : ''}`}
+                  className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength === 100 ? 'form-success' : ''}`}
                   placeholder="Create a strong password"
                   required
                 />
@@ -573,17 +595,52 @@ const StudentRegister = () => {
                   {errors.password}
                 </div>
               )}
+              
+              {/* Password Requirements */}
+              <div className="password-requirements">
+                <p>Password must contain:</p>
+                <ul className="requirements-list">
+                  <li className={passwordRequirements.length ? 'requirement-met' : ''}>
+                    <FontAwesomeIcon icon={passwordRequirements.length ? faCheckCircle : faExclamationCircle} />
+                    At least 8 characters
+                  </li>
+                  <li className={passwordRequirements.lowercase ? 'requirement-met' : ''}>
+                    <FontAwesomeIcon icon={passwordRequirements.lowercase ? faCheckCircle : faExclamationCircle} />
+                    At least one lowercase letter (a-z)
+                  </li>
+                  <li className={passwordRequirements.uppercase ? 'requirement-met' : ''}>
+                    <FontAwesomeIcon icon={passwordRequirements.uppercase ? faCheckCircle : faExclamationCircle} />
+                    At least one uppercase letter (A-Z)
+                  </li>
+                  <li className={passwordRequirements.digit ? 'requirement-met' : ''}>
+                    <FontAwesomeIcon icon={passwordRequirements.digit ? faCheckCircle : faExclamationCircle} />
+                    At least one digit (0-9)
+                  </li>
+                  <li className={passwordRequirements.special ? 'requirement-met' : ''}>
+                    <FontAwesomeIcon icon={passwordRequirements.special ? faCheckCircle : faExclamationCircle} />
+                    At least one special character (!@#$%^&*)
+                  </li>
+                </ul>
+              </div>
+              
               <div className="password-strength">
                 <div className="strength-bar">
                   <div 
                     className={`strength-fill ${
-                      passwordStrength <= 25 ? 'weak' :
-                      passwordStrength <= 50 ? 'fair' :
-                      passwordStrength <= 75 ? 'good' : 'strong'
+                      passwordStrength <= 20 ? 'weak' :
+                      passwordStrength <= 40 ? 'fair' :
+                      passwordStrength <= 60 ? 'good' :
+                      passwordStrength <= 80 ? 'strong' : 'very-strong'
                     }`}
                     style={{ width: `${passwordStrength}%` }}
                   ></div>
                 </div>
+                <span className="strength-text">
+                  {passwordStrength <= 20 ? 'Very Weak' :
+                   passwordStrength <= 40 ? 'Weak' :
+                   passwordStrength <= 60 ? 'Fair' :
+                   passwordStrength <= 80 ? 'Strong' : 'Very Strong'}
+                </span>
               </div>
             </div>
             

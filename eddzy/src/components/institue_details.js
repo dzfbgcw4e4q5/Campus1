@@ -6,6 +6,16 @@ export default function InstitueDetails() {
   const { state } = useLocation();
   const institute = state?.institute;
 
+  // Function to handle apply button click with authentication check
+  const handleApply = (institute) => {
+    const isAuthenticated = !!localStorage.getItem("token");
+    if (!isAuthenticated) {
+      navigate("/student-login", { state: { from: "/institutes/details", institute } });
+      return;
+    }
+    navigate("/institutes/apply", { state: { institute } });
+  };
+
   if (!institute) {
     return (
       <div style={styles.errorContainer}>
@@ -248,7 +258,7 @@ export default function InstitueDetails() {
 
             <button 
               style={styles.applyButton}
-              onClick={() => navigate('/institutes/apply', { state: { institute } })}
+              onClick={() => handleApply(institute)}
               onMouseOver={(e) => { Object.assign(e.target.style, styles.applyButtonHover); }}
               onMouseOut={(e) => {
                 e.target.style.backgroundColor = styles.applyButton.backgroundColor;

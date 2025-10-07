@@ -77,99 +77,104 @@ function ExamPapers() {
     fetchCourses();
   }, []);
 
-  // Handle file change
-const handleFileChange = (e) => {
-  if (e.target.files && e.target.files[0]) {
-    const selectedFile = e.target.files[0];
-    
-    // Check file size (limit to 10MB)
-    if (selectedFile.size > 10 * 1024 * 1024) {
-      alert("File size exceeds the limit of 10MB");
-      e.target.value = ""; // Clear the file input
-      return;
-    }
-    
-    setFile(selectedFile);
-  }
-};
-
-  // Handle form submission
-// Handle form submission
-// Handle form submission
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  
-  if (!file || !title || !selectedCourse) {
-    alert("Please select a file, enter a title, and select a course");
-    return;
-  }
-  setUploading(true);
-  
-  try {
-    const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
-    const colgId = adminProfile?.colg_id;
-    
-    if (!colgId) {
-      throw new Error("College ID not found");
-    }
-    
-    // Convert file to base64
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    
-    reader.onload = async () => {
-      const base64Data = reader.result;
+  // Handle file change - Updated to only accept JSON files
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const selectedFile = e.target.files[0];
       
-      const payload = {
-        title,
-        description: description || '',
-        colg_id: colgId,
-        course_id: selectedCourse,
-        file_data: base64Data,
-        file_name: file.name,
-        file_mime: file.type
-      };
-      
-      const response = await fetch(`${BASE_URL}/api/exam-papers`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to upload exam paper');
+      // Check file type - only allow JSON files
+      if (!selectedFile.name.toLowerCase().endsWith('.json')) {
+        alert("Only JSON files are supported. Please select a .json file.");
+        e.target.value = ""; // Clear the file input
+        return;
       }
       
-      // Reset form
-      setFile(null);
-      setTitle("");
-      setDescription("");
-      setSelectedCourse("");
-      setShowUploadForm(false);
+      // Check file size (limit to 10MB)
+      if (selectedFile.size > 10 * 1024 * 1024) {
+        alert("File size exceeds the limit of 10MB");
+        e.target.value = ""; // Clear the file input
+        return;
+      }
       
-      // Refresh exam papers list
-      const updatedResponse = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
-      const updatedData = await updatedResponse.json();
-      setExamPapers(updatedData);
-      
-      alert("Exam paper uploaded successfully!");
-      setUploading(false);
-    };
+      setFile(selectedFile);
+    }
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     
-    reader.onerror = (error) => {
-      console.error('Error reading file:', error);
-      alert('Failed to read file');
+    if (!file || !title || !selectedCourse) {
+      alert("Please select a file, enter a title, and select a course");
+      return;
+    }
+    setUploading(true);
+    
+    try {
+      const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
+      const colgId = adminProfile?.colg_id;
+      
+      if (!colgId) {
+        throw new Error("College ID not found");
+      }
+      
+      // Convert file to base64
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      
+      reader.onload = async () => {
+        const base64Data = reader.result;
+        
+        const payload = {
+          title,
+          description: description || '',
+          colg_id: colgId,
+          course_id: selectedCourse,
+          file_data: base64Data,
+          file_name: file.name,
+          file_mime: file.type
+        };
+        
+        const response = await fetch(`${BASE_URL}/api/exam-papers`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to upload exam paper');
+        }
+        
+        // Reset form
+        setFile(null);
+        setTitle("");
+        setDescription("");
+        setSelectedCourse("");
+        setShowUploadForm(false);
+        
+        // Refresh exam papers list
+        const updatedResponse = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
+        const updatedData = await updatedResponse.json();
+        setExamPapers(updatedData);
+        
+        alert("Exam paper uploaded successfully!");
+        setUploading(false);
+      };
+      
+      reader.onerror = (error) => {
+        console.error('Error reading file:', error);
+        alert('Failed to read file');
+        setUploading(false);
+      };
+    } catch (err) {
+      console.error('Error uploading exam paper:', err);
+      alert(`Failed to upload exam paper: ${err.message}`);
       setUploading(false);
-    };
-  } catch (err) {
-    console.error('Error uploading exam paper:', err);
-    alert(`Failed to upload exam paper: ${err.message}`);
-    setUploading(false);
-  }
-};
+    }
+  };
 
   // Handle delete
   const handleDelete = async (id) => {
@@ -231,7 +236,7 @@ const handleSubmit = async (e) => {
           <header className="main-header">
             <h1>Exam Papers</h1>
             <div className="main-actions">
-              <button>
+              <button onClick={() => navigate("/college/notifications")}>
                 <i className="fa-solid fa-bell"></i>
               </button>
               <button onClick={() => navigate("/college/profile")}>
@@ -258,7 +263,7 @@ const handleSubmit = async (e) => {
           <header className="main-header">
             <h1>Exam Papers</h1>
             <div className="main-actions">
-              <button>
+              <button onClick={() => navigate("/college/notifications")}>
                 <i className="fa-solid fa-bell"></i>
               </button>
               <button onClick={() => navigate("/college/profile")}>
@@ -285,7 +290,7 @@ const handleSubmit = async (e) => {
         <header className="main-header">
           <h1>Exam Papers</h1>
           <div className="main-actions">
-            <button>
+            <button onClick={() => navigate("/college/notifications")}>
               <i className="fa-solid fa-bell"></i>
             </button>
             <button onClick={() => navigate("/college/profile")}>
@@ -347,13 +352,13 @@ const handleSubmit = async (e) => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="file">File (JSON or Word) *</label>
+                    <label htmlFor="file">File (JSON only) *</label>
                     <input
                       type="file"
                       id="file"
-                      name="file" // Add name attribute
+                      name="file"
                       onChange={handleFileChange}
-                      accept=".json,.doc,.docx"
+                      accept=".json"
                       required
                     />
                     {file && (

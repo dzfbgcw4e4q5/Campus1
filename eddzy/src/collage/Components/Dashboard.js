@@ -24,6 +24,11 @@ function Dashboard() {
     return () => document.head.removeChild(link);
   }, []);
   
+  // Function to normalize strings for comparison
+  const normalizeString = (str) => {
+    return str.replace(/[^\w\s]/g, '').toLowerCase().trim();
+  };
+  
   // Fetch admin data and college name
   useEffect(() => {
     const fetchData = async () => {
@@ -52,11 +57,19 @@ function Dashboard() {
               setCollegeName(parsedAdminData.colg_id);
             }
             
+            // Get admin email for fetching notifications
+            let adminEmail = "";
+            try {
+              adminEmail = parsedAdminData.email || "";
+            } catch (e) {
+              console.error("Error getting admin email:", e);
+            }
+            
             // Fetch dashboard data with college ID
-            const [usersResponse, programsResponse, notificationsResponse] = await Promise.all([
+            const [usersResponse, programsResponse, superadminNotificationsResponse] = await Promise.all([
               fetch(`${BASE_URL}/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
               fetch(`${BASE_URL}/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch(`${BASE_URL}/api/dashboard/notifications`)
+              fetch(`${BASE_URL}/api/notifications`) // Superadmin notifications - same as Notifications page
             ]);
             
             if (usersResponse.ok) {
@@ -73,13 +86,32 @@ function Dashboard() {
               throw new Error('Failed to fetch programs data');
             }
             
-            if (notificationsResponse.ok) {
-              const notificationsData = await notificationsResponse.json();
-              setNotifications(notificationsData);
-            } else {
-              throw new Error('Failed to fetch notifications');
+            // Process superadmin notifications - same logic as Notifications page
+            let superadminNotifications = [];
+            if (superadminNotificationsResponse.ok) {
+              const superadminNotificationsData = await superadminNotificationsResponse.json();
+              console.log("Superadmin notifications data:", superadminNotificationsData);
+              console.log("College name for comparison:", collegeName);
+              
+              superadminNotifications = superadminNotificationsData.map(n => ({
+                id: `superadmin-${n.id}`,
+                title: n.subject,
+                date: new Date(n.created_at).toLocaleDateString(),
+                body: n.body,
+                sender: "Superadmin",
+                type: 'superadmin'
+              }));
+              
+              console.log("All superadmin notifications:", superadminNotifications);
             }
             
+            // Sort notifications by date (newest first) and limit to 5
+            const sortedNotifications = superadminNotifications
+              .sort((a, b) => new Date(b.date) - new Date(a.date))
+              .slice(0, 5); // Limit to 5 most recent notifications
+            
+            console.log("Final notifications to display:", sortedNotifications);
+            setNotifications(sortedNotifications);
             setLoading(false);
           } else {
             console.error("No colg_id found in admin data");
@@ -130,8 +162,9 @@ function Dashboard() {
     });
     document.querySelectorAll(".dashboard-notification-list li").forEach((notice) => {
       const title = notice.querySelector(".dashboard-notification-title").textContent.toLowerCase();
+      const sender = notice.querySelector(".dashboard-notification-sender").textContent.toLowerCase();
       const date = notice.querySelector(".dashboard-notification-date").textContent.toLowerCase();
-      if (title.includes(searchLower) || date.includes(searchLower)) {
+      if (title.includes(searchLower) || sender.includes(searchLower) || date.includes(searchLower)) {
         notice.classList.add("highlight");
       }
     });
@@ -146,7 +179,7 @@ function Dashboard() {
             <h1>Dashboard</h1>
             
             <div className="main-actions">
-              <button>
+              <button onClick={() => navigate("/college/notifications")}>
                 <i className="fa-solid fa-bell"></i>
               </button>
               <button onClick={() => navigate("/college/profile")}>
@@ -174,7 +207,7 @@ function Dashboard() {
             <h1>Dashboard</h1>
             
             <div className="main-actions">
-              <button>
+              <button onClick={() => navigate("/college/notifications")}>
                 <i className="fa-solid fa-bell"></i>
               </button>
               <button onClick={() => navigate("/college/profile")}>
@@ -203,7 +236,7 @@ function Dashboard() {
           <h1>Dashboard</h1>
           
           <div className="main-actions">
-            <button>
+            <button onClick={() => navigate("/college/notifications")}>
               <i className="fa-solid fa-bell"></i>
             </button>
             <button onClick={() => navigate("/college/profile")}>
@@ -288,29 +321,35 @@ function Dashboard() {
               {/* Notifications */}
               <div className="dashboard-notifications">
                 <div className="section-header">
-                  <h2>Campus1 Notifications</h2>
+                  <h2>Notifications</h2>
                   <i className="fa-solid fa-bell"></i>
                 </div>
                 <ul className="dashboard-notification-list">
                   {notifications.length > 0 ? (
-                    notifications.map((n, idx) => (
-                      <li key={idx}>
+                    notifications.map((n) => (
+                      <li key={n.id}>
+                        <div className="notification-icon">
+                          <i className="fa-solid fa-user-shield"></i>
+                        </div>
                         <div className="notification-content">
                           <span className="dashboard-notification-title">
                             {n.title}
+                          </span>
+                          <span className="dashboard-notification-sender">
+                            From: {n.sender}
                           </span>
                           <span className="dashboard-notification-date">
                             {n.date}
                           </span>
                         </div>
-                        <div className="notification-icon">
+                        <div className="notification-chevron">
                           <i className="fa-solid fa-circle-chevron-right"></i>
                         </div>
                       </li>
                     ))
                   ) : (
                     <div className="no-data-message">
-                      <p>No notifications available</p>
+                      <p>No superadmin notifications available</p>
                     </div>
                   )}
                 </ul>

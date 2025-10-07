@@ -36,6 +36,16 @@ export default function JobsDetails() {
     }
   }, [job]);
 
+  // Function to handle apply button click with authentication check
+  const handleApply = (job) => {
+    const isAuthenticated = !!localStorage.getItem("token");
+    if (!isAuthenticated) {
+      navigate("/student-login", { state: { from: "/jobs/details", job } });
+      return;
+    }
+    navigate('/jobs/apply', { state: { job } });
+  };
+
   const styles = {
     container: { minHeight: "100vh", backgroundColor: "#fff", fontFamily: "Inter, system-ui, sans-serif" },
     content: { padding: "calc(20px + var(--header-height, 85px)) 24px 60px", maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 320px", gap: 48 },
@@ -151,7 +161,7 @@ export default function JobsDetails() {
 
             <button
               style={styles.primary}
-              onClick={() => navigate('/jobs/apply', { state: { job: viewJob } })}
+              onClick={() => handleApply(viewJob)}
             >
               Apply Now
             </button>
