@@ -779,6 +779,32 @@ module.exports = (db) => {
       }
     );
   });
+
+    router.get('/user', (req, res) => {
+    const { email } = req.query;
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+    
+    // Query to get user details from the database
+    db.query(
+      'SELECT id, fname, lname, email FROM enroll WHERE email = ?',
+      [email],
+      (err, results) => {
+        if (err) {
+          console.error('Error fetching user details:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        if (results.length === 0) {
+          return res.status(404).json({ error: 'User not found' });
+        }
+        
+        res.json(results[0]);
+      }
+    );
+  });
   
   return router;
 };

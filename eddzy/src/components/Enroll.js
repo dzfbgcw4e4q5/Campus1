@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import './Enroll.css';
 import { processRazorpayPayment } from '../utils/razorpayService';
 import { BASE_URL } from '../config';
@@ -91,6 +90,14 @@ const CollegeForm = () => {
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
+  const navigate = useNavigate(); // Hook for navigation
+
+  // Define required fields for each step
+  const requiredFieldsByStep = {
+    0: ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode'],
+    1: ['SscYear', 'SscPercentage', 'SscInstitution'],
+    2: [] // No required fields in the last step
+  };
 
   // Auto-fill from navigation state and fetch referral_id for PartnerId
   const location = useLocation();
@@ -173,14 +180,10 @@ const CollegeForm = () => {
   const handleNext = (e) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-    let requiredKeys = [];
-    if (step === 0) {
-      requiredKeys = ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode'];
-      if (!validate(requiredKeys)) return;
-    } else if (step === 1) {
-      requiredKeys = ['SscYear', 'SscPercentage', 'SscInstitution'];
-      if (!validate(requiredKeys)) return;
-    }
+    
+    const requiredKeys = requiredFieldsByStep[step] || [];
+    if (!validate(requiredKeys)) return;
+    
     setTimeout(() => {
       setStep((s) => Math.min(s + 1, steps.length - 1));
     }, 0);
@@ -204,11 +207,15 @@ const CollegeForm = () => {
       return;
     }
 
-    const requiredKeys = [
-      'Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode',
-      'SscYear', 'SscPercentage', 'SscInstitution'
+    // Validate all required fields from all steps
+    const allRequiredFields = [
+      ...requiredFieldsByStep[0],
+      ...requiredFieldsByStep[1],
+      ...requiredFieldsByStep[2]
     ];
-    if (!validate(requiredKeys)) return;
+    if (!validate(allRequiredFields)) return;
+
+    let payResult = null; // Declare payResult outside the try block
 
     try {
       const formData = new FormData();
@@ -244,7 +251,7 @@ const CollegeForm = () => {
 
       const amountNumber = Number(values.CourseFees || 0);
       try {
-        const payResult = await processRazorpayPayment({
+        payResult = await processRazorpayPayment({
           amount: isNaN(amountNumber) ? 0 : amountNumber,
           currency: 'INR',
           program_title: values?.DegreeCourses || 'Course Enrollment',
@@ -260,6 +267,8 @@ const CollegeForm = () => {
 
         if (payResult?.success) {
           alert('Payment successful and verified!');
+          // Navigate to home page after successful payment
+          navigate('/');
         } else {
           alert('Payment completed but verification failed or backend error.');
         }
@@ -269,9 +278,12 @@ const CollegeForm = () => {
       }
 
       setSubmitted(true);
-      setTimeout(() => {
-        handleReset();
-      }, 1500);
+      // Only reset form if not navigating away
+      if (!payResult?.success) {
+        setTimeout(() => {
+          handleReset();
+        }, 1500);
+      }
     } catch (err) {
       console.error('Enrollment error:', err);
       alert('Failed to submit. Please try again.');
@@ -284,45 +296,52 @@ const CollegeForm = () => {
     'CourseFees', 'PaidStatus', 'GstNo'
   ];
 
-  const renderInput = (name, label, type = 'text', options = null) => (
-    <div className="form-group">
-      <label className="form-label" htmlFor={name}>{label}</label>
-      {type === 'select' ? (
-        <select
-          id={name}
-          name={name}
-          value={values[name] ?? ''}
-          onChange={handleChange}
-          className={`form-input ${errors[name] ? 'form-error' : ''}`}
-          disabled={readOnlyFields.includes(name)}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      ) : type === 'file' ? (
-        <input
-          type="file"
-          id={name}
-          name={name}
-          onChange={handleFileChange}
-          className={`form-input ${errors[name] ? 'form-error' : ''}`}
-        />
-      ) : (
-        <input
-          type={type}
-          id={name}
-          name={name}
-          value={values[name] ?? ''}
-          onChange={handleChange}
-          className={`form-input ${errors[name] ? 'form-error' : ''}`}
-          placeholder={`Enter ${label}`}
-          readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
-        />
-      )}
-      {errors[name] && <div className="error-message">{errors[name]}</div>}
-    </div>
-  );
+  const renderInput = (name, label, type = 'text', options = null) => {
+    const isRequired = requiredFieldsByStep[step].includes(name);
+    
+    return (
+      <div className="form-group">
+        <label className="form-label" htmlFor={name}>
+          {label}
+          {isRequired && <span className="required-asterisk">*</span>}
+        </label>
+        {type === 'select' ? (
+          <select
+            id={name}
+            name={name}
+            value={values[name] ?? ''}
+            onChange={handleChange}
+            className={`form-input ${errors[name] ? 'form-error' : ''}`}
+            disabled={readOnlyFields.includes(name)}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        ) : type === 'file' ? (
+          <input
+            type="file"
+            id={name}
+            name={name}
+            onChange={handleFileChange}
+            className={`form-input ${errors[name] ? 'form-error' : ''}`}
+          />
+        ) : (
+          <input
+            type={type}
+            id={name}
+            name={name}
+            value={values[name] ?? ''}
+            onChange={handleChange}
+            className={`form-input ${errors[name] ? 'form-error' : ''}`}
+            placeholder={`Enter ${label}`}
+            readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
+          />
+        )}
+        {errors[name] && <div className="error-message">{errors[name]}</div>}
+      </div>
+    );
+  };
 
   return (
     <div className="auth-card">
@@ -338,7 +357,20 @@ const CollegeForm = () => {
             <div
               key={label}
               className={`step ${step === index ? 'active' : ''}`}
-              onClick={() => setStep(index)}
+              onClick={() => {
+                // Only allow navigation to completed steps or the next step
+                if (index <= step || index === step + 1) {
+                  if (index > step) {
+                    // Validate current step before moving forward
+                    const requiredKeys = requiredFieldsByStep[step] || [];
+                    if (validate(requiredKeys)) {
+                      setStep(index);
+                    }
+                  } else {
+                    setStep(index);
+                  }
+                }
+              }}
             >
               {label}
             </div>
