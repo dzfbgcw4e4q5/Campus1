@@ -31,6 +31,7 @@ const NotificationPage = () => {
   const [partnersLoading, setPartnersLoading] = useState(true);
   const [notificationType, setNotificationType] = useState('all');
   const [receivedNotifications, setReceivedNotifications] = useState([]);
+  const [partnerNotifications, setPartnerNotifications] = useState([]); // New state for partner-to-superadmin notifications
   const [loadingReceived, setLoadingReceived] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
 
@@ -40,7 +41,7 @@ const NotificationPage = () => {
     fetchAllNotifications();
   }, [notificationType]);
 
-  // Fetch all notifications (sent + received)
+  // Fetch all notifications (sent + received + partner-to-superadmin)
   const fetchAllNotifications = async () => {
     setLoadingNotifications(true);
     try {
@@ -62,6 +63,16 @@ const NotificationPage = () => {
         console.log("Received notifications:", receivedData);
       } else {
         console.log("No received notifications found or endpoint not available");
+      }
+
+      // Fetch partner notifications (from partners to superadmin)
+      const partnerResponse = await fetch(`${BASE_URL}/api/partner-notifications/superadmin`);
+      let partnerData = [];
+      if (partnerResponse.ok) {
+        partnerData = await partnerResponse.json();
+        console.log("Partner notifications:", partnerData);
+      } else {
+        console.log("No partner notifications found or endpoint not available");
       }
 
       // Transform sent notifications to consistent format
@@ -92,16 +103,32 @@ const NotificationPage = () => {
         failed_count: notification.failed_count
       })) : [];
 
+      // Transform partner notifications to consistent format
+      const formattedPartnerNotifications = Array.isArray(partnerData) ? partnerData.map(notification => ({
+        id: notification.id,
+        type: 'partner-received',
+        sender: notification.sender_name,
+        sender_email: notification.sender_email,
+        subject: notification.subject,
+        body: notification.body,
+        status: 'received',
+        created_at: notification.created_at,
+        date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
+      })) : [];
+
       console.log("Formatted sent notifications:", formattedSentNotifications);
       console.log("Formatted received notifications:", formattedReceivedNotifications);
+      console.log("Formatted partner notifications:", formattedPartnerNotifications);
 
       setNotifications(formattedSentNotifications);
       setReceivedNotifications(formattedReceivedNotifications);
+      setPartnerNotifications(formattedPartnerNotifications);
 
     } catch (err) {
       console.error("Error fetching all notifications:", err);
       setNotifications([]);
       setReceivedNotifications([]);
+      setPartnerNotifications([]);
     } finally {
       setLoadingNotifications(false);
       setLoadingReceived(false);
@@ -307,12 +334,75 @@ const NotificationPage = () => {
     );
   };
 
+  // Render partner-to-superadmin notifications
+  const renderPartnerReceivedNotification = (n) => {
+    return (
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+        <div style={{ borderLeft: "4px solid #17a2b8", paddingLeft: "15px" }}>
+          {/* Type Badge */}
+          <div className="mb-2">
+            <Badge bg="info" style={{ fontSize: "11px" }}>
+              Received from Partner
+            </Badge>
+          </div>
+          
+          {/* Sender Information */}
+          <div className="mb-2">
+            <div className="d-flex align-items-center">
+              <i className="fas fa-user-circle me-2" style={{ color: "#6c757d" }}></i>
+              <small style={{ color: "#6c757d", fontWeight: "500" }}>
+                From: {n.sender || "Partner"}
+              </small>
+              {n.sender_email && (
+                <small style={{ color: "#6c757d", marginLeft: "8px" }}>
+                  ({n.sender_email})
+                </small>
+              )}
+            </div>
+          </div>
+          
+          {/* Subject */}
+          <div className="mb-2">
+            <h6 style={{ color: "#202124", margin: "0", fontWeight: "600" }}>
+              {n.subject}
+            </h6>
+          </div>
+          
+          {/* Message */}
+          <div className="mb-3">
+            <p style={{ color: "#5f6368", margin: "0", fontSize: "14px", lineHeight: "1.4" }}>
+              {n.body}
+            </p>
+          </div>
+          
+          {/* Date */}
+          <div className="d-flex justify-content-between align-items-center">
+            <div className="d-flex align-items-center">
+              <Badge bg="secondary" className="me-2" style={{ fontSize: "11px" }}>
+                Received
+              </Badge>
+            </div>
+            <small style={{ color: "#5f6368", fontSize: "12px" }}>
+              {n.date || (n.created_at ? new Date(n.created_at).toLocaleString() : 'Unknown date')}
+            </small>
+          </div>
+        </div>
+      </ListGroup.Item>
+    );
+  };
+
   const renderNotificationItem = (n) => {
     const isUniversityType = n.type === 'university' || n.universities;
     const isPartnerType = n.type === 'partner';
     const isReceivedType = n.type === 'received';
+    const isPartnerReceivedType = n.type === 'partner-received';
     
-    // Handle received notifications first
+    // Handle partner-to-superadmin notifications first
+    if (isPartnerReceivedType) {
+      return renderPartnerReceivedNotification(n);
+    }
+    
+    // Handle received notifications from admins
     if (isReceivedType) {
       return renderReceivedNotification(n);
     }
@@ -504,7 +594,8 @@ const NotificationPage = () => {
   // Combine and filter notifications
   const allNotifications = [
     ...notifications,
-    ...receivedNotifications
+    ...receivedNotifications,
+    ...partnerNotifications
   ].sort((a, b) => {
     const dateA = a.created_at ? new Date(a.created_at) : new Date(a.date);
     const dateB = b.created_at ? new Date(b.created_at) : new Date(b.date);
@@ -516,6 +607,8 @@ const NotificationPage = () => {
     ? allNotifications
     : notificationType === 'received'
     ? receivedNotifications
+    : notificationType === 'partner-received'
+    ? partnerNotifications
     : allNotifications.filter(n => n.type === notificationType);
 
   const isLoading = loadingNotifications || loadingReceived;
@@ -644,8 +737,9 @@ const NotificationPage = () => {
               >
                 <option value="all">All Types</option>
                 <option value="received">Received from Admins</option>
-                <option value="university">University</option>
-                <option value="partner">Partner</option>
+                <option value="partner-received">Received from Partners</option>
+                <option value="university">Sent to Admins</option>
+                <option value="partner">Sent to Partner</option>
               </Form.Select>
             </div>
             
@@ -661,7 +755,7 @@ const NotificationPage = () => {
                 <small className="text-muted">
                   {notificationType === 'all' 
                     ? "Send a notification to see it here." 
-                    : `No ${notificationType} notifications found.`}
+                    : `No ${notificationType === 'partner-received' ? 'partner' : notificationType} notifications found.`}
                 </small>
               </div>
             ) : (
