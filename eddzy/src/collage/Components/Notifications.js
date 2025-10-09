@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Notifications.css";
@@ -42,6 +41,7 @@ function Notifications() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [collegeUsers, setCollegeUsers] = useState([]);
+  const [superadminEmails, setSuperadminEmails] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [error, setError] = useState(null);
   const [isSending, setIsSending] = useState(false);
@@ -64,28 +64,49 @@ function Notifications() {
   }, []);
 
   // Add this useEffect to fetch admin profile and set sendFrom
-useEffect(() => {
-  const loadAdminProfile = () => {
-    try {
-      const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
-      if (adminProfile) {
-        // Try multiple possible fields for the admin name
-        const adminName = adminProfile.name || 
-                         adminProfile.Name || 
-                         adminProfile.admin_name || 
-                         adminProfile.AdminName || 
-                         adminProfile.username || 
-                         adminProfile.Username || 
-                         'Admin';
-        setSendFrom(adminName);
+  useEffect(() => {
+    const loadAdminProfile = () => {
+      try {
+        const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
+        if (adminProfile) {
+          // Try multiple possible fields for the admin name
+          const adminName = adminProfile.name || 
+                           adminProfile.Name || 
+                           adminProfile.admin_name || 
+                           adminProfile.AdminName || 
+                           adminProfile.username || 
+                           adminProfile.Username || 
+                           'Admin';
+          setSendFrom(adminName);
+        }
+      } catch (error) {
+        console.error('Error loading admin profile:', error);
       }
-    } catch (error) {
-      console.error('Error loading admin profile:', error);
-    }
-  };
-  
-  loadAdminProfile();
-}, []);
+    };
+    
+    loadAdminProfile();
+  }, []);
+
+  // Fetch superadmin emails
+  useEffect(() => {
+    const fetchSuperadminEmails = async () => {
+      try {
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+        const response = await fetch(`${baseUrl}/api/superadmin-emails`);
+        if (response.ok) {
+          const data = await response.json();
+          setSuperadminEmails(data);
+          console.log('Superadmin emails loaded:', data);
+        } else {
+          console.error('Failed to fetch superadmin emails');
+        }
+      } catch (error) {
+        console.error('Error fetching superadmin emails:', error);
+      }
+    };
+
+    fetchSuperadminEmails();
+  }, []);
 
   // Fetch all notification types and store separately
   const fetchAllNotifications = async () => {
@@ -123,10 +144,11 @@ useEffect(() => {
             type: "Admin",
             sender: n.sender,
             subject: n.subject,
-            body: n.subject, // or n.body if you want
+            body: n.body || n.subject,
             date: new Date(n.created_at).toLocaleString(),
             totalRecipients: n.total_recipients,
             failedCount: n.failed_count,
+            recipientType: n.recipient_type || 'student'
           }))
       );
       setSuperadminNotifications(
@@ -153,6 +175,7 @@ useEffect(() => {
           }))
       );
     } catch (error) {
+      console.error('Error fetching notifications:', error);
       setAdminNotifications([]);
       setSuperadminNotifications([]);
       setStudentNotifications([]);
@@ -167,91 +190,91 @@ useEffect(() => {
   }, []);
 
   // Get current user's college and fetch users
-useEffect(() => {
-  const loadUsers = async () => {
-    setLoadingUsers(true);
-    setError(null);
-    try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      console.log("Loading users from:", `${baseUrl}/api/enroll`);
-      
-      // Read admin profile from localStorage to get registered colg_id and name
-      let adminColgId = null;
-      let adminName = null;
+  useEffect(() => {
+    const loadUsers = async () => {
+      setLoadingUsers(true);
+      setError(null);
       try {
-        const raw = localStorage.getItem('adminProfile');
-        if (raw) {
-          const ap = JSON.parse(raw);
-          adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
-          adminName = ap?.name || ap?.Name || ap?.admin_name || ap?.AdminName || null;
+        const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+        console.log("Loading users from:", `${baseUrl}/api/enroll`);
+        
+        // Read admin profile from localStorage to get registered colg_id and name
+        let adminColgId = null;
+        let adminName = null;
+        try {
+          const raw = localStorage.getItem('adminProfile');
+          if (raw) {
+            const ap = JSON.parse(raw);
+            adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
+            adminName = ap?.name || ap?.Name || ap?.admin_name || ap?.AdminName || null;
+          }
+        } catch (e) {
+          console.error("Error reading admin profile from localStorage:", e);
         }
-      } catch (e) {
-        console.error("Error reading admin profile from localStorage:", e);
-      }
-      
-      // Set sendFrom if we have the admin name and it's not already set
-      if (adminName && !sendFrom) {
-        setSendFrom(adminName);
-      }
-      
-      // Rest of the loadUsers function remains the same...
-      const res = await fetch(`${baseUrl}/api/enroll`);
-      if (!res.ok) {
-        throw new Error(`Failed to fetch users: ${res.status} ${res.statusText}`);
-      }
-      const rows = await res.json();
-      console.log("Users loaded:", rows.length);
-      
-      // Filter by admin's colg_id if available
-      const filtered = Array.isArray(rows) && adminColgId != null
-        ? rows.filter((r) => {
-          const val = r.colg_id ?? r.ColgId ?? r.colgID ?? r.college_id ?? r.collegeId;
-          if (val == null) return false;
-          return String(val).trim() === String(adminColgId).trim();
-        })
-        : rows;
-      console.log("Filtered users:", filtered.length);
-      
-      // Format users to match component expectations
-      const formattedUsers = filtered.map((user) => {
-        // Try multiple possible schema keys for email with better validation
-        let email = user.email || user.Email || user.EmailId || user.email_id ||
-          user.contact_email || user.ContactEmail || user.user_email ||
-          user.UserEmail || user.emailAddress || user.EmailAddress || '-';
-        // Clean up the email if it exists
-        if (email !== '-') {
-          email = email.trim().toLowerCase();
+        
+        // Set sendFrom if we have the admin name and it's not already set
+        if (adminName && !sendFrom) {
+          setSendFrom(adminName);
         }
-        const contact = pickPhone(user);
-        // Name handling: prefer separate fields, otherwise split a combined name
-        const Fname = user.Fname || user.fname || user.first_name || user.firstname ||
-          user.firstName || user.FirstName || user.first || user.First || '';
-        const Lname = user.Lname || user.lname || user.last_name || user.lastname ||
-          user.lastName || user.LastName || user.last || user.Last || '';
-        return {
-          id: user.id,
-          Fname: Fname,
-          Lname: Lname,
-          Email: email,
-          Phone: contact || '-',
-          college: user.colg_id || user.ColgId || null
-        };
-      });
-      setCollegeUsers(formattedUsers);
-      if (formattedUsers.length === 0) {
-        setError("No users found for your college");
+        
+        // Rest of the loadUsers function remains the same...
+        const res = await fetch(`${baseUrl}/api/enroll`);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch users: ${res.status} ${res.statusText}`);
+        }
+        const rows = await res.json();
+        console.log("Users loaded:", rows.length);
+        
+        // Filter by admin's colg_id if available
+        const filtered = Array.isArray(rows) && adminColgId != null
+          ? rows.filter((r) => {
+            const val = r.colg_id ?? r.ColgId ?? r.colgID ?? r.college_id ?? r.collegeId;
+            if (val == null) return false;
+            return String(val).trim() === String(adminColgId).trim();
+          })
+          : rows;
+        console.log("Filtered users:", filtered.length);
+        
+        // Format users to match component expectations
+        const formattedUsers = filtered.map((user) => {
+          // Try multiple possible schema keys for email with better validation
+          let email = user.email || user.Email || user.EmailId || user.email_id ||
+            user.contact_email || user.ContactEmail || user.user_email ||
+            user.UserEmail || user.emailAddress || user.EmailAddress || '-';
+          // Clean up the email if it exists
+          if (email !== '-') {
+            email = email.trim().toLowerCase();
+          }
+          const contact = pickPhone(user);
+          // Name handling: prefer separate fields, otherwise split a combined name
+          const Fname = user.Fname || user.fname || user.first_name || user.firstname ||
+            user.firstName || user.FirstName || user.first || user.First || '';
+          const Lname = user.Lname || user.lname || user.last_name || user.lastname ||
+            user.lastName || user.LastName || user.last || user.Last || '';
+          return {
+            id: user.id,
+            Fname: Fname,
+            Lname: Lname,
+            Email: email,
+            Phone: contact || '-',
+            college: user.colg_id || user.ColgId || null
+          };
+        });
+        setCollegeUsers(formattedUsers);
+        if (formattedUsers.length === 0) {
+          setError("No users found for your college");
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+        setError('Failed to load users. Please try again.');
+        setCollegeUsers([]);
+      } finally {
+        setLoadingUsers(false);
       }
-    } catch (error) {
-      console.error('Error loading users:', error);
-      setError('Failed to load users. Please try again.');
-      setCollegeUsers([]);
-    } finally {
-      setLoadingUsers(false);
-    }
-  };
-  
-  loadUsers();
-}, [sendFrom]);
+    };
+    
+    loadUsers();
+  }, [sendFrom]);
 
   // Separate state for main search and notification container search
   const [mainSearch, setMainSearch] = useState("");
@@ -356,138 +379,127 @@ useEffect(() => {
     }
   };
 
-  // Test email configuration
-  const testEmailConfig = async () => {
-    setIsSending(true);
-    setSendStatus(null);
-    try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      console.log("Testing email configuration at:", `${baseUrl}/api/test-email`);
-      const response = await fetch(`${baseUrl}/api/test-email`);
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.msg || 'Failed to test email configuration');
-      }
-      const data = await response.json();
-      console.log("Email configuration test result:", data);
-      setSendStatus({
-        success: true,
-        message: data.msg
-      });
-    } catch (error) {
-      console.error('Error testing email configuration:', error);
-      setSendStatus({
-        success: false,
-        message: error.message || 'Failed to test email configuration'
-      });
-    } finally {
-      setIsSending(false);
-    }
-  };
+  
+  // Updated handleSend function with better error handling
+const handleSend = async () => {
+  if (!sendFrom || !sendMessage) {
+    alert("Please fill in 'From' and 'Message' fields");
+    return;
+  }
+  
+  // Handle Superadmin selection
+  if (sendTo === "Superadmin" && superadminEmails.length === 0) {
+    alert("No superadmin emails available");
+    return;
+  }
+  
+  if (sendTo === "User" && selectedUsers.length === 0) {
+    alert("Please select at least one user");
+    return;
+  }
 
-  // Test route
-  const testRoute = async () => {
-    try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      console.log("Testing route at:", `${baseUrl}/api/test`);
-      const response = await fetch(`${baseUrl}/api/test`);
-      if (!response.ok) {
-        throw new Error(`Route test failed (${response.status})`);
-      }
-      const data = await response.json();
-      console.log('Route test result:', data);
-      setSendStatus({ success: true, message: data.msg });
-    } catch (error) {
-      console.error('Route test error:', error);
-      setSendStatus({
-        success: false,
-        message: `Route test failed: ${error.message}`
-      });
-    }
-  };
+  setIsSending(true);
+  setSendStatus(null);
+  
+  try {
+    let recipients = [];
 
-  // Send notification
-  const handleSend = async () => {
-    if (!sendFrom || !sendMessage) return;
-    if (sendTo === "User" && selectedUsers.length === 0) {
-      alert("Please select at least one user");
-      return;
-    }
-    setIsSending(true);
-    setSendStatus(null);
-    try {
+    if (sendTo === "User") {
       // Get email addresses of selected users
-      const recipients = selectedUsers.map(userId => {
+      recipients = selectedUsers.map(userId => {
         const user = collegeUsers.find(u => u.id === userId);
         return {
           email: user.Email,
           name: `${user.Fname} ${user.Lname}`
         };
       });
-
-      // Filter out invalid emails
-      const validRecipients = recipients.filter(user => {
-        if (!user.email || user.email.trim() === '' || user.email === '-') {
-          console.log(`Invalid email for user ${user.name}:`, user.email);
-          return false;
-        }
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(user.email)) {
-          console.log(`Invalid email format for user ${user.name}:`, user.email);
-          return false;
-        }
-        return true;
-      });
-
-      if (validRecipients.length === 0) {
-        throw new Error("No valid email addresses found for selected users");
-      }
-
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      // --- Pass toType: 'student' when admin sends to student ---
-      const response = await fetch(`${baseUrl}/api/send-user-notification`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          recipients: validRecipients,
-          subject: sendSubject,
-          message: sendMessage,
-          sender: sendFrom,
-          toType: 'student'
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.msg || `Failed to send notification (${response.status})`);
-      }
-
-      const data = await response.json();
-      setSendStatus({ success: true, message: data.msg });
-
-      // Reset form
-      setShowSendForm(false);
-      setSendFrom("");
-      setSendTo("Super Admin");
-      setSendSubject("");
-      setSendMessage("");
-      setIsPrivate(false);
-      setSelectedUsers([]);
-
-      // Refetch notifications to get the latest
-      fetchAllNotifications();
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      setSendStatus({
-        success: false,
-        message: error.message || 'Failed to send notification. Please try again.'
-      });
-    } finally {
-      setIsSending(false);
+    } else if (sendTo === "Superadmin") {
+      // Send to ALL superadmins
+      recipients = superadminEmails.map(superadmin => ({
+        email: superadmin.email,
+        name: superadmin.name || 'Superadmin'
+      }));
     }
-  };
+
+    // Filter out invalid emails
+    const validRecipients = recipients.filter(user => {
+      if (!user.email || user.email.trim() === '') {
+        console.log(`Empty email for user ${user.name}`);
+        return false;
+      }
+      
+      const email = user.email.trim().toLowerCase();
+      
+      // Skip obviously invalid emails
+      if (email === '-' || email === 'null' || email === 'undefined' || email === 'na' || email === 'n/a') {
+        console.log(`Skipping invalid email: ${email}`);
+        return false;
+      }
+      
+      // Basic email validation
+      if (!email.includes('@')) {
+        console.log(`Skipping invalid email format: ${email}`);
+        return false;
+      }
+      
+      return true;
+    });
+
+    console.log('Valid recipients:', validRecipients);
+
+    if (validRecipients.length === 0) {
+      throw new Error(`No valid email addresses found for ${sendTo}. Please check user emails.`);
+    }
+
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+    console.log('Sending to:', `${baseUrl}/api/send-user-notification`);
+    
+    const response = await fetch(`${baseUrl}/api/send-user-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        recipients: validRecipients,
+        subject: sendSubject,
+        message: sendMessage,
+        sender: sendFrom,
+        toType: sendTo === "Superadmin" ? 'superadmin' : 'student'
+      })
+    });
+
+    const responseData = await response.json();
+    
+    if (!response.ok) {
+      console.error('Server response error:', responseData);
+      throw new Error(responseData.msg || `Server error (${response.status})`);
+    }
+
+    setSendStatus({ 
+      success: true, 
+      message: `${responseData.msg} - Sent to ${validRecipients.length} recipients` 
+    });
+
+    // Reset form
+    setShowSendForm(false);
+    setSendSubject("");
+    setSendMessage("");
+    setIsPrivate(false);
+    setSelectedUsers([]);
+
+    // Refetch notifications to get the latest
+    fetchAllNotifications();
+    
+  } catch (error) {
+    console.error('Error sending notification:', error);
+    setSendStatus({
+      success: false,
+      message: error.message || 'Failed to send notification. Please check console for details.'
+    });
+  } finally {
+    setIsSending(false);
+  }
+};
 
   return (
     <div className="dashboard-root">
@@ -609,10 +621,10 @@ useEffect(() => {
                         </button>
                         <button
                           type="button"
-                          className={sendTo === "Campus1" ? "active" : ""}
-                          onClick={() => setSendTo("Campus1")}
+                          className={sendTo === "Superadmin" ? "active" : ""}
+                          onClick={() => setSendTo("Superadmin")}
                         >
-                          Campus1
+                          Superadmin
                         </button>
                       </div>
                       {sendTo === "User" && (
@@ -736,8 +748,10 @@ useEffect(() => {
                           </div>
                         </div>
                       )}
-                      {sendTo === "Campus1" && (
-                        <span className="notif-send-inline-to-selected">Campus1</span>
+                      {sendTo === "Superadmin" && (
+                        <span className="notif-send-inline-to-selected">
+                          Superadmin ({superadminEmails.length} superadmins)
+                        </span>
                       )}
                     </div>
                   </div>
@@ -780,22 +794,7 @@ useEffect(() => {
                         </>
                       ) : 'Send'}
                     </button>
-                    <button
-                      type="button"
-                      className="notif-test-email-btn"
-                      onClick={testEmailConfig}
-                      disabled={isSending}
-                    >
-                      Test Email
-                    </button>
-                    <button
-                      type="button"
-                      className="notif-test-route-btn"
-                      onClick={testRoute}
-                      disabled={isSending}
-                    >
-                      Test Route
-                    </button>
+
                     <div className="notif-send-inline-footer-icons">
                       <i className="fa-regular fa-face-smile" title="Add Emoji" onClick={() => handleIcon("emoji")}></i>
                       <i className="fa-solid fa-paperclip" title="Attach File" onClick={() => handleIcon("attach")}></i>
@@ -856,7 +855,8 @@ useEffect(() => {
                               {n.type}
                               {n.totalRecipients && (
                                 <>
-                                  <i className="fa-solid fa-arrow-right"></i> {n.totalRecipients} recipients
+                                  <i className="fa-solid fa-arrow-right"></i> 
+                                  {n.recipientType === 'superadmin' ? 'Superadmin' : `${n.totalRecipients} recipients`}
                                 </>
                               )}
                             </span>

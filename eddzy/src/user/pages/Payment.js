@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, MdAccountBalance, MdCreditCard, MdAttachMoney, MdCalendarToday, MdPerson, MdSchool, MdClose, MdLocalOffer, MdAccountCircle, MdSchool as MdProgram, MdPayment as MdPaymentIcon, MdQrCode, MdPerson as MdProfile } from "react-icons/md";
+import { MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, MdAccountBalance, MdCreditCard, MdAttachMoney, MdCalendarToday, MdPerson, MdSchool, MdClose, MdLocalOffer, MdAccountCircle, MdSchool as MdProgram, MdPayment as MdPaymentIcon, MdQrCode, MdPerson as MdProfile, MdEdit, MdSave, MdCancel } from "react-icons/md";
 import { BASE_URL } from "../../config";
 
 const Payment = () => {
@@ -13,6 +13,9 @@ const Payment = () => {
   const [error, setError] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [currentReceipt, setCurrentReceipt] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editProfileData, setEditProfileData] = useState({});
+  const [updateLoading, setUpdateLoading] = useState(false);
 
   // Track viewport width for responsive layout
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
@@ -142,6 +145,74 @@ const Payment = () => {
       console.error("Error fetching profile data:", err);
       setError(`Failed to load profile data: ${err.message}`);
     }
+  };
+
+  const handleEditClick = () => {
+    // Initialize edit data with current profile data
+    setEditProfileData({
+      phone: profileData.phone || '',
+      address: profileData.address || '',
+      city_id: profileData.city_id || '',
+      state_id: profileData.state_id || '',
+      country_id: profileData.country_id || '',
+      pincode: profileData.pincode || '',
+      dob: profileData.dob || '',
+      gender: profileData.gender || '',
+      nationality: profileData.nationality || '',
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveClick = async () => {
+    try {
+      setUpdateLoading(true);
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setError("Authentication required. Please login again.");
+        return;
+      }
+
+      const userId = profileData.id;
+      console.log("Updating profile for user ID:", userId);
+
+      const response = await fetch(`${BASE_URL}/api/enroll/${userId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editProfileData),
+      });
+
+      console.log("Update profile response status:", response.status);
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Profile update error:", errorData);
+        throw new Error(errorData.msg || errorData.error || "Failed to update profile");
+      }
+
+      // Update the profile data with the new values
+      setProfileData(prev => ({ ...prev, ...editProfileData }));
+      setIsEditing(false);
+      alert("Profile updated successfully!");
+    } catch (err) {
+      console.error("Error updating profile:", err);
+      setError(`Failed to update profile: ${err.message}`);
+    } finally {
+      setUpdateLoading(false);
+    }
+  };
+
+  const handleCancelClick = () => {
+    setIsEditing(false);
+  };
+
+  const handleInputChange = (field, value) => {
+    setEditProfileData(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
   const generateReceipt = async (payment) => {
@@ -349,6 +420,33 @@ const Payment = () => {
             <div style={styles.profileContainer}>
               <div style={styles.profileHeader}>
                 <h3 style={styles.sectionTitle}>Student Profile</h3>
+                {!isEditing ? (
+                  <button style={styles.editButton} onClick={handleEditClick}>
+                    <MdEdit style={styles.buttonIcon} /> Edit
+                  </button>
+                ) : (
+                  <div style={styles.editActions}>
+                    <button 
+                      style={styles.saveButton} 
+                      onClick={handleSaveClick}
+                      disabled={updateLoading}
+                    >
+                      {updateLoading ? (
+                        <>
+                          <div style={styles.smallSpinner}></div>
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <MdSave style={styles.buttonIcon} /> Save
+                        </>
+                      )}
+                    </button>
+                    <button style={styles.cancelButton} onClick={handleCancelClick}>
+                      <MdCancel style={styles.buttonIcon} /> Cancel
+                    </button>
+                  </div>
+                )}
               </div>
               
               <div style={styles.profileCard}>
@@ -365,35 +463,125 @@ const Payment = () => {
                 <div style={styles.profileSections}>
                   <div style={styles.profileSection}>
                     <h4 style={styles.profileSectionTitle}>Personal Information</h4>
-                    <div style={styles.profileInfoGrid}>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Email:</span>
-                        <span style={styles.profileInfoValue}>{profileData.email}</span>
+                    {isEditing ? (
+                      <div style={styles.editForm}>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Phone:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.phone}
+                            onChange={(e) => handleInputChange('phone', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Address:</label>
+                          <textarea
+                            style={styles.formTextarea}
+                            value={editProfileData.address}
+                            onChange={(e) => handleInputChange('address', e.target.value)}
+                            rows={2}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>City:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.city_id}
+                            onChange={(e) => handleInputChange('city_id', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>State:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.state_id}
+                            onChange={(e) => handleInputChange('state_id', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Country:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.country_id}
+                            onChange={(e) => handleInputChange('country_id', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Pincode:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.pincode}
+                            onChange={(e) => handleInputChange('pincode', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Date of Birth:</label>
+                          <input
+                            type="date"
+                            style={styles.formInput}
+                            value={editProfileData.dob}
+                            onChange={(e) => handleInputChange('dob', e.target.value)}
+                          />
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Gender:</label>
+                          <select
+                            style={styles.formSelect}
+                            value={editProfileData.gender}
+                            onChange={(e) => handleInputChange('gender', e.target.value)}
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+                        <div style={styles.formGroup}>
+                          <label style={styles.formLabel}>Nationality:</label>
+                          <input
+                            type="text"
+                            style={styles.formInput}
+                            value={editProfileData.nationality}
+                            onChange={(e) => handleInputChange('nationality', e.target.value)}
+                          />
+                        </div>
                       </div>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Phone:</span>
-                        <span style={styles.profileInfoValue}>{profileData.phone || 'N/A'}</span>
+                    ) : (
+                      <div style={styles.profileInfoGrid}>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Email:</span>
+                          <span style={styles.profileInfoValue}>{profileData.email}</span>
+                        </div>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Phone:</span>
+                          <span style={styles.profileInfoValue}>{profileData.phone || 'N/A'}</span>
+                        </div>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Address:</span>
+                          <span style={styles.profileInfoValue}>
+                            {profileData.address || 'N/A'}, {profileData.city_id || 'N/A'}, 
+                            {profileData.state_id || 'N/A'}, {profileData.country_id || 'N/A'} - {profileData.pincode || 'N/A'}
+                          </span>
+                        </div>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Date of Birth:</span>
+                          <span style={styles.profileInfoValue}>{profileData.dob || 'N/A'}</span>
+                        </div>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Gender:</span>
+                          <span style={styles.profileInfoValue}>{profileData.gender || 'N/A'}</span>
+                        </div>
+                        <div style={styles.profileInfoItem}>
+                          <span style={styles.profileInfoLabel}>Nationality:</span>
+                          <span style={styles.profileInfoValue}>{profileData.nationality || 'N/A'}</span>
+                        </div>
                       </div>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Address:</span>
-                        <span style={styles.profileInfoValue}>
-                          {profileData.address || 'N/A'}, {profileData.city_id || 'N/A'}, 
-                          {profileData.state_id || 'N/A'}, {profileData.country_id || 'N/A'} - {profileData.pincode || 'N/A'}
-                        </span>
-                      </div>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Date of Birth:</span>
-                        <span style={styles.profileInfoValue}>{profileData.dob || 'N/A'}</span>
-                      </div>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Gender:</span>
-                        <span style={styles.profileInfoValue}>{profileData.gender || 'N/A'}</span>
-                      </div>
-                      <div style={styles.profileInfoItem}>
-                        <span style={styles.profileInfoLabel}>Nationality:</span>
-                        <span style={styles.profileInfoValue}>{profileData.nationality || 'N/A'}</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
                   
                   <div style={styles.profileSection}>
@@ -820,6 +1008,9 @@ const styles = {
   },
   profileHeader: {
     marginBottom: "16px",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   profileCard: {
     backgroundColor: "#f8fafc",
@@ -1365,6 +1556,93 @@ const styles = {
     fontWeight: "500",
     cursor: "pointer",
     fontSize: "12px",
+  },
+  editButton: {
+    display: "flex",
+    alignItems: "center",
+    padding: "6px 12px",
+    backgroundColor: "#f1f5f9",
+    color: "#334155",
+    border: "1px solid #cbd5e1",
+    borderRadius: "6px",
+    fontWeight: "500",
+    cursor: "pointer",
+    fontSize: "12px",
+  },
+  saveButton: {
+    display: "flex",
+    alignItems: "center",
+    padding: "6px 12px",
+    backgroundColor: "#2563eb",
+    color: "#fff",
+    border: "none",
+    borderRadius: "6px",
+    fontWeight: "500",
+    cursor: "pointer",
+    fontSize: "12px",
+    marginRight: "8px",
+  },
+  cancelButton: {
+    display: "flex",
+    alignItems: "center",
+    padding: "6px 12px",
+    backgroundColor: "#f1f5f9",
+    color: "#334155",
+    border: "1px solid #cbd5e1",
+    borderRadius: "6px",
+    fontWeight: "500",
+    cursor: "pointer",
+    fontSize: "12px",
+  },
+  editActions: {
+    display: "flex",
+  },
+  editForm: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+  },
+  formGroup: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+  },
+  formLabel: {
+    fontWeight: "600",
+    color: "#4b5563",
+    fontSize: "12px",
+  },
+  formInput: {
+    padding: "8px 12px",
+    border: "1px solid #d1d5db",
+    borderRadius: "6px",
+    fontSize: "12px",
+    color: "#1f2937",
+  },
+  formTextarea: {
+    padding: "8px 12px",
+    border: "1px solid #d1d5db",
+    borderRadius: "6px",
+    fontSize: "12px",
+    color: "#1f2937",
+    resize: "vertical",
+  },
+  formSelect: {
+    padding: "8px 12px",
+    border: "1px solid #d1d5db",
+    borderRadius: "6px",
+    fontSize: "12px",
+    color: "#1f2937",
+    backgroundColor: "#fff",
+  },
+  smallSpinner: {
+    width: "14px",
+    height: "14px",
+    border: "2px solid #f3f4f6",
+    borderTop: "2px solid #2563eb",
+    borderRadius: "50%",
+    animation: "spin 1s linear infinite",
+    marginRight: "6px",
   },
 };
 

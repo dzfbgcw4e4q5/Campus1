@@ -15,13 +15,67 @@ function ExamPapers() {
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState("");
   const [showUploadForm, setShowUploadForm] = useState(false);
+  const [adminProfile, setAdminProfile] = useState(null);
   const navigate = useNavigate();
+
+  // Check session and get admin profile
+  useEffect(() => {
+    const checkSession = () => {
+      const isLoggedIn = localStorage.getItem("isLoggedIn");
+      const tokenExpiration = localStorage.getItem("tokenExpiration");
+      const adminProfileData = localStorage.getItem('adminProfile');
+      
+      // Check if user is logged in and token hasn't expired
+      if (isLoggedIn !== "true" || (tokenExpiration && new Date(tokenExpiration) <= new Date())) {
+        // Session expired, redirect to login
+        handleLogout();
+        return false;
+      }
+      
+      // Parse admin profile
+      if (adminProfileData) {
+        try {
+          const profile = JSON.parse(adminProfileData);
+          setAdminProfile(profile);
+          
+          // Check if college ID exists
+          if (!profile?.colg_id) {
+            setError("College ID not found in admin profile");
+            setLoading(false);
+            return false;
+          }
+          return true;
+        } catch (e) {
+          console.error("Error parsing admin profile:", e);
+          setError("Invalid admin profile");
+          setLoading(false);
+          return false;
+        }
+      } else {
+        setError("Admin profile not found");
+        setLoading(false);
+        return false;
+      }
+    };
+
+    if (!checkSession()) {
+      return;
+    }
+
+    // Set up periodic session check
+    const sessionCheckInterval = setInterval(checkSession, 60000); // Check every minute
+    
+    return () => {
+      clearInterval(sessionCheckInterval);
+    };
+  }, []);
 
   // Fetch exam papers
   useEffect(() => {
+    if (!adminProfile) return;
+    
     const fetchExamPapers = async () => {
       try {
-        const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
         const colgId = adminProfile?.colg_id;
         
         if (!colgId) {
@@ -32,6 +86,11 @@ function ExamPapers() {
 
         const response = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
         if (!response.ok) {
+          if (response.status === 401) {
+            // Session expired
+            handleLogout();
+            return;
+          }
           throw new Error('Failed to fetch exam papers');
         }
         
@@ -46,13 +105,14 @@ function ExamPapers() {
     };
 
     fetchExamPapers();
-  }, []);
+  }, [adminProfile]);
 
   // Fetch courses for the college with their IDs
   useEffect(() => {
+    if (!adminProfile) return;
+    
     const fetchCourses = async () => {
       try {
-        const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
         const colgId = adminProfile?.colg_id;
         
         if (!colgId) {
@@ -75,7 +135,16 @@ function ExamPapers() {
     };
 
     fetchCourses();
-  }, []);
+  }, [adminProfile]);
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("adminProfile");
+    localStorage.removeItem("tokenExpiration");
+    localStorage.removeItem("adminToken");
+    navigate("/");
+  };
 
   // Handle file change - Updated to only accept JSON files
   const handleFileChange = (e) => {
@@ -108,15 +177,18 @@ function ExamPapers() {
       alert("Please select a file, enter a title, and select a course");
       return;
     }
+    
+    // Verify admin profile is still valid
+    if (!adminProfile || !adminProfile.colg_id) {
+      setError("Session expired. Please log in again.");
+      handleLogout();
+      return;
+    }
+    
     setUploading(true);
     
     try {
-      const adminProfile = JSON.parse(localStorage.getItem('adminProfile') || '{}');
-      const colgId = adminProfile?.colg_id;
-      
-      if (!colgId) {
-        throw new Error("College ID not found");
-      }
+      const colgId = adminProfile.colg_id;
       
       // Convert file to base64
       const reader = new FileReader();
@@ -144,6 +216,11 @@ function ExamPapers() {
         });
         
         if (!response.ok) {
+          if (response.status === 401) {
+            // Session expired
+            handleLogout();
+            return;
+          }
           const errorData = await response.json();
           throw new Error(errorData.error || 'Failed to upload exam paper');
         }
@@ -188,6 +265,11 @@ function ExamPapers() {
       });
 
       if (!response.ok) {
+        if (response.status === 401) {
+          // Session expired
+          handleLogout();
+          return;
+        }
         throw new Error('Failed to delete exam paper');
       }
 
@@ -226,6 +308,31 @@ function ExamPapers() {
   const getCourseNameById = (courseId) => {
     const course = courses.find(c => c.id === courseId);
     return course ? course.name : 'N/A';
+  };
+
+  // Retry fetching data
+  const retryFetch = () => {
+    setLoading(true);
+    setError(null);
+    
+    // Re-check session
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+    const tokenExpiration = localStorage.getItem("tokenExpiration");
+    const adminProfileData = localStorage.getItem('adminProfile');
+    
+    if (isLoggedIn !== "true" || (tokenExpiration && new Date(tokenExpiration) <= new Date()) || !adminProfileData) {
+      handleLogout();
+      return;
+    }
+    
+    try {
+      const profile = JSON.parse(adminProfileData);
+      setAdminProfile(profile);
+    } catch (e) {
+      console.error("Error parsing admin profile:", e);
+      setError("Invalid admin profile");
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -275,7 +382,8 @@ function ExamPapers() {
             <div className="error-container">
               <i className="fa-solid fa-exclamation-triangle"></i>
               <p>{error}</p>
-              <button onClick={() => window.location.reload()}>Try Again</button>
+              <button onClick={retryFetch}>Try Again</button>
+              <button onClick={handleLogout} className="logout-btn">Back to Login</button>
             </div>
           </main>
         </div>

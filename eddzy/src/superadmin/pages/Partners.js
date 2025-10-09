@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col } from 'react-bootstrap';
+import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col, Container } from 'react-bootstrap';
 import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity, FaCheck } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
@@ -346,61 +346,93 @@ const Partners = () => {
   };
 
   const updatePartner = async (e) => {
-    e.preventDefault();
-    setEditLoading(true);
+  e.preventDefault();
+  setEditLoading(true);
+  
+  try {
+    const token = getAuthToken();
     
-    try {
-      const token = getAuthToken();
-      
-      // Format the college commissions data
-      const formattedPartnerColleges = selectedColleges.map(collegeId => {
-        const college = colleges.find(c => c.id === collegeId);
-        return {
-          collegeId,
-          collegeName: college?.name || '',
-          commissionRanges: (collegeRanges[collegeId] || []).map(range => {
-            const [min, max] = range.range.split(':');
-            return {
-              min: parseInt(min) || 0,
-              max: max === '∞' ? null : parseInt(max) || null,
-              commission: parseFloat(range.commission) || 0
-            };
-          })
-        };
-      });
-      
-      const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          ...editingPartner,
-          college_commissions: formattedPartnerColleges
+    // Format the college commissions data
+    const formattedPartnerColleges = selectedColleges.map(collegeId => {
+      const college = colleges.find(c => c.id === collegeId);
+      return {
+        collegeId,
+        collegeName: college?.name || '',
+        commissionRanges: (collegeRanges[collegeId] || []).map(range => {
+          const [min, max] = range.range.split(':');
+          return {
+            min: parseInt(min) || 0,
+            max: max === '∞' ? null : parseInt(max) || null,
+            commission: parseFloat(range.commission) || 0
+          };
         })
-      });
+      };
+    });
+    
+    // Prepare update data
+    const updateData = {
+      ...editingPartner,
+      college_commissions: formattedPartnerColleges
+    };
+    
+    // Check if referral_id is being changed
+    const originalPartner = partners.find(p => p.id === editingPartner.id);
+    const isReferralIdChanged = originalPartner && originalPartner.referral_id !== editingPartner.referral_id;
+    
+    // If referral_id is changed, add a confirmation step
+    if (isReferralIdChanged) {
+      const confirmChange = window.confirm(
+        `Are you sure you want to change the referral ID from "${originalPartner.referral_id}" to "${editingPartner.referral_id}"?\n\n` +
+        `This will:\n` +
+        `1. Check that the new referral ID exists in the referrals table for email: ${editingPartner.email}\n` +
+        `2. Update the partner record\n\n` +
+        `Note: This operation cannot be undone.`
+      );
       
-      const data = await response.json();
-      
-      if (data.success) {
-        setPartners(partners.map(p => 
-          p.id === editingPartner.id ? { 
-            ...editingPartner, 
-            college_commissions: formattedPartnerColleges 
-          } : p
-        ));
-        setShowEditModal(false);
-      } else {
-        setError(data.message || 'Failed to update partner');
+      if (!confirmChange) {
+        setEditLoading(false);
+        return;
       }
-    } catch (err) {
-      setError('An error occurred while updating partner');
-    } finally {
-      setEditLoading(false);
     }
-  };
-
+    
+    // Instead of using ID, we'll use email to identify the partner for referral update
+    const response = await fetch(`${BASE_URL}/api/partners/email/${encodeURIComponent(editingPartner.email)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(updateData)
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      // Update the partners list with the new data
+      setPartners(partners.map(p => 
+        p.id === editingPartner.id ? { 
+          ...editingPartner, 
+          college_commissions: formattedPartnerColleges 
+        } : p
+      ));
+      
+      // Show success message
+      alert('Partner updated successfully!');
+      setShowEditModal(false);
+    } else {
+      // Display more detailed error message
+      const errorMessage = data.message || 'Failed to update partner';
+      setError(errorMessage);
+      alert(`Error: ${errorMessage}`);
+    }
+  } catch (err) {
+    console.error('Update partner error:', err);
+    setError('An error occurred while updating partner');
+    alert('An unexpected error occurred. Please try again.');
+  } finally {
+    setEditLoading(false);
+  }
+};
   // Handle status change
   const handleStatusChange = async (partnerId, newStatus) => {
     setUpdatingStatus(prev => ({ ...prev, [partnerId]: true }));
@@ -765,33 +797,26 @@ const Partners = () => {
 
   // College selection handlers
   const handleCollegeCheckboxChange = (collegeId) => {
-    setSelectedColleges(prev => {
-      const isSelected = prev.includes(collegeId);
-      let newSelection;
-      
-      if (isSelected) {
-        // Remove college from selection
-        newSelection = prev.filter(id => id !== collegeId);
-        
-        // Remove ranges for this college
-        setCollegeRanges(prevRanges => {
-          const newRanges = { ...prevRanges };
-          delete newRanges[collegeId];
-          return newRanges;
-        });
-      } else {
-        // Add college to selection
-        newSelection = [...prev, collegeId];
-        
-        // Initialize ranges for this college
-        setCollegeRanges(prevRanges => ({
-          ...prevRanges,
-          [collegeId]: [{ range: '', commission: '' }]
-        }));
-      }
-      
-      return newSelection;
-    });
+    const isSelected = selectedColleges.includes(collegeId);
+    
+    if (isSelected) {
+      // Remove college from selection
+      setSelectedColleges(prev => prev.filter(id => id !== collegeId));
+      // Remove ranges for this college
+      setCollegeRanges(prevRanges => {
+        const newRanges = { ...prevRanges };
+        delete newRanges[collegeId];
+        return newRanges;
+      });
+    } else {
+      // Add college to selection
+      setSelectedColleges(prev => [...prev, collegeId]);
+      // Initialize ranges for this college
+      setCollegeRanges(prevRanges => ({
+        ...prevRanges,
+        [collegeId]: [{ range: '', commission: '' }]
+      }));
+    }
   };
 
   const handleCollegeRangeChange = (collegeId, index, field, value) => {
@@ -1110,170 +1135,181 @@ const Partners = () => {
   };
 
   return (
-    <div className="p-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h3>Partners Management</h3>
-        {activeTab === 'partners' && (
-          <Button variant="primary" onClick={() => setShowEmailModal(true)}>
-            <FaEnvelope className="me-2" /> Add Partner
-          </Button>
-        )}
-        {activeTab === 'payments' && (
-          <Button variant="primary" onClick={handleAddPayment}>
-            <FaPlus className="me-2" /> Add Payment
-          </Button>
-        )}
-      </div>
-
-      {error && <Alert variant="danger">{error}</Alert>}
-
-      <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
-        <Tab eventKey="partners" title="Partners">
-          {loading ? (
-            <div className="text-center">
-              <Spinner animation="border" />
-            </div>
-          ) : (
-            <Card>
-              <Card.Body>
-                <Table responsive striped bordered hover>
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Name</th>
-                      <th>Email</th>
-                      <th>Phone</th>
-                      <th>Referral ID</th>
-                      <th>Status</th>
-                      <th>Registered At</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {partners.map((partner) => (
-                      <tr key={partner.id}>
-                        <td>{partner.id}</td>
-                        <td>{partner.name}</td>
-                        <td>{partner.email}</td>
-                        <td>{partner.phone}</td>
-                        <td>{partner.referral_id}</td>
-                        <td>
-                          {updatingStatus[partner.id] ? (
-                            <Spinner animation="border" size="sm" />
-                          ) : (
-                            <Form.Select
-                              size="sm"
-                              value={partner.status || 'Active'}
-                              onChange={(e) => handleStatusChange(partner.id, e.target.value)}
-                              style={{ width: '100px' }}
-                            >
-                              <option value="Active">Active</option>
-                              <option value="Hold">Hold</option>
-                              <option value="Blocked">Blocked</option>
-                            </Form.Select>
-                          )}
-                        </td>
-                        <td>{new Date(partner.created_at).toLocaleDateString()}</td>
-                        <td>
-                          <Button 
-                            variant="outline-info" 
-                            size="sm"
-                            className="me-2"
-                            onClick={() => handleViewClick(partner)}
-                          >
-                            <FaEye /> View
-                          </Button>
-                          <Button 
-                            variant="outline-primary" 
-                            size="sm"
-                            onClick={() => handleEditClick(partner)}
-                          >
-                            <FaEdit /> Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-                {partners.length === 0 && (
-                  <p className="text-center text-muted">No partners found.</p>
-                )}
-              </Card.Body>
-            </Card>
-          )}
-        </Tab>
-        
-        <Tab eventKey="payments" title="Payments">
-          <Card className="shadow-sm">
-            <Card.Body>
-              <div className="table-responsive">
-                <Table striped bordered hover className="payment-table">
-                  <thead className="table-light">
-                    <tr>
-                      <th>Transaction ID</th>
-                      <th>Partner</th>
-                      <th>Partner Email</th>
-                      <th>Partner Ref ID</th>
-                      <th>Month</th>
-                      <th>Method</th>
-                      <th className="text-end">Total Amount</th>
-                      <th className="text-end">Paid Amount</th>
-                      <th>Status</th>
-                      <th>Date</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {payments.map((payment) => (
-                      <tr key={payment.id}>
-                        <td className="text-truncate" style={{ maxWidth: '120px' }}>{payment.transaction_id}</td>
-                        <td>{payment.partner_name || 'N/A'}</td>
-                        <td className="text-truncate" style={{ maxWidth: '180px' }}>{payment.partner_email || 'N/A'}</td>
-                        <td>{payment.partner_referral_id || 'N/A'}</td>
-                        <td>{payment.month}</td>
-                        <td>{payment.method}</td>
-                        <td className="text-end">₹{payment.amount}</td>
-                        <td className="text-end">₹{payment.paid_amount}</td>
-                        <td>
-                          <span className={`badge ${payment.status === 'Completed' ? 'bg-success' : payment.status === 'Pending' ? 'bg-warning' : 'bg-danger'}`}>
-                            {payment.status}
-                          </span>
-                        </td>
-                        <td>{new Date(payment.date).toLocaleDateString()}</td>
-                        <td>
-                          <div className="d-flex gap-1">
-                            <Button 
-                              variant="outline-primary" 
-                              size="sm"
-                              onClick={() => handleEditPayment(payment)}
-                              title="Edit Payment"
-                            >
-                              <FaEdit />
-                            </Button>
-                            <Button 
-                              variant="outline-danger" 
-                              size="sm"
-                              onClick={() => handleDeletePayment(payment.id)}
-                              title="Delete Payment"
-                            >
-                              <FaTrash />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
-              {payments.length === 0 && (
-                <div className="text-center py-4">
-                  <p className="text-muted">No payments found.</p>
-                </div>
+    <Container fluid className="p-3 p-md-4">
+      <Row className="mb-4">
+        <Col>
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+            <h3 className="mb-3 mb-md-0">Partners Management</h3>
+            <div className="d-flex gap-2">
+              {activeTab === 'partners' && (
+                <Button variant="primary" onClick={() => setShowEmailModal(true)}>
+                  <FaEnvelope className="me-2" /> Add Partner
+                </Button>
               )}
-            </Card.Body>
-          </Card>
-        </Tab>
-      </Tabs>
+              {activeTab === 'payments' && (
+                <Button variant="primary" onClick={handleAddPayment}>
+                  <FaPlus className="me-2" /> Add Payment
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {error && <Alert variant="danger">{error}</Alert>}
+
+          <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
+            <Tab eventKey="partners" title="Partners">
+              {loading ? (
+                <div className="text-center py-5">
+                  <Spinner animation="border" />
+                </div>
+              ) : (
+                <Card>
+                  <Card.Body className="p-0">
+                    <div className="table-responsive">
+                      <Table striped bordered hover className="mb-0">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Referral ID</th>
+                            <th>Status</th>
+                            <th>Registered At</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {partners.map((partner) => (
+                            <tr key={partner.id}>
+                              <td>{partner.id}</td>
+                              <td>{partner.name}</td>
+                              <td>{partner.email}</td>
+                              <td>{partner.phone}</td>
+                              <td>{partner.referral_id}</td>
+                              <td>
+                                {updatingStatus[partner.id] ? (
+                                  <Spinner animation="border" size="sm" />
+                                ) : (
+                                  <Form.Select
+                                    size="sm"
+                                    value={partner.status || 'Active'}
+                                    onChange={(e) => handleStatusChange(partner.id, e.target.value)}
+                                    style={{ width: '100px' }}
+                                  >
+                                    <option value="Active">Active</option>
+                                    <option value="Hold">Hold</option>
+                                    <option value="Blocked">Blocked</option>
+                                  </Form.Select>
+                                )}
+                              </td>
+                              <td>{new Date(partner.created_at).toLocaleDateString()}</td>
+                              <td>
+                                <div className="d-flex gap-1 flex-wrap">
+                                  <Button 
+                                    variant="outline-info" 
+                                    size="sm"
+                                    onClick={() => handleViewClick(partner)}
+                                  >
+                                    <FaEye /> View
+                                  </Button>
+                                  <Button 
+                                    variant="outline-primary" 
+                                    size="sm"
+                                    onClick={() => handleEditClick(partner)}
+                                  >
+                                    <FaEdit /> Edit
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                    {partners.length === 0 && (
+                      <div className="p-4 text-center text-muted">
+                        No partners found.
+                      </div>
+                    )}
+                  </Card.Body>
+                </Card>
+              )}
+            </Tab>
+            
+            <Tab eventKey="payments" title="Payments">
+              <Card className="shadow-sm">
+                <Card.Body className="p-0">
+                  <div className="table-responsive">
+                    <Table striped bordered hover className="payment-table mb-0">
+                      <thead className="table-light">
+                        <tr>
+                          <th>Transaction ID</th>
+                          <th>Partner</th>
+                          <th>Partner Email</th>
+                          <th>Partner Ref ID</th>
+                          <th>Month</th>
+                          <th>Method</th>
+                          <th className="text-end">Total Amount</th>
+                          <th className="text-end">Paid Amount</th>
+                          <th>Status</th>
+                          <th>Date</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {payments.map((payment) => (
+                          <tr key={payment.id}>
+                            <td className="text-truncate" style={{ maxWidth: '120px' }}>{payment.transaction_id}</td>
+                            <td>{payment.partner_name || 'N/A'}</td>
+                            <td className="text-truncate" style={{ maxWidth: '180px' }}>{payment.partner_email || 'N/A'}</td>
+                            <td>{payment.partner_referral_id || 'N/A'}</td>
+                            <td>{payment.month}</td>
+                            <td>{payment.method}</td>
+                            <td className="text-end">₹{payment.amount}</td>
+                            <td className="text-end">₹{payment.paid_amount}</td>
+                            <td>
+                              <span className={`badge ${payment.status === 'Completed' ? 'bg-success' : payment.status === 'Pending' ? 'bg-warning' : 'bg-danger'}`}>
+                                {payment.status}
+                              </span>
+                            </td>
+                            <td>{new Date(payment.date).toLocaleDateString()}</td>
+                            <td>
+                              <div className="d-flex gap-1">
+                                <Button 
+                                  variant="outline-primary" 
+                                  size="sm"
+                                  onClick={() => handleEditPayment(payment)}
+                                  title="Edit Payment"
+                                >
+                                  <FaEdit />
+                                </Button>
+                                <Button 
+                                  variant="outline-danger" 
+                                  size="sm"
+                                  onClick={() => handleDeletePayment(payment.id)}
+                                  title="Delete Payment"
+                                >
+                                  <FaTrash />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                  {payments.length === 0 && (
+                    <div className="p-4 text-center text-muted">
+                      No payments found.
+                    </div>
+                  )}
+                </Card.Body>
+              </Card>
+            </Tab>
+          </Tabs>
+        </Col>
+      </Row>
 
       {/* Email Modal */}
       <Modal show={showEmailModal} onHide={() => setShowEmailModal(false)}>
@@ -1353,8 +1389,8 @@ const Partners = () => {
         <Modal.Body>
           <Form onSubmit={updatePartner}>
             {/* Existing partner edit form fields */}
-            <div className="row">
-              <div className="col-md-6">
+            <Row className="mb-3">
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Name</Form.Label>
                   <Form.Control
@@ -1365,8 +1401,8 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
+              </Col>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Email</Form.Label>
                   <Form.Control
@@ -1377,11 +1413,11 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-            </div>
+              </Col>
+            </Row>
             
-            <div className="row">
-              <div className="col-md-6">
+            <Row className="mb-3">
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Phone</Form.Label>
                   <Form.Control
@@ -1392,8 +1428,8 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
+              </Col>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Referral ID</Form.Label>
                   <Form.Control
@@ -1404,11 +1440,11 @@ const Partners = () => {
                     required
                   />
                 </Form.Group>
-              </div>
-            </div>
+              </Col>
+            </Row>
             
-            <div className="row">
-              <div className="col-md-6">
+            <Row className="mb-3">
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Company Name</Form.Label>
                   <Form.Control
@@ -1418,8 +1454,8 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
+              </Col>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Company Type</Form.Label>
                   <Form.Control
@@ -1429,22 +1465,11 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
-            </div>
+              </Col>
+            </Row>
             
-            <div className="row">
-              {/* <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Contact Person</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="contact_person"
-                    value={editingPartner.contact_person || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </div> */}
-              <div className="col-md-6">
+            <Row className="mb-3">
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Contact Mobile</Form.Label>
                   <Form.Control
@@ -1454,11 +1479,11 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
-            </div>
+              </Col>
+            </Row>
             
-            <div className="row">
-              <div className="col-md-6">
+            <Row className="mb-3">
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Registered Office</Form.Label>
                   <Form.Control
@@ -1468,8 +1493,8 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
-              <div className="col-md-6">
+              </Col>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Branch Office</Form.Label>
                   <Form.Control
@@ -1479,22 +1504,8 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
-            </div>
-            
-            {/* <div className="row">
-              <div className="col-md-6">
-                <Form.Group className="mb-3">
-                  <Form.Label>Partner Reference Number</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="partner_reference_number"
-                    value={editingPartner.partner_reference_number || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </div>
-            </div> */}
+              </Col>
+            </Row>
             
             {/* College Assignment Section */}
             <div className="mt-4">
@@ -1547,6 +1558,7 @@ const Partners = () => {
                           <th>Range</th>
                           <th>Commission (%)</th>
                           <th style={{ width: '80px' }}>Action</th>
+                          <th style={{ width: '80px' }}>Remove</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1606,6 +1618,18 @@ const Partners = () => {
                                   </Button>
                                 )}
                               </td>
+                              {index === 0 && (
+                                <td rowSpan={ranges.length}>
+                                  <Button 
+                                    variant="outline-danger" 
+                                    size="sm"
+                                    onClick={() => removeCollege(collegeId)}
+                                    title="Remove College"
+                                  >
+                                    <FaTrash />
+                                  </Button>
+                                </td>
+                              )}
                             </tr>
                           ));
                         })}
@@ -1928,68 +1952,70 @@ const Partners = () => {
               <Tab eventKey="users" title="Users">
                 <div className="partner-users">
                   <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
-                  <Table responsive striped bordered hover>
-                    <thead>
-                      <tr>
-                        <th>User ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>University</th>
-                        <th>Course Name</th>
-                        <th>Amount</th>
-                        <th>Commission Rate</th>
-                        <th>Partner Amount</th>
-                        <th>Date Joined</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {partnerStudents.length > 0 ? (
-                        partnerStudents.map((student) => (
-                          <tr key={student.id}>
-                            <td>{student.id}</td>
-                            <td>{student.name}</td>
-                            <td>{student.email}</td>
-                            <td>{student.university}</td>
-                            <td>{student.course}</td>
-                            <td>${Number(student.amount || 0).toLocaleString()}</td>
-                            <td>{student.commissionRate || 0}%</td>
-                            <td>${Number(student.partnerAmount || 0).toLocaleString()}</td>
-                            <td>{new Date(student.date_joined).toLocaleDateString()}</td>
-                          </tr>
-                        ))
-                      ) : (
+                  <div className="table-responsive">
+                    <Table striped bordered hover>
+                      <thead>
                         <tr>
-                          <td colSpan="8" className="text-center text-muted py-3">
-                            No students found for this partner
-                          </td>
+                          <th>User ID</th>
+                          <th>Name</th>
+                          <th>Email</th>
+                          <th>University</th>
+                          <th>Course Name</th>
+                          <th>Amount</th>
+                          <th>Commission Rate</th>
+                          <th>Partner Amount</th>
+                          <th>Date Joined</th>
                         </tr>
-                      )}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td colSpan={5}><strong>Total</strong></td>
-                        <td>
-                          <strong>
-                            ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
-                          </strong>
-                        </td>
-                        <td></td>
-                        <td>
-                          <strong>
-                            ${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
-                          </strong>
-                        </td>
-                        <td></td>
-                      </tr>
-                    </tfoot>
-                  </Table>
+                      </thead>
+                      <tbody>
+                        {partnerStudents.length > 0 ? (
+                          partnerStudents.map((student) => (
+                            <tr key={student.id}>
+                              <td>{student.id}</td>
+                              <td>{student.name}</td>
+                              <td>{student.email}</td>
+                              <td>{student.university}</td>
+                              <td>{student.course}</td>
+                              <td>${Number(student.amount || 0).toLocaleString()}</td>
+                              <td>{student.commissionRate || 0}%</td>
+                              <td>${Number(student.partnerAmount || 0).toLocaleString()}</td>
+                              <td>{new Date(student.date_joined).toLocaleDateString()}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="8" className="text-center text-muted py-3">
+                              No students found for this partner
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colSpan={5}><strong>Total</strong></td>
+                          <td>
+                            <strong>
+                              ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
+                            </strong>
+                          </td>
+                          <td></td>
+                          <td>
+                            <strong>
+                              ${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
+                            </strong>
+                          </td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </Table>
+                  </div>
                 </div>
               </Tab>
             </Tabs>
           )}
         </Modal.Body>
       </Modal>
-    </div>
+    </Container>
   );
 };
 

@@ -3,6 +3,8 @@ const router = express.Router();
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 
+
+
 module.exports = (db) => {
   const router = express.Router();
   
@@ -72,64 +74,153 @@ module.exports = (db) => {
     });
   });
 
-  // POST /api/send-user-notification - send notification to admin or student and store in admin_notifications
-  router.post('/send-user-notification', async (req, res) => {
-    const { recipients, subject, message, sender, toType } = req.body;
-    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !message || !sender) {
-      return res.status(400).json({ msg: 'recipients, subject, message, sender required' });
+  // Add this route to your notifications.js file after the existing routes
+
+// GET /api/admin-notifications/superadmin - fetch admin notifications for superadmin view
+router.get('/admin-notifications/superadmin', (req, res) => {
+  const sql = `
+    SELECT 
+      n.id,
+      n.subject,
+      n.body,
+      n.sender,
+      n.created_at,
+      COUNT(nr.id) as total_recipients,
+      COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
+      COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
+    FROM admin_notifications n
+    LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
+    WHERE n.status = 'sent'
+    GROUP BY n.id
+    ORDER BY n.created_at DESC
+  `;
+  
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.error('Error fetching admin notifications for superadmin:', err);
+      return res.status(500).json({ msg: 'Server error' });
     }
-    try {
-      // Determine status: if admin is sending to student, use 'sent', else 'received'
-      let status = 'received';
-      if (toType === 'student') {
-        status = 'sent';
-      }
-      // Fallback: if sender contains 'admin' (case-insensitive), treat as admin
-      if (!toType && typeof sender === 'string' && sender.toLowerCase().includes('admin')) {
-        status = 'sent';
-      }
-
-      const notificationSql = `
-        INSERT INTO admin_notifications (subject, body, sender, status)
-        VALUES (?, ?, ?, ?)
-      `;
-      const notificationResult = await new Promise((resolve, reject) => {
-        db.query(notificationSql, [subject, message, sender, status], (err, result) => {
-          if (err) reject(err);
-          else resolve(result);
-        });
-      });
-      const notificationId = notificationResult.insertId;
-
-      // 2. Create admin_notification_recipients records
-      const recipientPromises = recipients.map(recipient => {
-        return new Promise((resolve, reject) => {
-          const recipientSql = `
-            INSERT INTO admin_notification_recipients 
-            (notification_id, recipient_email, recipient_name, status)
-            VALUES (?, ?, ?, 'pending')
-          `;
-          db.query(recipientSql, [notificationId, recipient.email, recipient.name], (err) => {
-            if (err) reject(err);
-            else resolve();
-          });
-        });
-      });
-      await Promise.all(recipientPromises);
-
-      // 3. Send emails in background (optional, can be skipped if not needed)
-      sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
-
-      res.json({
-        msg: 'Notification sent and stored in admin database',
-        notificationId,
-        totalRecipients: recipients.length
-      });
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      res.status(500).json({ msg: 'Server error' });
-    }
+    
+    // Format the results for the frontend
+    const formattedResults = results.map(notification => ({
+      id: `admin_${notification.id}`,
+      subject: notification.subject,
+      body: notification.body,
+      sender: notification.sender, // This will show the admin email
+      type: 'received',
+      total_recipients: notification.total_recipients,
+      sent_count: notification.sent_count,
+      failed_count: notification.failed_count,
+      created_at: notification.created_at,
+      status: 'received'
+    }));
+    
+    res.json(formattedResults);
   });
+});
+
+  router.get('/superadmin-emails', (req, res) => {
+    console.log('Fetching superadmin emails...');
+    
+    const sql = 'SELECT id, email, username as name FROM superadmin WHERE email IS NOT NULL AND email != ""';
+    
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('Error fetching superadmin emails:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      console.log(`Found ${results.length} superadmin emails:`, results);
+      
+      // If no superadmins found, return empty array instead of error
+      res.json(results);
+    });
+  });
+// POST /api/send-user-notification - simplified version without recipient_type
+router.post('/send-user-notification', async (req, res) => {
+  console.log('Received send-user-notification request:', req.body);
+  
+  const { recipients, subject, message, sender, toType } = req.body;
+  
+  // Validate required fields
+  if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
+    console.error('Invalid recipients:', recipients);
+    return res.status(400).json({ msg: 'Valid recipients array is required' });
+  }
+  if (!subject || !message || !sender) {
+    console.error('Missing required fields:', { subject, message, sender });
+    return res.status(400).json({ msg: 'subject, message, and sender are required' });
+  }
+
+  try {
+    // Simple insert without recipient_type
+    const notificationSql = `
+      INSERT INTO admin_notifications (subject, body, sender, status)
+      VALUES (?, ?, ?, 'sent')
+    `;
+    
+    const notificationResult = await new Promise((resolve, reject) => {
+      db.query(notificationSql, [subject, message, sender], (err, result) => {
+        if (err) {
+          console.error('Error inserting into admin_notifications:', err);
+          reject(err);
+        } else {
+          console.log('Notification inserted with ID:', result.insertId);
+          resolve(result);
+        }
+      });
+    });
+    
+    const notificationId = notificationResult.insertId;
+
+    // Create recipient records
+    console.log(`Creating recipient records for ${recipients.length} recipients`);
+    
+    const recipientPromises = recipients.map(recipient => {
+      return new Promise((resolve, reject) => {
+        const recipientSql = `
+          INSERT INTO admin_notification_recipients 
+          (notification_id, recipient_email, recipient_name, status)
+          VALUES (?, ?, ?, 'pending')
+        `;
+        
+        const recipientEmail = recipient.email || '';
+        const recipientName = recipient.name || 'Unknown';
+        
+        db.query(recipientSql, [notificationId, recipientEmail, recipientName], (err) => {
+          if (err) {
+            console.error('Error inserting recipient:', err);
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+    });
+
+    await Promise.all(recipientPromises);
+    
+    console.log('All recipient records created successfully');
+
+    // Send emails in background
+    sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
+
+    res.json({
+      msg: 'Notification sent and stored successfully',
+      notificationId,
+      totalRecipients: recipients.length,
+      recipientType: toType || 'student'
+    });
+
+  } catch (error) {
+    console.error('Error in send-user-notification:', error);
+    
+    res.status(500).json({ 
+      msg: 'Server error: ' + error.message,
+      code: error.code 
+    });
+  }
+});
 
   // GET /api/admin-notifications - fetch all sent admin notifications
   router.get('/admin-notifications', (req, res) => {
@@ -701,67 +792,86 @@ router.get('/all-notifications', (req, res) => {
   return router;
 };
 
+// GET /api/superadmin-emails - fetch all superadmin emails
 // Background email sending function for admin notifications
 async function sendAdminEmailsInBackground(db, notificationId, recipients, subject, body) {
+  console.log(`Starting background email sending for notification ${notificationId}`);
+  
   // Only send emails if email credentials are configured
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('Email credentials not configured. Skipping email sending.');
+    console.log('Email credentials not configured. Marking all as sent for demo.');
     
     // Mark all as sent for demo purposes
     recipients.forEach(recipient => {
       db.query(
         'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
-        [notificationId, recipient.email]
+        [notificationId, recipient.email],
+        (err) => {
+          if (err) console.error('Error updating recipient status:', err);
+          else console.log(`Marked as sent: ${recipient.email}`);
+        }
       );
     });
     return;
   }
   
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  });
-  
-  for (const recipient of recipients) {
-    try {
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: recipient.email,
-        subject: subject,
-        html: `
-          <h2>${subject}</h2>
-          <p>${body.replace(/\n/g, '<br>')}</p>
-          <hr>
-          <p><strong>Recipient:</strong> ${recipient.name}</p>
-        `
-      };
-      
-      await transporter.sendMail(mailOptions);
-      
-      // Update recipient status to sent
-      db.query(
-        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
-        [notificationId, recipient.email]
-      );
-    } catch (error) {
-      console.error(`Failed to send email to ${recipient.email}:`, error);
-      
-      // Update recipient status to failed
-      db.query(
-        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
-        [error.message.substring(0, 255), notificationId, recipient.email]
-      );
-    
-      console.error(`Failed to send email to ${recipient.email}:`, error);
-      
-      // Update recipient status to failed
-      db.query(
-        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
-        [error.message.substring(0, 255), notificationId, recipient.email]
-      );
+  try {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+
+    // Verify transporter configuration
+    await transporter.verify();
+    console.log('Email transporter verified successfully');
+
+    for (const recipient of recipients) {
+      try {
+        console.log(`Sending email to: ${recipient.email}`);
+        
+        const mailOptions = {
+          from: process.env.EMAIL_USER,
+          to: recipient.email,
+          subject: subject,
+          html: `
+            <h2>${subject}</h2>
+            <p>${body.replace(/\n/g, '<br>')}</p>
+            <hr>
+            <p><strong>Recipient:</strong> ${recipient.name}</p>
+            <p><strong>Sent by:</strong> ${process.env.EMAIL_USER}</p>
+          `
+        };
+        
+        await transporter.sendMail(mailOptions);
+        
+        // Update recipient status to sent
+        db.query(
+          'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+          [notificationId, recipient.email],
+          (err) => {
+            if (err) console.error('Error updating sent status:', err);
+            else console.log(`Marked as sent: ${recipient.email}`);
+          }
+        );
+      } catch (error) {
+        console.error(`Failed to send email to ${recipient.email}:`, error);
+        
+        // Update recipient status to failed
+        db.query(
+          'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+          [error.message.substring(0, 255), notificationId, recipient.email],
+          (err) => {
+            if (err) console.error('Error updating failed status:', err);
+          }
+        );
+      }
     }
+    
+    console.log('Background email sending completed');
+  } catch (error) {
+    console.error('Error in background email sending:', error);
   }
 }
