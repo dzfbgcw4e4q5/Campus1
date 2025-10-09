@@ -8,6 +8,10 @@ const PartnerNotifications = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [partnerId, setPartnerId] = useState(null);
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [content, setContent] = useState('');
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     try {
@@ -54,6 +58,42 @@ const PartnerNotifications = () => {
 
   const handleLoginRedirect = () => {
     navigate("/partner-login");
+  };
+
+  const handleSend = async () => {
+    if (!subject.trim() || !content.trim()) {
+      alert('Please fill all fields');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const response = await fetch(`${BASE_URL}/api/partner-notifications/send-partner`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender_id: partnerId,
+          subject: subject.trim(),
+          body: content.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        alert('Notification sent successfully');
+        setShowSendModal(false);
+        setSubject('');
+        setContent('');
+      } else {
+        alert('Failed to send notification');
+      }
+    } catch (err) {
+      console.error('Error sending notification:', err);
+      alert('Error sending notification');
+    } finally {
+      setSending(false);
+    }
   };
 
   const styles = {
@@ -154,6 +194,84 @@ const PartnerNotifications = () => {
       fontSize: "14px",
       cursor: "pointer",
     },
+    sendButton: {
+      padding: '8px 16px',
+      background: '#1890ff',
+      color: 'white',
+      border: 'none',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      fontSize: '14px',
+      marginRight: '10px',
+    },
+    modalOverlay: {
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 1000,
+    },
+    modal: {
+      background: 'white',
+      padding: '20px',
+      borderRadius: '8px',
+      width: '500px',
+      maxWidth: '90%',
+    },
+    formGroup: {
+      marginBottom: '15px',
+    },
+    label: {
+      display: 'block',
+      marginBottom: '5px',
+      fontWeight: '500',
+    },
+    select: {
+      width: '100%',
+      padding: '8px',
+      border: '1px solid #d9d9d9',
+      borderRadius: '4px',
+      height: '100px',
+    },
+    input: {
+      width: '100%',
+      padding: '8px',
+      border: '1px solid #d9d9d9',
+      borderRadius: '4px',
+    },
+    textarea: {
+      width: '100%',
+      padding: '8px',
+      border: '1px solid #d9d9d9',
+      borderRadius: '4px',
+      height: '100px',
+      resize: 'vertical',
+    },
+    modalActions: {
+      display: 'flex',
+      justifyContent: 'flex-end',
+      gap: '10px',
+    },
+    cancelButton: {
+      padding: '8px 16px',
+      background: '#f5f5f5',
+      border: '1px solid #d9d9d9',
+      borderRadius: '4px',
+      cursor: 'pointer',
+    },
+    sendModalButton: {
+      padding: '8px 16px',
+      background: '#1890ff',
+      color: 'white',
+      border: 'none',
+      borderRadius: '4px',
+      cursor: 'pointer',
+    },
     
     /* Mobile styles */
     "@media (max-width: 768px)": {
@@ -216,6 +334,7 @@ const PartnerNotifications = () => {
       <div style={styles.header}>
         <h2>Partner Notifications</h2>
         <div style={styles.headerActions}>
+          <button onClick={() => setShowSendModal(true)} style={styles.sendButton}>Send Notification</button>
           <span style={styles.unreadCount}>
             {notifications.length} notification{notifications.length !== 1 ? 's' : ''}
           </span>
@@ -260,6 +379,26 @@ const PartnerNotifications = () => {
           <p style={styles.noNotificationsText}>
             You're all caught up! When you have notifications, they'll appear here.
           </p>
+        </div>
+      )}
+
+      {showSendModal && (
+        <div style={styles.modalOverlay}>
+          <div style={styles.modal}>
+            <h3>Send Notification</h3>
+            <div style={styles.formGroup}>
+              <label>Subject:</label>
+              <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} style={styles.input} />
+            </div>
+            <div style={styles.formGroup}>
+              <label>Content:</label>
+              <textarea value={content} onChange={(e) => setContent(e.target.value)} style={styles.textarea} />
+            </div>
+            <div style={styles.modalActions}>
+              <button onClick={() => setShowSendModal(false)} style={styles.cancelButton}>Cancel</button>
+              <button onClick={handleSend} disabled={sending} style={styles.sendModalButton}>{sending ? 'Sending...' : 'Send'}</button>
+            </div>
+          </div>
         </div>
       )}
     </div>

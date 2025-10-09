@@ -19,7 +19,7 @@ module.exports = (db) => {
   `);
   
   db.query(`
-    CREATE TABLE IF NOT EXISTS admin_notification_recipients (
+    CREATE TABLE IF NOT EXISTS admin_notification_recipient (
       id INT PRIMARY KEY AUTO_INCREMENT,
       notification_id INT NOT NULL,
       recipient_email VARCHAR(255) NOT NULL,
@@ -58,6 +58,20 @@ module.exports = (db) => {
     )
   `);
 
+  // Create table for partner-to-partner notifications
+  db.query(`
+    CREATE TABLE IF NOT EXISTS partner_notifications (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      sender_id INT NOT NULL,
+      subject VARCHAR(255) NOT NULL,
+      body TEXT NOT NULL,
+      recipients JSON,
+      status ENUM('sent', 'draft') DEFAULT 'sent',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (sender_id) REFERENCES partners(id)
+    )
+  `);
+
   // ===== ROUTES FROM FIRST FILE =====
   
   // GET /api/enroll - list all enroll records
@@ -75,7 +89,7 @@ module.exports = (db) => {
   // POST /api/send-user-notification - send notification to admin or student and store in admin_notifications
   router.post('/send-user-notification', async (req, res) => {
     const { recipients, subject, message, sender, toType } = req.body;
-    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !message || !sender) {
+    if (!recipients || !Array.isArray(recipient) || recipients.length === 0 || !subject || !message || !sender) {
       return res.status(400).json({ msg: 'recipients, subject, message, sender required' });
     }
     try {
@@ -101,11 +115,11 @@ module.exports = (db) => {
       });
       const notificationId = notificationResult.insertId;
 
-      // 2. Create admin_notification_recipients records
+      // 2. Create admin_notification_recipient records
       const recipientPromises = recipients.map(recipient => {
         return new Promise((resolve, reject) => {
           const recipientSql = `
-            INSERT INTO admin_notification_recipients 
+            INSERT INTO admin_notification_recipient 
             (notification_id, recipient_email, recipient_name, status)
             VALUES (?, ?, ?, 'pending')
           `;
@@ -138,11 +152,11 @@ module.exports = (db) => {
     const whereClause = showAll ? '1' : "n.status = 'sent'";
     const sql = `
       SELECT n.*, 
-             COUNT(nr.id) as total_recipients,
+             COUNT(nr.id) as total_recipient,
              COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
              COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
       FROM admin_notifications n
-      LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
+      LEFT JOIN admin_notification_recipient nr ON n.id = nr.notification_id
       WHERE ${whereClause}
       GROUP BY n.id
       ORDER BY n.created_at DESC
@@ -379,7 +393,6 @@ module.exports = (db) => {
   });
 
 // GET /api/all-notifications - fetch all notifications (universities and partners)
-// GET /api/all-notifications - fetch all notifications (universities and partners)
 router.get('/all-notifications', (req, res) => {
   const { type } = req.query;
   
@@ -578,7 +591,7 @@ router.get('/all-notifications', (req, res) => {
           status
         });
       }
-      
+       
       res.json({
         msg: 'Notifications sent to partners',
         totalRecipients: selectedPartners.length,
@@ -594,14 +607,14 @@ router.get('/all-notifications', (req, res) => {
   router.get('/partner-notifications', (req, res) => {
     const partnerId = req.query.partnerId;
     if (!partnerId) return res.status(400).json({ msg: 'Partner ID is required' });
-    
+
     const sql = `
       SELECT id, subject, body, status, created_at
       FROM all_notifications
       WHERE recipient_type = 'partner' AND recipient_id = ?
       ORDER BY created_at DESC
     `;
-    
+
     db.query(sql, [partnerId], (err, results) => {
       if (err) {
         console.error('Error fetching partner notifications:', err);
@@ -609,6 +622,119 @@ router.get('/all-notifications', (req, res) => {
       }
       res.json(results);
     });
+  });
+
+  // POST /api/partner-notifications/send-partner - partner sends notification to all partners
+  router.post('/partner-notifications/send-partner', async (req, res) => {
+    const { sender_id, subject, body } = req.body;
+
+    if (!sender_id || !subject || !body) {
+      return res.status(400).json({ msg: 'sender_id, subject, and body are required' });
+    }
+
+    try {
+      // Get all partners
+      const partnersSql = 'SELECT id FROM partners ORDER BY id';
+      const allPartners = await new Promise((resolve, reject) => {
+        db.query(partnersSql, (err, results) => {
+          if (err) reject(err);
+          else resolve(results);
+        });
+      });
+
+      const recipientIds = allPartners.map(p => p.id);
+
+      // Insert into partner_notifications
+      const sql = `
+        INSERT INTO partner_notifications (sender_id, subject, body, recipients, status)
+        VALUES (?, ?, ?, ?, 'sent')
+      `;
+
+      const result = await new Promise((resolve, reject) => {
+        db.query(sql, [sender_id, subject, body, JSON.stringify(recipientIds)], (err, result) => {
+          if (err) reject(err);
+          else resolve(result);
+        });
+      });
+
+      // Fetch sender name
+      const senderSql = 'SELECT name FROM partners WHERE id = ?';
+      const senderResult = await new Promise((resolve, reject) => {
+        db.query(senderSql, [sender_id], (err, results) => {
+          if (err) reject(err);
+          else resolve(results);
+        });
+      });
+      const senderName = senderResult.length > 0 ? senderResult[0].name : 'Unknown Partner';
+
+      // Send notification email to ALL superadmins after successfully storing data
+      if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+        try {
+          // Fetch ALL superadmin emails from database (removed LIMIT 1)
+          const superadminSql = 'SELECT email FROM superadmin';
+          const superadminResults = await new Promise((resolve, reject) => {
+            db.query(superadminSql, (err, results) => {
+              if (err) reject(err);
+              else resolve(results);
+            });
+          });
+
+          if (superadminResults.length > 0) {
+            const transporter = nodemailer.createTransport({
+              service: 'gmail',
+              auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS,
+              },
+            });
+
+            const mailOptionsBase = {
+              from: `${senderName} <${process.env.EMAIL_USER}>`,
+              subject: `Partner Notification: ${subject}`,
+              html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #ffffff;">
+                  <h2 style="color: #1a73e8; margin-bottom: 10px;">${subject}</h2>
+                  <p style="color: #5f6368; line-height: 1.5; margin-bottom: 20px;">${body.replace(/\n/g, '<br>')}</p>
+                  <hr style="border: 0; border-top: 1px solid #e0e0e0; margin: 20px 0;">
+                  <p style="font-size: 14px; color: #5f6368;">
+                    <strong>Sender:</strong> ${senderName}<br>
+        
+                  </p>
+                  <hr style="border: 0; border-top: 1px solid #e0e0e0; margin: 20px 0;">
+                  <div style="font-size: 12px; color: #666; text-align: center;">
+                    <p><strong>Eddzy Company</strong></p>
+                    <p>Website: <a href="https://www.eddzy.com" style="color: #1a73e8;">www.eddzy.com</a></p>
+                    <p>Email: <a href="mailto:eddzy@gmail.com" style="color: #1a73e8;">eddzy@gmail.com</a></p>
+                    <p>Phone: +1 (123) 456-7890</p>
+                    <p>Address: 123 Eddzy Street, City, State, ZIP Code</p>
+                  </div>
+                </div>
+              `
+            };
+
+            // Send email to each superadmin
+            const emailPromises = superadminResults.map(async (superadmin) => {
+              const mailOptions = { ...mailOptionsBase, to: superadmin.email };
+              await transporter.sendMail(mailOptions);
+              console.log(`Email sent to superadmin ${superadmin.email} successfully`);
+            });
+
+            await Promise.all(emailPromises);
+          } else {
+            console.log('No superadmin emails found in database. Skipping email sending to superadmins.');
+          }
+        } catch (error) {
+          console.error('Error sending emails to superadmins:', error);
+        }
+      } else {
+        console.log('Email credentials not configured. Skipping email sending to superadmins.');
+      }
+
+      res.json({ msg: 'Notification sent successfully', notificationId: result.insertId, totalRecipients: recipientIds.length });
+    } catch (error) {
+      console.error('Error sending partner notification:', error);
+      res.status(500).json({ msg: 'Server error' });
+    }
   });
 
   // ===== USER NOTIFICATIONS TABLE AND ROUTES =====
@@ -647,7 +773,7 @@ router.get('/all-notifications', (req, res) => {
   // POST /api/user-notifications/send - admin sends notification to users
   router.post('/user-notifications/send', async (req, res) => {
     const { recipients, subject, body, sender } = req.body;
-    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !body || !sender) {
+    if (!recipients || !Array.isArray(recipient) || recipients.length === 0 || !subject || !body || !sender) {
       return res.status(400).json({ msg: 'recipients, subject, body, sender required' });
     }
     try {
@@ -674,7 +800,7 @@ router.get('/all-notifications', (req, res) => {
   router.get('/admin-notifications/user', (req, res) => {
     const email = req.query.email;
     if (!email) return res.status(400).json({ msg: 'Email is required' });
-    // Join admin_notification_recipients and admin_notifications
+    // Join admin_notification_recipient and admin_notifications
     const sql = `
       SELECT 
         nr.id,
@@ -684,7 +810,7 @@ router.get('/all-notifications', (req, res) => {
         n.created_at,
         nr.status,
         nr.sent_at
-      FROM admin_notification_recipients nr
+      FROM admin_notification_recipient nr
       INNER JOIN admin_notifications n ON nr.notification_id = n.id
       WHERE nr.recipient_email = ?
       ORDER BY n.created_at DESC
@@ -710,7 +836,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
     // Mark all as sent for demo purposes
     recipients.forEach(recipient => {
       db.query(
-        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipient SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
         [notificationId, recipient.email]
       );
     });
@@ -743,7 +869,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to sent
       db.query(
-        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipient SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
         [notificationId, recipient.email]
       );
     } catch (error) {
@@ -751,7 +877,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to failed
       db.query(
-        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipient SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
         [error.message.substring(0, 255), notificationId, recipient.email]
       );
     
@@ -759,7 +885,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to failed
       db.query(
-        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipient SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
         [error.message.substring(0, 255), notificationId, recipient.email]
       );
     }
