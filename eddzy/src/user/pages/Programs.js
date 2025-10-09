@@ -23,6 +23,8 @@ const Programs = () => {
   // Modal states for abroad programs
   const [showAbroadDetails, setShowAbroadDetails] = useState(false);
   const [selectedAbroadProgram, setSelectedAbroadProgram] = useState(null);
+  // Modal states for abroad enrollment
+  const [showAbroadEnroll, setShowAbroadEnroll] = useState(false);
   // Apply form state (copied and adapted from institue_apply.js)
   const [form, setForm] = useState({
     name: "",
@@ -133,7 +135,8 @@ const Programs = () => {
       navigate("/student-login");
       return;
     }
-    navigate("/enroll", { state: { programId: program.id } });
+    setSelectedAbroadProgram(program);
+    setShowAbroadEnroll(true);
   };
   // Apply form handlers (adapted from institue_apply.js)
   const onChange = (e) => {
@@ -837,6 +840,33 @@ const Programs = () => {
         </div>
       )}
 
+      {/* Abroad Enrollment Modal (content from Enroll.js) */}
+      {showAbroadEnroll && selectedAbroadProgram && (
+        <div style={modalOverlay} onClick={() => setShowAbroadEnroll(false)}>
+          <div style={modalContent} onClick={(e) => e.stopPropagation()}>
+            <button style={closeButton} onClick={() => setShowAbroadEnroll(false)}>&times;</button>
+            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
+                <h2 style={{ margin: '0 0 10px 0', fontSize: '24px', fontWeight: '700' }}>
+                  Enrollment Form
+                </h2>
+                <p style={{ margin: '0', color: '#6b7280' }}>
+                  {selectedAbroadProgram.course_name} - {selectedAbroadProgram.university_name}
+                </p>
+              </div>
+              
+              {/* Import and render Enroll component */}
+              <div style={{ backgroundColor: '#fff', borderRadius: '12px', padding: '30px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
+                <AbroadEnrollForm
+                  program={selectedAbroadProgram}
+                  onClose={() => setShowAbroadEnroll(false)}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Apply Modal (content adapted from institue_apply.js) */}
       {showApply && selectedInstitute && (
         <div style={modalOverlay} onClick={() => setShowApply(false)}>
@@ -951,6 +981,566 @@ const Programs = () => {
     </div>
   );
 };
+
+// Abroad Enroll Form Component (adapted from Enroll.js)
+const AbroadEnrollForm = ({ program, onClose }) => {
+  const initialState = {
+    id: '',
+    CustomerId: '',
+    ColgId: program?.colg_id || '',
+    Fname: '',
+    Mname: '',
+    Lname: '',
+    Phone: '',
+    Phone2: '',
+    EmailId: '',
+    Password: '',
+    CountryId: '',
+    StateId: '',
+    CityId: '',
+    Address: '',
+    Pincode: '',
+    Photo: null,
+    GstNo: '',
+    Roll: '',
+    Status: '',
+    CreatedBy: '',
+    ModifiedBy: '',
+    CreatedDate: '',
+    ModifiedDate: '',
+    Options: '',
+    CatId: '',
+    CourseId: String(program?.id || ''),
+    Details: '',
+    CourseFees: String(program?.price_amount || ''),
+    Period: String(program?.price_period || ''),
+    PaidStatus: '',
+    ColgId2: '',
+    CourseId2: '',
+    PartnerId: '',
+    DegreeCourses: program?.course_name || '',
+    Approval: '',
+    Dob: '',
+    Gender: '',
+    StudChoice: '',
+    ExpertRating: '4.2',
+    Tokens: '',
+    latitude: '',
+    longitude: '',
+    AadharCard: null,
+    PanCard: null,
+    Religion: '',
+    Cast: '',
+    Nationality: '',
+    FatherName: '',
+    FatherOccupation: '',
+    FatherPhone: '',
+    Address2: '',
+    SscYear: '',
+    SscPercentage: '',
+    SscInstitution: '',
+    SscMarksheet: null,
+    SscLeaving: null,
+    HsscYear: '',
+    HsscPercentage: '',
+    HsscInstitution: '',
+    HsscMarksheet: null,
+    HsscLeaving: null,
+    GradYear: '',
+    GradPercentage: '',
+    GradInstitution: '',
+    GradMarksheet: null,
+    GradLeaving: null,
+    PgYear: '',
+    PgPercentage: '',
+    PgInstitution: '',
+    PgMarksheet: null,
+    PgLeaving: null,
+    UniversityId: String(program?.university_name || ''),
+    CreatedTime: '',
+    url: '',
+    ContactPersonName: '',
+    Designation: '',
+  };
+
+  const steps = ['Basic, Contact & Address', 'Academic Details', 'Documents & Misc'];
+
+  const [values, setValues] = useState({ ...initialState });
+  const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [step, setStep] = useState(0);
+
+  // Define required fields for each step
+  const requiredFieldsByStep = {
+    0: ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode'],
+    1: ['SscYear', 'SscPercentage', 'SscInstitution'],
+    2: [] // No required fields in the last step
+  };
+
+  // Auto-fill from navigation state and fetch referral_id for PartnerId
+  useEffect(() => {
+    const student = JSON.parse(localStorage.getItem('user'));
+    if (student && student.email) {
+      setValues((prev) => ({ ...prev, EmailId: student.email }));
+      // Fetch student details including referral_id from backend using email
+      fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          if (data && data.username && data.mobile_number) {
+            // Split username into Fname and Lname if possible
+            const [Fname, ...rest] = data.username.split(' ');
+            const Lname = rest.join(' ');
+            setValues((prev) => ({
+              ...prev,
+              Fname: Fname || prev.Fname,
+              Lname: Lname || prev.Lname,
+              Phone: data.mobile_number || prev.Phone,
+              PartnerId: data.referral_id || prev.PartnerId, // Set referral_id as PartnerId
+            }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const { name, files } = e.target;
+    setValues((prev) => ({ ...prev, [name]: files && files.length ? files[0] : null }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validate = (requiredKeys) => {
+    const newErrors = {};
+    requiredKeys.forEach((key) => {
+      const v = values[key];
+      if (!v || (typeof v === 'string' && v.trim() === '')) {
+        newErrors[key] = `${key.replace(/([A-Z])/g, ' $1').trim()} is required`;
+      }
+    });
+
+    if (values.EmailId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.EmailId)) {
+      newErrors.EmailId = 'Invalid email';
+    }
+    if (values.Phone && !/^\+?[0-9\-\s]{7,15}$/.test(values.Phone)) {
+      newErrors.Phone = 'Invalid phone';
+    }
+    if (values.Pincode && !/^[0-9]{4,10}$/.test(values.Pincode)) {
+      newErrors.Pincode = 'Invalid pincode';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleNext = (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    
+    const requiredKeys = requiredFieldsByStep[step] || [];
+    if (!validate(requiredKeys)) return;
+    
+    setTimeout(() => {
+      setStep((s) => Math.min(s + 1, steps.length - 1));
+    }, 0);
+  };
+
+  const handleBack = () => setStep((s) => Math.max(s - 1, 0));
+
+  const handleReset = () => {
+    setValues({ ...initialState });
+    setErrors({});
+    setSubmitted(false);
+    setStep(0);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitted(false);
+
+    if (step < steps.length - 1) {
+      handleNext(e);
+      return;
+    }
+
+    // Validate all required fields from all steps
+    const allRequiredFields = [
+      ...requiredFieldsByStep[0],
+      ...requiredFieldsByStep[1],
+      ...requiredFieldsByStep[2]
+    ];
+    if (!validate(allRequiredFields)) return;
+
+    try {
+      const formData = new FormData();
+      Object.keys(values).forEach((k) => {
+        const v = values[k];
+        if (v !== null && v !== undefined && !(v instanceof File)) {
+          formData.append(k, v);
+        }
+      });
+      const fileKeys = [
+        'Photo', 'AadharCard', 'PanCard',
+        'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
+        'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving'
+      ];
+      fileKeys.forEach((k) => {
+        const f = values[k];
+        if (f instanceof File) formData.append(k, f);
+      });
+
+      const resp = await fetch(`${BASE_URL}/api/students/enroll`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ msg: 'Submission failed' }));
+        alert(err.msg || 'Submission failed');
+        return;
+      }
+
+      const data = await resp.json();
+      console.log('Enrollment success:', data);
+      alert('Enrollment submitted successfully!');
+      onClose();
+      handleReset();
+    } catch (err) {
+      console.error('Enrollment error:', err);
+      alert('Failed to submit. Please try again.');
+    }
+  };
+
+  const readOnlyFields = [
+    'ColgId', 'ColgId2', 'UniversityId', 'CourseId', 'CourseId2',
+    'DegreeCourses', 'Period', 'CatId', 'PartnerId', 'Approval',
+    'CourseFees', 'PaidStatus', 'GstNo'
+  ];
+
+  const renderInput = (name, label, type = 'text', options = null) => {
+    const isRequired = requiredFieldsByStep[step].includes(name);
+    
+    return (
+      <div className="form-group" style={{ marginBottom: '16px' }}>
+        <label className="form-label" htmlFor={name} style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
+          {label}
+          {isRequired && <span style={{ color: '#ef4444' }}>*</span>}
+        </label>
+        {type === 'select' ? (
+          <select
+            id={name}
+            name={name}
+            value={values[name] ?? ''}
+            onChange={handleChange}
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
+              borderRadius: '6px',
+              outline: 'none'
+            }}
+            disabled={readOnlyFields.includes(name)}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        ) : type === 'file' ? (
+          <input
+            type="file"
+            id={name}
+            name={name}
+            onChange={handleFileChange}
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
+              borderRadius: '6px',
+              outline: 'none'
+            }}
+          />
+        ) : (
+          <input
+            type={type}
+            id={name}
+            name={name}
+            value={values[name] ?? ''}
+            onChange={handleChange}
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
+              borderRadius: '6px',
+              outline: 'none'
+            }}
+            placeholder={`Enter ${label}`}
+            readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
+          />
+        )}
+        {errors[name] && <div style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors[name]}</div>}
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {submitted && (
+        <div style={{
+          padding: '12px',
+          marginBottom: '16px',
+          backgroundColor: '#ecfdf5',
+          color: '#065f46',
+          borderRadius: '6px',
+          border: '1px solid #a7f3d0'
+        }}>
+          Form submitted successfully!
+        </div>
+      )}
+      
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '24px', borderBottom: '1px solid #e5e7eb', paddingBottom: '16px' }}>
+        {steps.map((label, index) => (
+          <div
+            key={label}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '6px',
+              backgroundColor: step === index ? '#3b82f6' : '#f3f4f6',
+              color: step === index ? '#fff' : '#6b7280',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: '500'
+            }}
+            onClick={() => {
+              if (index <= step || index === step + 1) {
+                if (index > step) {
+                  const requiredKeys = requiredFieldsByStep[step] || [];
+                  if (validate(requiredKeys)) {
+                    setStep(index);
+                  }
+                } else {
+                  setStep(index);
+                }
+              }
+            }}
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        {step === 0 && (
+          <>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Personal Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('Fname', 'First Name')}
+                {renderInput('Mname', 'Middle Name')}
+                {renderInput('Lname', 'Last Name')}
+                {renderInput('Dob', 'Date of Birth', 'date')}
+                {renderInput('Gender', 'Gender', 'select', [
+                  { value: '', label: 'Select Gender' },
+                  { value: 'Male', label: 'Male' },
+                  { value: 'Female', label: 'Female' },
+                  { value: 'Other', label: 'Other' },
+                ])}
+                {renderInput('Nationality', 'Nationality')}
+                {renderInput('Religion', 'Religion')}
+                {renderInput('Cast', 'Caste')}
+                {renderInput('StudChoice', 'Student Choice')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Contact Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('Phone', 'Phone')}
+                {renderInput('Phone2', 'Alternate Phone')}
+                {renderInput('EmailId', 'Email', 'email')}
+                {renderInput('Address', 'Address')}
+                {renderInput('Address2', 'Address 2')}
+                {renderInput('CityId', 'City Id', 'number')}
+                {renderInput('StateId', 'State Id')}
+                {renderInput('CountryId', 'Country Id', 'number')}
+                {renderInput('Pincode', 'Pincode')}
+                {renderInput('latitude', 'Latitude')}
+                {renderInput('longitude', 'Longitude')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Family / Guardian Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('FatherName', 'Father Name')}
+                {renderInput('FatherOccupation', 'Father Occupation')}
+                {renderInput('FatherPhone', 'Father Phone')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Documents / Identity</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('Photo', 'Photo', 'file')}
+                {renderInput('AadharCard', 'Aadhar Card', 'file')}
+                {renderInput('PanCard', 'PAN Card', 'file')}
+              </div>
+            </div>
+          </>
+        )}
+        
+        {step === 1 && (
+          <>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Academic Details</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('SscYear', 'SSC Year')}
+                {renderInput('SscPercentage', 'SSC %')}
+                {renderInput('SscInstitution', 'SSC Institution')}
+                {renderInput('SscMarksheet', 'SSC Marksheet', 'file')}
+                {renderInput('SscLeaving', 'SSC Leaving', 'file')}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
+                {renderInput('HsscYear', 'HSSC Year')}
+                {renderInput('HsscPercentage', 'HSSC %')}
+                {renderInput('HsscInstitution', 'HSSC Institution')}
+                {renderInput('HsscMarksheet', 'HSSC Marksheet', 'file')}
+                {renderInput('HsscLeaving', 'HSSC Leaving', 'file')}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
+                {renderInput('GradYear', 'Graduation Year')}
+                {renderInput('GradPercentage', 'Graduation %')}
+                {renderInput('GradInstitution', 'Graduation Institution')}
+                {renderInput('GradMarksheet', 'Graduation Marksheet', 'file')}
+                {renderInput('GradLeaving', 'Graduation Leaving', 'file')}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
+                {renderInput('PgYear', 'PG Year')}
+                {renderInput('PgPercentage', 'PG %')}
+                {renderInput('PgInstitution', 'PG Institution')}
+                {renderInput('PgMarksheet', 'PG Marksheet', 'file')}
+                {renderInput('PgLeaving', 'PG Leaving', 'file')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Course / College / University</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('ColgId', 'College Id')}
+                {renderInput('ColgId2', 'College Id 2')}
+                {renderInput('UniversityId', 'University Id')}
+                {renderInput('CourseId', 'Course Id')}
+                {renderInput('CourseId2', 'Course Id 2')}
+                {renderInput('DegreeCourses', 'Degree Courses')}
+                {renderInput('Period', 'Period')}
+                {renderInput('CatId', 'Cat Id')}
+                {renderInput('PartnerId', 'Partner Id')}
+                {renderInput('Approval', 'Approval')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Finance / Fees</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('CourseFees', 'Course Fees', 'number')}
+                {renderInput('PaidStatus', 'Paid Status', 'number')}
+                {renderInput('GstNo', 'GST Number')}
+              </div>
+            </div>
+          </>
+        )}
+        
+        {step === 2 && (
+          <>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Business / Corporate Fields</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('ContactPersonName', 'Contact Person Name')}
+                {renderInput('Designation', 'Designation')}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>System / Metadata</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {renderInput('Password', 'Password', 'password')}
+                {renderInput('Status', 'Status', 'number')}
+                {renderInput('ExpertRating', 'Expert Rating', 'number')}
+                {renderInput('Tokens', 'Tokens')}
+                {renderInput('Options', 'Options')}
+                {renderInput('CreatedBy', 'Created By')}
+                {renderInput('ModifiedBy', 'Modified By')}
+                {renderInput('CreatedTime', 'Created Time', 'time')}
+                {renderInput('url', 'Website URL', 'url')}
+              </div>
+            </div>
+          </>
+        )}
+        
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+          {step > 0 && (
+            <button
+              type="button"
+              style={{
+                padding: '10px 20px',
+                backgroundColor: '#f3f4f6',
+                color: '#111827',
+                border: '1px solid #e5e7eb',
+                borderRadius: '6px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+              onClick={handleBack}
+            >
+              Previous
+            </button>
+          )}
+          {step < steps.length - 1 ? (
+            <button
+              type="button"
+              style={{
+                padding: '10px 20px',
+                backgroundColor: '#3b82f6',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '6px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+              onClick={handleNext}
+            >
+              Next
+            </button>
+          ) : (
+            <button
+              type="submit"
+              style={{
+                padding: '10px 20px',
+                backgroundColor: '#10b981',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '6px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              Submit Enrollment
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+};
+
 const styles = {
   container: {
     padding: '20px',
