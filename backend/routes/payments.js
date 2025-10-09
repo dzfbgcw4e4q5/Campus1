@@ -383,8 +383,7 @@ module.exports = (db, authenticateToken) => {
   });
   
   // GET /api/payment-history
-  // GET /api/payment-history
-// GET /api/payment-history
+
 router.get('/payment-history', authenticateToken, async (req, res) => {
   try {
     // Get user email from token
@@ -462,7 +461,6 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
 });
   
   // GET /api/receipt/:orderId
-// GET /api/receipt/:orderId
 router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
   try {
     // Import pdfkit only when needed to avoid issues if it's not installed

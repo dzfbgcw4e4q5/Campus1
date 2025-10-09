@@ -3,6 +3,8 @@ const router = express.Router();
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 
+
+
 module.exports = (db) => {
   const router = express.Router();
   
@@ -89,7 +91,7 @@ module.exports = (db) => {
   // POST /api/send-user-notification - send notification to admin or student and store in admin_notifications
   router.post('/send-user-notification', async (req, res) => {
     const { recipients, subject, message, sender, toType } = req.body;
-    if (!recipients || !Array.isArray(recipient) || recipients.length === 0 || !subject || !message || !sender) {
+    if (!recipients || !Array.isArray(recipients) || recipients.length === 0 || !subject || !message || !sender) {
       return res.status(400).json({ msg: 'recipients, subject, message, sender required' });
     }
     try {
@@ -113,13 +115,15 @@ module.exports = (db) => {
           else resolve(result);
         });
       });
-      const notificationId = notificationResult.insertId;
+    });
+    
+    const notificationId = notificationResult.insertId;
 
-      // 2. Create admin_notification_recipient records
+      // 2. Create admin_notification_recipients records
       const recipientPromises = recipients.map(recipient => {
         return new Promise((resolve, reject) => {
           const recipientSql = `
-            INSERT INTO admin_notification_recipient 
+            INSERT INTO admin_notification_recipients 
             (notification_id, recipient_email, recipient_name, status)
             VALUES (?, ?, ?, 'pending')
           `;
@@ -129,21 +133,31 @@ module.exports = (db) => {
           });
         });
       });
-      await Promise.all(recipientPromises);
+    });
 
-      // 3. Send emails in background (optional, can be skipped if not needed)
-      sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
+    await Promise.all(recipientPromises);
+    
+    console.log('All recipient records created successfully');
 
-      res.json({
-        msg: 'Notification sent and stored in admin database',
-        notificationId,
-        totalRecipients: recipients.length
-      });
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      res.status(500).json({ msg: 'Server error' });
-    }
-  });
+    // Send emails in background
+    sendAdminEmailsInBackground(db, notificationId, recipients, subject, message);
+
+    res.json({
+      msg: 'Notification sent and stored successfully',
+      notificationId,
+      totalRecipients: recipients.length,
+      recipientType: toType || 'student'
+    });
+
+  } catch (error) {
+    console.error('Error in send-user-notification:', error);
+    
+    res.status(500).json({ 
+      msg: 'Server error: ' + error.message,
+      code: error.code 
+    });
+  }
+});
 
   // GET /api/admin-notifications - fetch all sent admin notifications
   router.get('/admin-notifications', (req, res) => {
@@ -827,16 +841,19 @@ router.get('/all-notifications', (req, res) => {
   return router;
 };
 
+// GET /api/superadmin-emails - fetch all superadmin emails
 // Background email sending function for admin notifications
 async function sendAdminEmailsInBackground(db, notificationId, recipients, subject, body) {
+  console.log(`Starting background email sending for notification ${notificationId}`);
+  
   // Only send emails if email credentials are configured
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('Email credentials not configured. Skipping email sending.');
+    console.log('Email credentials not configured. Marking all as sent for demo.');
     
     // Mark all as sent for demo purposes
     recipients.forEach(recipient => {
       db.query(
-        'UPDATE admin_notification_recipient SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
         [notificationId, recipient.email]
       );
     });
@@ -869,7 +886,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to sent
       db.query(
-        'UPDATE admin_notification_recipient SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipients SET status = "sent", sent_at = NOW() WHERE notification_id = ? AND recipient_email = ?',
         [notificationId, recipient.email]
       );
     } catch (error) {
@@ -877,7 +894,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to failed
       db.query(
-        'UPDATE admin_notification_recipient SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
         [error.message.substring(0, 255), notificationId, recipient.email]
       );
     
@@ -885,7 +902,7 @@ async function sendAdminEmailsInBackground(db, notificationId, recipients, subje
       
       // Update recipient status to failed
       db.query(
-        'UPDATE admin_notification_recipient SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
+        'UPDATE admin_notification_recipients SET status = "failed", error_message = ? WHERE notification_id = ? AND recipient_email = ?',
         [error.message.substring(0, 255), notificationId, recipient.email]
       );
     }

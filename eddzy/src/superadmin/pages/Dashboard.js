@@ -17,9 +17,8 @@ import {
   CartesianGrid,
 } from "recharts";
 
-import "../css/Dashboard.css"; // Assume enhanced CSS is in this file
+import "../css/Dashboard.css";
 import { BASE_URL } from "../../config";
-
 
 const Dashboard = () => {
   const [users, setUsers] = useState([]);
@@ -50,7 +49,7 @@ const Dashboard = () => {
         Address: item.address,
         Pincode: item.pincode,
         Status: item.status,
-        CreatedDate: item.created_time,
+        CreatedDate: item.created_time || item.created_at || item.createdAt || item.CreatedDate,
         ModifiedDate: item.updated_at,
         CourseId: item.course_id,
         CourseFees: item.course_fees,
@@ -130,18 +129,71 @@ const Dashboard = () => {
   ];
   const STATUS_COLORS = ["#28a745", "#ffc107"];
 
-  // Enrollments Over Time (Monthly)
+  // Enrollments Over Time (Monthly) - Enhanced debugging
+  console.log("Processing enrollment dates...");
   const enrollmentsByMonth = users.reduce((acc, u) => {
-    if (u.CreatedDate) {
-      const date = new Date(u.CreatedDate);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      acc[monthKey] = (acc[monthKey] || 0) + 1;
+    // Try multiple possible date fields
+    const dateFields = [u.CreatedDate, u.created_time, u.created_at, u.createdAt];
+    let validDate = null;
+    
+    for (const dateField of dateFields) {
+      if (!dateField) continue;
+      
+      try {
+        let date;
+        if (typeof dateField === 'string') {
+          // Check if it's a timestamp string or ISO string
+          if (dateField.includes('T')) {
+            // ISO format
+            date = new Date(dateField);
+          } else if (!isNaN(dateField)) {
+            // Unix timestamp
+            date = new Date(parseInt(dateField));
+          } else {
+            // Try to parse as date string
+            date = new Date(dateField);
+          }
+        } else {
+          // Already a Date object
+          date = dateField;
+        }
+        
+        // Check if date is valid
+        if (!isNaN(date.getTime())) {
+          validDate = date;
+          break;
+        }
+      } catch (error) {
+        console.error("Error parsing date:", dateField, error);
+      }
     }
+    
+    if (validDate) {
+      const monthKey = `${validDate.getFullYear()}-${String(validDate.getMonth() + 1).padStart(2, '0')}`;
+      acc[monthKey] = (acc[monthKey] || 0) + 1;
+    } else {
+      console.warn("No valid date found for user:", u.Fname, u.Lname);
+    }
+    
     return acc;
   }, {});
+  
+  console.log("Enrollments by month:", enrollmentsByMonth);
+  
+  // Format month names for better display
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  
   const enrollmentChartData = Object.keys(enrollmentsByMonth)
     .sort()
-    .map((month) => ({ month, enrollments: enrollmentsByMonth[month] }));
+    .map((month) => {
+      const [year, monthNum] = month.split('-');
+      const monthName = monthNames[parseInt(monthNum) - 1];
+      return { 
+        month: `${monthName} ${year}`, 
+        enrollments: enrollmentsByMonth[month],
+        originalMonth: month // Keep original for sorting
+      };
+    });
 
   // Top Courses
   const coursesCount = users.reduce((acc, u) => {
@@ -233,7 +285,6 @@ const Dashboard = () => {
               <BarChart data={universityChartData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={80} tick={{ fontSize: 12, fill: "#555", fontWeight: 500, wordBreak: "break-word" }} />
-
                 <YAxis />
                 <Tooltip />
                 <Legend />
@@ -283,16 +334,22 @@ const Dashboard = () => {
         <Col md={6}>
           <Card className="chart-card shadow-lg border-0">
             <h5 className="chart-title">📈 Enrollments Trend</h5>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={enrollmentChartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Line type="monotone" dataKey="enrollments" stroke="#28a745" strokeWidth={2} dot={{ r: 4 }} />
-              </LineChart>
-            </ResponsiveContainer>
+            {enrollmentChartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={enrollmentChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="enrollments" stroke="#28a745" strokeWidth={2} dot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="d-flex justify-content-center align-items-center h-100">
+                <p className="text-muted">No enrollment data available</p>
+              </div>
+            )}
           </Card>
         </Col>
 

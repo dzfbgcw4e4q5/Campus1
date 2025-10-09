@@ -14,6 +14,11 @@ const Users = () => {
     "Dob", "Gender", "StudChoice", "UniversityName", "FatherName", "FatherPhone"
   ];
 
+  const nonEditableFields = [
+    "EmailId", "Phone", "Dob", "CourseId", "CourseFees", 
+    "Period", "ColgId",
+  ];
+
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const selectedCollege = queryParams.get("college");
@@ -381,6 +386,8 @@ const Users = () => {
                       value={editData.Fname}
                       onChange={(e) => setEditData({ ...editData, Fname: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -392,6 +399,8 @@ const Users = () => {
                       value={editData.Lname}
                       onChange={(e) => setEditData({ ...editData, Lname: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -403,6 +412,8 @@ const Users = () => {
                       value={editData.Mname || ''}
                       onChange={(e) => setEditData({ ...editData, Mname: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -414,9 +425,12 @@ const Users = () => {
                       value={editData.Phone}
                       onChange={(e) => setEditData({ ...editData, Phone: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
+
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Alternate Phone</Form.Label>
@@ -436,9 +450,12 @@ const Users = () => {
                       value={editData.EmailId}
                       onChange={(e) => setEditData({ ...editData, EmailId: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
+
                 <Col md={12}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Address</Form.Label>
@@ -447,6 +464,8 @@ const Users = () => {
                       value={editData.Address}
                       onChange={(e) => setEditData({ ...editData, Address: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -469,9 +488,12 @@ const Users = () => {
                       value={editData.Dob}
                       onChange={(e) => setEditData({ ...editData, Dob: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
+
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Gender</Form.Label>
@@ -480,6 +502,8 @@ const Users = () => {
                       value={editData.Gender}
                       onChange={(e) => setEditData({ ...editData, Gender: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -527,6 +551,7 @@ const Users = () => {
                     />
                   </Form.Group>
                 </Col>
+                
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Course Fees</Form.Label>
@@ -535,6 +560,8 @@ const Users = () => {
                       value={editData.CourseFees}
                       onChange={(e) => setEditData({ ...editData, CourseFees: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -546,9 +573,13 @@ const Users = () => {
                       value={editData.Period}
                       onChange={(e) => setEditData({ ...editData, Period: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
+
+                {/* ID Fields (Non-editable) */}
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Customer ID</Form.Label>
@@ -557,6 +588,8 @@ const Users = () => {
                       value={editData.CustomerId}
                       onChange={(e) => setEditData({ ...editData, CustomerId: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
@@ -568,9 +601,12 @@ const Users = () => {
                       value={editData.ColgId}
                       onChange={(e) => setEditData({ ...editData, ColgId: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
+                      style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
+
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Country ID</Form.Label>

@@ -501,7 +501,8 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       const {
         university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
         duration_value, duration_unit, schedule_type, mode_of_program, price_amount,
-        price_period, currency, eligibility, language, deadline, description, status = 'Active'
+        price_period, currency, eligibility, language, deadline, description, status = 'Active',
+        total_seats = 50 // Add total_seats with default value
       } = req.body;
 
       const course_image = req.files ? req.files.course_image : null;
@@ -512,20 +513,21 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       }
 
       const query = `
-  INSERT INTO programs (
-    university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-    course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
-    price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats
-  )
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-`;
+        INSERT INTO programs (
+          university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
+          course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
+          price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
 
-const params = [
-  university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
-  course_image ? course_image.data : null, university_logo ? university_logo.data : null,
-  parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
-  eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats) || 50
-];
+      const params = [
+        university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
+        course_image ? course_image.data : null, university_logo ? university_logo.data : null,
+        parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
+        eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats)
+      ];
+      
       db.query(query, params, (err, result) => {
         if (err) {
           console.error('Insert program error:', err);

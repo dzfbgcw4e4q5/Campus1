@@ -648,6 +648,20 @@ CREATE TABLE IF NOT EXISTS `user_notifications` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS `partner_notifications` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `partner_id` INT NOT NULL,
+  `partner_email` VARCHAR(255) NOT NULL,
+  `partner_name` VARCHAR(255) DEFAULT NULL,
+  `subject` VARCHAR(255) NOT NULL,
+  `body` TEXT NOT NULL,
+  `sender` VARCHAR(255) NOT NULL,
+  `status` ENUM('sent','unread','read') DEFAULT 'unread',
+  `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  FOREIGN KEY (`partner_id`) REFERENCES `partners`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 
 CREATE TABLE IF NOT EXISTS `videos` (
   `id` int NOT NULL AUTO_INCREMENT,
