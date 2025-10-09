@@ -10,7 +10,6 @@ import { BASE_URL } from "../../config";
 import "./Courses.css";
 
 // Custom Hook for YouTube player setup
-// For YouTube videos in the modal
 const useYouTubePlayer = (subject, iframeRef, courseId, semester, handleVideoComplete) => {
   useEffect(() => {
     if (!subject || subject.is_completed || !window.YT || !iframeRef.current) return;
@@ -44,6 +43,7 @@ const Courses = () => {
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [semesters, setSemesters] = useState([]);
   const [activeSemester, setActiveSemester] = useState(0);
+  const [currentSemesterName, setCurrentSemesterName] = useState(''); // Track current semester name
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [videoModal, setVideoModal] = useState({ 
@@ -61,7 +61,7 @@ const Courses = () => {
   const [activeContentType, setActiveContentType] = useState('all');
   const [unlockedSemesters, setUnlockedSemesters] = useState(['Semester 1']);
   const [courseVideoStats, setCourseVideoStats] = useState({ totalVideos: 0, completedVideos: 0 });
-  const [courseCompleted, setCourseCompleted] = useState(false); // New state for course completion
+  const [courseCompleted, setCourseCompleted] = useState(false);
   const previewIframeRef = useRef(null);
   const modalIframeRef = useRef(null);
 
@@ -78,21 +78,30 @@ const Courses = () => {
     const file_path = String(file_path_or_obj);
     if (!file_path) return null;
     
+    // If it's already a full URL, return as is
     if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
     
+    // Extract filename from path
+    let filename = file_path;
     if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
       const parts = file_path.split("\\");
-      const filename = parts[parts.length - 1];
-      return `${BASE_URL}/Uploads/${filename}`;
-    }
-    
-    if (file_path.startsWith("/") && !file_path.startsWith("/Uploads/")) {
+      filename = parts[parts.length - 1];
+    } else if (file_path.includes("/")) {
       const parts = file_path.split("/");
-      const filename = parts[parts.length - 1];
-      return `${BASE_URL}/Uploads/${filename}`;
+      filename = parts[parts.length - 1];
     }
     
-    return `${BASE_URL}${file_path.startsWith("/") ? file_path : "/" + file_path}`;
+    // Try different possible paths for the file
+    const possiblePaths = [
+      `${BASE_URL}/Uploads/${filename}`,
+      `${BASE_URL}/uploads/${filename}`,
+      `${BASE_URL}/files/${filename}`,
+      `${BASE_URL}/public/${filename}`,
+      `${BASE_URL}/${filename}`
+    ];
+    
+    // Return the first possible path
+    return possiblePaths[0];
   };
 
   const getEmbedType = (url) => {
@@ -213,6 +222,7 @@ const Courses = () => {
       setUnlockedSemesters(['Semester 1']);
       setCourseVideoStats({ totalVideos: 0, completedVideos: 0 });
       setCourseCompleted(false);
+      setCurrentSemesterName('');
       return;
     }
     
@@ -240,7 +250,7 @@ const Courses = () => {
       const contentData = await response.json();
       console.log('Fetched course content:', contentData);
       processContentData(contentData);
-      setCourseCompleted(contentData.course_completed === 1); // Set course completion status
+      setCourseCompleted(contentData.course_completed === 1);
     } catch (err) {
       console.error('Error fetching course content:', err);
       setError(err.message || "Failed to load course content");
@@ -252,15 +262,15 @@ const Courses = () => {
   }, [selectedCourse, fetchCourseContent]);
 
   // Periodic polling to refresh course content
-  useEffect(() => {
-    if (!selectedCourse) return;
+  // useEffect(() => {
+  //   if (!selectedCourse) return;
 
-    const intervalId = setInterval(() => {
-      fetchCourseContent();
-    }, 60000); // Refresh every 60 seconds
+  //   const intervalId = setInterval(() => {
+  //     fetchCourseContent();
+  //   }, 60000); // Refresh every 60 seconds
 
-    return () => clearInterval(intervalId);
-  }, [selectedCourse, fetchCourseContent]);
+  //   return () => clearInterval(intervalId);
+  // }, [selectedCourse, fetchCourseContent]);
 
   const processContentData = (contentData) => {
     const content = contentData?.content ?? contentData ?? {};
@@ -306,11 +316,33 @@ const Courses = () => {
     setSemesters(semestersArray);
     setUnlockedSemesters(unlockedSemesters);
     setCourseVideoStats(courseVideoStats);
-    setActiveSemester(semestersArray.findIndex(sem => sem.name === unlockedSemesters[0]));
     
-    if (semestersArray.length && semestersArray[0].subjects.length > 0) {
-      setPreviewContent(semestersArray[0].subjects[0]);
-      setExpandedSubjects({ [`0-0`]: true });
+    // Preserve the current semester if it exists and is unlocked
+    let newActiveSemester = activeSemester;
+    if (currentSemesterName && semestersArray.length > 0) {
+      // Find the current semester by name (case-insensitive)
+      const semesterIndex = semestersArray.findIndex(sem => 
+        sem.name.toLowerCase() === currentSemesterName.toLowerCase()
+      );
+      
+      if (semesterIndex !== -1 && unlockedSemesters.includes(semestersArray[semesterIndex].name)) {
+        newActiveSemester = semesterIndex;
+      } else {
+        // If current semester is now locked, fall back to first unlocked
+        newActiveSemester = semestersArray.findIndex(sem => unlockedSemesters.includes(sem.name));
+        if (newActiveSemester === -1) newActiveSemester = 0;
+      }
+    } else if (semestersArray.length > 0) {
+      // Default to first unlocked semester if no current semester is set
+      newActiveSemester = semestersArray.findIndex(sem => unlockedSemesters.includes(sem.name));
+      if (newActiveSemester === -1) newActiveSemester = 0;
+    }
+    
+    setActiveSemester(newActiveSemester);
+    
+    if (semestersArray.length && semestersArray[newActiveSemester]?.subjects?.length > 0) {
+      setPreviewContent(semestersArray[newActiveSemester].subjects[0]);
+      setExpandedSubjects({ [`${newActiveSemester}-0`]: true });
     } else {
       setPreviewContent(null);
     }
@@ -338,6 +370,9 @@ const Courses = () => {
   const handleSemesterChange = (index) => {
     if (unlockedSemesters.includes(semesters[index].name)) {
       setActiveSemester(index);
+      // Track the current semester name
+      setCurrentSemesterName(semesters[index].name);
+      
       if (semesters[index]?.subjects?.length > 0) {
         setPreviewContent(semesters[index].subjects[0]);
         setExpandedSubjects({ [`${index}-0`]: true });
@@ -347,112 +382,74 @@ const Courses = () => {
     }
   };
 
-// In the Courses component, modify the handleVideoComplete function
-// In the Courses component, update the handleVideoComplete function
-const handleVideoComplete = useCallback(async (videoId, courseId, semester, fromPlayer = false) => {
-  if (!videoId || !courseId || !semester) {
-    console.error('Missing parameters for handleVideoComplete:', { videoId, courseId, semester });
-    return;
-  }
-  
-  // Check if the video is already completed
-  const video = semesters[activeSemester]?.subjects.find(s => s.id === videoId);
-  if (video?.is_completed) {
-    console.log('Video already completed:', videoId);
-    return;
-  }
-
-  try {
-    const token = localStorage.getItem("token");
-    if (!token) throw new Error("Authentication required.");
-
-    const videoIdNum = videoId.replace('video-', '');
-    const url = `${BASE_URL}/api/content/user/videos/${videoIdNum}/complete`;
-    console.log('Marking video as completed:', { videoId: videoIdNum, courseId, semester, fromPlayer });
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ courseId, semester })
-    });
-
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.msg || "Failed to mark video as completed");
+  const handleVideoComplete = useCallback(async (videoId, courseId, semester, fromPlayer = false) => {
+    if (!videoId || !courseId || !semester) {
+      console.error('Missing parameters for handleVideoComplete:', { videoId, courseId, semester });
+      return;
+    }
+    
+    // Check if the video is already completed
+    const video = semesters[activeSemester]?.subjects.find(s => s.id === videoId);
+    if (video?.is_completed) {
+      console.log('Video already completed:', videoId);
+      return;
     }
 
-    console.log('Video marked as completed successfully:', videoId);
-    
-    // Update local state to reflect completion immediately
-    setSemesters(prev => {
-      const newSemesters = [...prev];
-      const semesterIdx = newSemesters.findIndex(s => s.name === semester);
-      if (semesterIdx !== -1) {
-        const subjectIdx = newSemesters[semesterIdx].subjects.findIndex(s => s.id === videoId);
-        if (subjectIdx !== -1) {
-          const updatedSubject = {
-            ...newSemesters[semesterIdx].subjects[subjectIdx],
-            is_completed: true
-          };
-          newSemesters[semesterIdx].subjects[subjectIdx] = updatedSubject;
-          
-          // Update preview content if it's the same video
-          if (previewContent && previewContent.id === videoId) {
-            setPreviewContent(updatedSubject);
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Authentication required.");
+
+      const videoIdNum = videoId.replace('video-', '');
+      const url = `${BASE_URL}/api/content/user/videos/${videoIdNum}/complete`;
+      console.log('Marking video as completed:', { videoId: videoIdNum, courseId, semester, fromPlayer });
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ courseId, semester })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.msg || "Failed to mark video as completed");
+      }
+
+      console.log('Video marked as completed successfully:', videoId);
+      // Update local state to reflect completion immediately
+      setSemesters(prev => {
+        const newSemesters = [...prev];
+        const semesterIdx = newSemesters.findIndex(s => s.name === semester);
+        if (semesterIdx !== -1) {
+          const subjectIdx = newSemesters[semesterIdx].subjects.findIndex(s => s.id === videoId);
+          if (subjectIdx !== -1) {
+            newSemesters[semesterIdx].subjects[subjectIdx] = {
+              ...newSemesters[semesterIdx].subjects[subjectIdx],
+              is_completed: true
+            };
           }
         }
-      }
-      return newSemesters;
-    });
-    
-    // Update course video stats immediately
-    setCourseVideoStats(prev => {
-      const newStats = {
-        ...prev,
-        completedVideos: prev.completedVideos + 1
-      };
-      console.log('Updated course video stats:', newStats);
-      // Update course completion status
-      setCourseCompleted(newStats.completedVideos >= newStats.totalVideos);
-      return newStats;
-    });
-    
-    // Close the video modal if the video was completed from the player
-    if (fromPlayer) {
-      setTimeout(() => {
-        setVideoModal({ open: false, url: "", isEmbed: false, isS3: false, isLocal: false, subject: null, hasEnded: false });
-        // Refresh course content in background after closing
-        fetchCourseContent();
-      }, 1500); // Add a small delay to allow user to see completion status
+        console.log('Updated local semesters:', newSemesters);
+        return newSemesters;
+      });
+      // Update course video stats immediately
+      setCourseVideoStats(prev => {
+        const newStats = {
+          ...prev,
+          completedVideos: prev.completedVideos + 1
+        };
+        console.log('Updated course video stats:', newStats);
+        // Update course completion status
+        setCourseCompleted(newStats.completedVideos >= newStats.totalVideos);
+        return newStats;
+      });
+      // Do NOT refresh course content here to avoid semester switching
+    } catch (err) {
+      console.error('Error marking video as completed:', err);
+      setError(err.message || "Failed to mark video as completed");
     }
-    
-    // Refresh course content in background to sync with server
-    fetchCourseContent();
-  } catch (err) {
-    console.error('Error marking video as completed:', err);
-    setError(err.message || "Failed to mark video as completed");
-  }
-}, [fetchCourseContent, semesters, activeSemester, previewContent, setPreviewContent, setCourseVideoStats, setCourseCompleted, setError]);
-
-// Also update the dependency array for the useYouTubePlayer hook
-useYouTubePlayer(
-  previewContent?.type === 'video' ? previewContent : null,
-  previewIframeRef,
-  selectedCourse?.course_id,
-  semesters[activeSemester]?.name,
-  handleVideoComplete
-);
-
-// And for the modal player
-useYouTubePlayer(
-  videoModal.subject,
-  modalIframeRef,
-  selectedCourse?.course_id,
-  semesters[activeSemester]?.name,
-  handleVideoComplete
-);
+  }, [semesters, activeSemester]);
 
   // Load YouTube IFrame API
   useEffect(() => {
@@ -462,7 +459,23 @@ useYouTubePlayer(
     firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
   }, []);
 
+  // Setup YouTube player for preview
+  useYouTubePlayer(
+    previewContent?.type === 'video' ? previewContent : null,
+    previewIframeRef,
+    selectedCourse?.course_id,
+    semesters[activeSemester]?.name,
+    handleVideoComplete
+  );
 
+  // Setup YouTube player for modal
+  useYouTubePlayer(
+    videoModal.subject,
+    modalIframeRef,
+    selectedCourse?.course_id,
+    semesters[activeSemester]?.name,
+    handleVideoComplete
+  );
 
   const renderVideoProgressBar = () => {
     const videoSubjects = semesters[activeSemester]?.subjects?.filter(s => s.type === "video") || [];
@@ -500,71 +513,72 @@ useYouTubePlayer(
     );
   };
 
-    const renderPreview = (content) => {
-      if (!content) {
-        return (
-          <div className="preview-empty">
-            <MdBook size={48} />
-            <p>Select a lesson to preview here</p>
-          </div>
-        );
-      }
-      
-      if (content.type === "video") {
-        const rawUrl = content.url || content.raw?.url || content.raw?.video_url || content.file_path;
-        const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(rawUrl);
-
-        return (
-          <div className="preview-video">
-            {isEmbed ? (
-              <iframe 
-                ref={previewIframeRef}
-                id={`preview-youtube-${content.id}`}
-                src={embedUrl} 
-                title={content.title} 
-                frameBorder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                allowFullScreen 
-              />
-            ) : (
-              <video 
-                src={embedUrl} 
-                controls 
-                autoPlay={false}
-                onEnded={() => {
-                  if (!content.is_completed) {
-                    console.log('HTML5 preview video ended:', content.id);
-                    handleVideoComplete(content.id, selectedCourse.course_id, semesters[activeSemester].name, true);
-                  }
-                }}
-                onError={(e) => {
-                  console.error('Video playback error:', e);
-                  if (isS3) {
-                    window.open(embedUrl, "_blank");
-                  }
-                }}
-              />
-            )}
-            <div className="preview-actions">
-              <button className="btn btn-outline" onClick={() => openVideoModal(content)}>
-                <MdOpenInFull /> Open Fullscreen
-              </button>
-              {isS3 && (
-                <button 
-                  className="btn btn-outline" 
-                  onClick={() => window.open(embedUrl, "_blank")}
-                >
-                  <MdDownload /> Download Video
-                </button>
-              )}
-              {content.is_completed && (
-                <span className="completed-label">Completed</span>
-              )}
-            </div>
-          </div>
-        );
-      }
+  const renderPreview = (content) => {
+    if (!content) {
+      return (
+        <div className="preview-empty">
+          <MdBook size={48} />
+          <p>Select a lesson to preview here</p>
+        </div>
+      );
+    }
     
+    if (content.type === "video") {
+      const rawUrl = content.url || content.raw?.url || content.raw?.video_url || content.file_path;
+      const { embedUrl, isEmbed, isS3, isLocal } = getEmbedType(rawUrl);
+
+      return (
+        <div className="preview-video">
+          {isEmbed ? (
+            <iframe 
+              ref={previewIframeRef}
+              id={`preview-youtube-${content.id}`}
+              src={embedUrl} 
+              title={content.title} 
+              frameBorder="0" 
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+              allowFullScreen 
+            />
+          ) : (
+            <video 
+              src={embedUrl} 
+              controls 
+              autoPlay={false}
+              onEnded={() => {
+                if (!content.is_completed) {
+                  console.log('HTML5 preview video ended:', content.id);
+                  handleVideoComplete(content.id, selectedCourse.course_id, semesters[activeSemester].name, true);
+                }
+              }}
+              onError={(e) => {
+                console.error('Video playback error:', e);
+                if (isS3) {
+                  window.open(embedUrl, "_blank");
+                }
+              }}
+            />
+          )}
+          <div className="preview-actions">
+            <button className="btn btn-outline" onClick={() => openVideoModal(content)}>
+              <MdOpenInFull /> Open Fullscreen
+            </button>
+            {isS3 && (
+              <button 
+                className="btn btn-outline" 
+                onClick={() => window.open(embedUrl, "_blank")}
+              >
+                <MdDownload /> Download Video
+              </button>
+            )}
+            {content.is_completed && (
+              <span className="completed-label">Completed</span>
+            )}
+          </div>
+        </div>
+      );
+    }
+    
+    // Handle both documents and materials here
     const fp = content.file_path || content.raw?.file_path || content.raw?.url || content.raw;
     const url = buildFileUrl(fp);
     
@@ -610,7 +624,7 @@ useYouTubePlayer(
               <MdDescription size={48} />
             </div>
             <p>{content.title}</p>
-            <p className="document-type">Document</p>
+            <p className="document-type">{content.type === "material" ? "Study Material" : "Document"}</p>
           </div>
         )}
         
@@ -877,8 +891,6 @@ useYouTubePlayer(
                   isEmbed: videoModal.isEmbed
                 });
                 setVideoModal({ open: false, url: "", isEmbed: false, isS3: false, isLocal: false, subject: null, hasEnded: false });
-                // Refresh content in background after closing
-                fetchCourseContent();
               }}
             >
               <MdClose />
@@ -893,30 +905,29 @@ useYouTubePlayer(
                 allowFullScreen 
               />
             ) : (
-            // For HTML5 videos in the modal
-            <video 
-              src={videoModal.url} 
-              controls 
-              autoPlay 
-              onEnded={() => {
-                if (videoModal.subject && !videoModal.subject.is_completed) {
-                  console.log('Modal HTML5 video ended:', videoModal.subject.id);
-                  setVideoModal(prev => ({ ...prev, hasEnded: true }));
-                  handleVideoComplete(
-                    videoModal.subject.id,
-                    selectedCourse.course_id,
-                    semesters[activeSemester].name,
-                    true
-                  );
-                }
-              }}
-              onError={(e) => {
-                console.error('Modal video playback error:', e);
-                if (videoModal.isS3) {
-                  window.open(videoModal.url, "_blank");
-                }
-              }}
-            />
+              <video 
+                src={videoModal.url} 
+                controls 
+                autoPlay 
+                onEnded={() => {
+                  if (videoModal.subject && !videoModal.subject.is_completed) {
+                    console.log('Modal HTML5 video ended:', videoModal.subject.id);
+                    setVideoModal(prev => ({ ...prev, hasEnded: true }));
+                    handleVideoComplete(
+                      videoModal.subject.id,
+                      selectedCourse.course_id,
+                      semesters[activeSemester].name,
+                      true
+                    );
+                  }
+                }}
+                onError={(e) => {
+                  console.error('Modal video playback error:', e);
+                  if (videoModal.isS3) {
+                    window.open(videoModal.url, "_blank");
+                  }
+                }}
+              />
             )}
             {videoModal.isS3 && (
               <div className="s3-fallback-notice">
@@ -1001,7 +1012,7 @@ useYouTubePlayer(
                         <MdDescription size={64} />
                       </div>
                       <h4>{documentModal.content.title}</h4>
-                      <p>Document preview not available</p>
+                      <p>{documentModal.content.type === "material" ? "Study Material" : "Document"} preview not available</p>
                     </div>
                   );
                 }

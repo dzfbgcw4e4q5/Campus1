@@ -248,6 +248,8 @@ module.exports = (db) => {
     });
   });
 
+
+
   // POST /notifications/send - send notification to institutes
   router.post('/notifications/send', async (req, res) => {
     const { universities, subject, body } = req.body;
@@ -376,6 +378,106 @@ module.exports = (db) => {
     }
   });
 
+// GET /api/all-notifications - fetch all notifications (universities and partners)
+// GET /api/all-notifications - fetch all notifications (universities and partners)
+router.get('/all-notifications', (req, res) => {
+  const { type } = req.query;
+  
+  console.log('Fetching notifications with type:', type);
+  
+  const fetchUniversityNotifications = new Promise((resolve, reject) => {
+    let sql = `SELECT id, subject, body, status, created_at, universities, recipients FROM notifications WHERE 1=1`;
+    const params = [];
+    
+    if (type && type !== 'all') {
+      if (type === 'university') {
+        // Only fetch university notifications
+        sql += ` AND status = ?`;
+        params.push('sent');
+      } else if (type === 'partner') {
+        // Don't fetch university notifications when filtering for partners
+        resolve([]);
+        return;
+      }
+    }
+    
+    sql += ` ORDER BY created_at DESC`;
+    
+    db.query(sql, params, (err, results) => {
+      if (err) {
+        reject(err);
+      } else {
+        console.log(`Found ${results.length} university notifications`);
+        // Transform university notifications to common format
+        const transformed = results.map(row => ({
+          id: `uni_${row.id}`, // Prefix to avoid ID conflicts
+          subject: row.subject,
+          body: row.body,
+          type: 'university',
+          email: null,
+          status: row.status,
+          created_at: row.created_at,
+          universities: row.universities,
+          recipients: row.recipients
+        }));
+        resolve(transformed);
+      }
+    });
+  });
+
+  const fetchPartnerNotifications = new Promise((resolve, reject) => {
+    let sql = `SELECT id, subject, body, recipient_type, recipient_email, status, created_at FROM all_notifications WHERE recipient_type = 'partner'`;
+    const params = [];
+    
+    if (type && type !== 'all') {
+      if (type === 'partner') {
+        sql += ` AND status = ?`;
+        params.push('sent');
+      } else if (type === 'university') {
+        // Don't fetch partner notifications when filtering for universities
+        resolve([]);
+        return;
+      }
+    }
+    
+    sql += ` ORDER BY created_at DESC`;
+    
+    db.query(sql, params, (err, results) => {
+      if (err) {
+        reject(err);
+      } else {
+        console.log(`Found ${results.length} partner notifications`);
+        // Transform partner notifications to common format
+        const transformed = results.map(row => ({
+          id: `partner_${row.id}`, // Prefix to avoid ID conflicts
+          subject: row.subject,
+          body: row.body,
+          type: row.recipient_type,
+          email: row.recipient_email,
+          status: row.status,
+          created_at: row.created_at,
+          universities: null,
+          recipients: null
+        }));
+        resolve(transformed);
+      }
+    });
+  });
+
+  Promise.all([fetchUniversityNotifications, fetchPartnerNotifications])
+    .then(([universityNotifs, partnerNotifs]) => {
+      // Combine and sort by date
+      const allNotifications = [...universityNotifs, ...partnerNotifs]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      
+      console.log(`Total notifications to return: ${allNotifications.length}`);
+      res.json(allNotifications);
+    })
+    .catch(error => {
+      console.error('Error fetching all notifications:', error);
+      res.status(500).json({ msg: 'Server error' });
+    });
+});
   // ===== PARTNER NOTIFICATION ENDPOINTS =====
 
   // GET /api/partners - fetch all partners for select dropdown

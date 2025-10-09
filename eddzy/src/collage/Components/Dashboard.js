@@ -371,6 +371,9 @@ function Dashboard() {
                   <button onClick={() => navigate("/college/exam-papers")}>
                     <i className="fa-solid fa-file-lines"></i> Exam Papers
                   </button>
+                  <button onClick={() => navigate("/college/notifications")}>
+                    <i className="fa-solid fa-envelope"></i> Notifications
+                  </button>
                   <button onClick={() => navigate("/college/contactus")}>
                     <i className="fa-solid fa-envelope"></i> Contact Support
                   </button>

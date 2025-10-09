@@ -29,12 +29,13 @@ const NotificationPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [activeTab, setActiveTab] = useState('universities');
   const [partnersLoading, setPartnersLoading] = useState(true);
+  const [notificationType, setNotificationType] = useState('all'); // 'all', 'university', 'partner'
 
   useEffect(() => {
     fetchUniversities();
     fetchPartners();
     fetchNotifications();
-  }, []);
+  }, [notificationType]);
 
   // Debug logs
   useEffect(() => {
@@ -99,7 +100,11 @@ const NotificationPage = () => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/notifications`);
+      const url = notificationType === 'all' 
+        ? `${BASE_URL}/api/all-notifications`
+        : `${BASE_URL}/api/all-notifications?type=${notificationType}`;
+      
+      const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch notifications");
       const data = await response.json();
       setNotifications(data);
@@ -178,6 +183,204 @@ const NotificationPage = () => {
       return [];
     }
   };
+
+  // Debug: Check the actual data structure
+useEffect(() => {
+  if (notifications.length > 0) {
+    console.log("All notifications data:", notifications);
+    notifications.forEach((notif, index) => {
+      if (notif.universities) {
+        console.log(`Notification ${index} universities field:`, notif.universities);
+        console.log(`Type:`, typeof notif.universities);
+      }
+    });
+  }
+}, [notifications]);
+
+
+const renderNotificationItem = (n) => {
+  const isUniversityType = n.type === 'university' || n.universities;
+  const isPartnerType = n.type === 'partner';
+  
+  // For university notifications
+  if (isUniversityType && n.universities) {
+    console.log("University notification data:", n);
+    
+    // Parse universities - handle different formats
+    let universitiesList = [];
+    if (Array.isArray(n.universities)) {
+      universitiesList = n.universities;
+    } else if (typeof n.universities === 'string') {
+      try {
+        universitiesList = JSON.parse(n.universities);
+      } catch (e) {
+        console.error("Error parsing universities JSON:", e);
+        // Try to extract from string format
+        if (n.universities.includes('[')) {
+          // Try to clean and parse
+          const cleaned = n.universities.replace(/[\[\]"]/g, '').split(',');
+          universitiesList = cleaned.filter(item => item.trim() !== '');
+        }
+      }
+    }
+    
+    // Ensure it's an array
+    if (!Array.isArray(universitiesList)) {
+      universitiesList = [];
+    }
+    
+    // Parse recipients for status counts
+    let recipients = [];
+    if (n.recipients) {
+      if (Array.isArray(n.recipients)) {
+        recipients = n.recipients;
+      } else if (typeof n.recipients === 'string') {
+        try {
+          recipients = JSON.parse(n.recipients);
+        } catch (e) {
+          console.error("Error parsing recipients JSON:", e);
+        }
+      }
+    }
+    
+    const sentCount = recipients.filter(r => r.status === 'sent').length;
+    const failedCount = recipients.filter(r => r.status === 'failed').length;
+    const totalUniversities = universitiesList.length;
+
+    return (
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+        <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "15px" }}>
+          {/* Type Badge */}
+          <div className="mb-2">
+            <Badge bg="primary" style={{ fontSize: "11px" }}>
+              University Notification
+            </Badge>
+          </div>
+          
+          {/* Subject */}
+          <div className="mb-2">
+            <h6 style={{ color: "#202124", margin: "0", fontWeight: "600" }}>
+              {n.subject}
+            </h6>
+          </div>
+          
+          {/* Message */}
+          <div className="mb-3">
+            <p style={{ color: "#5f6368", margin: "0", fontSize: "14px", lineHeight: "1.4" }}>
+              {n.body.length > 100 ? `${n.body.substring(0, 100)}...` : n.body}
+            </p>
+          </div>
+          
+          {/* Universities */}
+          <div className="mb-3">
+            <div className="d-flex flex-wrap align-items-center">
+              <span style={{ color: "#202124", fontSize: "13px", fontWeight: "500", marginRight: "8px" }}>
+                Sent to Universities:
+              </span>
+              {totalUniversities > 0 ? (
+                universitiesList.map((university, index) => (
+                  <Badge 
+                    key={index} 
+                    bg="secondary" 
+                    className="me-1 mb-1" 
+                    style={{ fontSize: "11px" }}
+                  >
+                    {typeof university === 'string' ? university : 
+                     university.value || university.label || university.name || 'Unknown University'}
+                  </Badge>
+                ))
+              ) : (
+                <Badge bg="warning" text="dark" style={{ fontSize: "11px" }}>
+                  No universities found in data
+                </Badge>
+              )}
+            </div>
+            {totalUniversities > 0 && (
+              <div className="mt-1">
+                <small style={{ color: "#5f6368", fontSize: "12px" }}>
+                  Total: {totalUniversities} universities
+                </small>
+              </div>
+            )}
+          </div>
+          
+          {/* Status and Count */}
+          <div className="d-flex justify-content-between align-items-center">
+            <div className="d-flex align-items-center">
+              <Badge bg="success" className="me-2" style={{ fontSize: "11px" }}>
+                Sent to {sentCount} {sentCount === 1 ? 'university' : 'universities'}
+              </Badge>
+              {failedCount > 0 && (
+                <Badge bg="danger" className="me-2" style={{ fontSize: "11px" }}>
+                  {failedCount} failed
+                </Badge>
+              )}
+            </div>
+            <small style={{ color: "#5f6368", fontSize: "12px" }}>
+              {new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+            </small>
+          </div>
+        </div>
+      </ListGroup.Item>
+    );
+  }
+  
+  // For partner notifications (keep existing code)
+  if (isPartnerType) {
+    return (
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+        <div style={{ borderLeft: "4px solid #28a745", paddingLeft: "15px" }}>
+          {/* Type Badge */}
+          <div className="mb-2">
+            <Badge bg="success" style={{ fontSize: "11px" }}>
+              Partner Notification
+            </Badge>
+          </div>
+          
+          {/* Subject */}
+          <div className="mb-2">
+            <h6 style={{ color: "#202124", margin: "0", fontWeight: "600" }}>
+              {n.subject}
+            </h6>
+          </div>
+          
+          {/* Message */}
+          <div className="mb-3">
+            <p style={{ color: "#5f6368", margin: "0", fontSize: "14px", lineHeight: "1.4" }}>
+              {n.body.length > 100 ? `${n.body.substring(0, 100)}...` : n.body}
+            </p>
+          </div>
+          
+          {/* Partner Email */}
+          <div className="mb-3">
+            <div className="d-flex flex-wrap align-items-center">
+              <span style={{ color: "#202124", fontSize: "13px", fontWeight: "500", marginRight: "8px" }}>
+                Sent to Partner:
+              </span>
+              <Badge bg="info" className="me-1 mb-1" style={{ fontSize: "11px" }}>
+                {n.email}
+              </Badge>
+            </div>
+          </div>
+          
+          {/* Status and Date */}
+          <div className="d-flex justify-content-between align-items-center">
+            <div className="d-flex align-items-center">
+              <Badge bg={n.status === 'sent' ? 'success' : 'danger'} className="me-2" style={{ fontSize: "11px" }}>
+                {n.status === 'sent' ? 'Delivered' : 'Failed'}
+              </Badge>
+            </div>
+            <small style={{ color: "#5f6368", fontSize: "12px" }}>
+              {new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+            </small>
+          </div>
+        </div>
+      </ListGroup.Item>
+    );
+  }
+  
+  return null;
+};
 
   return (
     <Container fluid className="p-4">
@@ -290,74 +493,24 @@ const NotificationPage = () => {
         
         <Col xs={12} md={6}>
           <Card className="shadow p-4" style={{ borderRadius: "15px", height: "75vh", overflowY: "auto" }}>
-            <h4 className="mb-3 text-center">Sent Notifications</h4>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h4 className="mb-0">Sent Notifications</h4>
+              <Form.Select 
+                style={{ width: 'auto' }}
+                value={notificationType}
+                onChange={(e) => setNotificationType(e.target.value)}
+              >
+                <option value="all">All Types</option>
+                <option value="university">University</option>
+                <option value="partner">Partner</option>
+              </Form.Select>
+            </div>
+            
             {notifications.length === 0 ? (
               <p className="text-center">No notifications sent yet.</p>
             ) : (
               <ListGroup variant="flush">
-                {notifications.map((n) => {
-                  const universitiesList = parseJsonField(n.universities);
-                  const recipients = parseJsonField(n.recipients);
-                  const sentCount = recipients.filter(r => r.status === 'sent').length;
-                  const failedCount = recipients.filter(r => r.status === 'failed').length;
-                  const totalUniversities = universitiesList.length;
-
-                  return (
-                    <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
-                      <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "15px" }}>
-                        {/* Subject */}
-                        <div className="mb-2">
-                          <h6 style={{ color: "#202124", margin: "0", fontWeight: "600" }}>
-                            {n.subject}
-                          </h6>
-                        </div>
-                        
-                        {/* Message */}
-                        <div className="mb-3">
-                          <p style={{ color: "#5f6368", margin: "0", fontSize: "14px", lineHeight: "1.4" }}>
-                            {n.body.length > 100 ? `${n.body.substring(0, 100)}...` : n.body}
-                          </p>
-                        </div>
-                        
-                        {/* Universities */}
-                        <div className="mb-3">
-                          <div className="d-flex flex-wrap align-items-center">
-                            <span style={{ color: "#202124", fontSize: "13px", fontWeight: "500", marginRight: "8px" }}>
-                              Universities:
-                            </span>
-                            {universitiesList.slice(0, 3).map((u) => (
-                              <Badge key={u} bg="secondary" className="me-1 mb-1" style={{ fontSize: "11px" }}>
-                                {u}
-                              </Badge>
-                            ))}
-                            {totalUniversities > 3 && (
-                              <Badge bg="light" text="dark" className="me-1 mb-1" style={{ fontSize: "11px" }}>
-                                +{totalUniversities - 3} more
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                        
-                        {/* Status and Count */}
-                        <div className="d-flex justify-content-between align-items-center">
-                          <div className="d-flex align-items-center">
-                            <Badge bg="success" className="me-2" style={{ fontSize: "11px" }}>
-                              Sent to {sentCount} {sentCount === 1 ? 'university' : 'universities'}
-                            </Badge>
-                            {failedCount > 0 && (
-                              <Badge bg="danger" className="me-2" style={{ fontSize: "11px" }}>
-                                {failedCount} failed
-                              </Badge>
-                            )}
-                          </div>
-                          <small style={{ color: "#5f6368", fontSize: "12px" }}>
-                            {new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                          </small>
-                        </div>
-                      </div>
-                    </ListGroup.Item>
-                  );
-                })}
+                {notifications.map(renderNotificationItem)}
               </ListGroup>
             )}
           </Card>

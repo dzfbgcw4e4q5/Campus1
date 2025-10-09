@@ -1632,6 +1632,192 @@ router.post('/forgot-password', (req, res) => {
       res.status(500).json({ msg: 'Server error' });
     }
   });
+// Admin forgot password route - Updated
+router.post('/admin/forgot-password', (req, res) => {
+  try {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+    
+    // Convert email to lowercase for consistency
+    const normalizedEmail = email.toLowerCase();
+    
+    // Check if email exists in admin table and is verified
+    db.query('SELECT * FROM admin WHERE email = ? AND is_verified = 1', [normalizedEmail], async (err, results) => {
+      if (err) {
+        console.error('Database error checking admin:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      if (results.length === 0) {
+        // Admin doesn't exist or not verified
+        return res.status(404).json({ 
+          error: 'Email not found or not verified',
+          emailSent: false
+        });
+      }
+      
+      // Generate OTP
+      const otp = generateOTP();
+      const resetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+      
+      console.log(`Generated OTP for ${normalizedEmail}: ${otp}, expires at: ${resetExpires}`);
+      
+      // First, delete any existing token for this email
+      db.query('DELETE FROM password_resets WHERE email = ?', [normalizedEmail], (err) => {
+        if (err) {
+          console.error('Error deleting existing reset token:', err);
+          // Continue even if delete fails
+        }
+        
+        // Insert new reset token
+        db.query(
+          'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
+          [normalizedEmail, otp, resetExpires],
+          async (err, result) => {
+            if (err) {
+              console.error('Database error during token insertion:', err);
+              return res.status(500).json({ error: 'Server error' });
+            }
+            
+            console.log(`Reset token stored with ID: ${result.insertId}`);
+            
+            // Send reset email
+            const emailSent = await sendPasswordResetEmail(normalizedEmail, otp);
+            
+            if (emailSent) {
+              res.status(200).json({ 
+                msg: 'Reset code sent to your email',
+                emailSent: true
+              });
+            } else {
+              res.status(500).json({ 
+                error: 'Failed to send reset email. Please try again.',
+                emailSent: false
+              });
+            }
+          }
+        );
+      });
+    });
+  } catch (error) {
+    console.error('Unexpected error in admin forgot password:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Admin reset password route - Enhanced version
+router.post('/admin/reset-password', async (req, res) => {
+  try {
+    const { email, otp, password } = req.body;
+    
+    if (!email || !otp || !password) {
+      return res.status(400).json({ error: 'Email, OTP, and password are required' });
+    }
+    
+    // Convert email to lowercase for consistency
+    const normalizedEmail = email.toLowerCase();
+    
+    console.log(`Reset attempt for email: ${normalizedEmail}, OTP: ${otp}`);
+    
+    // Check if reset token exists and is valid
+    db.query(
+      'SELECT * FROM password_resets WHERE email = ? AND token = ? AND expires_at > NOW()',
+      [normalizedEmail, otp],
+      async (err, results) => {
+        if (err) {
+          console.error('Database error checking reset token:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        console.log(`Reset token query results: ${results.length} records found`);
+        
+        if (results.length === 0) {
+          // Let's check if there's any token for this email, even if expired
+          db.query(
+            'SELECT * FROM password_resets WHERE email = ?',
+            [normalizedEmail],
+            async (err, debugResults) => {
+              if (err) {
+                console.error('Debug query error:', err);
+              } else {
+                console.log(`Debug: Found ${debugResults.length} records for email ${normalizedEmail}`);
+                if (debugResults.length > 0) {
+                  console.log(`Debug: Token: ${debugResults[0].token}, Expires: ${debugResults[0].expires_at}`);
+                }
+              }
+            }
+          );
+          
+          return res.status(400).json({ error: 'Invalid or expired reset code' });
+        }
+        
+        // Check if this is a password update request (not just OTP verification)
+        if (password !== "placeholder") {
+          console.log("Processing password update");
+          
+          // Check if admin exists
+          db.query('SELECT * FROM admin WHERE email = ?', [normalizedEmail], async (err, adminResults) => {
+            if (err) {
+              console.error('Database error checking admin:', err);
+              return res.status(500).json({ error: 'Server error' });
+            }
+            
+            if (adminResults.length === 0) {
+              return res.status(404).json({ error: 'Admin not found' });
+            }
+            
+            const admin = adminResults[0];
+            
+            // Hash new password
+            const salt = await bcrypt.genSalt(10);
+            const hashedPassword = await bcrypt.hash(password, salt);
+            
+            // Update password
+            db.query(
+              'UPDATE admin SET password = ? WHERE id = ?',
+              [hashedPassword, admin.id],
+              (err) => {
+                if (err) {
+                  console.error('Database error updating password:', err);
+                  return res.status(500).json({ error: 'Server error' });
+                }
+                
+                // Only delete the token AFTER successfully updating the password
+                db.query(
+                  'DELETE FROM password_resets WHERE email = ?',
+                  [normalizedEmail],
+                  (err) => {
+                    if (err) {
+                      console.error('Error deleting reset token:', err);
+                      // Continue even if delete fails
+                    }
+                    
+                    console.log(`Password updated successfully for admin: ${admin.id}`);
+                    res.status(200).json({ 
+                      msg: 'Password reset successfully. You can now login with your new password.'
+                    });
+                  }
+                );
+              }
+            );
+          });
+        } else {
+          // This is just OTP verification, not password update
+          console.log("OTP verification successful, proceeding to password reset step");
+          res.status(200).json({ 
+            msg: 'OTP verified successfully'
+          });
+        }
+      }
+    );
+  } catch (error) {
+    console.error('Unexpected error in admin reset password:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
 
   return router;
 };

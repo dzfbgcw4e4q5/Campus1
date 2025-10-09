@@ -452,7 +452,7 @@ module.exports = (db) => {
       
       // Check if user has any paid enrollment
       db.query(
-        'SELECT COUNT(*) as count FROM enroll WHERE email = ? AND paid_status = ?',
+        'SELECT COUNT(*) as count FROM enroll WHERE email = ? AND paid_status = ? AND status = "Active"',
         [userEmail, 'paid'],
         (error, results) => {
           if (error) {

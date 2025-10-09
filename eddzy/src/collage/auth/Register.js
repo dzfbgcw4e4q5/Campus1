@@ -44,7 +44,7 @@ function Register() {
     if (!colgVal) return "College ID is required";
     if (colgVal.length > 50) return "College ID must be 50 characters or fewer";
     
-    if (phoneVal && phoneVal.length > 20) return "Phone must be 20 characters or fewer";
+    if (phoneVal && phoneVal.length !== 10) return "Phone must be 10 characters";
     
     if (password.length < 8) return "Password must be at least 8 characters";
     if (!/[A-Z]/.test(password)) return "Password must contain an uppercase letter";

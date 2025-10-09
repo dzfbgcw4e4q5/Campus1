@@ -9,41 +9,100 @@ function getTokenExpiration(token) {
   if (!token) return 0;
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp * 1000 ; // ms
+    return payload.exp * 1000; // ms
   } catch {
     return 0;
   }
 }
+
 function isTokenExpired(token) {
   const exp = getTokenExpiration(token);
-  return exp < Date.now();
+  // Add a 5-second buffer to account for clock discrepancies
+  return exp < Date.now() - 5000;
 }
 
 const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const navigate = useNavigate();
-  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
-
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [partnerId, setPartnerId] = useState(null);
+  const [tokenChecked, setTokenChecked] = useState(false);
+  const [isAuthenticating, setIsAuthenticating] = useState(true);
 
+  // Initialize authentication state
   useEffect(() => {
-    if (isLoggedIn) {
-      const partnerData = JSON.parse(localStorage.getItem("partnerData") || "{}");
-      if (partnerData && partnerData.id) {
-        setPartnerId(partnerData.id);
+    const checkAuthStatus = () => {
+      const loggedIn = localStorage.getItem("isLoggedIn") === "true";
+      setIsLoggedIn(loggedIn);
+      
+      if (loggedIn) {
+        const partnerData = JSON.parse(localStorage.getItem("partnerData") || "{}");
+        if (partnerData && partnerData.id) {
+          setPartnerId(partnerData.id);
+        }
       }
-    }
-  }, [isLoggedIn]);
+      
+      setIsAuthenticating(false);
+    };
+    
+    checkAuthStatus();
+  }, []);
 
+  // Token validation and expiration handling
   useEffect(() => {
-    if (partnerId) {
+    if (!isLoggedIn) return;
+    
+    const token = localStorage.getItem('partnerToken');
+    if (!token) {
+      handleLogout();
+      setTokenChecked(true);
+      return;
+    }
+    
+    if (isTokenExpired(token)) {
+      handleLogout();
+      setTokenChecked(true);
+      return;
+    }
+    
+    // Set up expiration timer
+    const expTime = getTokenExpiration(token);
+    const timeLeft = expTime - Date.now();
+    
+    if (timeLeft > 0) {
+      const logoutTimer = setTimeout(() => {
+        handleLogout();
+      }, timeLeft);
+      
+      setTokenChecked(true);
+      return () => clearTimeout(logoutTimer);
+    } else {
+      handleLogout();
+      setTokenChecked(true);
+    }
+  }, [isLoggedIn, navigate]);
+
+  // Fetch notification count
+  useEffect(() => {
+    if (partnerId && isLoggedIn) {
       fetchNotificationCount();
     }
-  }, [partnerId]);
+  }, [partnerId, isLoggedIn]);
 
   const fetchNotificationCount = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/partner-notifications?partnerId=${partnerId}`);
+      const token = localStorage.getItem('partnerToken');
+      if (!token) return;
+      
+      const response = await fetch(`${BASE_URL}/api/partner-notifications?partnerId=${partnerId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
+      
       if (!response.ok) throw new Error("Failed to fetch notifications");
       const data = await response.json();
       setUnreadCount(data.length);
@@ -53,53 +112,48 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     }
   };
 
-  // Partner auto-logout logic (superadmin style)
-  useEffect(() => {
-    const token = localStorage.getItem('partnerToken');
-    if (!token || isTokenExpired(token)) {
-      handleLogout();
-      return;
-    }
-    const expTime = getTokenExpiration(token);
-    const timeLeft = expTime - Date.now();
-    const logoutTimer = setTimeout(() => {
-      handleLogout();
-    }, timeLeft);
-
-    return () => clearTimeout(logoutTimer);
-  // eslint-disable-next-line
-  }, [navigate]);
-
-  // Periodically check if partner still exists in DB, logout if deleted
+  // Periodic partner existence check
   useEffect(() => {
     let interval;
+    
     const checkPartnerExists = async () => {
       const token = localStorage.getItem('partnerToken');
-      const partnerData = JSON.parse(localStorage.getItem('partnerData') || '{}');
+      const partnerData = JSON.parse(localStorage.getItem("partnerData") || '{}');
       if (!token || !partnerData?.id) return;
+      
       try {
         const res = await fetch(`${BASE_URL}/api/partners/${partnerData.id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
+        
         if (res.status === 404) {
           // Partner deleted, logout immediately
           handleLogout();
         }
       } catch (e) {
-        // Optionally handle network errors
+        console.error("Error checking partner existence:", e);
       }
     };
-    interval = setInterval(checkPartnerExists, 10000); // every 30 seconds
-    return () => clearInterval(interval);
-  }, [navigate]);
+    
+    // Only start checking after token has been validated
+    if (tokenChecked && isLoggedIn) {
+      interval = setInterval(checkPartnerExists, 30000); // every 30 seconds
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [navigate, tokenChecked, isLoggedIn]);
 
   const handleLogout = () => {
     localStorage.removeItem("isLoggedIn");
     localStorage.removeItem("partnerToken");
     localStorage.removeItem("partnerData");
+    setIsLoggedIn(false);
     navigate("/");
   };
   
+  // Handle window resize to close mobile menu on desktop
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth > 768) {
@@ -111,6 +165,7 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, [setIsMobileMenuOpen]);
   
+  // Close mobile menu on route change
   useEffect(() => {
     const handleRouteChange = () => {
       if (window.innerWidth <= 768) {
@@ -125,6 +180,7 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     };
   }, [setIsMobileMenuOpen]);
   
+  // Close mobile menu when clicking outside
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (isMobileMenuOpen) {
@@ -145,19 +201,15 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
       document.removeEventListener('mousedown', handleOutsideClick);
     };
   }, [isMobileMenuOpen, setIsMobileMenuOpen]);
-  
-  // Clear partner session on tab close (logout on close)
-  useEffect(() => {
-    const handleTabClose = () => {
-      localStorage.removeItem('partnerToken');
-      localStorage.removeItem('partnerData');
-      localStorage.removeItem('isLoggedIn');
-    };
-    window.addEventListener('beforeunload', handleTabClose);
-    return () => {
-      window.removeEventListener('beforeunload', handleTabClose);
-    };
-  }, []);
+
+  // Show loading state while authenticating
+  if (isAuthenticating) {
+    return (
+      <div className="navbar-loading">
+        <div className="loading-spinner">Verifying session...</div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return null;
@@ -210,13 +262,14 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
             >
               📞 Contact
             </NavLink>
-
             <NavLink
               to="/partner/notifications"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
               🔔 Notifications
-
+              {unreadCount > 0 && (
+                <span className="notification-badge">{unreadCount}</span>
+              )}
             </NavLink>
           </div>
           <button className="logout-button" onClick={handleLogout}>
@@ -275,14 +328,15 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
               >
                 📞 Contact
               </NavLink>
-
               <NavLink
                 to="/partner/notifications"
                 className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 🔔 Notifications
-
+                {unreadCount > 0 && (
+                  <span className="notification-badge">{unreadCount}</span>
+                )}
               </NavLink>
             </div>
             <button className="logout-button" onClick={handleLogout}>

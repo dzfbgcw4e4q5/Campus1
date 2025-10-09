@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "../Styles/Programs.css";
 import "../Styles/ContentPage.css"; 
 import Sidebar from "./Sidebar";
-import { FaTrashAlt, FaTimes, FaVideo, FaPlus, FaTrash, FaEdit, FaSave, FaFileAlt, FaBook, FaUpload, FaSearch, FaSpinner, FaUsers, FaFolderOpen, FaPause, FaPlay } from "react-icons/fa";
+import { FaTrashAlt, FaTimes, FaVideo, FaPlus, FaTrash, FaEdit, FaSave, FaFileAlt, FaBook, FaUpload, FaSearch, FaSpinner, FaUsers, FaFolderOpen, FaPause, FaPlay, FaEye } from "react-icons/fa";
 import { BASE_URL } from "../../config";
 
 function Programs() {
@@ -59,6 +59,7 @@ function Programs() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  
   // Video states
   const [videos, setVideos] = useState([]);
   const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '' });
@@ -66,6 +67,7 @@ function Programs() {
   const [editingVideo, setEditingVideo] = useState(null);
   const [videoSearchTerm, setVideoSearchTerm] = useState('');
   const [videoSort, setVideoSort] = useState('newest');
+  
   // Document states
   const [documents, setDocuments] = useState([]);
   const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '' });
@@ -74,6 +76,7 @@ function Programs() {
   const [editingDocument, setEditingDocument] = useState(null);
   const [documentSearchTerm, setDocumentSearchTerm] = useState('');
   const [documentSort, setDocumentSort] = useState('newest');
+  
   // Material states
   const [materials, setMaterials] = useState([]);
   const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '' });
@@ -83,6 +86,15 @@ function Programs() {
   const [materialSearchTerm, setMaterialSearchTerm] = useState('');
   const [materialSort, setMaterialSort] = useState('newest');
   
+  // Preview states
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const [showVideoPreview, setShowVideoPreview] = useState(false);
+  
+  // Refs for auto-scroll
+  const videoFormRef = useRef(null);
+  const documentFormRef = useRef(null);
+  const materialFormRef = useRef(null);
+  
   const navigate = useNavigate();
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || BASE_URL;
 
@@ -90,9 +102,23 @@ function Programs() {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css";
-    document.head.appendChild(link );
+    document.head.appendChild(link);
     return () => document.head.removeChild(link);
   }, []);
+
+  // Get enrolled users count for a course
+  const getEnrolledUsersCount = async (courseId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/enrollments/count?course_id=${courseId}`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.count || 0;
+      }
+    } catch (error) {
+      console.error('Error fetching enrollment count:', error);
+    }
+    return 0;
+  };
 
   // Load programs from backend based on logged-in colg_id
   const loadPrograms = async () => {
@@ -108,49 +134,58 @@ function Programs() {
       const res = await fetch(`${API_BASE_URL}/api/admin/programs?colg_id=${colg_id}`);
       if (!res.ok) throw new Error('Failed to load programs');
       const results = await res.json();
-      const mapped = results.map((p, idx) => {
-        const normalizeDuration = (p) => {
-          let m = p.duration_months || p.months || 0;
-          let y = p.duration_years || p.years || 0;
-          const t = p.duration || p.duration_text || p.course_duration || '';
-          if (p.duration_value && p.duration_unit) {
-            const unitLower = p.duration_unit.toLowerCase();
-            if (unitLower.includes('year')) {
-              y = p.duration_value;
-            } else if (unitLower.includes('month')) {
-              m = p.duration_value;
+      
+      // Get enrollment counts for each program
+      const programsWithEnrollments = await Promise.all(
+        results.map(async (p, idx) => {
+          const enrolledCount = await getEnrolledUsersCount(p.id);
+          
+          const normalizeDuration = (p) => {
+            let m = p.duration_months || p.months || 0;
+            let y = p.duration_years || p.years || 0;
+            const t = p.duration || p.duration_text || p.course_duration || '';
+            if (p.duration_value && p.duration_unit) {
+              const unitLower = p.duration_unit.toLowerCase();
+              if (unitLower.includes('year')) {
+                y = p.duration_value;
+              } else if (unitLower.includes('month')) {
+                m = p.duration_value;
+              }
             }
-          }
-          if (m || y) return (y * 12 + m).toString();
-          if (typeof t === 'string') {
-            const yearMatch = t.match(/(\d+(?:\.\d+)?)\s*year/i);
-            const monthMatch = t.match(/(\d+)\s*month/i);
-            if (yearMatch) return (parseFloat(yearMatch[1]) * 12).toString();
-            if (monthMatch) return parseInt(monthMatch[1], 10).toString();
-          }
-          return t || '';
-        };
-        return {
-          id: p.id ?? idx + 1,
-          title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
-          course: p.course || '',
-          specialization: p.specialization || '',
-          description: p.description || '',
-          duration: normalizeDuration(p),
-          mode: p.mode_of_program || 'Online',
-          fees: p.price_amount || 0,
-          image: p.course_image || p.university_logo || null,
-          totalSeats: Number(p.total_seats ?? 0),
-          filledSeats: Number(p.filled_seats ?? 0),
-          status: p.status || 'Active',
-          currency: p.currency || '₹',
-          price_period: p.price_period || 'total',
-          university_name: p.university_name || '',
-        };
-      });
-      setProgramList(mapped);
-      if (mapped.length > 0) {
-        setUniversityName(mapped[0].university_name);
+            if (m || y) return (y * 12 + m).toString();
+            if (typeof t === 'string') {
+              const yearMatch = t.match(/(\d+(?:\.\d+)?)\s*year/i);
+              const monthMatch = t.match(/(\d+)\s*month/i);
+              if (yearMatch) return (parseFloat(yearMatch[1]) * 12).toString();
+              if (monthMatch) return parseInt(monthMatch[1], 10).toString();
+            }
+            return t || '';
+          };
+          
+          // In the loadPrograms function, update the return object:
+return {
+  id: p.id ?? idx + 1,
+  title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
+  course: p.course || '',
+  specialization: p.specialization || '',
+  description: p.description || '',
+  duration: normalizeDuration(p),
+  mode: p.mode_of_program || 'Online',
+  fees: p.price_amount || 0,
+  image: p.course_image || p.university_logo || null,
+  totalSeats: Number(p.total_seats ?? 50), // This should now come from backend
+  filledSeats: enrolledCount,
+  status: p.status || 'Active',
+  currency: p.currency || '₹',
+  price_period: p.price_period || 'total',
+  university_name: p.university_name || '',
+};
+        })
+      );
+      
+      setProgramList(programsWithEnrollments);
+      if (programsWithEnrollments.length > 0) {
+        setUniversityName(programsWithEnrollments[0].university_name);
       }
     } catch (e) {
       setError('Failed to load programs: ' + e.message);
@@ -200,9 +235,37 @@ function Programs() {
   }, []);
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-  };
+  const { name, value } = e.target;
+  
+  // Special validation for specific fields
+  let processedValue = value;
+  
+  if (name === 'duration') {
+    // Ensure duration is positive number
+    processedValue = Math.max(1, parseInt(value) || 1);
+  }
+  
+  if (name === 'fees') {
+    // Ensure fees is non-negative
+    processedValue = Math.max(0, parseFloat(value) || 0);
+  }
+  
+  if (name === 'totalSeats') {
+    // Ensure total seats is positive
+    processedValue = Math.max(1, parseInt(value) || 1);
+    // Auto-adjust filled seats if they exceed new total
+    if (formData.filledSeats > processedValue) {
+      setFormData(prev => ({
+        ...prev,
+        [name]: processedValue,
+        filledSeats: processedValue
+      }));
+      return;
+    }
+  }
+  
+  setFormData({ ...formData, [name]: processedValue });
+};
 
   const handleEditInputChange = (e) => {
     const { name, value } = e.target;
@@ -224,110 +287,137 @@ function Programs() {
       setEditFormData({ ...editFormData, image: URL.createObjectURL(file) });
     }
   };
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
+  
+  // Validate mandatory fields
+  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+  const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
+  
+  if (missingFields.length > 0) {
+    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+    return;
+  }
+  
+  const formDataSend = new FormData();
+  formDataSend.append('course_name', formData.title);
+  formDataSend.append('course', formData.specialization || 'Certification');
+  formDataSend.append('specialization', formData.specialization);
+  formDataSend.append('description', formData.description);
+  formDataSend.append('duration_value', formData.duration);
+  formDataSend.append('duration_unit', 'months');
+  formDataSend.append('schedule_type', 'weekdays');
+  formDataSend.append('mode_of_program', formData.mode);
+  formDataSend.append('price_amount', formData.fees);
+  formDataSend.append('price_period', formData.price_period);
+  formDataSend.append('currency', 'INR');
+  formDataSend.append('status', 'Active');
+  formDataSend.append('total_seats', formData.totalSeats); // Add this line
+  
+  if (imageFile) {
+    formDataSend.append('course_image', imageFile);
+  }
+  
+  if (!formData.id) {
+    if (!universityName || !colgId) {
+      setError('Missing university name or college ID for new program');
+      return;
+    }
+    formDataSend.append('university_name', universityName);
+    formDataSend.append('colg_id', colgId);
+    formDataSend.append('contact_no', '0000000000');
+    formDataSend.append('whatsapp_no', '0000000000');
+    formDataSend.append('eligibility', 'Graduate');
+    formDataSend.append('language', 'English');
+    formDataSend.append('deadline', '');
+  }
+  
+  const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
+  const method = formData.id ? 'PUT' : 'POST';
+  
+  try {
+    const response = await fetch(url, { method, body: formDataSend });
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.msg || 'Operation failed');
+    }
+    loadPrograms();
+    loadCourses();
+    loadSpecializations();
+    setShowForm(false);
+    setFormData({
+      id: null,
+      title: "",
+      specialization: "",
+      description: "",
+      duration: "",
+      mode: "",
+      fees: "",
+      price_period: "total",
+      image: null,
+      totalSeats: "",
+      filledSeats: "",
+    });
+    setImageFile(null);
+  } catch (err) {
+    setError(err.message);
+  }
+};
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    const formDataSend = new FormData();
-    formDataSend.append('course_name', formData.title);
-    formDataSend.append('course', formData.specialization || 'Certification');
-    formDataSend.append('specialization', formData.specialization);
-    formDataSend.append('description', formData.description);
-    formDataSend.append('duration_value', formData.duration);
-    formDataSend.append('duration_unit', 'months');
-    formDataSend.append('schedule_type', 'weekdays');
-    formDataSend.append('mode_of_program', formData.mode);
-    formDataSend.append('price_amount', formData.fees);
-    formDataSend.append('price_period', formData.price_period);
-    formDataSend.append('currency', 'INR');
-    formDataSend.append('status', 'Active');
-    if (imageFile) {
-      formDataSend.append('course_image', imageFile);
+const handleEditSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
+  
+  // Validate mandatory fields for edit
+  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+  const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
+  
+  if (missingFields.length > 0) {
+    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+    setLoading(false);
+    return;
+  }
+  
+  const formDataSend = new FormData();
+  formDataSend.append('course_name', editFormData.title);
+  formDataSend.append('course', editFormData.specialization || 'Certification');
+  formDataSend.append('specialization', editFormData.specialization);
+  formDataSend.append('description', editFormData.description);
+  formDataSend.append('duration_value', editFormData.duration);
+  formDataSend.append('duration_unit', 'months');
+  formDataSend.append('schedule_type', 'weekdays');
+  formDataSend.append('mode_of_program', editFormData.mode);
+  formDataSend.append('price_amount', editFormData.fees);
+  formDataSend.append('price_period', editFormData.price_period);
+  formDataSend.append('currency', 'INR');
+  formDataSend.append('status', 'Active');
+  formDataSend.append('total_seats', editFormData.totalSeats); // Add this line
+  
+  if (editImageFile) {
+    formDataSend.append('course_image', editImageFile);
+  }
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
+      method: 'PUT',
+      body: formDataSend,
+    });
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.msg || 'Update failed');
     }
-    if (!formData.id) {
-      if (!universityName || !colgId) {
-        setError('Missing university name or college ID for new program');
-        return;
-      }
-      formDataSend.append('university_name', universityName);
-      formDataSend.append('colg_id', colgId);
-      formDataSend.append('contact_no', '0000000000');
-      formDataSend.append('whatsapp_no', '0000000000');
-      formDataSend.append('eligibility', 'Graduate');
-      formDataSend.append('language', 'English');
-      formDataSend.append('deadline', '');
-    }
-    const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
-    const method = formData.id ? 'PUT' : 'POST';
-    try {
-      const response = await fetch(url, { method, body: formDataSend });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.msg || 'Operation failed');
-      }
-      loadPrograms();
-      loadCourses();
-      loadSpecializations();
-      setShowForm(false);
-      setFormData({
-        id: null,
-        title: "",
-        specialization: "",
-        description: "",
-        duration: "",
-        mode: "",
-        fees: "",
-        price_period: "total",
-        image: null,
-        totalSeats: "",
-        filledSeats: "",
-      });
-      setImageFile(null);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    const formDataSend = new FormData();
-    formDataSend.append('course_name', editFormData.title);
-    formDataSend.append('course', editFormData.specialization || 'Certification');
-    formDataSend.append('specialization', editFormData.specialization);
-    formDataSend.append('description', editFormData.description);
-    formDataSend.append('duration_value', editFormData.duration);
-    formDataSend.append('duration_unit', 'months');
-    formDataSend.append('schedule_type', 'weekdays');
-    formDataSend.append('mode_of_program', editFormData.mode);
-    formDataSend.append('price_amount', editFormData.fees);
-    formDataSend.append('price_period', editFormData.price_period);
-    formDataSend.append('currency', 'INR');
-    formDataSend.append('status', 'Active');
-    if (editImageFile) {
-      formDataSend.append('course_image', editImageFile);
-    }
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
-        method: 'PUT',
-        body: formDataSend,
-      });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.msg || 'Update failed');
-      }
-      loadPrograms();
-      loadCourses();
-      loadSpecializations();
-      setShowEditModal(false);
-      setLoading(false);
-    } catch (err) {
-      setError(err.message);
-      setLoading(false);
-    }
-  };
-
+    loadPrograms();
+    loadCourses();
+    loadSpecializations();
+    setShowEditModal(false);
+    setLoading(false);
+  } catch (err) {
+    setError(err.message);
+    setLoading(false);
+  }
+};
   const handleEditClick = (program) => {
     if (program.status !== 'On Hold') {
       setEditFormData({
@@ -482,6 +572,102 @@ function Programs() {
     }
   }, [showContentModal, selectedCourse, selectedSpecialization, colgId, fetchContent]);
 
+  // Video Preview Modal Component
+  const VideoPreviewModal = () => (
+    <div className="modal-overlay">
+      <div className="modal-container video-preview-modal" style={{ maxWidth: '90%', width: '800px' }}>
+        <div className="modal-header">
+          <h3>{selectedVideo?.title}</h3>
+          <button className="modal-close-btn" onClick={() => setShowVideoPreview(false)}>
+            <FaTimes />
+          </button>
+        </div>
+        <div className="video-preview-content">
+          <div className="video-container">
+            <iframe
+              src={selectedVideo?.url}
+              title={selectedVideo?.title}
+              width="100%"
+              height="400"
+              frameBorder="0"
+              allowFullScreen
+            ></iframe>
+          </div>
+          <div className="video-info">
+            <h4>Description</h4>
+            <p>{selectedVideo?.description}</p>
+            <div className="video-meta">
+              <span><strong>Semester:</strong> {selectedVideo?.semester}</span>
+              <span><strong>Added:</strong> {new Date(selectedVideo?.created_at).toLocaleDateString()}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // File preview handlers
+  const handleDocumentPreview = (document) => {
+    const previewUrl = `${API_BASE_URL}/api/content/documents/${document.id}/preview`;
+    window.open(previewUrl, '_blank');
+  };
+
+  const handleMaterialPreview = (material) => {
+    const previewUrl = `${API_BASE_URL}/api/content/materials/${material.id}/preview`;
+    window.open(previewUrl, '_blank');
+  };
+
+  // Video preview handler
+  const handleVideoPreview = (video) => {
+    setSelectedVideo(video);
+    setShowVideoPreview(true);
+  };
+
+  // Auto-scroll to edit form functions
+  const handleEditVideo = (video) => {
+    setNewVideo({
+      title: video.title,
+      url: video.url,
+      description: video.description,
+      semester: video.semester
+    });
+    setEditingVideo(video);
+    setShowVideoForm(true);
+    
+    // Scroll to form after a brief delay
+    setTimeout(() => {
+      videoFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
+
+  const handleEditDocument = (document) => {
+    setNewDocument({
+      title: document.title,
+      description: document.description,
+      semester: document.semester
+    });
+    setEditingDocument(document);
+    setShowDocumentForm(true);
+    
+    setTimeout(() => {
+      documentFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
+
+  const handleEditMaterial = (material) => {
+    setNewMaterial({
+      title: material.title,
+      description: material.description,
+      semester: material.semester
+    });
+    setEditingMaterial(material);
+    setShowMaterialForm(true);
+    
+    setTimeout(() => {
+      materialFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
+
   const handleAddVideo = async () => {
     if (!newVideo.title || !newVideo.url || !newVideo.semester) {
       setUploadError('Title, URL, and Semester are required');
@@ -545,17 +731,6 @@ function Programs() {
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleEditVideo = (video) => {
-    setNewVideo({
-      title: video.title,
-      url: video.url,
-      description: video.description,
-      semester: video.semester
-    });
-    setEditingVideo(video);
-    setShowVideoForm(true);
   };
 
   const handleDeleteVideo = async (id) => {
@@ -632,17 +807,6 @@ function Programs() {
     }
   };
 
-  const handleEditDocument = (document) => {
-    setNewDocument({
-      title: document.title,
-      description: document.description,
-      semester: document.semester
-    });
-    setEditingDocument(document);
-    setShowDocumentForm(true);
-    // Note: File cannot be pre-filled for security reasons
-  };
-
   const handleDeleteDocument = async (id) => {
     if (!window.confirm('Are you sure you want to delete this document?')) return;
     
@@ -717,17 +881,6 @@ function Programs() {
     }
   };
 
-  const handleEditMaterial = (material) => {
-    setNewMaterial({
-      title: material.title,
-      description: material.description,
-      semester: material.semester
-    });
-    setEditingMaterial(material);
-    setShowMaterialForm(true);
-    // Note: File cannot be pre-filled for security reasons
-  };
-
   const handleDeleteMaterial = async (id) => {
     if (!window.confirm('Are you sure you want to delete this material?')) return;
     
@@ -790,7 +943,7 @@ function Programs() {
             </div>
             
             {showVideoForm && (
-              <div className="card mb-4">
+              <div className="card mb-4" ref={videoFormRef}>
                 <div className="card-header">
                   <h4>{editingVideo ? 'Edit Video' : 'Add New Video'}</h4>
                 </div>
@@ -916,9 +1069,12 @@ function Programs() {
                         </span>
                       </div>
                       <div className="video-actions">
-                        <a href={video.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">
-                          <FaVideo /> Watch
-                        </a>
+                        <button 
+                          className="btn btn-sm btn-outline-primary" 
+                          onClick={() => handleVideoPreview(video)}
+                        >
+                          <FaEye /> Preview
+                        </button>
                         <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditVideo(video)}>
                           <FaEdit /> Edit
                         </button>
@@ -952,7 +1108,7 @@ function Programs() {
             </div>
             
             {showDocumentForm && (
-              <div className="card mb-4">
+              <div className="card mb-4" ref={documentFormRef}>
                 <div className="card-header">
                   <h4>{editingDocument ? 'Edit Document' : 'Add New Document'}</h4>
                 </div>
@@ -989,21 +1145,22 @@ function Programs() {
                     />
                   </div>
                   
-                  <div className="form-group">
-                    <label>File</label>
-                    <div className="custom-file-upload">
-                      <input 
-                        type="file" 
-                        className="custom-file-input" 
-                        onChange={(e) => setDocumentFile(e.target.files[0])}
-                        accept=".pdf,.doc,.docx"
-                      />
-                      <div className="custom-file-label">
-                        <FaUpload /> {documentFile ? documentFile.name : 'Choose file'}
-                      </div>
-                      {documentFile && <div className="file-info">{documentFile.name}</div>}
-                    </div>
-                  </div>
+                <div className="form-group">
+  <label>File</label>
+  <div className="custom-file-upload">
+    <input 
+      type="file" 
+      id="document-file-input"
+      className="custom-file-input" 
+      onChange={(e) => setDocumentFile(e.target.files[0])}
+      accept=".pdf,.doc,.docx"
+    />
+    <label htmlFor="document-file-input" className="custom-file-label">
+      <FaUpload /> {documentFile ? documentFile.name : 'Choose file'}
+    </label>
+    {documentFile && <div className="file-info">{documentFile.name}</div>}
+  </div>
+</div>
                   
                   <div className="form-actions">
                     <button 
@@ -1084,9 +1241,12 @@ function Programs() {
                         <td>{doc.description}</td>
                         <td>{doc.semester}</td>
                         <td>
-                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                            View File
-                          </a>
+                          <button 
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => handleDocumentPreview(doc)}
+                          >
+                            <FaEye /> Preview
+                          </button>
                         </td>
                         <td>
                           <div className="action-buttons">
@@ -1125,7 +1285,7 @@ function Programs() {
             </div>
             
             {showMaterialForm && (
-              <div className="card mb-4">
+              <div className="card mb-4" ref={materialFormRef}>
                 <div className="card-header">
                   <h4>{editingMaterial ? 'Edit Material' : 'Add New Material'}</h4>
                 </div>
@@ -1162,21 +1322,22 @@ function Programs() {
                     />
                   </div>
                   
-                  <div className="form-group">
-                    <label>File</label>
-                    <div className="custom-file-upload">
-                      <input 
-                        type="file" 
-                        className="custom-file-input" 
-                        onChange={(e) => setMaterialFile(e.target.files[0])}
-                        accept=".pdf,.ppt,.pptx,.zip"
-                      />
-                      <div className="custom-file-label">
-                        <FaUpload /> {materialFile ? materialFile.name : 'Choose file'}
-                      </div>
-                      {materialFile && <div className="file-info">{materialFile.name}</div>}
-                    </div>
-                  </div>
+                <div className="form-group">
+  <label>File</label>
+  <div className="custom-file-upload">
+    <input 
+      type="file" 
+      id="material-file-input"
+      className="custom-file-input" 
+      onChange={(e) => setMaterialFile(e.target.files[0])}
+      accept=".pdf,.ppt,.pptx,.zip"
+    />
+    <label htmlFor="material-file-input" className="custom-file-label">
+      <FaUpload /> {materialFile ? materialFile.name : 'Choose file'}
+    </label>
+    {materialFile && <div className="file-info">{materialFile.name}</div>}
+  </div>
+</div>
                   
                   <div className="form-actions">
                     <button 
@@ -1255,9 +1416,12 @@ function Programs() {
                         <span className="file-size">{material.file_size}</span>
                       </div>
                       <div className="material-actions">
-                        <a href={material.file_url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">
-                          <FaFileAlt /> View
-                        </a>
+                        <button 
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => handleMaterialPreview(material)}
+                        >
+                          <FaEye /> Preview
+                        </button>
                         <button 
                           className="btn btn-sm btn-outline-primary" 
                           onClick={() => handleEditMaterial(material)}
@@ -1324,153 +1488,200 @@ function Programs() {
                 </button>
               )}
             </div>
-<button 
-  onClick={() => setShowForm(!showForm)} 
-  className="add-program-btn"
->
-  {showForm ? (
-    <>
-      <FaTimes /> Close
-    </>
-  ) : (
-    <>
-      <FaPlus /> Add Program
-    </>
-  )}
-</button>
-
+            <button 
+              onClick={() => setShowForm(!showForm)} 
+              className="add-program-btn"
+            >
+              {showForm ? (
+                <>
+                  <FaTimes /> Close
+                </>
+              ) : (
+                <>
+                  <FaPlus /> Add Program
+                </>
+              )}
+            </button>
           </div>
           {showForm && (
             <div className="program-form-container">
               <h2>Add New Program</h2>
               <form className="program-form" onSubmit={handleSubmit}>
-                
                 {/* Course Details Section */}
-                <div className="form-section">
-                  <h3 className="section-heading">Course Details</h3>
-                  <div className="form-row">
-                    <div className="form-field">
-                      <label>Program Title</label>
-                      <input
-                        type="text"
-                        name="title"
-                        value={formData.title}
-                        onChange={handleInputChange}
-                        placeholder="Program Title"
-                        required
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label>Specialization</label>
-                      <input
-                        type="text"
-                        name="specialization"
-                        value={formData.specialization}
-                        onChange={handleInputChange}
-                        placeholder="Specialization (e.g., Data Science, Management)"
-                        required
-                      />
-                    </div>
-                    <div className="form-field full-width">
-                      <label>Description</label>
-                      <textarea
-                        name="description"
-                        value={formData.description}
-                        onChange={handleInputChange}
-                        placeholder="Program description"
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
+<div className="form-section">
+  <h3 className="section-heading">Course Details</h3>
+  <div className="form-row">
+    <div className="form-field">
+      <label>Program Title <span className="required-field">*</span></label>
+      <input
+        type="text"
+        name="title"
+        value={formData.title}
+        onChange={handleInputChange}
+        placeholder="Program Title"
+        required
+      />
+      <small className="field-hint">Name of the program/course</small>
+    </div>
+    <div className="form-field">
+      <label>Specialization <span className="required-field">*</span></label>
+      <input
+        type="text"
+        name="specialization"
+        value={formData.specialization}
+        onChange={handleInputChange}
+        placeholder="Specialization (e.g., Data Science, Management)"
+        required
+      />
+      <small className="field-hint">Specific field or focus area</small>
+    </div>
+    <div className="form-field full-width">
+      <label>Description <span className="required-field">*</span></label>
+      <textarea
+        name="description"
+        value={formData.description}
+        onChange={handleInputChange}
+        placeholder="Program description including key features, objectives, and outcomes"
+        required
+        minLength="50"
+        rows="4"
+      />
+      <small className="field-hint">Minimum 50 characters describing the program</small>
+    </div>
+  </div>
+</div>
 
-                {/* Program Structure Section */}
-                <div className="form-section">
-                  <h3 className="section-heading">Program Structure</h3>
-                  <div className="form-row">
-                    <div className="form-field">
-                      <label>Duration (months)</label>
-                      <input
-                        type="text"
-                        name="duration"
-                        value={formData.duration}
-                        onChange={handleInputChange}
-                        placeholder="Duration in months (e.g., 6)"
-                        required
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label>Mode</label>
-                      <select name="mode" value={formData.mode} onChange={handleInputChange} required>
-                        <option value="">Select Mode</option>
-                        <option value="Online">Online</option>
-                        <option value="Hybrid">Hybrid</option>
-                        <option value="Offline">Offline</option>
-                      </select>
-                    </div>
-                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
-                  </div>
-                </div>
+{/* Program Structure Section */}
+<div className="form-section">
+  <h3 className="section-heading">Program Structure</h3>
+  <div className="form-row">
+    <div className="form-field">
+      <label>Duration (months) <span className="required-field">*</span></label>
+      <input
+        type="number"
+        name="duration"
+        value={formData.duration}
+        onChange={handleInputChange}
+        placeholder="Duration in months (e.g., 6)"
+        min="1"
+        max="60"
+        required
+      />
+      <small className="field-hint">Program length in months (1-60)</small>
+    </div>
+    <div className="form-field">
+      <label>Mode <span className="required-field">*</span></label>
+      <select name="mode" value={formData.mode} onChange={handleInputChange} required>
+        <option value="">Select Mode</option>
+        <option value="Online">Online</option>
+        <option value="Hybrid">Hybrid</option>
+        <option value="Offline">Offline</option>
+      </select>
+      <small className="field-hint">Delivery method of the program</small>
+    </div>
+    <div className="form-field">
+      <label>Price Period <span className="required-field">*</span></label>
+      <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
+        <option value="per_semester">Per Semester</option>
+        <option value="per_year">Per Year</option>
+        <option value="total">Entire Course</option>
+      </select>
+      <small className="field-hint">How the fee is structured</small>
+    </div>
+  </div>
+</div>
 
-                {/* Pricing Section */}
-                <div className="form-section">
-                  <h3 className="section-heading">Pricing</h3>
-                  <div className="form-row">
-                    <div className="form-field">
-                      <label>Fees</label>
-                      <input
-                        type="text"
-                        name="fees"
-                        value={formData.fees}
-                        onChange={handleInputChange}
-                        placeholder="Fees amount (e.g., 50400)"
-                        required
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label>Price Period</label>
-                      <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
-                        <option value="per_semester">Per Semester</option>
-                        <option value="per_year">Per Year</option>
-                        <option value="total">Entire Course</option>
-                      </select>
-                    </div>
-                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
-                  </div>
-                </div>
+{/* Pricing Section */}
+<div className="form-section">
+  <h3 className="section-heading">Pricing</h3>
+  <div className="form-row">
+    <div className="form-field">
+      <label>Fees (₹) <span className="required-field">*</span></label>
+      <input
+        type="number"
+        name="fees"
+        value={formData.fees}
+        onChange={handleInputChange}
+        placeholder="Fees amount (e.g., 50400)"
+        min="0"
+        step="100"
+        required
+      />
+      <small className="field-hint">Total program fees in Indian Rupees</small>
+    </div>
+    <div className="form-field">
+      <label>Currency</label>
+      <input
+        type="text"
+        name="currency"
+        value="INR"
+        disabled
+        className="disabled-field"
+      />
+      <small className="field-hint">Currency is fixed to Indian Rupees</small>
+    </div>
+    <div className="form-field">
+      <div className="fee-preview">
+        <label>Fee Preview</label>
+        <div className="preview-value">
+          ₹{formData.fees ? Number(formData.fees).toLocaleString("en-IN") : '0'} / {getPricePeriodDisplay(formData.price_period)}
+        </div>
+        <small className="field-hint">How fees will appear to students</small>
+      </div>
+    </div>
+  </div>
+</div>
 
-                {/* Seating Section */}
-                <div className="form-section">
-                  <h3 className="section-heading">Seating Information</h3>
-                  <div className="form-row">
-                    <div className="form-field">
-                      <label>Total Seats</label>
-                      <input
-                        type="number"
-                        name="totalSeats"
-                        value={formData.totalSeats}
-                        onChange={handleInputChange}
-                        placeholder="Total seats available"
-                        min="1"
-                        required
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label>Filled Seats</label>
-                      <input
-                        type="number"
-                        name="filledSeats"
-                        value={formData.filledSeats}
-                        onChange={handleInputChange}
-                        placeholder="Currently filled seats"
-                        min="0"
-                        max={formData.totalSeats || 9999}
-                        required
-                      />
-                    </div>
-                    <div className="form-field"></div> {/* Empty spacer for 3-column layout */}
-                  </div>
-                </div>
+{/* Seating Section */}
+<div className="form-section">
+  <h3 className="section-heading">Seating Information</h3>
+  <div className="form-row">
+    <div className="form-field">
+      <label>Total Seats <span className="required-field">*</span></label>
+      <input
+        type="number"
+        name="totalSeats"
+        value={formData.totalSeats}
+        onChange={handleInputChange}
+        placeholder="Total seats available"
+        min="1"
+        max="1000"
+        required
+      />
+      <small className="field-hint">Maximum number of students (1-1000)</small>
+    </div>
+    <div className="form-field">
+      <label>Filled Seats</label>
+      <input
+        type="number"
+        name="filledSeats"
+        value={formData.filledSeats}
+        onChange={handleInputChange}
+        placeholder="Currently filled seats"
+        min="0"
+        max={formData.totalSeats || 1000}
+        disabled
+        className="disabled-field"
+      />
+      <small className="field-hint">Automatically calculated from enrollments</small>
+    </div>
+    <div className="form-field">
+      <div className="seats-preview">
+        <label>Availability</label>
+        <div className={`availability-status ${formData.totalSeats && formData.totalSeats > 0 ? 'available' : 'not-available'}`}>
+          {formData.totalSeats ? (
+            <>
+              <span className="seats-left">{formData.totalSeats - (formData.filledSeats || 0)}</span> seats available
+            </>
+          ) : (
+            'Set total seats first'
+          )}
+        </div>
+        <small className="field-hint">Current seat availability</small>
+      </div>
+    </div>
+  </div>
+</div>
 
                 {/* Image Upload Section */}
                 <div className="form-section">
@@ -1518,8 +1729,8 @@ function Programs() {
                           src={program.image || "https://via.placeholder.com/150"}
                           alt={program.title}
                           className={`program-image${isHeld ? " held-image" : ""}`}
-                          onError={(e ) => {
-                            e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title );
+                          onError={(e) => {
+                            e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title);
                           }}
                         />
                       </div>
@@ -1580,13 +1791,12 @@ function Programs() {
                         <FaFolderOpen />
                       </button>
                       <button
-  className="action-btn hold-btn"
-  onClick={() => handleHold(program.id, program.status)}
-  title={isHeld ? "Unhold Program" : "Hold Program"}
->
-  {isHeld ? <FaPlay /> : <FaPause />}
-</button>
-
+                        className="action-btn hold-btn"
+                        onClick={() => handleHold(program.id, program.status)}
+                        title={isHeld ? "Unhold Program" : "Hold Program"}
+                      >
+                        {isHeld ? <FaPlay /> : <FaPause />}
+                      </button>
                       <button
                         className={`action-btn delete-btn${isHeld ? " btn-disabled" : ""}`}
                         title="Delete Program"
@@ -1738,7 +1948,7 @@ function Programs() {
                 />
               </div>
               <div className="form-group">
-                <label>Filled Seats</label>
+                <label>Filled Seats (Auto-calculated)</label>
                 <input
                   type="number"
                   name="filledSeats"
@@ -1747,7 +1957,9 @@ function Programs() {
                   min="0"
                   max={editFormData.totalSeats}
                   required
+                  disabled
                 />
+                <small>This field is automatically calculated based on actual enrollments</small>
               </div>
               <div className="form-group">
                 <label>Program Image</label>
@@ -1818,6 +2030,9 @@ function Programs() {
           </div>
         </div>
       )}
+
+      {/* Video Preview Modal */}
+      {showVideoPreview && <VideoPreviewModal />}
     </div>
   );
 }

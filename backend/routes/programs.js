@@ -3,7 +3,6 @@ const router = express.Router();
 
 module.exports = (db) => {
   // Helper function to get college IDs for a referral_id
-  // Helper function to get college IDs for a referral_id
 const getCollegeIdsForReferral = (referral_id, callback) => {
   db.query(
     'SELECT college_commissions FROM partners WHERE referral_id = ? AND status = "Active"',
@@ -513,21 +512,20 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       }
 
       const query = `
-        INSERT INTO programs (
-          university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-          course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
-          price_amount, price_period, currency, eligibility, language, deadline, description, status
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
+  INSERT INTO programs (
+    university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
+    course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
+    price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats
+  )
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
 
-      const params = [
-        university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
-        course_image ? course_image.data : null, university_logo ? university_logo.data : null,
-        parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
-        eligibility || null, language || null, deadline || null, description || null, status
-      ];
-
+const params = [
+  university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
+  course_image ? course_image.data : null, university_logo ? university_logo.data : null,
+  parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
+  eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats) || 50
+];
       db.query(query, params, (err, result) => {
         if (err) {
           console.error('Insert program error:', err);
@@ -563,11 +561,11 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       const university_logo = req.files ? req.files.university_logo : null;
 
       // Only allow known columns to be updated.
-      const allowed = new Set([
-        'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
-        'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
-        'eligibility','language','deadline','description','status'
-      ]);
+     const allowed = new Set([
+  'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
+  'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
+  'eligibility','language','deadline','description','status','total_seats'
+]);
 
       let setClauses = [];
       let params = [];
@@ -722,6 +720,30 @@ router.get('/debug/referral/:referral_id', (req, res) => {
       }
     );
   });
+
+  // Get enrollment count for a course
+router.get('/enrollments/count', (req, res) => {
+  const { course_id } = req.query;
+  
+  if (!course_id) {
+    return res.status(400).json({ msg: 'Course ID is required' });
+  }
+  
+  const query = `
+    SELECT COUNT(*) as count 
+    FROM enroll 
+    WHERE course_id = ? AND paid_status = 'paid'
+  `;
+  
+  db.query(query, [course_id], (err, results) => {
+    if (err) {
+      console.error('Error fetching enrollment count:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    res.json({ count: results[0].count });
+  });
+});
 
   // Returns: { email, name, colg_id } for the admin of the given college
   router.get('/admin-email', (req, res) => {

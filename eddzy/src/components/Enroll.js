@@ -536,3 +536,4 @@ const CollegeForm = () => {
 };
 
 export default CollegeForm;
+

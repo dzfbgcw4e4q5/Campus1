@@ -1433,7 +1433,7 @@ const Partners = () => {
             </div>
             
             <div className="row">
-              <div className="col-md-6">
+              {/* <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Contact Person</Form.Label>
                   <Form.Control
@@ -1443,7 +1443,7 @@ const Partners = () => {
                     onChange={handleInputChange}
                   />
                 </Form.Group>
-              </div>
+              </div> */}
               <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Contact Mobile</Form.Label>
@@ -1482,7 +1482,7 @@ const Partners = () => {
               </div>
             </div>
             
-            <div className="row">
+            {/* <div className="row">
               <div className="col-md-6">
                 <Form.Group className="mb-3">
                   <Form.Label>Partner Reference Number</Form.Label>
@@ -1494,7 +1494,7 @@ const Partners = () => {
                   />
                 </Form.Group>
               </div>
-            </div>
+            </div> */}
             
             {/* College Assignment Section */}
             <div className="mt-4">

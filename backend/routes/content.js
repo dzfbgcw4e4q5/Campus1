@@ -602,66 +602,69 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
   
   // Document upload with error handling
   router.post('/documents', (req, res) => {
-    console.log('POST /documents endpoint called');
-    console.log('Request body:', req.body);
-    console.log('Request files:', req.files);
-    
-    if (!req.files || !req.files.file) {
-      return res.status(400).json({ msg: 'No file uploaded' });
+  console.log('POST /documents endpoint called');
+  console.log('Request body:', req.body);
+  console.log('Request files:', req.files);
+  
+  if (!req.files || !req.files.file) {
+    return res.status(400).json({ msg: 'No file uploaded' });
+  }
+  
+  const { title, description, college_id, course, specialization, semester } = req.body;
+  const file = req.files.file;
+  
+  if (!title || !college_id || !course || !specialization || !semester) {
+    console.log('Missing required fields');
+    return res.status(400).json({ msg: 'All required fields must be filled' });
+  }
+  
+  const uploadPath = path.join(__dirname, '../uploads/');
+  if (!fs.existsSync(uploadPath)) {
+    fs.mkdirSync(uploadPath, { recursive: true });
+  }
+  
+  const fileName = `${Date.now()}-${file.name}`;
+  const filePath = path.join(uploadPath, fileName);
+  
+  file.mv(filePath, (err) => {
+    if (err) {
+      console.error('Error saving file:', err);
+      return res.status(500).json({ msg: 'Error saving file' });
     }
     
-    const { title, description, college_id, course, specialization, semester } = req.body;
-    const file = req.files.file;
+    // Store relative path instead of absolute path
+    const relativePath = `uploads/${fileName}`;
     
-    if (!title || !college_id || !course || !specialization || !semester) {
-      console.log('Missing required fields');
-      return res.status(400).json({ msg: 'All required fields must be filled' });
-    }
+    const query = `
+      INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+    `;
     
-    const uploadPath = path.join(__dirname, '../uploads/');
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
+    const documentData = [
+      title,
+      description,
+      file.name,
+      relativePath, // Store relative path
+      `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+      college_id,
+      course,
+      specialization,
+      semester
+    ];
     
-    const fileName = `${Date.now()}-${file.name}`;
-    const filePath = path.join(uploadPath, fileName);
+    console.log('Document data:', documentData);
     
-    file.mv(filePath, (err) => {
+    db.query(query, documentData, (err, result) => {
       if (err) {
-        console.error('Error saving file:', err);
-        return res.status(500).json({ msg: 'Error saving file' });
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Server error' });
       }
       
-      const query = `
-        INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
-      `;
-      
-      const documentData = [
-        title,
-        description,
-        file.name,
-        filePath,
-        `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        college_id,
-        course,
-        specialization,
-        semester
-      ];
-      
-      console.log('Document data:', documentData);
-      
-      db.query(query, documentData, (err, result) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
-        console.log('Insert result:', result);
-        res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: filePath } });
-      });
+      console.log('Insert result:', result);
+      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: relativePath } });
     });
   });
+});
   
   router.put('/documents/:id', (req, res) => {
     console.log('PUT /documents endpoint called');
@@ -937,6 +940,117 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       });
     });
   });
+
+  // Add file pr// Fix document preview endpoint
+router.get('/documents/:id/preview', (req, res) => {
+  const { id } = req.params;
+  
+  const query = 'SELECT file_path, file_name FROM documents WHERE id = ?';
+  db.query(query, [id], (err, results) => {
+    if (err) {
+      console.error('Error fetching document:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ msg: 'Document not found' });
+    }
+    
+    const document = results[0];
+    let filePath = document.file_path;
+    
+    // If it's a relative path, make it absolute
+    if (!path.isAbsolute(filePath)) {
+      filePath = path.join(__dirname, '..', filePath);
+    }
+    
+    console.log('Looking for file at:', filePath); // Debug log
+    
+    // Check if file exists
+    if (!fs.existsSync(filePath)) {
+      console.error('File not found at path:', filePath);
+      return res.status(404).json({ msg: 'File not found at specified path' });
+    }
+    
+    // Determine content type based on file extension
+    const ext = path.extname(document.file_name).toLowerCase();
+    let contentType = 'application/octet-stream';
+    
+    if (ext === '.pdf') contentType = 'application/pdf';
+    else if (ext === '.doc') contentType = 'application/msword';
+    else if (ext === '.docx') contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    else if (ext === '.txt') contentType = 'text/plain';
+    else if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
+    else if (ext === '.png') contentType = 'image/png';
+    
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${document.file_name}"`);
+    
+    // Stream the file
+    const fileStream = fs.createReadStream(filePath);
+    fileStream.on('error', (error) => {
+      console.error('Error streaming file:', error);
+      res.status(500).json({ msg: 'Error streaming file' });
+    });
+    fileStream.pipe(res);
+  });
+});
+
+// Fix material preview endpoint (similar fix)
+router.get('/materials/:id/preview', (req, res) => {
+  const { id } = req.params;
+  
+  const query = 'SELECT file_path, file_name FROM materials WHERE id = ?';
+  db.query(query, [id], (err, results) => {
+    if (err) {
+      console.error('Error fetching material:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ msg: 'Material not found' });
+    }
+    
+    const material = results[0];
+    let filePath = material.file_path;
+    
+    // If it's a relative path, make it absolute
+    if (!path.isAbsolute(filePath)) {
+      filePath = path.join(__dirname, '..', filePath);
+    }
+    
+    console.log('Looking for material file at:', filePath); // Debug log
+    
+    // Check if file exists
+    if (!fs.existsSync(filePath)) {
+      console.error('Material file not found at path:', filePath);
+      return res.status(404).json({ msg: 'File not found' });
+    }
+    
+    // Determine content type based on file extension
+    const ext = path.extname(material.file_name).toLowerCase();
+    let contentType = 'application/octet-stream';
+    
+    if (ext === '.pdf') contentType = 'application/pdf';
+    else if (ext === '.doc') contentType = 'application/msword';
+    else if (ext === '.docx') contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    else if (ext === '.ppt') contentType = 'application/vnd.ms-powerpoint';
+    else if (ext === '.pptx') contentType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    else if (ext === '.zip') contentType = 'application/zip';
+    else if (ext === '.txt') contentType = 'text/plain';
+    
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${material.file_name}"`);
+    
+    // Stream the file
+    const fileStream = fs.createReadStream(filePath);
+    fileStream.on('error', (error) => {
+      console.error('Error streaming material file:', error);
+      res.status(500).json({ msg: 'Error streaming file' });
+    });
+    fileStream.pipe(res);
+  });
+});
 
   router.get('/user/courses-certificate', verifyToken, (req, res) => {
   const userEmail = req.user.email;

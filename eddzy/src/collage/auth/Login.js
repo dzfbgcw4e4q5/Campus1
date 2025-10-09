@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import "./Login.css"; // Fixed import name
+import "./Login.css";
 import { BASE_URL } from "../../config";
-import { FaLock, FaUser, FaKey, FaFacebookF, FaTwitter, FaGoogle } from "react-icons/fa";
+import { FaLock, FaUser, FaKey, FaFacebookF, FaTwitter, FaGoogle, FaRedo } from "react-icons/fa";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -11,40 +11,52 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const particlesRef = useRef(null);
+  
+  // Forgot password states
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOtp, setResetOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetStep, setResetStep] = useState(1); // 1: email, 2: otp, 3: new password
+  const [resetError, setResetError] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState("");
+  const [otpResendLoading, setOtpResendLoading] = useState(false);
+  const [otpResendSuccess, setOtpResendSuccess] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // In your Login.js component, add this useEffect to check initial auth state
-useEffect(() => {
-  const checkInitialAuth = async () => {
-    const isLoggedIn = localStorage.getItem('isLoggedIn');
-    if (isLoggedIn === 'true') {
-      try {
-        const response = await fetch(`${BASE_URL}/api/auth/admin/check-session`, {
-          method: 'GET',
-          credentials: 'include',
-        });
-        
-        if (!response.ok) {
-          // Session is invalid, clear localStorage
-          localStorage.removeItem('isLoggedIn');
-          localStorage.removeItem('adminProfile');
-        } else {
-          const sessionData = await response.json();
-          if (!sessionData.active) {
-            // Session is inactive, clear localStorage
+
+  useEffect(() => {
+    const checkInitialAuth = async () => {
+      const isLoggedIn = localStorage.getItem('isLoggedIn');
+      if (isLoggedIn === 'true') {
+        try {
+          const response = await fetch(`${BASE_URL}/api/auth/admin/check-session`, {
+            method: 'GET',
+            credentials: 'include',
+          });
+          
+          if (!response.ok) {
             localStorage.removeItem('isLoggedIn');
             localStorage.removeItem('adminProfile');
+          } else {
+            const sessionData = await response.json();
+            if (!sessionData.active) {
+              localStorage.removeItem('isLoggedIn');
+              localStorage.removeItem('adminProfile');
+            }
           }
+        } catch (err) {
+          console.error('Initial auth check error:', err);
+          localStorage.removeItem('isLoggedIn');
+          localStorage.removeItem('adminProfile');
         }
-      } catch (err) {
-        console.error('Initial auth check error:', err);
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('adminProfile');
       }
-    }
-  };
-  
-  checkInitialAuth();
-}, []);
+    };
+    
+    checkInitialAuth();
+  }, []);
   
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -81,7 +93,180 @@ useEffect(() => {
     }
   };
 
-  // Create floating particles
+  // Forgot password functions
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setResetError("");
+    setResetLoading(true);
+    setOtpResendSuccess("");
+    
+    try {
+      const response = await fetch(`${BASE_URL}/api/auth/admin/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setResetError(data?.error || "Failed to send reset code. Please try again.");
+      } else {
+        setResetSuccess(data.msg);
+        setResetStep(2);
+      }
+    } catch (err) {
+      console.error("Forgot password error:", err);
+      setResetError("Failed to send reset code. Please try again.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+const handleVerifyOtp = async (e) => {
+  e.preventDefault();
+  
+  if (isSubmitting) {
+    console.log("Already submitting OTP verification, preventing duplicate");
+    return;
+  }
+  
+  console.log("Starting OTP verification");
+  setIsSubmitting(true);
+  setResetError("");
+  setResetLoading(true);
+  
+  try {
+    console.log("Sending OTP verification request");
+    const response = await fetch(`${BASE_URL}/api/auth/admin/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        email: resetEmail, 
+        otp: resetOtp,
+        password: "placeholder"
+      }),
+    });
+    
+    console.log("Received OTP response:", response.status);
+    const data = await response.json();
+    console.log("OTP response data:", data);
+    
+    if (!response.ok) {
+      setResetError(data?.error || "Invalid or expired code. Please try again.");
+    } else {
+      setResetStep(3);
+    }
+  } catch (err) {
+    console.error("OTP verification error:", err);
+    setResetError("Failed to verify code. Please try again.");
+  } finally {
+    setResetLoading(false);
+    setIsSubmitting(false);
+  }
+};
+
+
+// Update your handleResetPassword function
+const handleResetPassword = async (e) => {
+  e.preventDefault();
+  
+  // Prevent duplicate submissions
+  if (isSubmitting) {
+    console.log("Already submitting, preventing duplicate submission");
+    return;
+  }
+  
+  console.log("Starting password reset submission");
+  setIsSubmitting(true);
+  setResetError("");
+  setResetLoading(true);
+  
+  if (newPassword !== confirmPassword) {
+    setResetError("Passwords do not match");
+    setResetLoading(false);
+    setIsSubmitting(false);
+    return;
+  }
+  
+  if (newPassword.length < 6) {
+    setResetError("Password must be at least 6 characters");
+    setResetLoading(false);
+    setIsSubmitting(false);
+    return;
+  }
+  
+  try {
+    console.log("Sending reset password request");
+    const response = await fetch(`${BASE_URL}/api/auth/admin/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        email: resetEmail, 
+        otp: resetOtp,
+        password: newPassword
+      }),
+    });
+    
+    console.log("Received response:", response.status);
+    const data = await response.json();
+    console.log("Response data:", data);
+    
+    if (!response.ok) {
+      setResetError(data?.error || "Failed to reset password. Please try again.");
+    } else {
+      setResetSuccess(data.msg);
+      setTimeout(() => {
+        setShowForgotPassword(false);
+        setResetStep(1);
+        setResetEmail("");
+        setResetOtp("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setIsSubmitting(false);
+      }, 3000);
+    }
+  } catch (err) {
+    console.error("Reset password error:", err);
+    setResetError("Failed to reset password. Please try again.");
+  } finally {
+    setResetLoading(false);
+    // Only reset isSubmitting if we're not in the success case (which has its own timeout)
+    if (!resetSuccess) {
+      setIsSubmitting(false);
+    }
+  }
+};
+
+
+  // Resend OTP function
+  const handleResendOtp = async () => {
+    setOtpResendLoading(true);
+    setResetError("");
+    setOtpResendSuccess("");
+    
+    try {
+      const response = await fetch(`${BASE_URL}/api/auth/admin/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setResetError(data?.error || "Failed to resend code. Please try again.");
+      } else {
+        setOtpResendSuccess("A new code has been sent to your email");
+      }
+    } catch (err) {
+      console.error("Resend OTP error:", err);
+      setResetError("Failed to resend code. Please try again.");
+    } finally {
+      setOtpResendLoading(false);
+    }
+  };
+
   useEffect(() => {
     const createParticles = () => {
       if (!particlesRef.current) return;
@@ -173,7 +358,16 @@ useEffect(() => {
                 <input type="checkbox" id="remember" />
                 <label htmlFor="remember">Remember me</label>
               </div>
-              <a href="#" className="forgot">Forgot Password?</a>
+              <a 
+                href="#" 
+                className="forgot" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowForgotPassword(true);
+                }}
+              >
+                Forgot Password?
+              </a>
             </div>
             
             <button type="submit" className="login-btn" disabled={loading}>
@@ -195,6 +389,134 @@ useEffect(() => {
           </form>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotPassword && (
+        <div className="forgot-password-modal">
+          <div className="forgot-password-card">
+            <button 
+              className="close-btn" 
+              onClick={() => {
+                setShowForgotPassword(false);
+                setResetStep(1);
+                setResetEmail("");
+                setResetOtp("");
+                setNewPassword("");
+                setConfirmPassword("");
+                setResetError("");
+                setResetSuccess("");
+                setOtpResendSuccess("");
+              }}
+            >
+              &times;
+            </button>
+            
+            <h2>Reset Password</h2>
+            
+            {resetSuccess && <p className="success-message">{resetSuccess}</p>}
+            {resetError && <p className="error-message">{resetError}</p>}
+            {otpResendSuccess && <p className="success-message">{otpResendSuccess}</p>}
+            
+            {resetStep === 1 && (
+              <form onSubmit={handleForgotPassword}>
+                <div className="input-group">
+                  <input 
+                    type="email" 
+                    className="input-field" 
+                    placeholder="Enter your admin email address" 
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    required
+                  />
+                  <i className="input-icon"><FaUser /></i>
+                </div>
+                
+                <button type="submit" className="login-btn" disabled={resetLoading || isSubmitting}>
+                  {resetLoading ? <span><i className="fas fa-spinner fa-spin"></i> Resetting...</span> : "Reset Password"}
+                </button>
+              </form>
+            )}
+            
+            {resetStep === 2 && (
+              <form onSubmit={handleVerifyOtp}>
+                <div className="input-group">
+                  <input 
+                    type="text" 
+                    className="input-field" 
+                    placeholder="Enter the 6-digit code sent to your email" 
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value)}
+                    maxLength={6}
+                    required
+                  />
+                  <i className="input-icon"><FaKey /></i>
+                </div>
+                
+                <div className="otp-info">
+                  <p>The code is case-sensitive and expires in 15 minutes.</p>
+                  <button 
+                    type="button" 
+                    className="resend-btn" 
+                    onClick={handleResendOtp}
+                    disabled={otpResendLoading}
+                  >
+                    {otpResendLoading ? 
+                      <span><i className="fas fa-spinner fa-spin"></i> Sending...</span> : 
+                      <span><FaRedo /> Resend Code</span>
+                    }
+                  </button>
+                </div>
+                
+                <button type="submit" className="login-btn" disabled={resetLoading}>
+                  {resetLoading ? <span><i className="fas fa-spinner fa-spin"></i> Verifying...</span> : "Verify Code"}
+                </button>
+              </form>
+            )}
+            
+            {resetStep === 3 && (
+              <form onSubmit={handleResetPassword}>
+                <div className="input-group">
+                  <input 
+                    type="password" 
+                    className="input-field" 
+                    placeholder="Enter your new password" 
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
+                  <i className="input-icon"><FaLock /></i>
+                </div>
+                
+                <div className="input-group">
+                  <input 
+                    type="password" 
+                    className="input-field" 
+                    placeholder="Confirm your new password" 
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                  <i className="input-icon"><FaLock /></i>
+                </div>
+                
+                <div className="password-requirements">
+                  <p>Password must be at least 6 characters long</p>
+                </div>
+                
+                <button type="submit" className="login-btn" disabled={resetLoading}>
+                  {resetLoading ? <span><i className="fas fa-spinner fa-spin"></i> Resetting...</span> : "Reset Password"}
+                </button>
+              </form>
+            )}
+            
+            <div className="back-to-login">
+              <button onClick={() => setShowForgotPassword(false)}>
+                Back to Login
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

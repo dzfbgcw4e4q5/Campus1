@@ -78,7 +78,31 @@ function Users() {
     'GradInstitution',
     'PgYear', 
     'PgPercentage', 
-    'PgInstitution'
+    'PgInstitution',
+    'CourseFees',
+    'PartnerId',
+    'UniversityId',
+    'PaidStatus',
+    'DegreeCourses',
+    'Period',
+    'Gender',
+    'Address',
+    'Phone',
+    // Address Info fields
+    'Address2',
+    'CityId',
+    'StateId',
+    'CountryId',
+    'Pincode',
+    'Latitude',
+    'Longitude',
+    // Contact Info fields
+    'Phone2',
+    'FatherName',
+    'FatherOccupation',
+    'FatherPhone',
+    'ContactPersonName',
+    'Designation'
   ];
 
   useEffect(() => {
