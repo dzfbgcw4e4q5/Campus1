@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from "react";
 import "./Certifications.css";
 import jsPDF from "jspdf";
@@ -27,25 +28,46 @@ export default function Certification() {
   const [loading, setLoading] = useState(true);
   const [examResults, setExamResults] = useState([]);
   const [resultsLoading, setResultsLoading] = useState(false);
-  const [userDetails, setUserDetails] = useState({});
+  const [userProfile, setUserProfile] = useState({});
+  const [profileLoading, setProfileLoading] = useState(true);
+  
+  // Fetch user profile data
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          setProfileLoading(false);
+          return;
+        }
 
-  // Fetch user details and completed courses for the logged-in user
+        const response = await fetch(`${BASE_URL}/api/profile`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setUserProfile(data);
+        }
+      } catch (error) {
+        console.error("Error fetching user profile:", error);
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, []);
+
+  // Fetch completed courses for the logged-in user
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     if (!user?.email) {
       setLoading(false);
       return;
     }
-    
-    // Fetch user details from backend
-    fetch(`${BASE_URL}/api/exam-papers/user?email=${encodeURIComponent(user.email)}`)
-      .then(res => res.ok ? res.json() : {})
-      .then(userData => {
-        setUserDetails(userData);
-      })
-      .catch(() => {
-        setUserDetails({});
-      });
     
     // Fetch completed courses from exam_results
     fetch(`${BASE_URL}/api/exam-papers/results?email=${encodeURIComponent(user.email)}`)
@@ -208,8 +230,14 @@ export default function Certification() {
                       <div className="certificate-body">
                         <p className="certify-text">This is to certify that</p>
                         <h2 className="student-name">
-                          {userDetails.fname || JSON.parse(localStorage.getItem("user") || "{}").fname || "Student"} {" "}
-                          {userDetails.lname || JSON.parse(localStorage.getItem("user") || "{}").lname || ""}
+                          {profileLoading
+                            ? "Loading..."
+                            : (userProfile.fname ||
+                               JSON.parse(localStorage.getItem("user") || "{}").fname ||
+                               "Student") + " " +
+                              (userProfile.lname ||
+                               JSON.parse(localStorage.getItem("user") || "{}").lname ||
+                               "")}
                         </h2>
                         <p className="completion-text">has successfully completed the course</p>
                         <h3 className="course-title">{selectedCourse.course_name}</h3>
