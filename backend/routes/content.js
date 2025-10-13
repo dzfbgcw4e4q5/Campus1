@@ -959,17 +959,15 @@ router.get('/documents/:id/preview', (req, res) => {
     const document = results[0];
     let filePath = document.file_path;
     
-    // If it's a relative path, make it absolute
+    // If it's a relative path, make it absolute (UPDATED)
     if (!path.isAbsolute(filePath)) {
       filePath = path.join(__dirname, '..', filePath);
     }
     
-    console.log('Looking for file at:', filePath); // Debug log
-    
     // Check if file exists
     if (!fs.existsSync(filePath)) {
       console.error('File not found at path:', filePath);
-      return res.status(404).json({ msg: 'File not found at specified path' });
+      return res.status(404).json({ msg: 'File not found' });
     }
     
     // Determine content type based on file extension

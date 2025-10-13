@@ -764,31 +764,35 @@ router.get('/all-notifications', (req, res) => {
 
   // GET /api/admin-notifications/user?email=... - fetch admin notifications for a user
   router.get('/admin-notifications/user', (req, res) => {
-    const email = req.query.email;
-    if (!email) return res.status(400).json({ msg: 'Email is required' });
-    // Join admin_notification_recipients and admin_notifications
-    const sql = `
-      SELECT 
-        nr.id,
-        n.subject,
-        n.body,
-        n.sender,
-        n.created_at,
-        nr.status,
-        nr.sent_at
-      FROM admin_notification_recipients nr
-      INNER JOIN admin_notifications n ON nr.notification_id = n.id
-      WHERE nr.recipient_email = ?
-      ORDER BY n.created_at DESC
-    `;
-    db.query(sql, [email], (err, rows) => {
-      if (err) {
-        console.error('Error fetching user admin notifications:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      res.json(rows);
-    });
+  const email = req.query.email;
+  if (!email) return res.status(400).json({ msg: 'Email is required' });
+  
+  const sql = `
+    SELECT 
+      nr.id as recipient_id,
+      n.id as notification_id,
+      n.subject,
+      n.body,
+      n.sender,
+      n.created_at,
+      nr.status,
+      nr.sent_at,
+      n.read_status
+    FROM admin_notification_recipients nr
+    INNER JOIN admin_notifications n ON nr.notification_id = n.id
+    WHERE nr.recipient_email = ?
+    ORDER BY n.created_at DESC
+  `;
+  
+  db.query(sql, [email], (err, rows) => {
+    if (err) {
+      console.error('Error fetching user admin notifications:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    res.json(rows);
   });
+});
+
 
 
     // POST /api/partner-notifications/send-partner - partner sends notification to all partners
@@ -870,10 +874,10 @@ router.get('/all-notifications', (req, res) => {
                   <hr style="border: 0; border-top: 1px solid #e0e0e0; margin: 20px 0;">
                   <div style="font-size: 12px; color: #666; text-align: center;">
                     <p><strong>Eddzy Company</strong></p>
-                    <p>Website: <a href="https://www.eddzy.com" style="color: #1a73e8;">www.eddzy.com</a></p>
-                    <p>Email: <a href="mailto:eddzy@gmail.com" style="color: #1a73e8;">eddzy@gmail.com</a></p>
+                    <p>Website: <a href="https://www.campus1.com" style="color: #1a73e8;">www.campus1.com</a></p>
+                    <p>Email: <a href="mailto:campus1@gmail.com" style="color: #1a73e8;">campus1@gmail.com</a></p>
                     <p>Phone: +1 (123) 456-7890</p>
-                    <p>Address: 123 Eddzy Street, City, State, ZIP Code</p>
+                    <p>Address: 123 campus Street, City, State, ZIP Code</p>
                   </div>
                 </div>
               `
@@ -986,6 +990,127 @@ router.put('/partner-received-notifications/:id/read-status', (req, res) => {
         return res.status(500).json({ msg: 'Server error' });
       }
       res.json({ msg: 'Read status updated successfully' });
+    }
+  );
+});
+
+// GET /api/partner-notifications/sent - fetch sent notifications for a partner
+router.get('/partner-notifications/sent', (req, res) => {
+  const partnerId = req.query.partnerId;
+  if (!partnerId) return res.status(400).json({ msg: 'Partner ID is required' });
+
+  const sql = `
+    SELECT 
+      id,
+      subject,
+      body,
+      created_at,
+      status,
+      recipients
+    FROM partner_notifications
+    WHERE sender_id = ?
+    ORDER BY created_at DESC
+  `;
+
+  db.query(sql, [partnerId], (err, results) => {
+    if (err) {
+      console.error('Error fetching sent partner notifications:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    res.json(results);
+  });
+});
+
+router.put('/admin-notifications/:id/read', (req, res) => {
+  const { id } = req.params;
+  
+  // Update the admin_notifications table to mark as read
+  db.query(
+    'UPDATE admin_notifications SET read_status = "read" WHERE id = ?',
+    [id],
+    (err, result) => {
+      if (err) {
+        console.error('Error marking notification as read:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      res.json({ msg: 'Notification marked as read successfully' });
+    }
+  );
+});
+
+
+router.put('/admin-notifications/:id/unread', (req, res) => {
+  const { id } = req.params;
+  
+  // Update the admin_notifications table to mark as unread
+  db.query(
+    'UPDATE admin_notifications SET read_status = "unread" WHERE id = ?',
+    [id],
+    (err, result) => {
+      if (err) {
+        console.error('Error marking notification as unread:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      res.json({ msg: 'Notification marked as unread successfully' });
+    }
+  );
+});
+
+router.get('/sent-notifications', (req, res) => {
+  const email = req.query.email;
+  if (!email) return res.status(400).json({ msg: 'Email is required' });
+
+  // First, get the user's username based on email
+  db.query(
+    'SELECT username FROM students WHERE email = ?',
+    [email],
+    (err, userResults) => {
+      if (err) {
+        console.error('Error fetching user:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (userResults.length === 0) {
+        return res.json([]);
+      }
+      
+      const username = userResults[0].username;
+      
+      // Now fetch notifications sent by this user
+      const sql = `
+        SELECT 
+          n.id,
+          n.subject,
+          n.body,
+          n.sender,
+          n.created_at,
+          COUNT(nr.id) as total_recipients,
+          COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
+          COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
+        FROM admin_notifications n
+        LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
+        WHERE (n.sender = ? OR n.sender = ?) AND n.status = 'sent'
+        GROUP BY n.id
+        ORDER BY n.created_at DESC
+      `;
+      
+      db.query(sql, [email, username], (err, rows) => {
+        if (err) {
+          console.error('Error fetching sent notifications:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        res.json(rows);
+      });
     }
   );
 });

@@ -65,44 +65,40 @@ const Courses = () => {
   const previewIframeRef = useRef(null);
   const modalIframeRef = useRef(null);
 
-  const buildFileUrl = (file_path_or_obj) => {
-    if (!file_path_or_obj) return null;
-    
-    if (typeof file_path_or_obj === "object") {
-      const obj = file_path_or_obj;
-      const candidates = [obj.file_path, obj.fileUrl, obj.url, obj.path, obj.link];
-      const found = candidates.find((c) => !!c);
-      file_path_or_obj = found || null;
-    }
-    
-    const file_path = String(file_path_or_obj);
-    if (!file_path) return null;
-    
-    // If it's already a full URL, return as is
-    if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
-    
-    // Extract filename from path
-    let filename = file_path;
-    if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
-      const parts = file_path.split("\\");
-      filename = parts[parts.length - 1];
-    } else if (file_path.includes("/")) {
-      const parts = file_path.split("/");
-      filename = parts[parts.length - 1];
-    }
-    
-    // Try different possible paths for the file
-    const possiblePaths = [
-      `${BASE_URL}/Uploads/${filename}`,
-      `${BASE_URL}/uploads/${filename}`,
-      `${BASE_URL}/files/${filename}`,
-      `${BASE_URL}/public/${filename}`,
-      `${BASE_URL}/${filename}`
-    ];
-    
-    // Return the first possible path
-    return possiblePaths[0];
-  };
+const buildFileUrl = (file_path_or_obj) => {
+  if (!file_path_or_obj) return null;
+  
+  if (typeof file_path_or_obj === "object") {
+    const obj = file_path_or_obj;
+    const candidates = [obj.file_path, obj.fileUrl, obj.url, obj.path, obj.link];
+    const found = candidates.find((c) => !!c);
+    file_path_or_obj = found || null;
+  }
+  
+  const file_path = String(file_path_or_obj);
+  if (!file_path) return null;
+  
+  // If it's already a full URL, return as is
+  if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
+  
+  // If it starts with "uploads/", use it directly (NEW CODE)
+  if (file_path.startsWith("uploads/")) {
+    return `${BASE_URL}/${file_path}`;
+  }
+  
+  // Extract filename from path
+  let filename = file_path;
+  if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
+    const parts = file_path.split("\\");
+    filename = parts[parts.length - 1];
+  } else if (file_path.includes("/")) {
+    const parts = file_path.split("/");
+    filename = parts[parts.length - 1];
+  }
+  
+  // Return the correct path (UPDATED)
+  return `${BASE_URL}/uploads/${filename}`;
+};
 
   const getEmbedType = (url) => {
     if (!url) return { embedUrl: "", isEmbed: false, isS3: false, isLocal: false };
@@ -165,24 +161,27 @@ const Courses = () => {
     }
   };
 
-  const downloadFile = async (url, suggestedName = "download") => {
-    if (!url) return;
-    try {
-      const resp = await fetch(url, { method: "GET" });
-      if (!resp.ok) throw new Error("Network response not ok");
-      const blob = await resp.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = suggestedName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (e) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  };
+const downloadFile = async (url, suggestedName = "download") => {
+  if (!url) return;
+  try {
+    // If the URL is a relative path, convert it to absolute (NEW CODE)
+    const absoluteUrl = url.startsWith('/') ? `${BASE_URL}${url}` : url;
+    
+    const resp = await fetch(absoluteUrl, { method: "GET" });
+    if (!resp.ok) throw new Error("Network response not ok");
+    const blob = await resp.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = suggestedName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (e) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+};
 
   const fetchEnrolledCourses = useCallback(async () => {
     try {

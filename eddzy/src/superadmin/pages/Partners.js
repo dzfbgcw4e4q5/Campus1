@@ -345,7 +345,7 @@ const Partners = () => {
     });
   };
 
-  const updatePartner = async (e) => {
+const updatePartner = async (e) => {
   e.preventDefault();
   setEditLoading(true);
   
@@ -375,28 +375,8 @@ const Partners = () => {
       college_commissions: formattedPartnerColleges
     };
     
-    // Check if referral_id is being changed
-    const originalPartner = partners.find(p => p.id === editingPartner.id);
-    const isReferralIdChanged = originalPartner && originalPartner.referral_id !== editingPartner.referral_id;
-    
-    // If referral_id is changed, add a confirmation step
-    if (isReferralIdChanged) {
-      const confirmChange = window.confirm(
-        `Are you sure you want to change the referral ID from "${originalPartner.referral_id}" to "${editingPartner.referral_id}"?\n\n` +
-        `This will:\n` +
-        `1. Check that the new referral ID exists in the referrals table for email: ${editingPartner.email}\n` +
-        `2. Update the partner record\n\n` +
-        `Note: This operation cannot be undone.`
-      );
-      
-      if (!confirmChange) {
-        setEditLoading(false);
-        return;
-      }
-    }
-    
-    // Instead of using ID, we'll use email to identify the partner for referral update
-    const response = await fetch(`${BASE_URL}/api/partners/email/${encodeURIComponent(editingPartner.email)}`, {
+    // Use the correct endpoint with partner ID
+    const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',

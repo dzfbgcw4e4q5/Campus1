@@ -80,8 +80,6 @@ dbInit.query(createDbSql, (err) => {
 
     // Support both lowercase and capitalized directory names just in case
     app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-    app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
     // Create database connection
     const db = mysql.createConnection({
       host: process.env.DB_HOST,

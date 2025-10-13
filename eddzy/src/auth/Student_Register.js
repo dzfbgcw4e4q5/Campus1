@@ -89,10 +89,21 @@ const StudentRegister = () => {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    
+    // Validation for first name and last name - only alphabets and spaces allowed
+    if (name === 'firstName' || name === 'lastName') {
+      // Only allow alphabets (both cases) and spaces
+      const filteredValue = value.replace(/[^a-zA-Z\s]/g, '');
+      setFormData(prev => ({
+        ...prev,
+        [name]: filteredValue
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value
+      }));
+    }
     
     if (name === 'password') {
       setPasswordStrength(calculatePasswordStrength(value));
@@ -128,10 +139,14 @@ const StudentRegister = () => {
     
     if (!formData.firstName.trim()) {
       newErrors.firstName = 'First name is required';
+    } else if (!/^[a-zA-Z\s]+$/.test(formData.firstName)) {
+      newErrors.firstName = 'First name can only contain letters and spaces';
     }
     
     if (!formData.lastName.trim()) {
       newErrors.lastName = 'Last name is required';
+    } else if (!/^[a-zA-Z\s]+$/.test(formData.lastName)) {
+      newErrors.lastName = 'Last name can only contain letters and spaces';
     }
     
     if (!formData.email) {

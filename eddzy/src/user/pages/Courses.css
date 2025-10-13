@@ -101,7 +101,7 @@
 .hero {
   background: linear-gradient(135deg, rgba(47,107,220,0.95), rgba(54,144,231,0.95));
   color: #fff;
-  padding: 46px 20px;
+  padding: 5px 10px;
   display: flex;
   justify-content: center;
   align-items: center;
