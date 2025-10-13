@@ -31,7 +31,7 @@ const NotificationPage = () => {
   const [partnersLoading, setPartnersLoading] = useState(true);
   const [notificationType, setNotificationType] = useState('all');
   const [receivedNotifications, setReceivedNotifications] = useState([]);
-  const [partnerNotifications, setPartnerNotifications] = useState([]); // New state for partner-to-superadmin notifications
+  const [partnerNotifications, setPartnerNotifications] = useState([]);
   const [loadingReceived, setLoadingReceived] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
 
@@ -40,6 +40,54 @@ const NotificationPage = () => {
     fetchPartners();
     fetchAllNotifications();
   }, [notificationType]);
+
+  // Toggle admin notification read status
+  const toggleAdminReadStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+    try {
+      const response = await fetch(`${BASE_URL}/api/admin-notifications/${id}/read-status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ readStatus: newStatus })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update read status');
+      }
+
+      // Update the notification in the state
+      setReceivedNotifications(prev => 
+        prev.map(n => n.id === id ? { ...n, read_status: newStatus } : n)
+      );
+    } catch (err) {
+      console.error('Error updating admin notification read status:', err);
+      setError(err.message);
+    }
+  };
+
+  // Toggle partner notification read status
+  const togglePartnerReadStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+    try {
+      const response = await fetch(`${BASE_URL}/api/partner-notifications/${id}/read-status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ readStatus: newStatus })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update read status');
+      }
+
+      // Update the notification in the state
+      setPartnerNotifications(prev => 
+        prev.map(n => n.id === id ? { ...n, read_status: newStatus } : n)
+      );
+    } catch (err) {
+      console.error('Error updating partner notification read status:', err);
+      setError(err.message);
+    }
+  };
 
   // Fetch all notifications (sent + received + partner-to-superadmin)
   const fetchAllNotifications = async () => {
@@ -96,6 +144,7 @@ const NotificationPage = () => {
         subject: notification.subject,
         body: notification.body,
         status: 'received',
+        read_status: notification.read_status || 'unread',
         created_at: notification.created_at,
         date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
         total_recipients: notification.total_recipients,
@@ -112,6 +161,7 @@ const NotificationPage = () => {
         subject: notification.subject,
         body: notification.body,
         status: 'received',
+        read_status: notification.read_status || 'unread',
         created_at: notification.created_at,
         date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
       })) : [];
@@ -266,13 +316,22 @@ const NotificationPage = () => {
   // Render received notifications (from admins to superadmin)
   const renderReceivedNotification = (n) => {
     return (
-      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ 
+        borderRadius: "10px", 
+        border: "1px solid #e0e0e0",
+        backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
+      }}>
         <div style={{ borderLeft: "4px solid #ff6b00", paddingLeft: "15px" }}>
           {/* Type Badge */}
           <div className="mb-2">
             <Badge bg="warning" text="dark" style={{ fontSize: "11px" }}>
               Received from Admin
             </Badge>
+            {n.read_status === 'unread' && (
+              <Badge bg="danger" className="ms-2" style={{ fontSize: "11px" }}>
+                Unread
+              </Badge>
+            )}
           </div>
           
           {/* Sender Information */}
@@ -318,13 +377,15 @@ const NotificationPage = () => {
             </div>
           )}
           
-          {/* Date */}
+          {/* Date and Actions */}
           <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center">
-              <Badge bg="secondary" className="me-2" style={{ fontSize: "11px" }}>
-                Received
-              </Badge>
-            </div>
+            <Button 
+              variant={n.read_status === 'read' ? 'outline-secondary' : 'primary'}
+              size="sm"
+              onClick={() => toggleAdminReadStatus(n.id, n.read_status)}
+            >
+              {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
+            </Button>
             <small style={{ color: "#5f6368", fontSize: "12px" }}>
               {n.date || (n.created_at ? new Date(n.created_at).toLocaleString() : 'Unknown date')}
             </small>
@@ -337,13 +398,22 @@ const NotificationPage = () => {
   // Render partner-to-superadmin notifications
   const renderPartnerReceivedNotification = (n) => {
     return (
-      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ 
+        borderRadius: "10px", 
+        border: "1px solid #e0e0e0",
+        backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
+      }}>
         <div style={{ borderLeft: "4px solid #17a2b8", paddingLeft: "15px" }}>
           {/* Type Badge */}
           <div className="mb-2">
             <Badge bg="info" style={{ fontSize: "11px" }}>
               Received from Partner
             </Badge>
+            {n.read_status === 'unread' && (
+              <Badge bg="danger" className="ms-2" style={{ fontSize: "11px" }}>
+                Unread
+              </Badge>
+            )}
           </div>
           
           {/* Sender Information */}
@@ -375,13 +445,15 @@ const NotificationPage = () => {
             </p>
           </div>
           
-          {/* Date */}
+          {/* Date and Actions */}
           <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center">
-              <Badge bg="secondary" className="me-2" style={{ fontSize: "11px" }}>
-                Received
-              </Badge>
-            </div>
+            <Button 
+              variant={n.read_status === 'read' ? 'outline-secondary' : 'primary'}
+              size="sm"
+              onClick={() => togglePartnerReadStatus(n.id, n.read_status)}
+            >
+              {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
+            </Button>
             <small style={{ color: "#5f6368", fontSize: "12px" }}>
               {n.date || (n.created_at ? new Date(n.created_at).toLocaleString() : 'Unknown date')}
             </small>

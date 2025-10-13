@@ -96,6 +96,32 @@ const PartnerNotifications = () => {
     }
   };
 
+  // New function to toggle read status
+  const toggleReadStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+    try {
+      const response = await fetch(`${BASE_URL}/api/partner-received-notifications/${id}/read-status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ readStatus: newStatus }),
+      });
+
+      if (response.ok) {
+        // Update the notification in the state
+        setNotifications(notifications.map(notif => 
+          notif.id === id ? { ...notif, read_status: newStatus } : notif
+        ));
+      } else {
+        alert('Failed to update notification status');
+      }
+    } catch (error) {
+      console.error('Error updating notification status:', error);
+      alert('Error updating notification status');
+    }
+  };
+
   const styles = {
     container: {
       width: "100%",
@@ -272,6 +298,32 @@ const PartnerNotifications = () => {
       borderRadius: '4px',
       cursor: 'pointer',
     },
+    // New styles for read/unread button
+    readStatusButton: {
+      padding: '6px 12px',
+      fontSize: '12px',
+      border: 'none',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      marginTop: '10px',
+      alignSelf: 'flex-start',
+    },
+    readButton: {
+      backgroundColor: '#f0f0f0',
+      color: '#333',
+    },
+    unreadButton: {
+      backgroundColor: '#1890ff',
+      color: 'white',
+    },
+    unreadIndicator: {
+      display: 'inline-block',
+      width: '8px',
+      height: '8px',
+      borderRadius: '50%',
+      backgroundColor: '#ff4d4f',
+      marginRight: '8px',
+    },
     
     /* Mobile styles */
     "@media (max-width: 768px)": {
@@ -348,11 +400,14 @@ const PartnerNotifications = () => {
               key={notification.id} 
               style={{
                 ...styles.notificationItem,
-                backgroundColor: "#f9f9f9"
+                backgroundColor: notification.read_status === 'unread' ? '#f9f9f9' : 'transparent'
               }}
             >
               <div style={styles.notificationContent}>
                 <div style={styles.notificationMessage}>
+                  {notification.read_status === 'unread' && (
+                    <span style={styles.unreadIndicator}></span>
+                  )}
                   <strong>{notification.subject}</strong>
                 </div>
                 <div style={styles.notificationBody}>
@@ -368,6 +423,15 @@ const PartnerNotifications = () => {
                     Failed to deliver
                   </div>
                 )}
+                <button
+                  onClick={() => toggleReadStatus(notification.id, notification.read_status || 'unread')}
+                  style={{
+                    ...styles.readStatusButton,
+                    ...(notification.read_status === 'read' ? styles.readButton : styles.unreadButton)
+                  }}
+                >
+                  {notification.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
+                </button>
               </div>
             </div>
           ))}

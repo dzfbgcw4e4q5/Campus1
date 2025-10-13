@@ -28,6 +28,7 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const [partnerId, setPartnerId] = useState(null);
   const [tokenChecked, setTokenChecked] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(true);
+  
 
   // Initialize authentication state
   useEffect(() => {
@@ -90,27 +91,62 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   }, [partnerId, isLoggedIn]);
 
   const fetchNotificationCount = async () => {
-    try {
-      const token = localStorage.getItem('partnerToken');
-      if (!token) return;
-      
-      const response = await fetch(`${BASE_URL}/api/partner-notifications?partnerId=${partnerId}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      if (response.status === 401) {
-        handleLogout();
-        return;
-      }
-      
-      if (!response.ok) throw new Error("Failed to fetch notifications");
-      const data = await response.json();
-      setUnreadCount(data.length);
-    } catch (error) {
-      console.error("Error fetching notification count:", error);
-      setUnreadCount(0);
+  try {
+    const token = localStorage.getItem('partnerToken');
+    if (!token) return;
+    
+    const response = await fetch(`${BASE_URL}/api/partner-notifications?partnerId=${partnerId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.status === 401) {
+      handleLogout();
+      return;
     }
-  };
+    
+    if (!response.ok) throw new Error("Failed to fetch notifications");
+    const data = await response.json();
+    
+    // Only count unread notifications
+    const unreadNotifications = data.filter(notification => 
+      notification.status === 'unread' || notification.read_status === 'unread'
+    );
+    setUnreadCount(unreadNotifications.length);
+  } catch (error) {
+    console.error("Error fetching notification count:", error);
+    setUnreadCount(0);
+  }
+};
+
+const markNotificationAsRead = async (notificationId) => {
+  try {
+    const token = localStorage.getItem('partnerToken');
+    if (!token) return;
+    
+    const response = await fetch(`${BASE_URL}/api/partner-notifications/${notificationId}/read-status`, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ readStatus: 'read' })
+    });
+    
+    if (response.status === 401) {
+      handleLogout();
+      return;
+    }
+    
+    if (!response.ok) throw new Error("Failed to mark notification as read");
+    
+    // Decrease the unread count
+    setUnreadCount(prev => Math.max(0, prev - 1));
+  } catch (error) {
+    console.error("Error marking notification as read:", error);
+  }
+};
+
+
 
   // Periodic partner existence check
   useEffect(() => {
@@ -328,16 +364,16 @@ const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
               >
                 📞 Contact
               </NavLink>
-              <NavLink
-                to="/partner/notifications"
-                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                🔔 Notifications
-                {unreadCount > 0 && (
-                  <span className="notification-badge">{unreadCount}</span>
-                )}
-              </NavLink>
+              // Add this to the notification link in the navbar
+            <NavLink
+              to="/partner/notifications"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              🔔 Notifications
+              {unreadCount > 0 && (
+                <span className="notification-badge">{unreadCount}</span>
+              )}
+            </NavLink>
             </div>
             <button className="logout-button" onClick={handleLogout}>
               🚪 Logout

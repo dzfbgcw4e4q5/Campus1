@@ -85,6 +85,7 @@ router.get('/admin-notifications/superadmin', (req, res) => {
       n.body,
       n.sender,
       n.created_at,
+      n.read_status,
       COUNT(nr.id) as total_recipients,
       COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
       COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
@@ -687,7 +688,7 @@ router.get('/all-notifications', (req, res) => {
     if (!partnerId) return res.status(400).json({ msg: 'Partner ID is required' });
     
     const sql = `
-      SELECT id, subject, body, status, created_at
+      SELECT id, subject, body, status, created_at, read_status
       FROM all_notifications
       WHERE recipient_type = 'partner' AND recipient_id = ?
       ORDER BY created_at DESC
@@ -911,6 +912,7 @@ router.get('/partner-notifications/superadmin', (req, res) => {
       pn.subject,
       pn.body,
       pn.created_at,
+      pn.read_status,
       p.name as sender_name,
       p.email as sender_email
     FROM partner_notifications pn
@@ -927,6 +929,66 @@ router.get('/partner-notifications/superadmin', (req, res) => {
   });
 });
   
+
+// PUT /api/admin-notifications/:id/read-status - update admin notification read status
+router.put('/admin-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body; // 'read' or 'unread'
+  
+  // Extract numeric ID from prefixed ID (e.g., 'admin_7' -> 7)
+  const numericId = id.replace(/^\D+/g, '');
+  
+  db.query(
+    'UPDATE admin_notifications SET read_status = ? WHERE id = ?',
+    [readStatus, numericId],
+    (err) => {
+      if (err) {
+        console.error('Error updating admin notification read status:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json({ msg: 'Read status updated successfully' });
+    }
+  );
+});
+
+// PUT /api/partner-notifications/:id/read-status - update partner notification read status
+router.put('/partner-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body; // 'read' or 'unread'
+  
+  // Extract numeric ID from prefixed ID (e.g., 'partner_7' -> 7)
+  const numericId = id.replace(/^\D+/g, '');
+  
+  db.query(
+    'UPDATE partner_notifications SET read_status = ? WHERE id = ?',
+    [readStatus, numericId],
+    (err) => {
+      if (err) {
+        console.error('Error updating partner notification read status:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json({ msg: 'Read status updated successfully' });
+    }
+  );
+});
+
+// PUT /api/partner-notifications/:id/read-status - update partner notification read status
+router.put('/partner-received-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body; // 'read' or 'unread'
+  
+  db.query(
+    'UPDATE all_notifications SET read_status = ? WHERE id = ?',
+    [readStatus, id],
+    (err) => {
+      if (err) {
+        console.error('Error updating partner notification read status:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json({ msg: 'Read status updated successfully' });
+    }
+  );
+});
 
   return router;
 };
