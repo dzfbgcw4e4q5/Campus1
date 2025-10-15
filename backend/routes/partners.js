@@ -128,7 +128,7 @@ module.exports = (db) => {
   });
 
   // Partner registration - Updated to handle all fields including college_commissions
-router.post('/register', async (req, res) => {
+  router.post('/register', async (req, res) => {
     const { 
       name, 
       email, 
@@ -192,58 +192,86 @@ router.post('/register', async (req, res) => {
           const salt = await bcrypt.genSalt(10);
           const hashedPassword = await bcrypt.hash(password, salt);
           
-          // Fixed SQL query with correct number of placeholders
-          const insertSql = `INSERT INTO partners 
-            (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
-            company_name, company_type, gst, aadhaar, pan, bank_name, 
-            account_number, ifsc, branch, contact_mobile, registered_office, 
-            branch_office, partner_reference_number, college_commissions, created_at) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
-            
-          const params = [
-            contactName, 
-            email, 
-            phone, 
-            address, 
-            city, 
-            state, 
-            country, 
-            zipCode, 
-            referralId,
-            hashedPassword,
-            companyName,
-            companyType,
-            gst,
-            aadhaar,
-            pan,
-            bankName,
-            accountNumber,
-            ifsc,
-            branch,
-            contactMobile,
-            registeredOffice,
-            branchOffice,
-            partnerReferenceNumber,
-            JSON.stringify(college_commissions || [])
-          ];
-          
-          db.query(insertSql, params, (err, result) => {
-            if (err) {
-              console.error('Database error:', err);
+          // Check if the edited referral ID already exists in referrals table
+          const checkEditedReferralSql = 'SELECT * FROM referrals WHERE referral_id = ?';
+          db.query(checkEditedReferralSql, [partnerReferenceNumber], async (editedErr, editedResults) => {
+            if (editedErr) {
+              console.error('Database error checking edited referral:', editedErr);
               return res.status(500).json({ success: false, message: 'Database error' });
             }
             
-            // Mark the referral as used
-            const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
-            db.query(updateSql, [referralId], (updateErr) => {
-              if (updateErr) {
-                console.error('Database error:', updateErr);
-                // Not critical, so we continue
-              }
-            });
-            
-            res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
+            // If the edited referral ID doesn't exist in referrals table, insert it
+            if (editedResults.length === 0) {
+              const insertEditedReferralSql = 'INSERT INTO referrals (referral_id, email, expires_at, created_at) VALUES (?, ?, ?, NOW())';
+              db.query(insertEditedReferralSql, [partnerReferenceNumber, email, new Date(Date.now() + 2 * 60 * 60 * 1000)], (insertErr) => {
+                if (insertErr) {
+                  console.error('Database error inserting edited referral:', insertErr);
+                  return res.status(500).json({ success: false, message: 'Database error' });
+                }
+                
+                // Now proceed with partner registration using the edited referral ID
+                proceedWithRegistration();
+              });
+            } else {
+              // Edited referral ID already exists, proceed with registration
+              proceedWithRegistration();
+            }
           });
+          
+          function proceedWithRegistration() {
+            // Fixed SQL query with correct number of placeholders
+            const insertSql = `INSERT INTO partners 
+              (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
+              company_name, company_type, gst, aadhaar, pan, bank_name, 
+              account_number, ifsc, branch, contact_mobile, registered_office, 
+              branch_office, partner_reference_number, college_commissions, created_at) 
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+              
+            const params = [
+              contactName, 
+              email, 
+              phone, 
+              address, 
+              city, 
+              state, 
+              country, 
+              zipCode, 
+              partnerReferenceNumber, // referral_id: edited referral ID
+              hashedPassword,
+              companyName,
+              companyType,
+              gst,
+              aadhaar,
+              pan,
+              bankName,
+              accountNumber,
+              ifsc,
+              branch,
+              contactMobile,
+              registeredOffice,
+              branchOffice,
+              partnerReferenceNumber, // partner_reference_number: also edited referral ID
+              JSON.stringify(college_commissions || [])
+            ];
+            
+            db.query(insertSql, params, (err, result) => {
+              if (err) {
+                console.error('Database error:', err);
+                return res.status(500).json({ success: false, message: 'Database error' });
+              }
+              
+              // Mark the original referral as used
+              const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
+              db.query(updateSql, [referralId], (updateErr) => {
+                if (updateErr) {
+                  console.error('Database error:', updateErr);
+                  // Not critical, so we continue
+                }
+              });
+              
+              res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
+            });
+          }
         } catch (error) {
           console.error('Server error:', error);
           res.status(500).json({ success: false, message: 'Server error' });
@@ -380,83 +408,82 @@ router.post('/register', async (req, res) => {
   });
 
   // Email verification endpoint
-// Email verification endpoint
-router.post('/verify-email', async (req, res) => {
-  const { email } = req.body;
-  
-  if (!email) {
-    return res.status(400).json({ success: false, message: 'Email is required' });
-  }
+  router.post('/verify-email', async (req, res) => {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
 
-  try {
-    // First check if email is already registered
-    const checkEmailSql = 'SELECT id FROM partners WHERE email = ?';
-    db.query(checkEmailSql, [email], async (err, results) => {
-      if (err) {
-        console.error('Database error:', err);
-        return res.status(500).json({ success: false, message: 'Database error' });
-      }
-      
-      // If email already exists, return error
-      if (results.length > 0) {
-        return res.status(400).json({ 
-          success: false, 
-          message: 'This email is already registered' 
-        });
-      }
-      
-      // Generate a random 6-digit code
-      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
-      
-      // Store the verification code with expiration (e.g., 15 minutes)
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-      
-      // Save to database
-      const sql = 'INSERT INTO partner_otp_verification (email, code, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code = ?, expires_at = ?';
-      db.query(sql, [email, verificationCode, expiresAt, verificationCode, expiresAt], (err) => {
+    try {
+      // First check if email is already registered
+      const checkEmailSql = 'SELECT id FROM partners WHERE email = ?';
+      db.query(checkEmailSql, [email], async (err, results) => {
         if (err) {
           console.error('Database error:', err);
           return res.status(500).json({ success: false, message: 'Database error' });
         }
         
-        // Send email with verification code
-        const transporter = createTransporter();
-        const mailOptions = {
-          from: process.env.EMAIL_USER,
-          to: email,
-          subject: 'Partner Email Verification',
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <h2 style="color: #0d6efd;">Partner Email Verification</h2>
-              <p>You are almost there! Please use the verification code below to verify your email address.</p>
-              <div style="text-align: center; margin: 30px 0;">
-                <span style="background-color: #0d6efd; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">${verificationCode}</span>
-              </div>
-              <p><strong>Note:</strong> This code will expire in 15 minutes.</p>
-              <p>If you did not request this, please ignore this email.</p>
-              <p>Thank you,<br>The Team</p>
-            </div>
-          `
-        };
-
-        transporter.sendMail(mailOptions, (error) => {
-          if (error) {
-            console.error('Error sending email:', error);
-            return res.status(500).json({ success: false, message: 'Failed to send verification email' });
+        // If email already exists, return error
+        if (results.length > 0) {
+          return res.status(400).json({ 
+            success: false, 
+            message: 'This email is already registered' 
+          });
+        }
+        
+        // Generate a random 6-digit code
+        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        
+        // Store the verification code with expiration (e.g., 15 minutes)
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+        
+        // Save to database
+        const sql = 'INSERT INTO partner_otp_verification (email, code, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code = ?, expires_at = ?';
+        db.query(sql, [email, verificationCode, expiresAt, verificationCode, expiresAt], (err) => {
+          if (err) {
+            console.error('Database error:', err);
+            return res.status(500).json({ success: false, message: 'Database error' });
           }
           
-          res.json({ 
-            success: true, 
-            message: 'Verification code sent successfully'
+          // Send email with verification code
+          const transporter = createTransporter();
+          const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'Partner Email Verification',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h2 style="color: #0d6efd;">Partner Email Verification</h2>
+                <p>You are almost there! Please use the verification code below to verify your email address.</p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <span style="background-color: #0d6efd; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">${verificationCode}</span>
+                </div>
+                <p><strong>Note:</strong> This code will expire in 15 minutes.</p>
+                <p>If you did not request this, please ignore this email.</p>
+                <p>Thank you,<br>The Team</p>
+              </div>
+            `
+          };
+
+          transporter.sendMail(mailOptions, (error) => {
+            if (error) {
+              console.error('Error sending email:', error);
+              return res.status(500).json({ success: false, message: 'Failed to send verification email' });
+            }
+            
+            res.json({ 
+              success: true, 
+              message: 'Verification code sent successfully'
+            });
           });
         });
       });
-    });
-  } catch (error) {
-    console.error('Server error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
-  }
-});
+    } catch (error) {
+      console.error('Server error:', error);
+      res.status(500).json({ success: false, message: 'Server error' });
+    }
+  });
 
   // Verify email code endpoint
   router.post('/verify-code', (req, res) => {
@@ -571,234 +598,234 @@ router.post('/verify-email', async (req, res) => {
   });
 
   // Get partner's students with commission calculation
-router.get('/students', verifyToken, (req, res) => {
-  const partnerId = req.user.id;
-  
-  // First, get partner details including college commissions
-  const partnerSql = 'SELECT college_commissions FROM partners WHERE id = ?';
-  db.query(partnerSql, [partnerId], (err, partnerResults) => {
-    if (err) {
-      console.error('Database error fetching partner:', err);
-      return res.status(500).json({ success: false, message: 'Database error', details: err.message });
-    }
+  router.get('/students', verifyToken, (req, res) => {
+    const partnerId = req.user.id;
     
-    if (partnerResults.length === 0) {
-      return res.status(404).json({ success: false, message: 'Partner not found' });
-    }
-    
-    const partnerData = partnerResults[0];
-    let collegeCommissions = [];
-    
-    // Parse college commissions if available
-    if (partnerData.college_commissions) {
-      try {
-        // Handle both string and object cases
-        if (typeof partnerData.college_commissions === 'string') {
-          collegeCommissions = JSON.parse(partnerData.college_commissions);
-        } else {
-          collegeCommissions = partnerData.college_commissions;
-        }
-        
-        // Ensure it's an array
-        if (!Array.isArray(collegeCommissions)) {
-          collegeCommissions = [];
-        }
-      } catch (e) {
-        console.error('Error parsing college commissions JSON:', e);
-        collegeCommissions = [];
-      }
-    }
-    
-    // Get partner's referral_id
-    const getReferralSql = 'SELECT referral_id FROM partners WHERE id = ?';
-    db.query(getReferralSql, [partnerId], (err, results) => {
+    // First, get partner details including college commissions
+    const partnerSql = 'SELECT college_commissions FROM partners WHERE id = ?';
+    db.query(partnerSql, [partnerId], (err, partnerResults) => {
       if (err) {
-        console.error('Database error fetching referral ID:', err);
+        console.error('Database error fetching partner:', err);
         return res.status(500).json({ success: false, message: 'Database error', details: err.message });
       }
       
-      if (results.length === 0) {
+      if (partnerResults.length === 0) {
         return res.status(404).json({ success: false, message: 'Partner not found' });
       }
       
-      const referralId = results[0].referral_id;
+      const partnerData = partnerResults[0];
+      let collegeCommissions = [];
       
-      // Get enrolled students referred by this partner
-      const studentsSql = `
-        SELECT 
-          e.id,
-          CONCAT(e.fname, ' ', e.lname) AS name,
-          e.email,
-          p.university_name AS university,
-          p.course_name AS course,
-          e.course_fees AS amount,
-          e.created_at AS date_joined
-        FROM enroll e
-        LEFT JOIN programs p ON p.id = e.course_id
-        WHERE e.email IN (
-          SELECT email FROM students WHERE referral_id = ?
-        )
-        ORDER BY e.created_at ASC
-      `;
+      // Parse college commissions if available
+      if (partnerData.college_commissions) {
+        try {
+          // Handle both string and object cases
+          if (typeof partnerData.college_commissions === 'string') {
+            collegeCommissions = JSON.parse(partnerData.college_commissions);
+          } else {
+            collegeCommissions = partnerData.college_commissions;
+          }
+          
+          // Ensure it's an array
+          if (!Array.isArray(collegeCommissions)) {
+            collegeCommissions = [];
+          }
+        } catch (e) {
+          console.error('Error parsing college commissions JSON:', e);
+          collegeCommissions = [];
+        }
+      }
       
-      db.query(studentsSql, [referralId], (err, students) => {
+      // Get partner's referral_id
+      const getReferralSql = 'SELECT referral_id FROM partners WHERE id = ?';
+      db.query(getReferralSql, [partnerId], (err, results) => {
         if (err) {
-          console.error('Database error fetching students:', err);
+          console.error('Database error fetching referral ID:', err);
           return res.status(500).json({ success: false, message: 'Database error', details: err.message });
         }
         
-        // Group students by university
-        const studentsByUniversity = {};
-        students.forEach(student => {
-          const university = student.university;
-          if (!studentsByUniversity[university]) {
-            studentsByUniversity[university] = [];
-          }
-          studentsByUniversity[university].push(student);
-        });
+        if (results.length === 0) {
+          return res.status(404).json({ success: false, message: 'Partner not found' });
+        }
         
-        // Function to calculate commission based on university and student position
-        const calculateCommission = (university, position) => {
-          // If no university or no college commissions, return 0 commission
-          if (!university || !collegeCommissions.length) {
-            console.log('No university or college commissions');
-            return {
-              commissionRate: 0,
-              commissionType: 'none'
-            };
+        const referralId = results[0].referral_id;
+        
+        // Get enrolled students referred by this partner
+        const studentsSql = `
+          SELECT 
+            e.id,
+            CONCAT(e.fname, ' ', e.lname) AS name,
+            e.email,
+            p.university_name AS university,
+            p.course_name AS course,
+            e.course_fees AS amount,
+            e.created_at AS date_joined
+          FROM enroll e
+          LEFT JOIN programs p ON p.id = e.course_id
+          WHERE e.email IN (
+            SELECT email FROM students WHERE referral_id = ?
+          )
+          ORDER BY e.created_at ASC
+        `;
+        
+        db.query(studentsSql, [referralId], (err, students) => {
+          if (err) {
+            console.error('Database error fetching students:', err);
+            return res.status(500).json({ success: false, message: 'Database error', details: err.message });
           }
           
-          // Normalize the university name: remove non-alphanumeric (except spaces) and convert to lower case
-          const normalize = (str) => str.replace(/[^a-z0-9\s]/gi, '').toLowerCase().trim();
-          const normalizedUniversity = normalize(university);
-          
-          console.log(`Normalized university: "${normalizedUniversity}"`);
-          
-          let matchedCollege = null;
-          
-          // Try to match university name with college name
-          for (const college of collegeCommissions) {
-            if (college.collegeName) {
-              const normalizedCollegeName = normalize(college.collegeName);
-              console.log(`Comparing with college: "${normalizedCollegeName}"`);
-              
-              // Check if the normalized college name is a substring of the normalized university or vice versa
-              if (normalizedUniversity.includes(normalizedCollegeName) || normalizedCollegeName.includes(normalizedUniversity)) {
-                matchedCollege = college;
-                console.log(`Matched college:`, college);
-                break;
-              }
+          // Group students by university
+          const studentsByUniversity = {};
+          students.forEach(student => {
+            const university = student.university;
+            if (!studentsByUniversity[university]) {
+              studentsByUniversity[university] = [];
             }
-          }
-          
-          if (!matchedCollege) {
-            console.log('No matching college found');
-            return {
-              commissionRate: 0,
-              commissionType: 'none'
-            };
-          }
-          
-          if (!matchedCollege.commissionRanges || !Array.isArray(matchedCollege.commissionRanges)) {
-            console.log('No commission ranges found for matched college');
-            return {
-              commissionRate: 0,
-              commissionType: 'none'
-            };
-          }
-          
-          // Sort commission ranges by min value to ensure proper order
-          const sortedRanges = [...matchedCollege.commissionRanges].sort((a, b) => {
-            const aMin = parseInt(a.min) || 0;
-            const bMin = parseInt(b.min) || 0;
-            return aMin - bMin;
+            studentsByUniversity[university].push(student);
           });
           
-          console.log('Sorted ranges:', sortedRanges);
-          
-          // Find applicable commission range based on student position
-          for (const range of sortedRanges) {
-            // Handle different range formats
-            let min, max;
-            
-            if (range.range) {
-              // Format: "1:10" or "1:∞"
-              const rangeParts = range.range.split(':');
-              min = parseInt(rangeParts[0]) || 0;
-              max = rangeParts[1] === '∞' ? Infinity : parseInt(rangeParts[1]) || Infinity;
-            } else if (range.min !== undefined && range.max !== undefined) {
-              // Format: { min: 1, max: 10 }
-              min = parseInt(range.min) || 0;
-              max = range.max === null ? Infinity : parseInt(range.max) || Infinity;
-            } else {
-              // Skip invalid range
-              continue;
-            }
-            
-            // Fix the third range to start at 21 instead of 31 (as per requirement)
-            if (min === 31) {
-              min = 21;
-            }
-            
-            console.log(`Checking position ${position} against range ${min}:${max === Infinity ? '∞' : max}`);
-            
-            // Check if student position falls within this range
-            if (position >= min && (max === Infinity || position <= max)) {
-              console.log(`Found matching range. Commission rate: ${range.commission}`);
+          // Function to calculate commission based on university and student position
+          const calculateCommission = (university, position) => {
+            // If no university or no college commissions, return 0 commission
+            if (!university || !collegeCommissions.length) {
+              console.log('No university or college commissions');
               return {
-                commissionRate: range.commission || 0,
-                commissionType: 'college',
-                commissionRange: range.range || `${min}:${max === Infinity ? '∞' : max}`,
-                collegeName: matchedCollege.collegeName
+                commissionRate: 0,
+                commissionType: 'none'
               };
             }
-          }
-          
-          console.log('No matching range found for position', position);
-          return {
-            commissionRate: 0,
-            commissionType: 'none'
-          };
-        };
-        
-        // Process students to add commission data
-        const studentsWithCommission = [];
-        
-        // For each university, sort students by enrollment date and assign positions
-        Object.keys(studentsByUniversity).forEach(university => {
-          const universityStudents = studentsByUniversity[university];
-          
-          // Sort students by enrollment date (created_at)
-          universityStudents.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-          
-          // Assign position to each student and calculate commission
-          universityStudents.forEach((student, index) => {
-            const position = index + 1; // Position starts at 1
-            const amount = Number(student.amount) || 0;
-            const commissionInfo = calculateCommission(university, position);
-            const commissionAmount = (amount * commissionInfo.commissionRate) / 100;
             
-            studentsWithCommission.push({
-              ...student,
-              amount,
-              partnerAmount: Number(commissionAmount.toFixed(2)),
-              commissionRate: commissionInfo.commissionRate,
-              commissionType: commissionInfo.commissionType,
-              commissionRange: commissionInfo.commissionRange || null,
-              collegeName: commissionInfo.collegeName || null,
-              studentPosition: position  // Add student position for display
+            // Normalize the university name: remove non-alphanumeric (except spaces) and convert to lower case
+            const normalize = (str) => str.replace(/[^a-z0-9\s]/gi, '').toLowerCase().trim();
+            const normalizedUniversity = normalize(university);
+            
+            console.log(`Normalized university: "${normalizedUniversity}"`);
+            
+            let matchedCollege = null;
+            
+            // Try to match university name with college name
+            for (const college of collegeCommissions) {
+              if (college.collegeName) {
+                const normalizedCollegeName = normalize(college.collegeName);
+                console.log(`Comparing with college: "${normalizedCollegeName}"`);
+                
+                // Check if the normalized college name is a substring of the normalized university or vice versa
+                if (normalizedUniversity.includes(normalizedCollegeName) || normalizedCollegeName.includes(normalizedUniversity)) {
+                  matchedCollege = college;
+                  console.log(`Matched college:`, college);
+                  break;
+                }
+              }
+            }
+            
+            if (!matchedCollege) {
+              console.log('No matching college found');
+              return {
+                commissionRate: 0,
+                commissionType: 'none'
+              };
+            }
+            
+            if (!matchedCollege.commissionRanges || !Array.isArray(matchedCollege.commissionRanges)) {
+              console.log('No commission ranges found for matched college');
+              return {
+                commissionRate: 0,
+                commissionType: 'none'
+              };
+            }
+            
+            // Sort commission ranges by min value to ensure proper order
+            const sortedRanges = [...matchedCollege.commissionRanges].sort((a, b) => {
+              const aMin = parseInt(a.min) || 0;
+              const bMin = parseInt(b.min) || 0;
+              return aMin - bMin;
+            });
+            
+            console.log('Sorted ranges:', sortedRanges);
+            
+            // Find applicable commission range based on student position
+            for (const range of sortedRanges) {
+              // Handle different range formats
+              let min, max;
+              
+              if (range.range) {
+                // Format: "1:10" or "1:∞"
+                const rangeParts = range.range.split(':');
+                min = parseInt(rangeParts[0]) || 0;
+                max = rangeParts[1] === '∞' ? Infinity : parseInt(rangeParts[1]) || Infinity;
+              } else if (range.min !== undefined && range.max !== undefined) {
+                // Format: { min: 1, max: 10 }
+                min = parseInt(range.min) || 0;
+                max = range.max === null ? Infinity : parseInt(range.max) || Infinity;
+              } else {
+                // Skip invalid range
+                continue;
+              }
+              
+              // Fix the third range to start at 21 instead of 31 (as per requirement)
+              if (min === 31) {
+                min = 21;
+              }
+              
+              console.log(`Checking position ${position} against range ${min}:${max === Infinity ? '∞' : max}`);
+              
+              // Check if student position falls within this range
+              if (position >= min && (max === Infinity || position <= max)) {
+                console.log(`Found matching range. Commission rate: ${range.commission}`);
+                return {
+                  commissionRate: range.commission || 0,
+                  commissionType: 'college',
+                  commissionRange: range.range || `${min}:${max === Infinity ? '∞' : max}`,
+                  collegeName: matchedCollege.collegeName
+                };
+              }
+            }
+            
+            console.log('No matching range found for position', position);
+            return {
+              commissionRate: 0,
+              commissionType: 'none'
+            };
+          };
+          
+          // Process students to add commission data
+          const studentsWithCommission = [];
+          
+          // For each university, sort students by enrollment date and assign positions
+          Object.keys(studentsByUniversity).forEach(university => {
+            const universityStudents = studentsByUniversity[university];
+            
+            // Sort students by enrollment date (created_at)
+            universityStudents.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            
+            // Assign position to each student and calculate commission
+            universityStudents.forEach((student, index) => {
+              const position = index + 1; // Position starts at 1
+              const amount = Number(student.amount) || 0;
+              const commissionInfo = calculateCommission(university, position);
+              const commissionAmount = (amount * commissionInfo.commissionRate) / 100;
+              
+              studentsWithCommission.push({
+                ...student,
+                amount,
+                partnerAmount: Number(commissionAmount.toFixed(2)),
+                commissionRate: commissionInfo.commissionRate,
+                commissionType: commissionInfo.commissionType,
+                commissionRange: commissionInfo.commissionRange || null,
+                collegeName: commissionInfo.collegeName || null,
+                studentPosition: position  // Add student position for display
+              });
             });
           });
-        });
-        
-        res.json({
-          success: true,
-          students: studentsWithCommission
+          
+          res.json({
+            success: true,
+            students: studentsWithCommission
+          });
         });
       });
     });
   });
-});
 
   // Get partner dashboard data (referral ID and commission)
   router.get('/dashboard', verifyToken, (req, res) => {
@@ -1076,148 +1103,147 @@ router.get('/students', verifyToken, (req, res) => {
   });
 
   // Get all payments with partner information
-router.get('/payments', verifyToken, (req, res) => {
-  console.log('Fetching payments for user:', req.user.id, 'Role:', req.user.role || 'partner');
-  
-  // Check if user is admin or partner
-  const isAdmin = req.user.role === 'superadmin' || req.user.role === 'admin';
-  
-  let sql;
-  let params;
-  
-  if (isAdmin) {
-    // Admin can see all payments
-    sql = `
-      SELECT p.*, pa.name as partner_name, pa.email as partner_email, pa.referral_id as partner_referral_id 
-      FROM payments p 
-      LEFT JOIN partners pa ON p.partner_id = pa.id 
-      ORDER BY p.date DESC
-    `;
-    params = [];
-  } else {
-    // Partners can only see their own payments
-    sql = `
-      SELECT p.*, pa.name as partner_name, pa.email as partner_email, pa.referral_id as partner_referral_id 
-      FROM payments p 
-      LEFT JOIN partners pa ON p.partner_id = pa.id 
-      WHERE p.partner_id = ?
-      ORDER BY p.date DESC
-    `;
-    params = [req.user.id];
-  }
-  
-  db.query(sql, params, (err, results) => {
-    if (err) {
-      console.error('Database error:', err);
-      return res.status(500).json({ success: false, message: 'Database error' });
-    }
-    console.log('Payments found:', results.length);
-    res.json({ success: true, payments: results });
-  });
-});
-
-// Add a new payment with partner information
-router.post('/payments', verifyToken, (req, res) => {
-  const { 
-    transactionId, 
-    accountName, 
-    month, 
-    method, 
-    amount, 
-    paidAmount,
-    status, 
-    date,
-    partnerId,
-    partnerEmail,
-    partnerReferralId
-  } = req.body;
-  
-  const sql = `
-    INSERT INTO payments 
-    (transaction_id, account_name, month, method, amount, paid_amount, status, date, partner_id, partner_email, partner_referral_id) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-  
-  const params = [
-    transactionId, 
-    accountName, 
-    month, 
-    method, 
-    amount, 
-    paidAmount,
-    status, 
-    date,
-    partnerId,
-    partnerEmail,
-    partnerReferralId
-  ];
-  
-  db.query(sql, params, (err, result) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ success: false, message: 'Database error' });
+  router.get('/payments', verifyToken, (req, res) => {
+    console.log('Fetching payments for user:', req.user.id, 'Role:', req.user.role || 'partner');
+    
+    // Check if user is admin or partner
+    const isAdmin = req.user.role === 'superadmin' || req.user.role === 'admin';
+    
+    let sql;
+    let params;
+    
+    if (isAdmin) {
+      // Admin can see all payments
+      sql = `
+        SELECT p.*, pa.name as partner_name, pa.email as partner_email, pa.referral_id as partner_referral_id 
+        FROM payments p 
+        LEFT JOIN partners pa ON p.partner_id = pa.id 
+        ORDER BY p.date DESC
+      `;
+      params = [];
+    } else {
+      // Partners can only see their own payments
+      sql = `
+        SELECT p.*, pa.name as partner_name, pa.email as partner_email, pa.referral_id as partner_referral_id 
+        FROM payments p 
+        LEFT JOIN partners pa ON p.partner_id = pa.id 
+        WHERE p.partner_id = ?
+        ORDER BY p.date DESC
+      `;
+      params = [req.user.id];
     }
     
-    res.json({ 
-      success: true, 
-      message: 'Payment added successfully',
-      paymentId: result.insertId 
+    db.query(sql, params, (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      console.log('Payments found:', results.length);
+      res.json({ success: true, payments: results });
     });
   });
-});
 
-// Update a payment with partner information
-router.put('/payments/:id', verifyToken, (req, res) => {
-  const paymentId = req.params.id;
-  const { 
-    transactionId, 
-    accountName, 
-    month, 
-    method, 
-    amount, 
-    paidAmount,
-    status, 
-    date,
-    partnerId,
-    partnerEmail,
-    partnerReferralId
-  } = req.body;
-  
-  const sql = `
-    UPDATE payments 
-    SET transaction_id = ?, account_name = ?, month = ?, method = ?, 
-        amount = ?, paid_amount = ?, status = ?, date = ?, partner_id = ?, partner_email = ?, partner_referral_id = ?
-    WHERE id = ?
-  `;
-  
-  const params = [
-    transactionId, 
-    accountName, 
-    month, 
-    method, 
-    amount, 
-    paidAmount,
-    status, 
-    date,
-    partnerId,
-    partnerEmail,
-    partnerReferralId,
-    paymentId
-  ];
-  
-  db.query(sql, params, (err) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ success: false, message: 'Database error' });
-    }
+  // Add a new payment with partner information
+  router.post('/payments', verifyToken, (req, res) => {
+    const { 
+      transactionId, 
+      accountName, 
+      month, 
+      method, 
+      amount, 
+      paidAmount,
+      status, 
+      date,
+      partnerId,
+      partnerEmail,
+      partnerReferralId
+    } = req.body;
     
-    res.json({ 
-      success: true, 
-      message: 'Payment updated successfully'
+    const sql = `
+      INSERT INTO payments 
+      (transaction_id, account_name, month, method, amount, paid_amount, status, date, partner_id, partner_email, partner_referral_id) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    
+    const params = [
+      transactionId, 
+      accountName, 
+      month, 
+      method, 
+      amount, 
+      paidAmount,
+      status, 
+      date,
+      partnerId,
+      partnerEmail,
+      partnerReferralId
+    ];
+    
+    db.query(sql, params, (err, result) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: 'Payment added successfully',
+        paymentId: result.insertId 
+      });
     });
   });
-});
 
+  // Update a payment with partner information
+  router.put('/payments/:id', verifyToken, (req, res) => {
+    const paymentId = req.params.id;
+    const { 
+      transactionId, 
+      accountName, 
+      month, 
+      method, 
+      amount, 
+      paidAmount,
+      status, 
+      date,
+      partnerId,
+      partnerEmail,
+      partnerReferralId
+    } = req.body;
+    
+    const sql = `
+      UPDATE payments 
+      SET transaction_id = ?, account_name = ?, month = ?, method = ?, 
+          amount = ?, paid_amount = ?, status = ?, date = ?, partner_id = ?, partner_email = ?, partner_referral_id = ?
+      WHERE id = ?
+    `;
+    
+    const params = [
+      transactionId, 
+      accountName, 
+      month, 
+      method, 
+      amount, 
+      paidAmount,
+      status, 
+      date,
+      partnerId,
+      partnerEmail,
+      partnerReferralId,
+      paymentId
+    ];
+    
+    db.query(sql, params, (err) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: 'Payment updated successfully'
+      });
+    });
+  });
 
   // Add this endpoint for partner existence check
   router.get('/:id', (req, res) => {

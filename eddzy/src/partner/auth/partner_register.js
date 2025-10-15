@@ -431,7 +431,6 @@ const sendVerificationEmail = async () => {
                     value={formData.partnerReferenceNumber}
                     onChange={handleChange}
                     style={{ ...styles.input, borderColor: errors.partnerReferenceNumber ? "red" : "#ccc" }}
-                    readOnly={true}
                   />
                   {errors.partnerReferenceNumber && <p style={styles.error}>{errors.partnerReferenceNumber}</p>}
 

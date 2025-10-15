@@ -144,18 +144,23 @@ export default function Notifications() {
         console.log("Fetched notifications:", data);
 
         // Transform data to match component expectations
-        const transformedData = data.map(n => ({
-          id: n.recipient_id, // Use the recipient_id for the UI
-          notificationId: n.notification_id, // Store the notification_id for marking as read/unread
-          senderName: n.sender,
-          subject: n.subject,
-          body: n.body,
-          when: n.created_at,
-          isComposed: false,
-          status: n.status,
-          sentAt: n.sent_at,
-          read: n.read_status === 'read' // Use the backend read_status
-        }));
+        const transformedData = data.map(n => {
+          // Log each notification to see its structure
+          console.log("Processing notification:", n);
+          
+          return {
+            id: n.recipient_id, // Use the recipient_id for the UI
+            notificationId: n.id, // Use n.id (which is the notification id) for marking as read/unread
+            senderName: n.sender,
+            subject: n.subject,
+            body: n.body,
+            when: n.created_at,
+            isComposed: false,
+            status: n.status,
+            sentAt: n.sent_at,
+            read: n.read_status === 'read' // Use the backend read_status
+          };
+        });
 
         console.log("Transformed notifications:", transformedData);
         setItems(transformedData);
@@ -235,6 +240,12 @@ export default function Notifications() {
         throw new Error('Notification not found');
       }
       
+      // Check if notificationId is defined
+      if (!notification.notificationId) {
+        console.error('Notification ID is undefined:', notification);
+        throw new Error('Notification ID is undefined. Please refresh the page and try again.');
+      }
+      
       console.log(`Using notificationId: ${notification.notificationId}`);
       
       const response = await fetch(`${BASE_URL}/api/admin-notifications/${notification.notificationId}/read`, {
@@ -298,6 +309,12 @@ export default function Notifications() {
       const notification = items.find(item => item.id === id);
       if (!notification) {
         throw new Error('Notification not found');
+      }
+      
+      // Check if notificationId is defined
+      if (!notification.notificationId) {
+        console.error('Notification ID is undefined:', notification);
+        throw new Error('Notification ID is undefined. Please refresh the page and try again.');
       }
       
       console.log(`Using notificationId: ${notification.notificationId}`);

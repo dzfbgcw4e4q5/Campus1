@@ -1418,6 +1418,7 @@ const updatePartner = async (e) => {
                     value={editingPartner.referral_id || ''}
                     onChange={handleInputChange}
                     required
+                    readOnly
                   />
                 </Form.Group>
               </Col>

@@ -41,9 +41,21 @@ const NotificationPage = () => {
     fetchAllNotifications();
   }, [notificationType]);
 
+  // Add this useEffect to monitor state changes
+  useEffect(() => {
+    console.log('Received notifications updated:', receivedNotifications);
+  }, [receivedNotifications]);
+
+  // Add this useEffect to monitor partner notifications state changes
+  useEffect(() => {
+    console.log('Partner notifications updated:', partnerNotifications);
+  }, [partnerNotifications]);
+
   // Toggle admin notification read status
   const toggleAdminReadStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+    console.log(`Toggling notification ${id} from ${currentStatus} to ${newStatus}`);
+    
     try {
       const response = await fetch(`${BASE_URL}/api/admin-notifications/${id}/read-status`, {
         method: 'PUT',
@@ -55,9 +67,18 @@ const NotificationPage = () => {
         throw new Error('Failed to update read status');
       }
 
+      const data = await response.json();
+      console.log('Server response:', data);
+      
       // Update the notification in the state
       setReceivedNotifications(prev => 
-        prev.map(n => n.id === id ? { ...n, read_status: newStatus } : n)
+        prev.map(n => {
+          if (n.id === id) {
+            console.log(`Updating notification ${id} from ${n.read_status} to ${data.readStatus}`);
+            return { ...n, read_status: data.readStatus };
+          }
+          return n;
+        })
       );
     } catch (err) {
       console.error('Error updating admin notification read status:', err);
@@ -68,6 +89,8 @@ const NotificationPage = () => {
   // Toggle partner notification read status
   const togglePartnerReadStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+    console.log(`Toggling partner notification ${id} from ${currentStatus} to ${newStatus}`);
+    
     try {
       const response = await fetch(`${BASE_URL}/api/partner-notifications/${id}/read-status`, {
         method: 'PUT',
@@ -79,9 +102,18 @@ const NotificationPage = () => {
         throw new Error('Failed to update read status');
       }
 
+      const data = await response.json();
+      console.log('Server response for partner notification:', data);
+      
       // Update the notification in the state
       setPartnerNotifications(prev => 
-        prev.map(n => n.id === id ? { ...n, read_status: newStatus } : n)
+        prev.map(n => {
+          if (n.id === id) {
+            console.log(`Updating partner notification ${id} from ${n.read_status} to ${data.readStatus}`);
+            return { ...n, read_status: data.readStatus };
+          }
+          return n;
+        })
       );
     } catch (err) {
       console.error('Error updating partner notification read status:', err);
@@ -92,6 +124,7 @@ const NotificationPage = () => {
   // Fetch all notifications (sent + received + partner-to-superadmin)
   const fetchAllNotifications = async () => {
     setLoadingNotifications(true);
+    setLoadingReceived(true);
     try {
       console.log("Fetching all notifications...");
       
@@ -103,7 +136,7 @@ const NotificationPage = () => {
       const sentData = await sentResponse.json();
       console.log("Sent notifications:", sentData);
 
-      // Fetch received notifications (from admins)
+      // Fetch received notifications (from admins to superadmin)
       const receivedResponse = await fetch(`${BASE_URL}/api/admin-notifications/superadmin`);
       let receivedData = [];
       if (receivedResponse.ok) {
@@ -316,11 +349,15 @@ const NotificationPage = () => {
   // Render received notifications (from admins to superadmin)
   const renderReceivedNotification = (n) => {
     return (
-      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ 
-        borderRadius: "10px", 
-        border: "1px solid #e0e0e0",
-        backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
-      }}>
+      <ListGroup.Item 
+        key={`${n.id}-${n.read_status}`} 
+        className="p-3 mb-3" 
+        style={{ 
+          borderRadius: "10px", 
+          border: "1px solid #e0e0e0",
+          backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
+        }}
+      >
         <div style={{ borderLeft: "4px solid #ff6b00", paddingLeft: "15px" }}>
           {/* Type Badge */}
           <div className="mb-2">
@@ -382,7 +419,10 @@ const NotificationPage = () => {
             <Button 
               variant={n.read_status === 'read' ? 'outline-secondary' : 'primary'}
               size="sm"
-              onClick={() => toggleAdminReadStatus(n.id, n.read_status)}
+              onClick={() => {
+                console.log('Button clicked for:', n.id, 'current status:', n.read_status);
+                toggleAdminReadStatus(n.id, n.read_status);
+              }}
             >
               {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
             </Button>
@@ -398,11 +438,15 @@ const NotificationPage = () => {
   // Render partner-to-superadmin notifications
   const renderPartnerReceivedNotification = (n) => {
     return (
-      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ 
-        borderRadius: "10px", 
-        border: "1px solid #e0e0e0",
-        backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
-      }}>
+      <ListGroup.Item 
+        key={`${n.id}-${n.read_status}`} 
+        className="p-3 mb-3" 
+        style={{ 
+          borderRadius: "10px", 
+          border: "1px solid #e0e0e0",
+          backgroundColor: n.read_status === 'unread' ? '#f8f9fa' : 'transparent'
+        }}
+      >
         <div style={{ borderLeft: "4px solid #17a2b8", paddingLeft: "15px" }}>
           {/* Type Badge */}
           <div className="mb-2">
@@ -450,7 +494,10 @@ const NotificationPage = () => {
             <Button 
               variant={n.read_status === 'read' ? 'outline-secondary' : 'primary'}
               size="sm"
-              onClick={() => togglePartnerReadStatus(n.id, n.read_status)}
+              onClick={() => {
+                console.log('Partner button clicked for:', n.id, 'current status:', n.read_status);
+                togglePartnerReadStatus(n.id, n.read_status);
+              }}
             >
               {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
             </Button>
@@ -814,6 +861,15 @@ const NotificationPage = () => {
                 <option value="partner">Sent to Partner</option>
               </Form.Select>
             </div>
+            
+            <Button 
+              variant="outline-primary" 
+              size="sm" 
+              onClick={fetchAllNotifications}
+              className="mb-3"
+            >
+              Refresh Notifications
+            </Button>
             
             {isLoading ? (
               <div className="text-center p-4">

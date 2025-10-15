@@ -76,8 +76,9 @@ module.exports = (db) => {
 
   // Add this route to your notifications.js file after the existing routes
 
-// GET /api/admin-notifications/superadmin - fetch admin notifications for superadmin view
+// Replace the existing GET endpoint with this:
 router.get('/admin-notifications/superadmin', (req, res) => {
+  // Only notifications sent to superadmins (at least one superadmin recipient)
   const sql = `
     SELECT 
       n.id,
@@ -90,7 +91,9 @@ router.get('/admin-notifications/superadmin', (req, res) => {
       COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
       COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
     FROM admin_notifications n
-    LEFT JOIN admin_notification_recipients nr ON n.id = nr.notification_id
+    INNER JOIN admin_notification_recipients nr 
+      ON n.id = nr.notification_id
+      AND nr.recipient_email IN (SELECT email FROM superadmin WHERE email IS NOT NULL AND email != '')
     WHERE n.status = 'sent'
     GROUP BY n.id
     ORDER BY n.created_at DESC
@@ -107,7 +110,7 @@ router.get('/admin-notifications/superadmin', (req, res) => {
       id: `admin_${notification.id}`,
       subject: notification.subject,
       body: notification.body,
-      sender: notification.sender, // This will show the admin email
+      sender: notification.sender,
       type: 'received',
       total_recipients: notification.total_recipients,
       sent_count: notification.sent_count,
@@ -119,7 +122,6 @@ router.get('/admin-notifications/superadmin', (req, res) => {
     res.json(formattedResults);
   });
 });
-
   router.get('/superadmin-emails', (req, res) => {
     console.log('Fetching superadmin emails...');
     
@@ -306,41 +308,37 @@ router.post('/send-user-notification', async (req, res) => {
     });
   });
 
-  // GET /notifications - fetch all sent notifications
-  router.get('/notifications', (req, res) => {
-    const { status, university } = req.query;
-    let sql = `
-      SELECT id, subject, body, universities, recipients, status, created_at
-      FROM notifications
-    `;
-    const params = [];
+router.get('/notifications', (req, res) => {
+  const { status, university } = req.query;
+  let sql = `
+    SELECT id, subject, body, universities, recipients, status, read_status, created_at
+    FROM notifications
+  `;
+  const params = [];
 
-    // Apply filters if provided
-    const conditions = [];
-    if (status && status !== 'all') {
-      conditions.push(`status = ?`);
-      params.push(status);
-    }
-    if (university) {
-      conditions.push(`JSON_CONTAINS(universities, ?)`);
-      // JSON_CONTAINS expects a JSON string value like '"VALUE"'
-      params.push(`"${university}"`);
-    }
-    if (conditions.length > 0) {
-      sql += ` WHERE ${conditions.join(' AND ')}`;
-    }
-    sql += ` ORDER BY created_at DESC`;
+  // Apply filters if provided
+  const conditions = [];
+  if (status && status !== 'all') {
+    conditions.push(`status = ?`);
+    params.push(status);
+  }
+  if (university) {
+    conditions.push(`JSON_CONTAINS(universities, ?)`);
+    params.push(`"${university}"`);
+  }
+  if (conditions.length > 0) {
+    sql += ` WHERE ${conditions.join(' AND ')}`;
+  }
+  sql += ` ORDER BY created_at DESC`;
 
-    db.query(sql, params, (err, results) => {
-      if (err) {
-        console.error('Error fetching notifications:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      res.json(results);
-    });
+  db.query(sql, params, (err, results) => {
+    if (err) {
+      console.error('Error fetching notifications:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    res.json(results);
   });
-
-
+});
 
   // POST /notifications/send - send notification to institutes
   router.post('/notifications/send', async (req, res) => {
@@ -761,16 +759,14 @@ router.get('/all-notifications', (req, res) => {
       res.status(500).json({ msg: 'Server error' });
     }
   });
-
-  // GET /api/admin-notifications/user?email=... - fetch admin notifications for a user
-  router.get('/admin-notifications/user', (req, res) => {
+router.get('/admin-notifications/user', (req, res) => {
   const email = req.query.email;
   if (!email) return res.status(400).json({ msg: 'Email is required' });
   
   const sql = `
     SELECT 
       nr.id as recipient_id,
-      n.id as notification_id,
+      n.id as id,  -- Changed from "notification_id" to "id"
       n.subject,
       n.body,
       n.sender,
@@ -792,8 +788,6 @@ router.get('/all-notifications', (req, res) => {
     res.json(rows);
   });
 });
-
-
 
     // POST /api/partner-notifications/send-partner - partner sends notification to all partners
   router.post('/partner-notifications/send-partner', async (req, res) => {
@@ -874,10 +868,10 @@ router.get('/all-notifications', (req, res) => {
                   <hr style="border: 0; border-top: 1px solid #e0e0e0; margin: 20px 0;">
                   <div style="font-size: 12px; color: #666; text-align: center;">
                     <p><strong>Eddzy Company</strong></p>
-                    <p>Website: <a href="https://www.campus1.com" style="color: #1a73e8;">www.campus1.com</a></p>
-                    <p>Email: <a href="mailto:campus1@gmail.com" style="color: #1a73e8;">campus1@gmail.com</a></p>
+                    <p>Website: <a href="https://www.eddzy.com" style="color: #1a73e8;">www.eddzy.com</a></p>
+                    <p>Email: <a href="mailto:eddzy@gmail.com" style="color: #1a73e8;">eddzy@gmail.com</a></p>
                     <p>Phone: +1 (123) 456-7890</p>
-                    <p>Address: 123 campus Street, City, State, ZIP Code</p>
+                    <p>Address: 123 Eddzy Street, City, State, ZIP Code</p>
                   </div>
                 </div>
               `
@@ -908,7 +902,7 @@ router.get('/all-notifications', (req, res) => {
     }
   });
 
-  // GET /api/partner-notifications/superadmin - fetch all notifications sent by partners to superadmin
+// GET /api/partner-notifications/superadmin - fetch all notifications sent by partners to superadmin
 router.get('/partner-notifications/superadmin', (req, res) => {
   const sql = `
     SELECT 
@@ -929,28 +923,69 @@ router.get('/partner-notifications/superadmin', (req, res) => {
       console.error('Error fetching partner notifications for superadmin:', err);
       return res.status(500).json({ msg: 'Server error' });
     }
-    res.json(results);
+    
+    // Format the results to include read_status with a default value
+    const formattedResults = results.map(notification => ({
+      ...notification,
+      read_status: notification.read_status || 'unread'
+    }));
+    
+    res.json(formattedResults);
   });
 });
-  
-
 // PUT /api/admin-notifications/:id/read-status - update admin notification read status
 router.put('/admin-notifications/:id/read-status', (req, res) => {
   const { id } = req.params;
-  const { readStatus } = req.body; // 'read' or 'unread'
+  const { readStatus } = req.body;
   
-  // Extract numeric ID from prefixed ID (e.g., 'admin_7' -> 7)
+  console.log(`Updating admin notification ${id} to status: ${readStatus}`);
+  
+  // Extract numeric ID from prefixed ID (e.g., 'admin-123' -> 123)
   const numericId = id.replace(/^\D+/g, '');
   
+  console.log(`Extracted numeric ID: ${numericId}`);
+  
+  // First, check if the notification exists
   db.query(
-    'UPDATE admin_notifications SET read_status = ? WHERE id = ?',
-    [readStatus, numericId],
-    (err) => {
+    'SELECT * FROM admin_notifications WHERE id = ?',
+    [numericId],
+    (err, results) => {
       if (err) {
-        console.error('Error updating admin notification read status:', err);
+        console.error('Error checking notification existence:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
-      res.json({ msg: 'Read status updated successfully' });
+      
+      console.log(`Found ${results.length} notifications with ID ${numericId}`);
+      
+      if (results.length === 0) {
+        console.log(`No notification found with ID: ${numericId}`);
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      // Update the read status
+      db.query(
+        'UPDATE admin_notifications SET read_status = ? WHERE id = ?',
+        [readStatus, numericId],
+        (err, result) => {
+          if (err) {
+            console.error('Error updating notification read status:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          console.log(`Update result: affected rows = ${result.affectedRows}`);
+          
+          if (result.affectedRows === 0) {
+            console.log(`No notification updated with ID: ${numericId}`);
+            return res.status(404).json({ msg: 'Notification not updated' });
+          }
+          
+          console.log(`Successfully updated notification ${numericId} to status: ${readStatus}`);
+          res.json({ 
+            msg: 'Read status updated successfully', 
+            readStatus: readStatus 
+          });
+        }
+      );
     }
   );
 });
@@ -963,15 +998,27 @@ router.put('/partner-notifications/:id/read-status', (req, res) => {
   // Extract numeric ID from prefixed ID (e.g., 'partner_7' -> 7)
   const numericId = id.replace(/^\D+/g, '');
   
+  console.log(`Updating partner notification ${numericId} to status: ${readStatus}`);
+  
   db.query(
     'UPDATE partner_notifications SET read_status = ? WHERE id = ?',
     [readStatus, numericId],
-    (err) => {
+    (err, result) => {
       if (err) {
         console.error('Error updating partner notification read status:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
-      res.json({ msg: 'Read status updated successfully' });
+      
+      if (result.affectedRows === 0) {
+        console.log(`No partner notification found with ID: ${numericId}`);
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      console.log(`Successfully updated partner notification ${numericId} to status: ${readStatus}`);
+      res.json({ 
+        msg: 'Read status updated successfully', 
+        readStatus: readStatus 
+      });
     }
   );
 });
@@ -1043,7 +1090,7 @@ router.put('/admin-notifications/:id/read', (req, res) => {
   );
 });
 
-
+// PUT /api/admin-notifications/:id/unread - mark a notification as unread
 router.put('/admin-notifications/:id/unread', (req, res) => {
   const { id } = req.params;
   
@@ -1066,6 +1113,7 @@ router.put('/admin-notifications/:id/unread', (req, res) => {
   );
 });
 
+// GET /api/sent-notifications?email=... - fetch notifications sent by the user
 router.get('/sent-notifications', (req, res) => {
   const email = req.query.email;
   if (!email) return res.status(400).json({ msg: 'Email is required' });
@@ -1115,6 +1163,171 @@ router.get('/sent-notifications', (req, res) => {
   );
 });
 
+// PUT /api/admin-notifications/:id/read-status - update admin notification read status
+router.put('/admin-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body; // 'read' or 'unread'
+  
+  // Extract numeric ID from prefixed ID (e.g., 'admin_7' -> 7)
+  const numericId = id.replace(/^\D+/g, '');
+  
+  db.query(
+    'UPDATE admin_notifications SET read_status = ? WHERE id = ?',
+    [readStatus, numericId],
+    (err, result) => {
+      if (err) {
+        console.error('Error updating admin notification read status:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      res.json({ msg: 'Read status updated successfully', readStatus: readStatus });
+    }
+  );
+});
+
+// PUT /api/superadmin-notifications/:id/read-status - update superadmin notification read status
+router.put('/superadmin-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body;
+  
+  console.log(`Updating superadmin notification ${id} to status: ${readStatus}`);
+  
+  // Extract numeric ID from prefixed ID (e.g., 'superadmin-123' -> 123)
+  const numericId = id.replace(/^\D+/g, '');
+  
+  console.log(`Extracted numeric ID: ${numericId}`);
+  
+  // First, check if the notification exists
+  db.query(
+    'SELECT * FROM notifications WHERE id = ?',
+    [numericId],
+    (err, results) => {
+      if (err) {
+        console.error('Error checking notification existence:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      console.log(`Found ${results.length} notifications with ID ${numericId}`);
+      
+      if (results.length === 0) {
+        console.log(`No notification found with ID: ${numericId}`);
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      // Update the read status
+      db.query(
+        'UPDATE notifications SET read_status = ? WHERE id = ?',
+        [readStatus, numericId],
+        (err, result) => {
+          if (err) {
+            console.error('Error updating notification read status:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          console.log(`Update result: affected rows = ${result.affectedRows}`);
+          
+          if (result.affectedRows === 0) {
+            console.log(`No notification updated with ID: ${numericId}`);
+            return res.status(404).json({ msg: 'Notification not updated' });
+          }
+          
+          console.log(`Successfully updated notification ${numericId} to status: ${readStatus}`);
+          res.json({ 
+            msg: 'Read status updated successfully', 
+            readStatus: readStatus 
+          });
+        }
+      );
+    }
+  );
+});
+
+// PUT /api/user-notifications/:id/read-status - update user notification read status
+router.put('/user-notifications/:id/read-status', (req, res) => {
+  const { id } = req.params;
+  const { readStatus } = req.body;
+  
+  console.log(`Updating user notification ${id} to status: ${readStatus}`);
+  
+  // Extract numeric ID from prefixed ID (e.g., 'user-123' -> 123)
+  const numericId = id.replace(/^\D+/g, '');
+  
+  console.log(`Extracted numeric ID: ${numericId}`);
+  
+  // Check if the notification exists in admin_notifications table
+  db.query(
+    'SELECT * FROM admin_notifications WHERE id = ?',
+    [numericId],
+    (err, results) => {
+      if (err) {
+        console.error('Error checking notification existence:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      console.log(`Found ${results.length} notifications with ID ${numericId}`);
+      
+      if (results.length === 0) {
+        console.log(`No notification found with ID: ${numericId}`);
+        return res.status(404).json({ msg: 'Notification not found' });
+      }
+      
+      // Update the read status
+      db.query(
+        'UPDATE admin_notifications SET read_status = ? WHERE id = ?',
+        [readStatus, numericId],
+        (err, result) => {
+          if (err) {
+            console.error('Error updating notification read status:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          console.log(`Update result: affected rows = ${result.affectedRows}`);
+          
+          if (result.affectedRows === 0) {
+            console.log(`No notification updated with ID: ${numericId}`);
+            return res.status(404).json({ msg: 'Notification not updated' });
+          }
+          
+          console.log(`Successfully updated notification ${numericId} to status: ${readStatus}`);
+          res.json({ 
+            msg: 'Read status updated successfully', 
+            readStatus: readStatus 
+          });
+        }
+      );
+    }
+  );
+});
+
+// GET /api/debug/notification/:id - debug endpoint to check notification
+router.get('/debug/notification/:id', (req, res) => {
+  const { id } = req.params;
+  const numericId = id.replace(/^\D+/g, '');
+  
+  console.log(`Debug request for notification ID: ${id} (numeric: ${numericId})`);
+  
+  // Check admin_notifications table
+  db.query(
+    'SELECT * FROM admin_notifications WHERE id = ?',
+    [numericId],
+    (err, results) => {
+      if (err) {
+        console.error('Error checking admin_notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      res.json({
+        requestedId: id,
+        extractedId: numericId,
+        notification: results[0] || null
+      });
+    }
+  );
+});
   return router;
 };
 

@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS `admin_notifications` (
   `sender` varchar(255) NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `status` enum('sent','draft','received') DEFAULT 'sent',
+  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS `all_notifications` (
   `recipient_email` varchar(255) NOT NULL,
   `status` enum('sent','failed') DEFAULT 'sent',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -402,6 +404,7 @@ CREATE TABLE IF NOT EXISTS `notifications` (
   `recipients` json DEFAULT NULL,
   `status` enum('sent','draft') DEFAULT 'sent',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -565,6 +568,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `status` enum('Active','On Hold') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Active',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `total_seats` INT DEFAULT 50,
   PRIMARY KEY (`id`),
   KEY `idx_university_name` (`university_name`),
   KEY `idx_specialization` (`specialization`),
@@ -656,6 +660,7 @@ CREATE TABLE IF NOT EXISTS `user_notifications` (
       `recipients` JSON,
       `status` ENUM('sent', 'draft') DEFAULT 'sent',
       `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      `read_status` ENUM('read', 'unread') DEFAULT 'unread',
       FOREIGN KEY (sender_id) REFERENCES partners(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

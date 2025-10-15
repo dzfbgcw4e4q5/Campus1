@@ -10,8 +10,8 @@ module.exports = (db) => {
   
   // Session store setup
   const sessionStore = new MySQLStore({
-    expiration: 1000 * 60 * 1, // 1 minute
-    checkExpirationInterval: 1000 * 60, // Check every minute
+    expiration: 1000 * 60 * 60 * 2, // 2 hours
+    checkExpirationInterval: 1000 * 60 * 1, // Check every 2 hrs
     clearExpired: true,
   }, db);
   

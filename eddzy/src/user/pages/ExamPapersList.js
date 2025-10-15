@@ -1,4 +1,3 @@
-// src/user/pages/ExamPapersList.js
 import React, { useState, useEffect } from "react";
 import { BASE_URL } from "../../config";
 import { MdDownload, MdPlayArrow, MdCheckCircle } from "react-icons/md";

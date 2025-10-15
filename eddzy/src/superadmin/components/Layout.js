@@ -3,6 +3,8 @@ import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import Footer from "./Footer";
+import axios from "axios";
+import { BASE_URL } from "../../config";
 
 import "../css/superAdmin.css";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -69,23 +71,35 @@ export default function Layout() {
     navigate('/superadmin/login', { replace: true });
   };
 
+  // Check superadmin token validity on mount and route change
   useEffect(() => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) {
-      navigate('/superadmin/login', { replace: true });
-      return;
-    }
+    const checkToken = async () => {
+      const token = localStorage.getItem('adminToken');
+      if (!token) {
+        handleLogout();
+        return;
+      }
+      try {
+        await axios.get(`${BASE_URL}/api/auth/superadmin/me`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        // Token is valid, do nothing
+      } catch (err) {
+        // Token is invalid/expired, logout immediately
+        handleLogout();
+      }
+    };
+    checkToken();
 
-    resetTimer();
+    // Listen for route changes (optional: if you want to check on every navigation)
+    const unlisten = window.addEventListener('popstate', checkToken);
 
-    const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart', 'touchmove'];
-    events.forEach(event => window.addEventListener(event, resetTimer));
+    // Add interval to check token every minute
+    const intervalId = setInterval(checkToken, 60 * 1000);
 
     return () => {
-      if (inactivityTimer) {
-        clearTimeout(inactivityTimer);
-      }
-      events.forEach(event => window.removeEventListener(event, resetTimer));
+      window.removeEventListener('popstate', checkToken);
+      clearInterval(intervalId);
     };
   }, [navigate]);
 
