@@ -766,5 +766,43 @@ router.get('/enrollments/count', (req, res) => {
     );
   });
 
+
+  router.get('/programs/check-email', (req, res) => {
+    const { email } = req.query;
+    if (!email) return res.status(400).json({ exists: false, msg: 'Email required' });
+
+    // Queries for each table
+    const queries = [
+      { sql: 'SELECT 1 FROM admin WHERE email = ? LIMIT 1', params: [email] },
+      { sql: 'SELECT 1 FROM students WHERE email = ? LIMIT 1', params: [email] },
+      { sql: 'SELECT 1 FROM enroll WHERE email = ? LIMIT 1', params: [email] },
+      { sql: 'SELECT 1 FROM programs WHERE email = ? LIMIT 1', params: [email] },
+      { sql: 'SELECT 1 FROM partners WHERE email = ? LIMIT 1', params: [email] }
+    ];
+
+    let checked = 0;
+    let found = false;
+
+    queries.forEach(({ sql, params }) => {
+      if (found) return;
+      db.query(sql, params, (err, rows) => {
+        checked++;
+        if (err) {
+          if (!found) {
+            found = true;
+            return res.status(500).json({ exists: false, msg: 'Server error' });
+          }
+        }
+        if (!found && rows && rows.length > 0) {
+          found = true;
+          return res.json({ exists: true });
+        }
+        if (checked === queries.length && !found) {
+          return res.json({ exists: false });
+        }
+      });
+    });
+  });
+
   return router;
 };

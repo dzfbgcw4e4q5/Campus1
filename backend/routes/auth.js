@@ -293,6 +293,48 @@ router.get('/admin/check-session', requireAdminAuth, (req, res) => {
     .then(() => ensureStudentsTableColumns())
     .then(() => console.log('All tables verified'))
     .catch(err => console.error('Error ensuring tables:', err));
+
+    // Add this endpoint to your auth router
+router.get('/check-email-existence', (req, res) => {
+  const { email } = req.query;
+  
+  if (!email) {
+    return res.status(400).json({ msg: 'Email is required' });
+  }
+  
+  // Normalize email to lowercase for case-insensitive comparison
+  const normalizedEmail = email.toLowerCase();
+  
+  // Check if email exists in any of the tables
+  const checkQuery = `
+    SELECT 'superadmin' as role FROM superadmin WHERE email = ?
+    UNION
+    SELECT 'admin' as role FROM admin WHERE email = ?
+    UNION
+    SELECT 'partner' as role FROM partners WHERE email = ?
+    UNION
+    SELECT 'student' as role FROM students WHERE email = ?
+  `;
+  
+  db.query(checkQuery, [normalizedEmail, normalizedEmail, normalizedEmail, normalizedEmail], (err, results) => {
+    if (err) {
+      console.error('Database error checking email existence:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    if (results.length > 0) {
+      // Email exists in one of the tables
+      return res.status(409).json({ 
+        exists: true, 
+        role: results[0].role,
+        msg: `This email is already registered as a ${results[0].role}. Please use a different email.`
+      });
+    }
+    
+    // Email doesn't exist in any table
+    res.json({ exists: false });
+  });
+});
   
   // Register route with OTP and referral ID
 router.post('/student-send-otp', async (req, res) => {

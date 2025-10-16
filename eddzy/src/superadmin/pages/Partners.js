@@ -24,6 +24,7 @@ const Partners = () => {
   const [activeTab, setActiveTab] = useState('partners');
   const [isEditingPayment, setIsEditingPayment] = useState(false);
   const [partnerSearch, setPartnerSearch] = useState('');
+  const [checkingPartnerEmail, setCheckingPartnerEmail] = useState(false);
   const [filteredPartners, setFilteredPartners] = useState([]);
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [showPartnerDropdown, setShowPartnerDropdown] = useState(false);
@@ -186,10 +187,28 @@ const Partners = () => {
     }
   };
 
+  const checkEmailInDb = async (email) => {
+    if (!email) return false;
+    setCheckingPartnerEmail(true);
+    try {
+      const resp = await fetch(`${BASE_URL}/api/programs/check-email?email=${encodeURIComponent(email)}`);
+      const data = await resp.json();
+      setCheckingPartnerEmail(false);
+      return data.exists;
+    } catch (e) {
+      setCheckingPartnerEmail(false);
+      return false;
+    }
+  };
+
   const sendReferralEmail = async (e) => {
     e.preventDefault();
     if (!email) return;
-    
+    // Check for duplicate email before sending
+    if (await checkEmailInDb(email)) {
+      setError('Email already exists in the system');
+      return;
+    }
     setEmailLoading(true);
     try {
       const token = getAuthToken();
@@ -1306,13 +1325,20 @@ const updatePartner = async (e) => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter partner's email address"
                 required
+                disabled={checkingPartnerEmail}
               />
+              {checkingPartnerEmail && (
+                <Form.Text className="text-info ms-2">Checking email...</Form.Text>
+              )}
+              {error === 'Email already exists in the system' && (
+                <Form.Text className="text-danger ms-2">{error}</Form.Text>
+              )}
             </Form.Group>
             <div className="d-flex justify-content-end">
               <Button variant="secondary" className="me-2" onClick={() => setShowEmailModal(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" type="submit" disabled={emailLoading}>
+              <Button variant="primary" type="submit" disabled={emailLoading || checkingPartnerEmail}>
                 {emailLoading ? (
                   <>
                     <Spinner as="span" animation="border" size="sm" className="me-2" />

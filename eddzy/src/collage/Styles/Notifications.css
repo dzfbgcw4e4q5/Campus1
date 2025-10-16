@@ -1180,3 +1180,63 @@
     font-size: 0.9rem;
   }
 }
+
+/* Stats Row */
+.notif-stats-row {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.notif-stat-card {
+  flex: 1;
+  padding: 15px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 10px;
+  text-align: center;
+  color: white;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.notif-stat-number {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.notif-stat-label {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+/* Delivery Stats */
+.notif-delivery-stats {
+  margin-top: 8px;
+  font-size: 12px;
+  display: flex;
+  gap: 15px;
+}
+
+.sent-count {
+  color: #28a745;
+}
+
+.failed-count {
+  color: #dc3545;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .notif-stats-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .notif-stat-card {
+    padding: 12px;
+  }
+  
+  .notif-stat-number {
+    font-size: 20px;
+  }
+}
