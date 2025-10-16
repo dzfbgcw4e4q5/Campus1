@@ -77,51 +77,74 @@ module.exports = (db) => {
   // Add this route to your notifications.js file after the existing routes
 
 // Replace the existing GET endpoint with this:
+// GET /api/admin-notifications/superadmin - fetch notifications sent to superadmins
 router.get('/admin-notifications/superadmin', (req, res) => {
-  // Only notifications sent to superadmins (at least one superadmin recipient)
-  const sql = `
-    SELECT 
-      n.id,
-      n.subject,
-      n.body,
-      n.sender,
-      n.created_at,
-      n.read_status,
-      COUNT(nr.id) as total_recipients,
-      COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
-      COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
-    FROM admin_notifications n
-    INNER JOIN admin_notification_recipients nr 
-      ON n.id = nr.notification_id
-      AND nr.recipient_email IN (SELECT email FROM superadmin WHERE email IS NOT NULL AND email != '')
-    WHERE n.status = 'sent'
-    GROUP BY n.id
-    ORDER BY n.created_at DESC
-  `;
+  console.log('Fetching admin notifications for superadmin...');
   
-  db.query(sql, (err, results) => {
+  // First, get all superadmin emails
+  db.query('SELECT email FROM superadmin WHERE email IS NOT NULL AND email != ""', (err, superadminResults) => {
     if (err) {
-      console.error('Error fetching admin notifications for superadmin:', err);
+      console.error('Error fetching superadmin emails:', err);
       return res.status(500).json({ msg: 'Server error' });
     }
     
-    // Format the results for the frontend
-    const formattedResults = results.map(notification => ({
-      id: `admin_${notification.id}`,
-      subject: notification.subject,
-      body: notification.body,
-      sender: notification.sender,
-      type: 'received',
-      total_recipients: notification.total_recipients,
-      sent_count: notification.sent_count,
-      failed_count: notification.failed_count,
-      created_at: notification.created_at,
-      status: 'received'
-    }));
+    if (superadminResults.length === 0) {
+      console.log('No superadmin emails found');
+      return res.json([]);
+    }
     
-    res.json(formattedResults);
+    const superadminEmails = superadminResults.map(sa => sa.email);
+    console.log('Superadmin emails:', superadminEmails);
+    
+    // Now fetch notifications that were sent to these superadmin emails
+    const sql = `
+      SELECT 
+        n.id,
+        n.subject,
+        n.body,
+        n.sender,
+        n.created_at,
+        n.read_status,
+        COUNT(nr.id) as total_recipients,
+        COUNT(CASE WHEN nr.status = 'sent' THEN 1 END) as sent_count,
+        COUNT(CASE WHEN nr.status = 'failed' THEN 1 END) as failed_count
+      FROM admin_notifications n
+      INNER JOIN admin_notification_recipients nr 
+        ON n.id = nr.notification_id
+        AND nr.recipient_email IN (?)
+      WHERE n.status = 'sent'
+      GROUP BY n.id
+      ORDER BY n.created_at DESC
+    `;
+    
+    db.query(sql, [superadminEmails], (err, results) => {
+      if (err) {
+        console.error('Error fetching admin notifications for superadmin:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      console.log(`Found ${results.length} admin notifications for superadmin`);
+      
+      // Format the results for the frontend
+      const formattedResults = results.map(notification => ({
+        id: `admin_${notification.id}`,
+        subject: notification.subject,
+        body: notification.body,
+        sender: notification.sender,
+        type: 'received',
+        total_recipients: notification.total_recipients,
+        sent_count: notification.sent_count,
+        failed_count: notification.failed_count,
+        created_at: notification.created_at,
+        status: 'received',
+        read_status: notification.read_status || 'unread'
+      }));
+      
+      res.json(formattedResults);
+    });
   });
 });
+
   router.get('/superadmin-emails', (req, res) => {
     console.log('Fetching superadmin emails...');
     
