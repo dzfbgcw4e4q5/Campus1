@@ -64,7 +64,6 @@ dbInit.query(createDbSql, (err) => {
     dbInit.end();
     dbForTables.end();
 
-    // --- Now connect to the DB as usual ---
     // Initialize Express app
     const app = express();
 

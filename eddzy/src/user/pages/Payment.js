@@ -1,5 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, MdAccountBalance, MdCreditCard, MdAttachMoney, MdCalendarToday, MdPerson, MdSchool, MdClose, MdLocalOffer, MdAccountCircle, MdSchool as MdProgram, MdPayment as MdPaymentIcon, MdQrCode, MdPerson as MdProfile, MdEdit, MdSave, MdCancel } from "react-icons/md";
+import React, { useState, useEffect, useCallback } from "react";
+import { 
+  MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, 
+  MdAccountBalance, MdCreditCard, MdAttachMoney, MdCalendarToday, 
+  MdPerson, MdSchool, MdClose, MdLocalOffer, MdAccountCircle, 
+  MdSchool as MdProgram, MdPayment as MdPaymentIcon, MdQrCode, 
+  MdPerson as MdProfile, MdEdit, MdSave, MdCancel
+} from "react-icons/md";
 import { BASE_URL } from "../../config";
 
 const Payment = () => {
@@ -16,6 +22,9 @@ const Payment = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editProfileData, setEditProfileData] = useState({});
   const [updateLoading, setUpdateLoading] = useState(false);
+  
+  // Profile picture state
+  const [profilePicture, setProfilePicture] = useState(null);
 
   // Track viewport width for responsive layout
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
@@ -25,17 +34,41 @@ const Payment = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Fetch profile picture
+  const fetchProfilePicture = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const response = await fetch(`${BASE_URL}/api/dashboard/student/profile`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch profile picture');
+      }
+
+      const data = await response.json();
+      setProfilePicture(data.photo);
+    } catch (err) {
+      console.error('Error fetching profile picture:', err);
+    }
+  }, []);
+
   useEffect(() => {
     const initializeData = async () => {
       const tokenValid = await verifyToken();
       if (tokenValid) {
         fetchPaymentData();
         fetchProfileData();
+        fetchProfilePicture(); // Fetch profile picture
       }
     };
     
     initializeData();
-  }, []);
+  }, [fetchProfilePicture]);
 
   const verifyToken = async () => {
     try {
@@ -295,7 +328,7 @@ const Payment = () => {
       city_id: profileData.city_id || payment.city_id || '',
       state_id: profileData.state_id || payment.state_id || '',
       country_id: profileData.country_id || payment.country_id || '',
-      pincode: profileData.pincode || payment.pincode || '',
+      pincode: profileData.pincode || profileData.pincode || '',
       course_name: payment.course_name || payment.program_title || '',
       university_name: payment.university_name || payment.university || '',
       duration_value: payment.duration_value || profileData.duration_value || 'N/A',
@@ -374,6 +407,7 @@ const Payment = () => {
         <button style={styles.retryButton} onClick={() => {
           fetchPaymentData();
           fetchProfileData();
+          fetchProfilePicture();
         }}>
           Retry
         </button>
@@ -451,9 +485,19 @@ const Payment = () => {
               
               <div style={styles.profileCard}>
                 <div style={styles.profileInfo}>
+                  {/* Profile Picture Section - Display Only */}
                   <div style={styles.profileAvatar}>
-                    <MdAccountCircle style={styles.avatarIcon} />
+                    {profilePicture ? (
+                      <img 
+                        src={profilePicture} 
+                        alt="Profile" 
+                        style={styles.profilePicture} 
+                      />
+                    ) : (
+                      <MdAccountCircle style={styles.avatarIcon} />
+                    )}
                   </div>
+                  
                   <div style={styles.profileDetails}>
                     <h2 style={styles.profileName}>{profileData.fname} {profileData.lname}</h2>
                     <p style={styles.profileMeta}>Roll No: {profileData.roll_no || 'N/A'}</p>
@@ -1021,38 +1065,46 @@ const styles = {
   profileInfo: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "center",
     marginBottom: "16px",
     paddingBottom: "12px",
     borderBottom: "1px solid #e2e8f0",
-    gap: "8px",
+    gap: "12px",
   },
   profileAvatar: {
-    width: "60px",
-    height: "60px",
+    width: "80px",
+    height: "80px",
     borderRadius: "50%",
     backgroundColor: "#e2e8f0",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     margin: "0 auto",
+    overflow: "hidden",
+    border: "3px solid #fff",
+    boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+  },
+  profilePicture: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
   },
   avatarIcon: {
-    fontSize: "36px",
+    fontSize: "48px",
     color: "#64748b",
   },
   profileDetails: {
-    flex: 1,
     textAlign: "center",
   },
   profileName: {
     margin: "0 0 4px 0",
-    fontSize: "18px",
+    fontSize: "20px",
     fontWeight: "600",
     color: "#1e293b",
   },
   profileMeta: {
     margin: 0,
-    fontSize: "12px",
+    fontSize: "14px",
     color: "#64748b",
   },
   profileSections: {
@@ -1089,7 +1141,7 @@ const styles = {
   },
   profileInfoValue: {
     color: "#1f2937",
-    fontSize: "12px",
+    fontSize: "14px",
   },
   profileActions: {
     display: "flex",

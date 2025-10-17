@@ -227,7 +227,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
       university_logo_url: program.university_logo || null,
       eligibility: program.eligibility || "",
       language: program.language || "ENGLISH",
-      deadline: program.deadline || "",
+      deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
       description: program.description || "",
       status: program.status || "Active"
     });
@@ -758,14 +758,28 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                 <Col md={6}>
                   <Form.Group controlId="course_image">
                     <Form.Label>Course Image <span className="text-danger">*</span></Form.Label>
-                    <Form.Control type="file" name="course_image" onChange={handleChange} accept="image/*" required />
+                    <Form.Control 
+                      type="file" 
+                      name="course_image" 
+                      onChange={handleChange} 
+                      accept="image/*" 
+                      // Only require if not editing or no image exists
+                      required={!isEditing || (!formData.course_image_url && !formData.course_image)}
+                    />
                     {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
                   </Form.Group>
                 </Col>
                 <Col md={6}>
                   <Form.Group controlId="university_logo">
                     <Form.Label>University Logo <span className="text-danger">*</span></Form.Label>
-                    <Form.Control type="file" name="university_logo" onChange={handleChange} accept="image/*" required />
+                    <Form.Control 
+                      type="file" 
+                      name="university_logo" 
+                      onChange={handleChange} 
+                      accept="image/*" 
+                      // Only require if not editing or no image exists
+                      required={!isEditing || (!formData.university_logo_url && !formData.university_logo)}
+                    />
                     {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
                   </Form.Group>
                 </Col>

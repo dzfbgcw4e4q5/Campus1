@@ -22,7 +22,10 @@ import {
   MdPlayCircle,
   MdTrendingDown,
   MdBook,
-  MdRefresh
+  MdRefresh,
+  MdCameraAlt,
+  MdDelete,
+  MdCancel
 } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import {BASE_URL} from "../../config";
@@ -54,7 +57,6 @@ function isTokenExpired(token) {
   }
 }
 
-
 function UserDashboard() {
   const [activeItem, setActiveItem] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -63,6 +65,13 @@ function UserDashboard() {
   const navigate = useNavigate();
   const navigateRef = React.useRef(navigate);
   useEffect(() => { navigateRef.current = navigate; }, [navigate]);
+  
+  // Profile picture states
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState(null);
+  const [profileSuccess, setProfileSuccess] = useState(null);
+  const [editProfilePic, setEditProfilePic] = useState(false); // New state for edit mode
   
   const [analytics, setAnalytics] = useState({
     totalCourses: 0,
@@ -94,6 +103,129 @@ function UserDashboard() {
     
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
+
+  // Fetch profile picture
+  const fetchProfilePicture = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const response = await fetch(`${BASE_URL}/api/dashboard/student/profile`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch profile picture');
+      }
+
+      const data = await response.json();
+      // Now data.photo is either a base64 string or null
+      setProfilePicture(data.photo);
+    } catch (err) {
+      console.error('Error fetching profile picture:', err);
+    }
+  }, []);
+
+  // Handle profile picture upload
+  const handleProfilePictureUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      setProfileError('Please select an image file');
+      return;
+    }
+    
+    // Check file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('File size must be less than 5MB');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('photo', file);
+
+    setProfileLoading(true);
+    setProfileError(null);
+    setProfileSuccess(null);
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      console.log('Uploading file to:', `${BASE_URL}/api/dashboard/upload-profile-picture`);
+      
+      const response = await fetch(`${BASE_URL}/api/dashboard/upload-profile-picture`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData
+      });
+
+      console.log('Response status:', response.status);
+      
+      const data = await response.json();
+      console.log('Response data:', data);
+      
+      if (!response.ok) {
+        throw new Error(data.msg || 'Failed to upload profile picture');
+      }
+
+      // After successful upload, fetch the updated profile picture
+      setProfileSuccess('Profile picture uploaded successfully');
+      fetchProfilePicture(); // Refresh the profile picture
+      setEditProfilePic(false); // Exit edit mode
+    } catch (err) {
+      console.error('Upload error:', err);
+      setProfileError(err.message);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  // Handle profile picture deletion
+  const handleProfilePictureDelete = async () => {
+    if (!profilePicture) return;
+
+    setProfileLoading(true);
+    setProfileError(null);
+    setProfileSuccess(null);
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`${BASE_URL}/api/dashboard/delete-profile-picture`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.msg || 'Failed to delete profile picture');
+      }
+
+      setProfilePicture(null);
+      setProfileSuccess('Profile picture deleted successfully');
+      setEditProfilePic(false); // Exit edit mode
+    } catch (err) {
+      console.error('Delete error:', err);
+      setProfileError(err.message);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
 
   // Fetch detailed course progress data
   const fetchCourseProgressData = useCallback(async (courses) => {
@@ -201,7 +333,7 @@ function UserDashboard() {
         weeklyEngagement: [65, 58, 72, 61, 70, 54, 68],
         Courses: totalCourses,
         Total: completedVideosAllCourses,
-        Completed: completedCourses,
+        Completed: completedVideosAllCourses,
         Pending: totalVideosAllCourses - completedVideosAllCourses,
       });
     } catch (err) {
@@ -213,7 +345,8 @@ function UserDashboard() {
   
   useEffect(() => {
     fetchAnalyticsData();
-  }, [fetchAnalyticsData]);
+    fetchProfilePicture();
+  }, [fetchAnalyticsData, fetchProfilePicture]);
 
   // Refresh data when dashboard becomes active
   useEffect(() => {
@@ -313,11 +446,77 @@ function UserDashboard() {
         ...(isMobile ? styles.sidebarMobile : {}),
         ...(isMobile && sidebarOpen ? styles.sidebarMobileOpen : {})
       }}>
-        <div style={styles.logoWrap}>
-          <div style={styles.logoCircle}>
-            <img src="\Campus1.png" alt="Campus1 logo" style={styles.logoImg} />
+        {/* Profile Picture Section - Now at the top */}
+        <div style={styles.profileSection}>
+          <div 
+            style={{
+              ...styles.profilePictureContainer,
+              ...(editProfilePic ? styles.profilePictureContainerEdit : {}),
+              cursor: 'pointer'
+            }}
+            onClick={() => setEditProfilePic(true)}
+          >
+            {profilePicture ? (
+              <img 
+                src={profilePicture} // Now using base64 data directly
+                alt="Profile" 
+                style={styles.profilePicture} 
+              />
+            ) : (
+              <div style={styles.profilePlaceholder}>
+                <div style={styles.profilePlaceholderIcon}>👤</div>
+              </div>
+            )}
+            
+            {/* Edit overlay that appears when in edit mode */}
+            {editProfilePic && (
+              <div style={styles.editOverlay}>
+                <div style={styles.editOverlayText}>Click to edit</div>
+              </div>
+            )}
           </div>
+          
+          {/* Show buttons only in edit mode */}
+          {editProfilePic && (
+            <div style={styles.profileActionsEdit}>
+              <label style={styles.uploadButton}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleProfilePictureUpload}
+                  disabled={profileLoading}
+                />
+                <MdCameraAlt style={{ marginRight: 4 }} />
+                {profileLoading ? 'Uploading...' : 'Upload'}
+              </label>
+              
+              {profilePicture && (
+                <button
+                  style={styles.deleteButton}
+                  onClick={handleProfilePictureDelete}
+                  disabled={profileLoading}
+                >
+                  <MdDelete style={{ marginRight: 4 }} />
+                  {profileLoading ? 'Deleting...' : 'Delete'}
+                </button>
+              )}
+              
+              <button
+                style={styles.cancelButton}
+                onClick={() => setEditProfilePic(false)}
+                disabled={profileLoading}
+              >
+                <MdCancel style={{ marginRight: 4 }} />
+                Cancel
+              </button>
+            </div>
+          )}
+          
+          {profileError && <div style={styles.profileError}>{profileError}</div>}
+          {profileSuccess && <div style={styles.profileSuccess}>{profileSuccess}</div>}
         </div>
+        
         <nav style={styles.navWrapper}>
           <ul style={styles.menuList}>
             {menuItems.map((item) => {
@@ -448,7 +647,6 @@ function UserDashboard() {
                       <div style={styles.progressCircleInner}>
                         <div style={styles.percentageValue}>{completionPercentage}%</div>
                         <div style={styles.percentageLabel}>Complete</div>
-
                       </div>
                     </div>
                   </div>
@@ -773,28 +971,145 @@ const styles = {
   sidebarMobileOpen: {
     transform: "translateX(0)",
   },
-  logoWrap: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: "8px 0 24px 0",
+  profileSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '20px 0',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+    marginBottom: '20px',
+    marginTop: '0',
   },
-  logoCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: "50%",
-    backgroundColor: "#ffffff",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    boxShadow: "0 8px 20px rgba(0,0,0,0.15)",
+  profilePictureContainer: {
+    width: '120px',
+    height: '120px',
+    borderRadius: '50%',
+    overflow: 'hidden',
+    border: '4px solid #fff',
+    boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+    marginBottom: '16px',
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'all 0.3s ease',
   },
-  logoImg: {
-    width: "100%",
-    height: "100%",
-    objectFit: "contain",
-    backgroundColor: "#ffffff",
+  profilePictureContainerEdit: {
+    border: '4px solid #3b82f6',
+    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.3)',
+  },
+  profilePicture: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  profilePlaceholder: {
+    width: '100%',
+    height: '100%',
+    background: 'rgba(255, 255, 255, 0.1)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+  },
+  profilePlaceholderIcon: {
+    fontSize: '48px',
+    color: '#fff',
+  },
+  editOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: 'rgba(0, 0, 0, 0.6)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    cursor: 'pointer',
+  },
+  editOverlayText: {
+    color: 'white',
+    fontSize: '12px',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    padding: '4px 8px',
+    background: 'rgba(0, 0, 0, 0.7)',
+    borderRadius: '4px',
+  },
+  profileActionsEdit: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    width: '100%',
+    marginBottom: '12px',
+    animation: 'fadeIn 0.3s ease',
+  },
+  uploadButton: {
+    padding: '8px 12px',
+    background: 'linear-gradient(135deg, #10b981, #059669)',
+    color: 'white',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '12px',
+    transition: 'all 0.3s ease',
+    boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteButton: {
+    padding: '8px 12px',
+    background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+    color: 'white',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '12px',
+    transition: 'all 0.3s ease',
+    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.3)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButton: {
+    padding: '8px 12px',
+    background: 'linear-gradient(135deg, #6b7280, #4b5563)',
+    color: 'white',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '12px',
+    transition: 'all 0.3s ease',
+    boxShadow: '0 2px 8px rgba(107, 114, 128, 0.3)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileError: {
+    padding: '6px 10px',
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    color: '#fecaca',
+    borderRadius: '4px',
+    fontSize: '12px',
+    textAlign: 'center',
+    width: '100%',
+  },
+  profileSuccess: {
+    padding: '6px 10px',
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    color: '#bbf7d0',
+    borderRadius: '4px',
+    fontSize: '12px',
+    textAlign: 'center',
+    width: '100%',
   },
   navWrapper: {
     flex: 1,

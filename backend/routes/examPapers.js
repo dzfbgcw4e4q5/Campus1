@@ -611,73 +611,76 @@ module.exports = (db) => {
   });
   
   // Get exam results for a user by email, grouped by course
-  router.get('/results', (req, res) => {
-    const { email } = req.query;
-    
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
+// In your exam-papers.js router, update the /results endpoint
+router.get('/results', (req, res) => {
+  const { email } = req.query;
+  
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+  
+  // Updated query to ensure we get the course name properly
+  const resultsQuery = `
+    SELECT 
+      er.id, er.exam_id, er.user_id, er.course_id, er.score, er.total_questions, 
+      er.correct_answers, er.started_at, er.completed_at, er.status,
+      ep.title as exam_title, ep.description as exam_description,
+      p.course as course_name, p.course_name as program_name
+    FROM exam_results er
+    LEFT JOIN exam_papers ep ON er.exam_id = ep.id
+    LEFT JOIN programs p ON er.course_id = p.id
+    WHERE er.email = ?
+    ORDER BY er.completed_at DESC
+  `;
+  
+  db.query(resultsQuery, [email], (err, results) => {
+    if (err) {
+      console.error('Error fetching exam results:', err);
+      return res.status(500).json({ error: 'Server error' });
     }
     
-    // First, get all exam results for the user with course names from programs table
-    const resultsQuery = `
-      SELECT 
-        er.id, er.exam_id, er.user_id, er.course_id, er.score, er.total_questions, 
-        er.correct_answers, er.started_at, er.completed_at, er.status,
-        ep.title as exam_title, ep.description as exam_description,
-        p.course as course_name
-      FROM exam_results er
-      LEFT JOIN exam_papers ep ON er.exam_id = ep.id
-      LEFT JOIN programs p ON er.course_id = p.id
-      WHERE er.email = ?
-      ORDER BY er.completed_at DESC
-    `;
+    if (results.length === 0) {
+      return res.json({ results: [] });
+    }
     
-    db.query(resultsQuery, [email], (err, results) => {
-      if (err) {
-        console.error('Error fetching exam results:', err);
-        return res.status(500).json({ error: 'Server error' });
+    // Group results by course_id
+    const groupedResults = {};
+    
+    results.forEach(result => {
+      const courseId = result.course_id;
+      
+      if (!groupedResults[courseId]) {
+        // Use program_name if available, otherwise use course_name
+        const courseDisplayName = result.program_name || result.course_name || result.course_name || "Unknown Course";
+        
+        groupedResults[courseId] = {
+          course_id: courseId,
+          course_name: courseDisplayName,
+          exams: []
+        };
       }
       
-      if (results.length === 0) {
-        return res.json({ results: [] });
-      }
-      
-      // Group results by course_id
-      const groupedResults = {};
-      
-      results.forEach(result => {
-        const courseId = result.course_id;
-        
-        if (!groupedResults[courseId]) {
-          groupedResults[courseId] = {
-            course_id: courseId,
-            course_name: result.course_name || "Unknown Course",
-            exams: []
-          };
-        }
-        
-        // Add exam details to the course group
-        groupedResults[courseId].exams.push({
-          id: result.id,
-          exam_id: result.exam_id,
-          title: result.exam_title,
-          description: result.exam_description,
-          score: result.score,
-          total_questions: result.total_questions,
-          correct_answers: result.correct_answers,
-          status: result.status,
-          started_at: result.started_at,
-          completed_at: result.completed_at
-        });
+      // Add exam details to the course group
+      groupedResults[courseId].exams.push({
+        id: result.id,
+        exam_id: result.exam_id,
+        title: result.exam_title,
+        description: result.exam_description,
+        score: result.score,
+        total_questions: result.total_questions,
+        correct_answers: result.correct_answers,
+        status: result.status,
+        started_at: result.started_at,
+        completed_at: result.completed_at
       });
-      
-      // Convert the grouped object to an array
-      const responseArray = Object.values(groupedResults);
-      
-      res.json({ results: responseArray });
     });
+    
+    // Convert the grouped object to an array
+    const responseArray = Object.values(groupedResults);
+    
+    res.json({ results: responseArray });
   });
-  
+});
   // Download exam paper
   router.get('/download/:id', (req, res) => {
     const { id } = req.params;

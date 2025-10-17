@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS `students` (
   `modified_by` varchar(100) DEFAULT NULL,
   `created_time` varchar(20) DEFAULT NULL,
   `url` varchar(255) DEFAULT NULL,
-  `photo` varchar(255) DEFAULT NULL,
+  `photo` longblob,
   `photo2` varchar(255) DEFAULT NULL,
   `photo3` varchar(255) DEFAULT NULL,
   `aadhar_card` varchar(255) DEFAULT NULL,

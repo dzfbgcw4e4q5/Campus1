@@ -4,7 +4,7 @@ const router = express.Router();
 module.exports = (db) => {
   // Fetch all study abroad programs with filters (only active ones)
   router.get('/study-abroad', (req, res) => {
-    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, program_id, email } = req.query;
+    const { university_name, course, specialization, mode_of_program, schedule_type, duration_unit, price_period, eligibility, language, deadline, program_id, email, id } = req.query;
     let query = 'SELECT * FROM study_abroad';
     const params = [];
     let conditions = [];

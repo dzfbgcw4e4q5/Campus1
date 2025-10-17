@@ -13,6 +13,7 @@ const PartnerNotifications = () => {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const [activeTab, setActiveTab] = useState('received'); // 'received' or 'sent'
+  const [unreadCount, setUnreadCount] = useState(0); // Added for unread count
 
   useEffect(() => {
     try {
@@ -39,8 +40,26 @@ const PartnerNotifications = () => {
   useEffect(() => {
     if (partnerId) {
       fetchNotifications();
+      // Fetch unread count separately
+      fetchUnreadCount();
     }
   }, [partnerId, activeTab]);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/partner-notifications?partnerId=${partnerId}`);
+      if (!response.ok) throw new Error("Failed to fetch notifications");
+      const data = await response.json();
+      
+      // Count unread notifications
+      const unreadNotifications = data.filter(notification => 
+        notification.status === 'unread' || notification.read_status === 'unread'
+      );
+      setUnreadCount(unreadNotifications.length);
+    } catch (err) {
+      console.error("Error fetching unread count:", err);
+    }
+  };
 
   const fetchNotifications = async () => {
     try {
@@ -120,6 +139,13 @@ const PartnerNotifications = () => {
         setNotifications(notifications.map(notif => 
           notif.id === id ? { ...notif, read_status: newStatus } : notif
         ));
+        
+        // Update unread count
+        if (newStatus === 'read') {
+          setUnreadCount(prev => Math.max(0, prev - 1));
+        } else {
+          setUnreadCount(prev => prev + 1);
+        }
       } else {
         alert('Failed to update notification status');
       }
@@ -530,7 +556,11 @@ const PartnerNotifications = () => {
           }}
         >
           Received
-
+          {unreadCount > 0 && (
+            <span style={{...styles.tabCount, ...(activeTab === 'received' ? styles.tabActiveCount : {})}}>
+              {unreadCount}
+            </span>
+          )}
         </div>
         <div 
           style={{...styles.tab, ...(activeTab === 'sent' ? styles.tabActive : {})}}
@@ -543,7 +573,6 @@ const PartnerNotifications = () => {
           }}
         >
           Sent
-       
         </div>
       </div>
 

@@ -124,6 +124,29 @@ const CollegeForm = () => {
         })
         .catch(() => {});
     }
+    // --- Study Abroad program fetch ---
+    const abroadId = location?.state?.id;
+    if (abroadId) {
+      fetch(`${BASE_URL}/api/study-abroad?id=${abroadId}`)
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          const abroad = Array.isArray(data) && data.length > 0 ? data[0] : null;
+          if (abroad) {
+            setValues((prev) => ({
+              ...prev,
+              ColgId: abroad.program_id || prev.ColgId,
+              UniversityId: String(abroad.university_name || prev.UniversityId || ''),
+              DegreeCourses: abroad.course_name || prev.DegreeCourses,
+              CourseId: String(abroad.id || prev.CourseId || ''),
+              CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
+              Period: String(abroad.price_period || prev.Period || ''),
+              // Add more fields if needed
+            }));
+          }
+        })
+        .catch(() => {});
+    }
+
     const program = location?.state?.program;
     if (program) {
       setValues((prev) => ({

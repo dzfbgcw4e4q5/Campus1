@@ -311,15 +311,15 @@ router.post('/programs', (req, res) => {
   }
 });
 
-// PUT endpoint for updating a program (with subjects)
 router.put('/programs/:id', (req, res) => {
   try {
     const { id } = req.params;
+    console.log('Updating program with ID:', id); // Add logging for debugging
+    
     const fields = req.body;
     const course_image = req.files ? req.files.course_image : null;
-    const university_logo = req.files ? req.files.university_logo : null;
 
-    // Only allow known columns to be updated.
+    // Only allow known columns to be updated
     const allowed = new Set([
       'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
       'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
@@ -347,10 +347,6 @@ router.put('/programs/:id', (req, res) => {
       setClauses.push('course_image = ?');
       params.push(course_image.data);
     }
-    if (university_logo) {
-      setClauses.push('university_logo = ?');
-      params.push(university_logo.data);
-    }
 
     if (setClauses.length === 0) {
       return res.status(400).json({ msg: 'No fields to update' });
@@ -363,24 +359,31 @@ router.put('/programs/:id', (req, res) => {
     `;
     params.push(id);
 
+    console.log('Update query:', query); // Add logging for debugging
+    console.log('Update params:', params); // Add logging for debugging
+
     db.query(query, params, (err) => {
       if (err) {
         console.error('Update program error:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
+      
+      // Fetch the updated program to return it
       db.query('SELECT * FROM programs WHERE id = ?', [id], (err, results) => {
         if (err) {
           console.error('Fetch updated program error:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
         if (results.length === 0) return res.status(404).json({ msg: 'Program not found' });
+        
         const program = results[0];
         const programWithImages = {
           ...program,
-          subjects: parseSubjects(program), // Parse subjects from DB
+          subjects: parseSubjects(program),
           course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
           university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
         };
+        
         res.json(programWithImages);
       });
     });
@@ -389,8 +392,6 @@ router.put('/programs/:id', (req, res) => {
     res.status(500).json({ msg: 'Server error' });
   }
 });
-
-// In your backend API, update the parseSubjects function
 const parseSubjects = (program) => {
   if (program.subjects) {
     // If it's already an array, return it
@@ -419,7 +420,6 @@ const parseSubjects = (program) => {
   }
   return [];
 };
-
 
   // Fetch unique university names (only active programs) - FIXED VERSION
   router.get('/programs/university-names', (req, res) => {

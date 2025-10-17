@@ -23,7 +23,8 @@ function Programs() {
     image: null,
     totalSeats: "",
     filledSeats: "",
-    subjects: [], // Added subjects field
+    subjects: [],
+    applicationEndDate: "",
   });
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState("");
@@ -45,13 +46,14 @@ function Programs() {
     image: null,
     totalSeats: "",
     filledSeats: "",
-    subjects: [], // Added subjects field
+    subjects: [],
+    applicationEndDate: "",
   });
   const [editImageFile, setEditImageFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [deletingProgramId, setDeletingProgramId] = useState(null);
-  const [newSubject, setNewSubject] = useState(''); // For adding new subjects
-  const [editNewSubject, setEditNewSubject] = useState(''); // For adding subjects in edit mode
+  const [newSubject, setNewSubject] = useState('');
+  const [editNewSubject, setEditNewSubject] = useState('');
 
   // Content management states
   const [showContentModal, setShowContentModal] = useState(false);
@@ -99,7 +101,7 @@ function Programs() {
   const documentFormRef = useRef(null);
   const materialFormRef = useRef(null);
   
-  // NEW: State for current program subjects
+  // State for current program subjects
   const [currentProgramSubjects, setCurrentProgramSubjects] = useState([]);
   
   const navigate = useNavigate();
@@ -144,7 +146,7 @@ function Programs() {
       
       // Get enrollment counts for each program
       const programsWithEnrollments = await Promise.all(
-        results.map(async (p, idx) => {
+        results.map(async (p) => {
           const enrolledCount = await getEnrolledUsersCount(p.id);
           
           const normalizeDuration = (p) => {
@@ -170,7 +172,7 @@ function Programs() {
           };
           
           return {
-            id: p.id ?? idx + 1,
+            id: p.id, // Use the actual ID from the database
             title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
             course: p.course || '',
             specialization: p.specialization || '',
@@ -185,7 +187,8 @@ function Programs() {
             currency: p.currency || '₹',
             price_period: p.price_period || 'total',
             university_name: p.university_name || '',
-            subjects: p.subjects || [], // Fixed: Backend now returns an array
+            subjects: p.subjects || [],
+            deadline: p.deadline || null,
           };
         })
       );
@@ -361,7 +364,8 @@ function Programs() {
     formDataSend.append('currency', 'INR');
     formDataSend.append('status', 'Active');
     formDataSend.append('total_seats', formData.totalSeats);
-    formDataSend.append('subjects', JSON.stringify(formData.subjects)); // Added subjects
+    formDataSend.append('subjects', JSON.stringify(formData.subjects));
+    formDataSend.append('deadline', formData.applicationEndDate);
     
     if (imageFile) {
       formDataSend.append('course_image', imageFile);
@@ -378,7 +382,6 @@ function Programs() {
       formDataSend.append('whatsapp_no', '0000000000');
       formDataSend.append('eligibility', 'Graduate');
       formDataSend.append('language', 'English');
-      formDataSend.append('deadline', '');
     }
     
     const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
@@ -406,7 +409,8 @@ function Programs() {
         image: null,
         totalSeats: "",
         filledSeats: "",
-        subjects: [], // Reset subjects
+        subjects: [],
+        applicationEndDate: "",
       });
       setImageFile(null);
     } catch (err) {
@@ -429,6 +433,13 @@ function Programs() {
       return;
     }
     
+    // Add a check to ensure we have a valid ID
+    if (!editFormData.id) {
+      setError('Program ID is missing. Cannot update program.');
+      setLoading(false);
+      return;
+    }
+    
     const formDataSend = new FormData();
     formDataSend.append('course_name', editFormData.title);
     formDataSend.append('course', editFormData.specialization || 'Certification');
@@ -443,21 +454,25 @@ function Programs() {
     formDataSend.append('currency', 'INR');
     formDataSend.append('status', 'Active');
     formDataSend.append('total_seats', editFormData.totalSeats);
-    formDataSend.append('subjects', JSON.stringify(editFormData.subjects)); // Added subjects
+    formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
+    formDataSend.append('deadline', editFormData.applicationEndDate);
     
     if (editImageFile) {
       formDataSend.append('course_image', editImageFile);
     }
     
     try {
+      // Make sure we're using the correct endpoint with the program ID in the URL path
       const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
         method: 'PUT',
         body: formDataSend,
       });
+      
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.msg || 'Update failed');
       }
+      
       loadPrograms();
       loadCourses();
       loadSpecializations();
@@ -471,8 +486,11 @@ function Programs() {
 
   const handleEditClick = (program) => {
     if (program.status !== 'On Hold') {
+      // Log the program to ensure we have the correct ID
+      console.log('Editing program with ID:', program.id);
+      
       setEditFormData({
-        id: program.id,
+        id: program.id, // Make sure this is set correctly
         title: program.title,
         specialization: program.specialization,
         description: program.description,
@@ -483,7 +501,8 @@ function Programs() {
         image: program.image,
         totalSeats: program.totalSeats,
         filledSeats: program.filledSeats,
-        subjects: program.subjects || [], // Added subjects
+        subjects: program.subjects || [],
+        applicationEndDate: program.deadline || '',
       });
       setEditImageFile(null);
       setShowEditModal(true);
@@ -966,7 +985,7 @@ function Programs() {
   const handleContentClick = (program) => {
     setSelectedCourse(program.course);
     setSelectedSpecialization(program.specialization);
-    setCurrentProgramSubjects(program.subjects || []); // Set the subjects for the dropdown
+    setCurrentProgramSubjects(program.subjects || []);
     setShowContentModal(true);
   };
 
@@ -981,7 +1000,7 @@ function Programs() {
     setEditingVideo(null);
     setEditingDocument(null);
     setEditingMaterial(null);
-    setCurrentProgramSubjects([]); // Reset subjects
+    setCurrentProgramSubjects([]);
   };
 
   const renderTabContent = () => {
@@ -1708,6 +1727,17 @@ function Programs() {
                       </select>
                       <small className="field-hint">How the fee is structured</small>
                     </div>
+                    {/* Add the new Application End Date field */}
+                    <div className="form-field">
+                      <label>Application End Date</label>
+                      <input
+                        type="date"
+                        name="applicationEndDate"
+                        value={formData.applicationEndDate}
+                        onChange={handleInputChange}
+                      />
+                      <small className="field-hint">Last date to apply for this program</small>
+                    </div>
                   </div>
                 </div>
 
@@ -1899,6 +1929,9 @@ function Programs() {
                           <span className="detail-item"><strong>Duration:</strong> {program.duration} Month</span>
                           <span className="detail-item"><strong>Mode:</strong> {program.mode}</span>
                           <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
+                          {program.deadline && (
+                            <span className="detail-item"><strong>Application Deadline:</strong> {new Date(program.deadline).toLocaleDateString()}</span>
+                          )}
                           <div className="seats-info-line">
                             <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
                           </div>
@@ -2121,6 +2154,17 @@ function Programs() {
                   disabled
                 />
                 <small>This field is automatically calculated based on actual enrollments</small>
+              </div>
+              
+              {/* Add Application End Date field to Edit Modal */}
+              <div className="form-group">
+                <label>Application End Date</label>
+                <input
+                  type="date"
+                  name="applicationEndDate"
+                  value={editFormData.applicationEndDate}
+                  onChange={handleEditInputChange}
+                />
               </div>
               
               {/* Subjects Section in Edit Modal */}

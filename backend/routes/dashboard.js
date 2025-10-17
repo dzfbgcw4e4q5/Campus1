@@ -1,5 +1,36 @@
 const express = require('express');
 const router = express.Router();
+const path = require('path');
+const fs = require('fs');
+const jwt = require('jsonwebtoken');
+
+// Middleware to verify JWT and get user info
+const verifyToken = (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ msg: 'No token provided' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({ msg: 'No token provided' });
+    }
+
+    jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret', (err, decoded) => {
+      if (err) {
+        console.error('JWT verification error:', err);
+        return res.status(401).json({ msg: 'Failed to authenticate token' });
+      }
+      req.userEmail = decoded.email;
+      next();
+    });
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(500).json({ msg: 'Server error during authentication' });
+  }
+};
+
 module.exports = (db) => {
   // Get user summary data for a specific college
   router.get('/users-summary', (req, res) => {
@@ -158,5 +189,97 @@ module.exports = (db) => {
     });
   });
   
+  // Upload profile picture as BLOB
+  router.post('/upload-profile-picture', verifyToken, (req, res) => {
+    try {
+      console.log('Upload request received');
+      console.log('req.files:', req.files);
+
+      // Check if files were uploaded
+      if (!req.files || Object.keys(req.files).length === 0) {
+        console.log('No files uploaded');
+        return res.status(400).json({ msg: 'No files were uploaded.' });
+      }
+
+      // Get the uploaded file
+      const photo = req.files.photo;
+      console.log('Photo object:', photo);
+      
+      if (!photo) {
+        console.log('No photo in request');
+        return res.status(400).json({ msg: 'No photo uploaded.' });
+      }
+
+      // Check file type
+      if (!photo.mimetype.startsWith('image/')) {
+        console.log('Invalid file type:', photo.mimetype);
+        return res.status(400).json({ msg: 'Only image files are allowed!' });
+      }
+
+      // Check file size (5MB)
+      if (photo.size > 5 * 1024 * 1024) {
+        console.log('File too large:', photo.size);
+        return res.status(400).json({ msg: 'File size too large. Maximum size is 5MB.' });
+      }
+
+      // Get image data as buffer
+      const imageData = photo.data;
+      
+      // Update database with image BLOB
+      db.query('UPDATE students SET photo = ? WHERE email = ?', [imageData, req.userEmail], (updateErr) => {
+        if (updateErr) {
+          console.error('Error updating profile picture:', updateErr);
+          return res.status(500).json({ msg: 'Error updating profile picture' });
+        }
+
+        console.log('Database updated successfully');
+        res.json({ 
+          msg: 'Profile picture uploaded successfully'
+        });
+      });
+    } catch (err) {
+      console.error('Error in upload:', err);
+      res.status(500).json({ msg: 'Server error during upload' });
+    }
+  });
+
+  // Get student profile info with BLOB as base64
+  router.get('/student/profile', verifyToken, (req, res) => {
+    db.query('SELECT photo FROM students WHERE email = ?', [req.userEmail], (err, results) => {
+      if (err) {
+        console.error('Error fetching student profile:', err);
+        return res.status(500).json({ msg: 'Error fetching student profile' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(404).json({ msg: 'Student not found' });
+      }
+      
+      // Convert BLOB to base64 if it exists
+      let photoBase64 = null;
+      if (results[0].photo) {
+        // If photo is a Buffer, convert to base64
+        if (Buffer.isBuffer(results[0].photo)) {
+          photoBase64 = `data:image/jpeg;base64,${results[0].photo.toString('base64')}`;
+        }
+      }
+      
+      res.json({ photo: photoBase64 });
+    });
+  });
+
+  // Delete profile picture (set BLOB to NULL)
+  router.delete('/delete-profile-picture', verifyToken, (req, res) => {
+    // Update database to remove photo
+    db.query('UPDATE students SET photo = NULL WHERE email = ?', [req.userEmail], (updateErr) => {
+      if (updateErr) {
+        console.error('Error updating student photo:', updateErr);
+        return res.status(500).json({ msg: 'Error updating student photo' });
+      }
+
+      res.json({ msg: 'Profile picture deleted successfully' });
+    });
+  });
+
   return router;
 };

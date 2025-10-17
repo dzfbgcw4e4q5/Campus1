@@ -121,7 +121,7 @@ export default function StudyAbroad() {
                     <div className="d-flex flex-column align-items-center">
                       <button 
                         className="btn btn-dark btn-sm" 
-                        onClick={() => navigate("/enroll", { state: { programId: p.id } })}
+                        onClick={() => navigate("/enroll", { state: { id: p.id, program_id: p.program_id } })}
                       >
                         Apply
                       </button>
