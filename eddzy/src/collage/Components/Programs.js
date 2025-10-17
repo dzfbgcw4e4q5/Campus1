@@ -23,6 +23,7 @@ function Programs() {
     image: null,
     totalSeats: "",
     filledSeats: "",
+    subjects: [], // Added subjects field
   });
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState("");
@@ -44,10 +45,13 @@ function Programs() {
     image: null,
     totalSeats: "",
     filledSeats: "",
+    subjects: [], // Added subjects field
   });
   const [editImageFile, setEditImageFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [deletingProgramId, setDeletingProgramId] = useState(null);
+  const [newSubject, setNewSubject] = useState(''); // For adding new subjects
+  const [editNewSubject, setEditNewSubject] = useState(''); // For adding subjects in edit mode
 
   // Content management states
   const [showContentModal, setShowContentModal] = useState(false);
@@ -62,7 +66,7 @@ function Programs() {
   
   // Video states
   const [videos, setVideos] = useState([]);
-  const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '' });
+  const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '', subject: '' });
   const [showVideoForm, setShowVideoForm] = useState(false);
   const [editingVideo, setEditingVideo] = useState(null);
   const [videoSearchTerm, setVideoSearchTerm] = useState('');
@@ -70,7 +74,7 @@ function Programs() {
   
   // Document states
   const [documents, setDocuments] = useState([]);
-  const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '' });
+  const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '', subject: '' });
   const [documentFile, setDocumentFile] = useState(null);
   const [showDocumentForm, setShowDocumentForm] = useState(false);
   const [editingDocument, setEditingDocument] = useState(null);
@@ -79,7 +83,7 @@ function Programs() {
   
   // Material states
   const [materials, setMaterials] = useState([]);
-  const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '' });
+  const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '', subject: '' });
   const [materialFile, setMaterialFile] = useState(null);
   const [showMaterialForm, setShowMaterialForm] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState(null);
@@ -94,6 +98,9 @@ function Programs() {
   const videoFormRef = useRef(null);
   const documentFormRef = useRef(null);
   const materialFormRef = useRef(null);
+  
+  // NEW: State for current program subjects
+  const [currentProgramSubjects, setCurrentProgramSubjects] = useState([]);
   
   const navigate = useNavigate();
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || BASE_URL;
@@ -162,24 +169,24 @@ function Programs() {
             return t || '';
           };
           
-          // In the loadPrograms function, update the return object:
-return {
-  id: p.id ?? idx + 1,
-  title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
-  course: p.course || '',
-  specialization: p.specialization || '',
-  description: p.description || '',
-  duration: normalizeDuration(p),
-  mode: p.mode_of_program || 'Online',
-  fees: p.price_amount || 0,
-  image: p.course_image || p.university_logo || null,
-  totalSeats: Number(p.total_seats ?? 50), // This should now come from backend
-  filledSeats: enrolledCount,
-  status: p.status || 'Active',
-  currency: p.currency || '₹',
-  price_period: p.price_period || 'total',
-  university_name: p.university_name || '',
-};
+          return {
+            id: p.id ?? idx + 1,
+            title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
+            course: p.course || '',
+            specialization: p.specialization || '',
+            description: p.description || '',
+            duration: normalizeDuration(p),
+            mode: p.mode_of_program || 'Online',
+            fees: p.price_amount || 0,
+            image: p.course_image || p.university_logo || null,
+            totalSeats: Number(p.total_seats ?? 50),
+            filledSeats: enrolledCount,
+            status: p.status || 'Active',
+            currency: p.currency || '₹',
+            price_period: p.price_period || 'total',
+            university_name: p.university_name || '',
+            subjects: p.subjects || [], // Fixed: Backend now returns an array
+          };
         })
       );
       
@@ -235,37 +242,37 @@ return {
   }, []);
 
   const handleInputChange = (e) => {
-  const { name, value } = e.target;
-  
-  // Special validation for specific fields
-  let processedValue = value;
-  
-  if (name === 'duration') {
-    // Ensure duration is positive number
-    processedValue = Math.max(1, parseInt(value) || 1);
-  }
-  
-  if (name === 'fees') {
-    // Ensure fees is non-negative
-    processedValue = Math.max(0, parseFloat(value) || 0);
-  }
-  
-  if (name === 'totalSeats') {
-    // Ensure total seats is positive
-    processedValue = Math.max(1, parseInt(value) || 1);
-    // Auto-adjust filled seats if they exceed new total
-    if (formData.filledSeats > processedValue) {
-      setFormData(prev => ({
-        ...prev,
-        [name]: processedValue,
-        filledSeats: processedValue
-      }));
-      return;
+    const { name, value } = e.target;
+    
+    // Special validation for specific fields
+    let processedValue = value;
+    
+    if (name === 'duration') {
+      // Ensure duration is positive number
+      processedValue = Math.max(1, parseInt(value) || 1);
     }
-  }
-  
-  setFormData({ ...formData, [name]: processedValue });
-};
+    
+    if (name === 'fees') {
+      // Ensure fees is non-negative
+      processedValue = Math.max(0, parseFloat(value) || 0);
+    }
+    
+    if (name === 'totalSeats') {
+      // Ensure total seats is positive
+      processedValue = Math.max(1, parseInt(value) || 1);
+      // Auto-adjust filled seats if they exceed new total
+      if (formData.filledSeats > processedValue) {
+        setFormData(prev => ({
+          ...prev,
+          [name]: processedValue,
+          filledSeats: processedValue
+        }));
+        return;
+      }
+    }
+    
+    setFormData({ ...formData, [name]: processedValue });
+  };
 
   const handleEditInputChange = (e) => {
     const { name, value } = e.target;
@@ -287,137 +294,181 @@ return {
       setEditFormData({ ...editFormData, image: URL.createObjectURL(file) });
     }
   };
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
-  
-  // Validate mandatory fields
-  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
-  const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
-  
-  if (missingFields.length > 0) {
-    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
-    return;
-  }
-  
-  const formDataSend = new FormData();
-  formDataSend.append('course_name', formData.title);
-  formDataSend.append('course', formData.specialization || 'Certification');
-  formDataSend.append('specialization', formData.specialization);
-  formDataSend.append('description', formData.description);
-  formDataSend.append('duration_value', formData.duration);
-  formDataSend.append('duration_unit', 'months');
-  formDataSend.append('schedule_type', 'weekdays');
-  formDataSend.append('mode_of_program', formData.mode);
-  formDataSend.append('price_amount', formData.fees);
-  formDataSend.append('price_period', formData.price_period);
-  formDataSend.append('currency', 'INR');
-  formDataSend.append('status', 'Active');
-  formDataSend.append('total_seats', formData.totalSeats); // Add this line
-  
-  if (imageFile) {
-    formDataSend.append('course_image', imageFile);
-  }
-  
-  if (!formData.id) {
-    if (!universityName || !colgId) {
-      setError('Missing university name or college ID for new program');
+
+  // Subject management handlers
+  const handleAddSubject = () => {
+    if (newSubject.trim() !== '') {
+      setFormData({
+        ...formData,
+        subjects: [...formData.subjects, newSubject.trim()]
+      });
+      setNewSubject('');
+    }
+  };
+
+  const handleRemoveSubject = (index) => {
+    const newSubjects = [...formData.subjects];
+    newSubjects.splice(index, 1);
+    setFormData({
+      ...formData,
+      subjects: newSubjects
+    });
+  };
+
+  const handleEditAddSubject = () => {
+    if (editNewSubject.trim() !== '') {
+      setEditFormData({
+        ...editFormData,
+        subjects: [...editFormData.subjects, editNewSubject.trim()]
+      });
+      setEditNewSubject('');
+    }
+  };
+
+  const handleEditRemoveSubject = (index) => {
+    const newSubjects = [...editFormData.subjects];
+    newSubjects.splice(index, 1);
+    setEditFormData({
+      ...editFormData,
+      subjects: newSubjects
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    
+    // Validate mandatory fields
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+    const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
+    
+    if (missingFields.length > 0) {
+      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
       return;
     }
-    formDataSend.append('university_name', universityName);
-    formDataSend.append('colg_id', colgId);
-    formDataSend.append('contact_no', '0000000000');
-    formDataSend.append('whatsapp_no', '0000000000');
-    formDataSend.append('eligibility', 'Graduate');
-    formDataSend.append('language', 'English');
-    formDataSend.append('deadline', '');
-  }
-  
-  const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
-  const method = formData.id ? 'PUT' : 'POST';
-  
-  try {
-    const response = await fetch(url, { method, body: formDataSend });
-    if (!response.ok) {
-      const data = await response.json();
-      throw new Error(data.msg || 'Operation failed');
+    
+    const formDataSend = new FormData();
+    formDataSend.append('course_name', formData.title);
+    formDataSend.append('course', formData.specialization || 'Certification');
+    formDataSend.append('specialization', formData.specialization);
+    formDataSend.append('description', formData.description);
+    formDataSend.append('duration_value', formData.duration);
+    formDataSend.append('duration_unit', 'months');
+    formDataSend.append('schedule_type', 'weekdays');
+    formDataSend.append('mode_of_program', formData.mode);
+    formDataSend.append('price_amount', formData.fees);
+    formDataSend.append('price_period', formData.price_period);
+    formDataSend.append('currency', 'INR');
+    formDataSend.append('status', 'Active');
+    formDataSend.append('total_seats', formData.totalSeats);
+    formDataSend.append('subjects', JSON.stringify(formData.subjects)); // Added subjects
+    
+    if (imageFile) {
+      formDataSend.append('course_image', imageFile);
     }
-    loadPrograms();
-    loadCourses();
-    loadSpecializations();
-    setShowForm(false);
-    setFormData({
-      id: null,
-      title: "",
-      specialization: "",
-      description: "",
-      duration: "",
-      mode: "",
-      fees: "",
-      price_period: "total",
-      image: null,
-      totalSeats: "",
-      filledSeats: "",
-    });
-    setImageFile(null);
-  } catch (err) {
-    setError(err.message);
-  }
-};
+    
+    if (!formData.id) {
+      if (!universityName || !colgId) {
+        setError('Missing university name or college ID for new program');
+        return;
+      }
+      formDataSend.append('university_name', universityName);
+      formDataSend.append('colg_id', colgId);
+      formDataSend.append('contact_no', '0000000000');
+      formDataSend.append('whatsapp_no', '0000000000');
+      formDataSend.append('eligibility', 'Graduate');
+      formDataSend.append('language', 'English');
+      formDataSend.append('deadline', '');
+    }
+    
+    const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
+    const method = formData.id ? 'PUT' : 'POST';
+    
+    try {
+      const response = await fetch(url, { method, body: formDataSend });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.msg || 'Operation failed');
+      }
+      loadPrograms();
+      loadCourses();
+      loadSpecializations();
+      setShowForm(false);
+      setFormData({
+        id: null,
+        title: "",
+        specialization: "",
+        description: "",
+        duration: "",
+        mode: "",
+        fees: "",
+        price_period: "total",
+        image: null,
+        totalSeats: "",
+        filledSeats: "",
+        subjects: [], // Reset subjects
+      });
+      setImageFile(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
-const handleEditSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError("");
-  
-  // Validate mandatory fields for edit
-  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
-  const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
-  
-  if (missingFields.length > 0) {
-    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
-    setLoading(false);
-    return;
-  }
-  
-  const formDataSend = new FormData();
-  formDataSend.append('course_name', editFormData.title);
-  formDataSend.append('course', editFormData.specialization || 'Certification');
-  formDataSend.append('specialization', editFormData.specialization);
-  formDataSend.append('description', editFormData.description);
-  formDataSend.append('duration_value', editFormData.duration);
-  formDataSend.append('duration_unit', 'months');
-  formDataSend.append('schedule_type', 'weekdays');
-  formDataSend.append('mode_of_program', editFormData.mode);
-  formDataSend.append('price_amount', editFormData.fees);
-  formDataSend.append('price_period', editFormData.price_period);
-  formDataSend.append('currency', 'INR');
-  formDataSend.append('status', 'Active');
-  formDataSend.append('total_seats', editFormData.totalSeats); // Add this line
-  
-  if (editImageFile) {
-    formDataSend.append('course_image', editImageFile);
-  }
-  
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
-      method: 'PUT',
-      body: formDataSend,
-    });
-    if (!response.ok) {
-      const data = await response.json();
-      throw new Error(data.msg || 'Update failed');
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    
+    // Validate mandatory fields for edit
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+    const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
+    
+    if (missingFields.length > 0) {
+      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+      setLoading(false);
+      return;
     }
-    loadPrograms();
-    loadCourses();
-    loadSpecializations();
-    setShowEditModal(false);
-    setLoading(false);
-  } catch (err) {
-    setError(err.message);
-    setLoading(false);
-  }
-};
+    
+    const formDataSend = new FormData();
+    formDataSend.append('course_name', editFormData.title);
+    formDataSend.append('course', editFormData.specialization || 'Certification');
+    formDataSend.append('specialization', editFormData.specialization);
+    formDataSend.append('description', editFormData.description);
+    formDataSend.append('duration_value', editFormData.duration);
+    formDataSend.append('duration_unit', 'months');
+    formDataSend.append('schedule_type', 'weekdays');
+    formDataSend.append('mode_of_program', editFormData.mode);
+    formDataSend.append('price_amount', editFormData.fees);
+    formDataSend.append('price_period', editFormData.price_period);
+    formDataSend.append('currency', 'INR');
+    formDataSend.append('status', 'Active');
+    formDataSend.append('total_seats', editFormData.totalSeats);
+    formDataSend.append('subjects', JSON.stringify(editFormData.subjects)); // Added subjects
+    
+    if (editImageFile) {
+      formDataSend.append('course_image', editImageFile);
+    }
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
+        method: 'PUT',
+        body: formDataSend,
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.msg || 'Update failed');
+      }
+      loadPrograms();
+      loadCourses();
+      loadSpecializations();
+      setShowEditModal(false);
+      setLoading(false);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
   const handleEditClick = (program) => {
     if (program.status !== 'On Hold') {
       setEditFormData({
@@ -432,6 +483,7 @@ const handleEditSubmit = async (e) => {
         image: program.image,
         totalSeats: program.totalSeats,
         filledSeats: program.filledSeats,
+        subjects: program.subjects || [], // Added subjects
       });
       setEditImageFile(null);
       setShowEditModal(true);
@@ -598,6 +650,7 @@ const handleEditSubmit = async (e) => {
             <p>{selectedVideo?.description}</p>
             <div className="video-meta">
               <span><strong>Semester:</strong> {selectedVideo?.semester}</span>
+              <span><strong>Subject:</strong> {selectedVideo?.subject}</span>
               <span><strong>Added:</strong> {new Date(selectedVideo?.created_at).toLocaleDateString()}</span>
             </div>
           </div>
@@ -629,7 +682,8 @@ const handleEditSubmit = async (e) => {
       title: video.title,
       url: video.url,
       description: video.description,
-      semester: video.semester
+      semester: video.semester,
+      subject: video.subject
     });
     setEditingVideo(video);
     setShowVideoForm(true);
@@ -644,7 +698,8 @@ const handleEditSubmit = async (e) => {
     setNewDocument({
       title: document.title,
       description: document.description,
-      semester: document.semester
+      semester: document.semester,
+      subject: document.subject
     });
     setEditingDocument(document);
     setShowDocumentForm(true);
@@ -658,7 +713,8 @@ const handleEditSubmit = async (e) => {
     setNewMaterial({
       title: material.title,
       description: material.description,
-      semester: material.semester
+      semester: material.semester,
+      subject: material.subject
     });
     setEditingMaterial(material);
     setShowMaterialForm(true);
@@ -669,8 +725,8 @@ const handleEditSubmit = async (e) => {
   };
 
   const handleAddVideo = async () => {
-    if (!newVideo.title || !newVideo.url || !newVideo.semester) {
-      setUploadError('Title, URL, and Semester are required');
+    if (!newVideo.title || !newVideo.url || !newVideo.semester || !newVideo.subject) {
+      setUploadError('Title, URL, Semester, and Subject are required');
       return;
     }
     
@@ -686,7 +742,8 @@ const handleEditSubmit = async (e) => {
         college_id: colgId,
         course: selectedCourse,
         specialization: selectedSpecialization,
-        semester: newVideo.semester
+        semester: newVideo.semester,
+        subject: newVideo.subject
       };
       
       if (editingVideo) {
@@ -722,7 +779,7 @@ const handleEditSubmit = async (e) => {
         }
       }
       
-      setNewVideo({ title: '', url: '', description: '', semester: '' });
+      setNewVideo({ title: '', url: '', description: '', semester: '', subject: '' });
       setShowVideoForm(false);
       fetchContent();
     } catch (error) {
@@ -757,8 +814,8 @@ const handleEditSubmit = async (e) => {
   };
 
   const handleAddDocument = async () => {
-    if (!newDocument.title || !documentFile || !newDocument.semester) {
-      setUploadError('Title, File, and Semester are required');
+    if (!newDocument.title || !documentFile || !newDocument.semester || !newDocument.subject) {
+      setUploadError('Title, File, Semester, and Subject are required');
       return;
     }
     
@@ -775,6 +832,7 @@ const handleEditSubmit = async (e) => {
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
       formData.append('semester', newDocument.semester);
+      formData.append('subject', newDocument.subject);
       
       let url = `${API_BASE_URL}/api/content/documents`;
       let method = 'POST';
@@ -792,7 +850,7 @@ const handleEditSubmit = async (e) => {
       if (response.ok) {
         setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
         setEditingDocument(null);
-        setNewDocument({ title: '', description: '', semester: '' });
+        setNewDocument({ title: '', description: '', semester: '', subject: '' });
         setDocumentFile(null);
         setShowDocumentForm(false);
         fetchContent();
@@ -831,8 +889,8 @@ const handleEditSubmit = async (e) => {
   };
 
   const handleAddMaterial = async () => {
-    if (!newMaterial.title || !materialFile || !newMaterial.semester) {
-      setUploadError('Title, File, and Semester are required');
+    if (!newMaterial.title || !materialFile || !newMaterial.semester || !newMaterial.subject) {
+      setUploadError('Title, File, Semester, and Subject are required');
       return;
     }
     
@@ -849,6 +907,7 @@ const handleEditSubmit = async (e) => {
       formData.append('course', selectedCourse);
       formData.append('specialization', selectedSpecialization);
       formData.append('semester', newMaterial.semester);
+      formData.append('subject', newMaterial.subject);
       
       let url = `${API_BASE_URL}/api/content/materials`;
       let method = 'POST';
@@ -866,7 +925,7 @@ const handleEditSubmit = async (e) => {
       if (response.ok) {
         setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
         setEditingMaterial(null);
-        setNewMaterial({ title: '', description: '', semester: '' });
+        setNewMaterial({ title: '', description: '', semester: '', subject: '' });
         setMaterialFile(null);
         setShowMaterialForm(false);
         fetchContent();
@@ -907,6 +966,7 @@ const handleEditSubmit = async (e) => {
   const handleContentClick = (program) => {
     setSelectedCourse(program.course);
     setSelectedSpecialization(program.specialization);
+    setCurrentProgramSubjects(program.subjects || []); // Set the subjects for the dropdown
     setShowContentModal(true);
   };
 
@@ -921,6 +981,7 @@ const handleEditSubmit = async (e) => {
     setEditingVideo(null);
     setEditingDocument(null);
     setEditingMaterial(null);
+    setCurrentProgramSubjects([]); // Reset subjects
   };
 
   const renderTabContent = () => {
@@ -935,7 +996,7 @@ const handleEditSubmit = async (e) => {
                 onClick={() => {
                   setShowVideoForm(!showVideoForm);
                   setEditingVideo(null);
-                  setNewVideo({ title: '', url: '', description: '', semester: '' });
+                  setNewVideo({ title: '', url: '', description: '', semester: '', subject: '' });
                 }}
               >
                 <FaPlus /> {showVideoForm ? 'Cancel' : 'Add Video'}
@@ -980,14 +1041,31 @@ const handleEditSubmit = async (e) => {
                     />
                   </div>
                   
-                  <div className="form-group">
-                    <label>Semester</label>
-                    <input 
-                      type="text" 
-                      className="form-control" 
-                      value={newVideo.semester}
-                      onChange={(e) => setNewVideo({...newVideo, semester: e.target.value})}
-                    />
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Semester</label>
+                      <input 
+                        type="text" 
+                        className="form-control" 
+                        value={newVideo.semester}
+                        onChange={(e) => setNewVideo({...newVideo, semester: e.target.value})}
+                        placeholder="e.g., Semester 1"
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label>Subject</label>
+                      <select 
+                        className="form-control" 
+                        value={newVideo.subject}
+                        onChange={(e) => setNewVideo({...newVideo, subject: e.target.value})}
+                      >
+                        <option value="">Select a subject</option>
+                        {currentProgramSubjects.map((subject, idx) => (
+                          <option key={idx} value={subject}>{subject}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   
                   <div className="form-actions">
@@ -1035,7 +1113,7 @@ const handleEditSubmit = async (e) => {
                   onChange={(e) => setVideoSort(e.target.value)}
                 >
                   <option value="newest">Newest First</option>
-                  <option value="oldest">Old Last </option>
+                  <option value="oldest">Oldest First</option>
                   <option value="title-asc">Title (A-Z)</option>
                   <option value="title-desc">Title (Z-A)</option>
                 </select>
@@ -1062,9 +1140,12 @@ const handleEditSubmit = async (e) => {
                       <p className="video-description">{video.description}</p>
                       <div className="video-meta">
                         <span className="badge badge-primary">
-                          {video.semester || 'Semester 1'}
+                          {video.semester || 'No Semester'}
                         </span>
                         <span className="badge badge-secondary">
+                          {video.subject || 'No Subject'}
+                        </span>
+                        <span className="badge badge-info">
                           {new Date(video.created_at).toLocaleDateString()}
                         </span>
                       </div>
@@ -1099,7 +1180,7 @@ const handleEditSubmit = async (e) => {
                 onClick={() => {
                   setShowDocumentForm(!showDocumentForm);
                   setEditingDocument(null);
-                  setNewDocument({ title: '', description: '', semester: '' });
+                  setNewDocument({ title: '', description: '', semester: '', subject: '' });
                   setDocumentFile(null);
                 }}
               >
@@ -1135,32 +1216,49 @@ const handleEditSubmit = async (e) => {
                     />
                   </div>
                   
-                  <div className="form-group">
-                    <label>Semester</label>
-                    <input 
-                      type="text" 
-                      className="form-control" 
-                      value={newDocument.semester}
-                      onChange={(e) => setNewDocument({...newDocument, semester: e.target.value})}
-                    />
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Semester</label>
+                      <input 
+                        type="text" 
+                        className="form-control" 
+                        value={newDocument.semester}
+                        onChange={(e) => setNewDocument({...newDocument, semester: e.target.value})}
+                        placeholder="e.g., Semester 1"
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label>Subject</label>
+                      <select 
+                        className="form-control" 
+                        value={newDocument.subject}
+                        onChange={(e) => setNewDocument({...newDocument, subject: e.target.value})}
+                      >
+                        <option value="">Select a subject</option>
+                        {currentProgramSubjects.map((subject, idx) => (
+                          <option key={idx} value={subject}>{subject}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   
-                <div className="form-group">
-  <label>File</label>
-  <div className="custom-file-upload">
-    <input 
-      type="file" 
-      id="document-file-input"
-      className="custom-file-input" 
-      onChange={(e) => setDocumentFile(e.target.files[0])}
-      accept=".pdf,.doc,.docx"
-    />
-    <label htmlFor="document-file-input" className="custom-file-label">
-      <FaUpload /> {documentFile ? documentFile.name : 'Choose file'}
-    </label>
-    {documentFile && <div className="file-info">{documentFile.name}</div>}
-  </div>
-</div>
+                  <div className="form-group">
+                    <label>File</label>
+                    <div className="custom-file-upload">
+                      <input 
+                        type="file" 
+                        id="document-file-input"
+                        className="custom-file-input" 
+                        onChange={(e) => setDocumentFile(e.target.files[0])}
+                        accept=".pdf,.doc,.docx"
+                      />
+                      <label htmlFor="document-file-input" className="custom-file-label">
+                        <FaUpload /> {documentFile ? documentFile.name : 'Choose file'}
+                      </label>
+                      {documentFile && <div className="file-info">{documentFile.name}</div>}
+                    </div>
+                  </div>
                   
                   <div className="form-actions">
                     <button 
@@ -1230,6 +1328,7 @@ const handleEditSubmit = async (e) => {
                       <th>Title</th>
                       <th>Description</th>
                       <th>Semester</th>
+                      <th>Subject</th>
                       <th>File</th>
                       <th>Actions</th>
                     </tr>
@@ -1240,6 +1339,7 @@ const handleEditSubmit = async (e) => {
                         <td>{doc.title}</td>
                         <td>{doc.description}</td>
                         <td>{doc.semester}</td>
+                        <td>{doc.subject}</td>
                         <td>
                           <button 
                             className="btn btn-sm btn-outline-primary"
@@ -1276,7 +1376,7 @@ const handleEditSubmit = async (e) => {
                 onClick={() => {
                   setShowMaterialForm(!showMaterialForm);
                   setEditingMaterial(null);
-                  setNewMaterial({ title: '', description: '', semester: '' });
+                  setNewMaterial({ title: '', description: '', semester: '', subject: '' });
                   setMaterialFile(null);
                 }}
               >
@@ -1312,32 +1412,49 @@ const handleEditSubmit = async (e) => {
                     />
                   </div>
                   
-                  <div className="form-group">
-                    <label>Semester</label>
-                    <input 
-                      type="text" 
-                      className="form-control" 
-                      value={newMaterial.semester}
-                      onChange={(e) => setNewMaterial({...newMaterial, semester: e.target.value})}
-                    />
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Semester</label>
+                      <input 
+                        type="text" 
+                        className="form-control" 
+                        value={newMaterial.semester}
+                        onChange={(e) => setNewMaterial({...newMaterial, semester: e.target.value})}
+                        placeholder="e.g., Semester 1"
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label>Subject</label>
+                      <select 
+                        className="form-control" 
+                        value={newMaterial.subject}
+                        onChange={(e) => setNewMaterial({...newMaterial, subject: e.target.value})}
+                      >
+                        <option value="">Select a subject</option>
+                        {currentProgramSubjects.map((subject, idx) => (
+                          <option key={idx} value={subject}>{subject}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   
-                <div className="form-group">
-  <label>File</label>
-  <div className="custom-file-upload">
-    <input 
-      type="file" 
-      id="material-file-input"
-      className="custom-file-input" 
-      onChange={(e) => setMaterialFile(e.target.files[0])}
-      accept=".pdf,.ppt,.pptx,.zip"
-    />
-    <label htmlFor="material-file-input" className="custom-file-label">
-      <FaUpload /> {materialFile ? materialFile.name : 'Choose file'}
-    </label>
-    {materialFile && <div className="file-info">{materialFile.name}</div>}
-  </div>
-</div>
+                  <div className="form-group">
+                    <label>File</label>
+                    <div className="custom-file-upload">
+                      <input 
+                        type="file" 
+                        id="material-file-input"
+                        className="custom-file-input" 
+                        onChange={(e) => setMaterialFile(e.target.files[0])}
+                        accept=".pdf,.ppt,.pptx,.zip"
+                      />
+                      <label htmlFor="material-file-input" className="custom-file-label">
+                        <FaUpload /> {materialFile ? materialFile.name : 'Choose file'}
+                      </label>
+                      {materialFile && <div className="file-info">{materialFile.name}</div>}
+                    </div>
+                  </div>
                   
                   <div className="form-actions">
                     <button 
@@ -1411,7 +1528,10 @@ const handleEditSubmit = async (e) => {
                       <p className="material-description">{material.description}</p>
                       <div className="material-meta">
                         <span className="badge badge-primary">
-                          {material.semester || 'Semester 1'}
+                          {material.semester || 'No Semester'}
+                        </span>
+                        <span className="badge badge-secondary">
+                          {material.subject || 'No Subject'}
                         </span>
                         <span className="file-size">{material.file_size}</span>
                       </div>
@@ -1508,180 +1628,209 @@ const handleEditSubmit = async (e) => {
               <h2>Add New Program</h2>
               <form className="program-form" onSubmit={handleSubmit}>
                 {/* Course Details Section */}
-<div className="form-section">
-  <h3 className="section-heading">Course Details</h3>
-  <div className="form-row">
-    <div className="form-field">
-      <label>Program Title <span className="required-field">*</span></label>
-      <input
-        type="text"
-        name="title"
-        value={formData.title}
-        onChange={handleInputChange}
-        placeholder="Program Title"
-        required
-      />
-      <small className="field-hint">Name of the program/course</small>
-    </div>
-    <div className="form-field">
-      <label>Specialization <span className="required-field">*</span></label>
-      <input
-        type="text"
-        name="specialization"
-        value={formData.specialization}
-        onChange={handleInputChange}
-        placeholder="Specialization (e.g., Data Science, Management)"
-        required
-      />
-      <small className="field-hint">Specific field or focus area</small>
-    </div>
-    <div className="form-field full-width">
-      <label>Description <span className="required-field">*</span></label>
-      <textarea
-        name="description"
-        value={formData.description}
-        onChange={handleInputChange}
-        placeholder="Program description including key features, objectives, and outcomes"
-        required
-        minLength="50"
-        rows="4"
-      />
-      <small className="field-hint">Minimum 50 characters describing the program</small>
-    </div>
-  </div>
-</div>
+                <div className="form-section">
+                  <h3 className="section-heading">Course Details</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Program Title <span className="required-field">*</span></label>
+                      <input
+                        type="text"
+                        name="title"
+                        value={formData.title}
+                        onChange={handleInputChange}
+                        placeholder="Program Title"
+                        required
+                      />
+                      <small className="field-hint">Name of the program/course</small>
+                    </div>
+                    <div className="form-field">
+                      <label>Specialization <span className="required-field">*</span></label>
+                      <input
+                        type="text"
+                        name="specialization"
+                        value={formData.specialization}
+                        onChange={handleInputChange}
+                        placeholder="Specialization (e.g., Data Science, Management)"
+                        required
+                      />
+                      <small className="field-hint">Specific field or focus area</small>
+                    </div>
+                    <div className="form-field full-width">
+                      <label>Description <span className="required-field">*</span></label>
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleInputChange}
+                        placeholder="Program description including key features, objectives, and outcomes"
+                        required
+                        minLength="50"
+                        rows="4"
+                      />
+                      <small className="field-hint">Minimum 50 characters describing the program</small>
+                    </div>
+                  </div>
+                </div>
 
-{/* Program Structure Section */}
-<div className="form-section">
-  <h3 className="section-heading">Program Structure</h3>
-  <div className="form-row">
-    <div className="form-field">
-      <label>Duration (months) <span className="required-field">*</span></label>
-      <input
-        type="number"
-        name="duration"
-        value={formData.duration}
-        onChange={handleInputChange}
-        placeholder="Duration in months (e.g., 6)"
-        min="1"
-        max="60"
-        required
-      />
-      <small className="field-hint">Program length in months (1-60)</small>
-    </div>
-    <div className="form-field">
-      <label>Mode <span className="required-field">*</span></label>
-      <select name="mode" value={formData.mode} onChange={handleInputChange} required>
-        <option value="">Select Mode</option>
-        <option value="Online">Online</option>
-        <option value="Hybrid">Hybrid</option>
-        <option value="Offline">Offline</option>
-      </select>
-      <small className="field-hint">Delivery method of the program</small>
-    </div>
-    <div className="form-field">
-      <label>Price Period <span className="required-field">*</span></label>
-      <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
-        <option value="per_semester">Per Semester</option>
-        <option value="per_year">Per Year</option>
-        <option value="total">Entire Course</option>
-      </select>
-      <small className="field-hint">How the fee is structured</small>
-    </div>
-  </div>
-</div>
+                {/* Program Structure Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Program Structure</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Duration (months) <span className="required-field">*</span></label>
+                      <input
+                        type="number"
+                        name="duration"
+                        value={formData.duration}
+                        onChange={handleInputChange}
+                        placeholder="Duration in months (e.g., 6)"
+                        min="1"
+                        max="60"
+                        required
+                      />
+                      <small className="field-hint">Program length in months (1-60)</small>
+                    </div>
+                    <div className="form-field">
+                      <label>Mode <span className="required-field">*</span></label>
+                      <select name="mode" value={formData.mode} onChange={handleInputChange} required>
+                        <option value="">Select Mode</option>
+                        <option value="Online">Online</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Offline">Offline</option>
+                      </select>
+                      <small className="field-hint">Delivery method of the program</small>
+                    </div>
+                    <div className="form-field">
+                      <label>Price Period <span className="required-field">*</span></label>
+                      <select name="price_period" value={formData.price_period} onChange={handleInputChange} required>
+                        <option value="per_semester">Per Semester</option>
+                        <option value="per_year">Per Year</option>
+                        <option value="total">Entire Course</option>
+                      </select>
+                      <small className="field-hint">How the fee is structured</small>
+                    </div>
+                  </div>
+                </div>
 
-{/* Pricing Section */}
-<div className="form-section">
-  <h3 className="section-heading">Pricing</h3>
-  <div className="form-row">
-    <div className="form-field">
-      <label>Fees (₹) <span className="required-field">*</span></label>
-      <input
-        type="number"
-        name="fees"
-        value={formData.fees}
-        onChange={handleInputChange}
-        placeholder="Fees amount (e.g., 50400)"
-        min="0"
-        step="100"
-        required
-      />
-      <small className="field-hint">Total program fees in Indian Rupees</small>
-    </div>
-    <div className="form-field">
-      <label>Currency</label>
-      <input
-        type="text"
-        name="currency"
-        value="INR"
-        disabled
-        className="disabled-field"
-      />
-      <small className="field-hint">Currency is fixed to Indian Rupees</small>
-    </div>
-    <div className="form-field">
-      <div className="fee-preview">
-        <label>Fee Preview</label>
-        <div className="preview-value">
-          ₹{formData.fees ? Number(formData.fees).toLocaleString("en-IN") : '0'} / {getPricePeriodDisplay(formData.price_period)}
-        </div>
-        <small className="field-hint">How fees will appear to students</small>
-      </div>
-    </div>
-  </div>
-</div>
+                {/* Pricing Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Pricing</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Fees (₹) <span className="required-field">*</span></label>
+                      <input
+                        type="number"
+                        name="fees"
+                        value={formData.fees}
+                        onChange={handleInputChange}
+                        placeholder="Fees amount (e.g., 50400)"
+                        min="0"
+                        step="100"
+                        required
+                      />
+                      <small className="field-hint">Total program fees in Indian Rupees</small>
+                    </div>
+                    <div className="form-field">
+                      <label>Currency</label>
+                      <input
+                        type="text"
+                        name="currency"
+                        value="INR"
+                        disabled
+                        className="disabled-field"
+                      />
+                      <small className="field-hint">Currency is fixed to Indian Rupees</small>
+                    </div>
+                    <div className="form-field">
+                      <div className="fee-preview">
+                        <label>Fee Preview</label>
+                        <div className="preview-value">
+                          ₹{formData.fees ? Number(formData.fees).toLocaleString("en-IN") : '0'} / {getPricePeriodDisplay(formData.price_period)}
+                        </div>
+                        <small className="field-hint">How fees will appear to students</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-{/* Seating Section */}
-<div className="form-section">
-  <h3 className="section-heading">Seating Information</h3>
-  <div className="form-row">
-    <div className="form-field">
-      <label>Total Seats <span className="required-field">*</span></label>
-      <input
-        type="number"
-        name="totalSeats"
-        value={formData.totalSeats}
-        onChange={handleInputChange}
-        placeholder="Total seats available"
-        min="1"
-        max="1000"
-        required
-      />
-      <small className="field-hint">Maximum number of students (1-1000)</small>
-    </div>
-    <div className="form-field">
-      <label>Filled Seats</label>
-      <input
-        type="number"
-        name="filledSeats"
-        value={formData.filledSeats}
-        onChange={handleInputChange}
-        placeholder="Currently filled seats"
-        min="0"
-        max={formData.totalSeats || 1000}
-        disabled
-        className="disabled-field"
-      />
-      <small className="field-hint">Automatically calculated from enrollments</small>
-    </div>
-    <div className="form-field">
-      <div className="seats-preview">
-        <label>Availability</label>
-        <div className={`availability-status ${formData.totalSeats && formData.totalSeats > 0 ? 'available' : 'not-available'}`}>
-          {formData.totalSeats ? (
-            <>
-              <span className="seats-left">{formData.totalSeats - (formData.filledSeats || 0)}</span> seats available
-            </>
-          ) : (
-            'Set total seats first'
-          )}
-        </div>
-        <small className="field-hint">Current seat availability</small>
-      </div>
-    </div>
-  </div>
-</div>
+                {/* Seating Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Seating Information</h3>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>Total Seats <span className="required-field">*</span></label>
+                      <input
+                        type="number"
+                        name="totalSeats"
+                        value={formData.totalSeats}
+                        onChange={handleInputChange}
+                        placeholder="Total seats available"
+                        min="1"
+                        max="1000"
+                        required
+                      />
+                      <small className="field-hint">Maximum number of students (1-1000)</small>
+                    </div>
+                    <div className="form-field">
+                      <label>Filled Seats</label>
+                      <input
+                        type="number"
+                        name="filledSeats"
+                        value={formData.filledSeats}
+                        onChange={handleInputChange}
+                        placeholder="Currently filled seats"
+                        min="0"
+                        max={formData.totalSeats || 1000}
+                        disabled
+                        className="disabled-field"
+                      />
+                      <small className="field-hint">Automatically calculated from enrollments</small>
+                    </div>
+                    <div className="form-field">
+                      <div className="seats-preview">
+                        <label>Availability</label>
+                        <div className={`availability-status ${formData.totalSeats && formData.totalSeats > 0 ? 'available' : 'not-available'}`}>
+                          {formData.totalSeats ? (
+                            <>
+                              <span className="seats-left">{formData.totalSeats - (formData.filledSeats || 0)}</span> seats available
+                            </>
+                          ) : (
+                            'Set total seats first'
+                          )}
+                        </div>
+                        <small className="field-hint">Current seat availability</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Subjects Section */}
+                <div className="form-section">
+                  <h3 className="section-heading">Subjects</h3>
+                  <div className="form-row">
+                    <div className="form-field full-width">
+                      <label>Program Subjects</label>
+                      <div className="subject-input-container">
+                        <input
+                          type="text"
+                          value={newSubject}
+                          onChange={(e) => setNewSubject(e.target.value)}
+                          placeholder="Add a subject"
+                        />
+                        <button type="button" onClick={handleAddSubject}>Add</button>
+                      </div>
+                      <ul className="subject-list">
+                        {formData.subjects.map((subject, index) => (
+                          <li key={index}>
+                            {subject}
+                            <button type="button" onClick={() => handleRemoveSubject(index)}>
+                              <FaTimes />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
 
                 {/* Image Upload Section */}
                 <div className="form-section">
@@ -1726,11 +1875,11 @@ const handleEditSubmit = async (e) => {
                       )}
                       <div className="program-image-container">
                         <img
-                          src={program.image || "https://via.placeholder.com/150"}
+                          src={program.image || `https://via.placeholder.com/150?text=${encodeURIComponent(program.title || 'Program')}`}
                           alt={program.title}
                           className={`program-image${isHeld ? " held-image" : ""}`}
                           onError={(e) => {
-                            e.target.src = "https://via.placeholder.com/150?text=" + encodeURIComponent(program.title);
+                            e.target.src = `https://via.placeholder.com/150?text=${encodeURIComponent(program.title || 'Program')}`;
                           }}
                         />
                       </div>
@@ -1752,6 +1901,18 @@ const handleEditSubmit = async (e) => {
                           <span className="detail-item fees"><strong>Fees:</strong> {program.currency} {Number(program.fees).toLocaleString("en-IN")}/{getPricePeriodDisplay(program.price_period)}</span>
                           <div className="seats-info-line">
                             <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
+                          </div>
+                          {/* Subjects Display */}
+                          <div className="program-subjects">
+                            <strong>Subjects:</strong>
+                            <div className="subject-tags">
+                              {program.subjects.slice(0, 3).map((subject, idx) => (
+                                <span key={idx} className="subject-tag">{subject}</span>
+                              ))}
+                              {program.subjects.length > 3 && (
+                                <span className="subject-more">+{program.subjects.length - 3} more</span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1793,7 +1954,7 @@ const handleEditSubmit = async (e) => {
                       <button
                         className="action-btn hold-btn"
                         onClick={() => handleHold(program.id, program.status)}
-                        title={isHeld ? "Unhold Program" : "Hold Program"}
+                        title={isHeld ? 'Unhold Program' : 'Hold Program'}
                       >
                         {isHeld ? <FaPlay /> : <FaPause />}
                       </button>
@@ -1961,6 +2122,31 @@ const handleEditSubmit = async (e) => {
                 />
                 <small>This field is automatically calculated based on actual enrollments</small>
               </div>
+              
+              {/* Subjects Section in Edit Modal */}
+              <div className="form-group">
+                <label>Subjects</label>
+                <div className="subject-input-container">
+                  <input
+                    type="text"
+                    value={editNewSubject}
+                    onChange={(e) => setEditNewSubject(e.target.value)}
+                    placeholder="Add a subject"
+                  />
+                  <button type="button" onClick={handleEditAddSubject}>Add</button>
+                </div>
+                <ul className="subject-list">
+                  {editFormData.subjects.map((subject, index) => (
+                    <li key={index}>
+                      {subject}
+                      <button type="button" onClick={() => handleEditRemoveSubject(index)}>
+                        <FaTimes />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              
               <div className="form-group">
                 <label>Program Image</label>
                 <input
@@ -1972,8 +2158,11 @@ const handleEditSubmit = async (e) => {
                 {editFormData.image && (
                   <div className="image-preview">
                     <img 
-                      src={editImageFile ? URL.createObjectURL(editImageFile) : editFormData.image} 
+                      src={editImageFile ? URL.createObjectURL(editImageFile) : (editFormData.image || `https://via.placeholder.com/150?text=${encodeURIComponent(editFormData.title || 'Program')}`)} 
                       alt="Program preview" 
+                      onError={(e) => {
+                        e.target.src = `https://via.placeholder.com/150?text=${encodeURIComponent(editFormData.title || 'Program')}`;
+                      }}
                     />
                   </div>
                 )}

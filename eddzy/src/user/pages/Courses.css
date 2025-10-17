@@ -1,4 +1,118 @@
 /* Courses.css */
+
+/* Subject Container */
+.subject-container {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.subject-header {
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.subject-header:hover {
+  background: #f7fafc;
+}
+
+.subject-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+  color: #2d3748;
+}
+
+.subject-icon {
+  color: #667eea;
+}
+
+.subject-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.content-count {
+  font-size: 0.85rem;
+  color: #718096;
+}
+
+.chev {
+  transition: transform 0.2s ease;
+  color: #a0aec0;
+}
+
+.chev.open {
+  transform: rotate(90deg);
+}
+
+.subject-content {
+  background: #f7fafc;
+  padding: 0.5rem;
+}
+
+.content-item {
+  margin-bottom: 0.5rem;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.content-item.locked {
+  opacity: 0.6;
+}
+
+.content-row {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.content-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.content-icon {
+  width: 36px;
+  height: 36px;
+  background: #edf2f7;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #667eea;
+}
+
+.content-info {
+  flex: 1;
+}
+
+.content-title {
+  font-weight: 500;
+  color: #2d3748;
+  margin-bottom: 0.25rem;
+}
+
+.content-meta {
+  font-size: 0.85rem;
+  color: #718096;
+}
+
+.content-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 :root {
   --accent: #2f6bdc;
   --muted: #6b7280;

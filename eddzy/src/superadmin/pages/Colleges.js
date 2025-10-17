@@ -72,8 +72,6 @@ const College = ({ setCollegesListForParent }) => {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [colgIdMode, setColgIdMode] = useState('create');
-  const [checkingEmail, setCheckingEmail] = useState(false); 
-  const [originalEmail, setOriginalEmail] = useState(""); 
 
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
@@ -115,21 +113,7 @@ const College = ({ setCollegesListForParent }) => {
     }
   };
 
-  const checkEmailInDb = async (email) => {
-    if (!email) return false;
-    setCheckingEmail(true);
-    try {
-      const resp = await fetch(`${BASE_URL}/api/programs/check-email?email=${encodeURIComponent(email)}`);
-      const data = await resp.json();
-      setCheckingEmail(false);
-      return data.exists;
-    } catch (e) {
-      setCheckingEmail(false);
-      return false;
-    }
-  }; 
-
-  const validate = async () => {
+  const validate = () => {
     // All fields are now required
     const req = [
       'university_name', 'course', 'course_name', 'colg_id', 'specialization', 
@@ -148,15 +132,7 @@ const College = ({ setCollegesListForParent }) => {
     // Email validation
     if (formData.email && !validateEmail(formData.email)) {
       newErrors.email = 'Invalid email format';
-    } else if (formData.email) {
-      // Check email in DB only when adding or when editing and email changed
-      if (!isEditing || (isEditing && formData.email !== originalEmail)) {
-        const exists = await checkEmailInDb(formData.email);
-        if (exists) {
-          newErrors.email = 'Email already exists in the system';
-        }
-      }
-    } 
+    }
     
     // Phone number validation
     if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
@@ -184,8 +160,6 @@ const College = ({ setCollegesListForParent }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (checkingEmail) return; 
-    if (!(await validate())) return; 
     if (!validate()) return;
     const data = new FormData();
     Object.entries(formData).forEach(([k, v]) => {
@@ -240,7 +214,6 @@ const College = ({ setCollegesListForParent }) => {
       description: program.description || "",
       status: program.status || "Active"
     });
-    setOriginalEmail(program.email || ""); 
     setIsEditing(true);
     setColgIdMode(program.colg_id ? "select" : "create");
     setShowModal(true);
@@ -760,13 +733,10 @@ const College = ({ setCollegesListForParent }) => {
                     onChange={handleChange}
                     isInvalid={!!errors.email}
                     required
-                    disabled={checkingEmail} 
                   />
                   <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
                   <Form.Text className="text-muted">
                     Enter a valid email address (e.g., name@domain.com)
-                    {checkingEmail && <span className="ms-2 text-info">Checking email...</span>}
-                    {errors.email === 'Email already exists in the system'}
                   </Form.Text>
                 </Form.Group>
               </Col>

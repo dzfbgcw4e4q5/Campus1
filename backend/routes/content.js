@@ -47,8 +47,7 @@ module.exports = (db) => {
   });
   
   // Get all courses that the user has paid for
-// In your content.js file, update the /user/courses endpoint
-// In routes/content.js, make sure you have this endpoint
+
 router.get('/user/courses', verifyToken, (req, res) => {
   const userEmail = req.user.email;
 
@@ -96,17 +95,17 @@ router.get('/user/courses', verifyToken, (req, res) => {
 
     // Get all content grouped by semester with completion status
     const contentQuery = `
-      SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, 
+      SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, v.subject, 
              NULL as file_name, NULL as file_path, NULL as file_size,
              (SELECT completed FROM video_completions vc WHERE vc.video_id = v.id AND vc.user_email = ? AND vc.course_id = ?) as is_completed
       FROM videos v
       WHERE v.college_id = ? AND v.course = ? AND v.specialization = ?
       UNION ALL
-      SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
+      SELECT 'document' as type, id, title, description as url, description, semester, subject, file_name, file_path, file_size, FALSE as is_completed
       FROM documents 
       WHERE college_id = ? AND course = ? AND specialization = ?
       UNION ALL
-      SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
+      SELECT 'material' as type, id, title, description as url, description, semester, subject, file_name, file_path, file_size, FALSE as is_completed
       FROM materials 
       WHERE college_id = ? AND course = ? AND specialization = ?
       ORDER BY semester, type, title
@@ -141,6 +140,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
             title: item.title,
             url: item.url,
             description: item.description,
+            subject: item.subject, // Added subject
             is_completed: item.is_completed === 1
           });
           completedVideosBySemester[semester].total += 1;
@@ -154,6 +154,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
             id: item.id,
             title: item.title,
             description: item.description,
+            subject: item.subject, // Added subject
             file_name: item.file_name,
             file_path: item.file_path,
             file_size: item.file_size
@@ -163,6 +164,7 @@ router.get('/user/courses', verifyToken, (req, res) => {
             id: item.id,
             title: item.title,
             description: item.description,
+            subject: item.subject, // Added subject
             file_name: item.file_name,
             file_path: item.file_path,
             file_size: item.file_size
@@ -197,127 +199,131 @@ router.get('/user/courses', verifyToken, (req, res) => {
     });
   });
 });
-  // Get course content by course name
+
   router.get('/user/courses/byname/:courseName/content', verifyToken, (req, res) => {
-    const userEmail = req.user.email;
-    const courseName = req.params.courseName;
+  const userEmail = req.user.email;
+  const courseName = req.params.courseName;
+  
+  // Verify the user has paid for this course
+  const verifyQuery = `
+    SELECT e.colg_id, p.id as course_id, p.course, p.specialization
+    FROM enroll e
+    JOIN programs p ON e.course_id = p.id
+    WHERE e.email = ? AND p.course = ? AND e.paid_status = 'paid'
+  `;
+  
+  db.query(verifyQuery, [userEmail, courseName], (err, results) => {
+    if (err) {
+      console.error('Error verifying course enrollment:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
     
-    // Verify the user has paid for this course
-    const verifyQuery = `
-      SELECT e.colg_id, p.id as course_id, p.course, p.specialization
-      FROM enroll e
-      JOIN programs p ON e.course_id = p.id
-      WHERE e.email = ? AND p.course = ? AND e.paid_status = 'paid'
+    if (results.length === 0) {
+      return res.status(403).json({ msg: 'Not enrolled in this course or payment not completed' });
+    }
+    
+    const { colg_id, course_id, course, specialization } = results[0];
+    
+    // Get all content grouped by semester with completion status
+    const contentQuery = `
+      SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, v.subject,
+             NULL as file_name, NULL as file_path, NULL as file_size,
+             (SELECT completed FROM video_completions vc WHERE vc.video_id = v.id AND vc.user_email = ? AND vc.course_id = ?) as is_completed
+      FROM videos v
+      WHERE v.college_id = ? AND v.course = ? AND v.specialization = ?
+      UNION ALL
+      SELECT 'document' as type, id, title, description as url, description, semester, subject, file_name, file_path, file_size, FALSE as is_completed
+      FROM documents 
+      WHERE college_id = ? AND course = ? AND specialization = ?
+      UNION ALL
+      SELECT 'material' as type, id, title, description as url, description, semester, subject, file_name, file_path, file_size, FALSE as is_completed
+      FROM materials 
+      WHERE college_id = ? AND course = ? AND specialization = ?
+      ORDER BY semester, type, title
     `;
     
-    db.query(verifyQuery, [userEmail, courseName], (err, results) => {
+    db.query(contentQuery, [userEmail, course_id, colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
       if (err) {
-        console.error('Error verifying course enrollment:', err);
+        console.error('Error fetching course content:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
       
-      if (results.length === 0) {
-        return res.status(403).json({ msg: 'Not enrolled in this course or payment not completed' });
+      // Group content by semester and determine unlocked semesters
+      const contentBySemester = {};
+      const completedVideosBySemester = {};
+      contentResults.forEach(item => {
+        const semester = item.semester || 'Semester 1';
+        if (!contentBySemester[semester]) {
+          contentBySemester[semester] = {
+            videos: [],
+            documents: [],
+            materials: []
+          };
+          completedVideosBySemester[semester] = { total: 0, completed: 0 };
+        }
+        
+        if (item.type === 'video') {
+          contentBySemester[semester].videos.push({
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            description: item.description,
+            subject: item.subject, // Added subject
+            is_completed: item.is_completed === 1
+          });
+          completedVideosBySemester[semester].total += 1;
+          if (item.is_completed === 1) {
+            completedVideosBySemester[semester].completed += 1;
+          }
+        } else if (item.type === 'document') {
+          contentBySemester[semester].documents.push({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            subject: item.subject, // Added subject
+            file_name: item.file_name,
+            file_path: item.file_path,
+            file_size: item.file_size
+          });
+        } else if (item.type === 'material') {
+          contentBySemester[semester].materials.push({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            subject: item.subject, // Added subject
+            file_name: item.file_name,
+            file_path: item.file_path,
+            file_size: item.file_size
+          });
+        }
+      });
+      
+      // Determine which semesters are unlocked
+      const semesters = Object.keys(contentBySemester).sort((a, b) => {
+        const numA = parseInt(a.match(/\d+/)?.[0] || 0);
+        const numB = parseInt(b.match(/\d+/)?.[0] || 0);
+        return numA - numB;
+      });
+      const unlockedSemesters = [semesters[0]];
+      for (let i = 0; i < semesters.length - 1; i++) {
+        const currentSemester = semesters[i];
+        if (completedVideosBySemester[currentSemester].total > 0 && 
+            completedVideosBySemester[currentSemester].total === completedVideosBySemester[currentSemester].completed) {
+          unlockedSemesters.push(semesters[i + 1]);
+        }
       }
       
-      const { colg_id, course_id, course, specialization } = results[0];
-      
-      // Get all content grouped by semester with completion status
-      const contentQuery = `
-        SELECT 'video' as type, v.id, v.title, v.url, v.description, v.semester, 
-               NULL as file_name, NULL as file_path, NULL as file_size,
-               (SELECT completed FROM video_completions vc WHERE vc.video_id = v.id AND vc.user_email = ? AND vc.course_id = ?) as is_completed
-        FROM videos v
-        WHERE v.college_id = ? AND v.course = ? AND v.specialization = ?
-        UNION ALL
-        SELECT 'document' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
-        FROM documents 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        UNION ALL
-        SELECT 'material' as type, id, title, description as url, description, semester, file_name, file_path, file_size, FALSE as is_completed
-        FROM materials 
-        WHERE college_id = ? AND course = ? AND specialization = ?
-        ORDER BY semester, type, title
-      `;
-      
-      db.query(contentQuery, [userEmail, course_id, colg_id, course, specialization, colg_id, course, specialization, colg_id, course, specialization], (err, contentResults) => {
-        if (err) {
-          console.error('Error fetching course content:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
-        // Group content by semester and determine unlocked semesters
-        const contentBySemester = {};
-        const completedVideosBySemester = {};
-        contentResults.forEach(item => {
-          const semester = item.semester || 'Semester 1';
-          if (!contentBySemester[semester]) {
-            contentBySemester[semester] = {
-              videos: [],
-              documents: [],
-              materials: []
-            };
-            completedVideosBySemester[semester] = { total: 0, completed: 0 };
-          }
-          
-          if (item.type === 'video') {
-            contentBySemester[semester].videos.push({
-              id: item.id,
-              title: item.title,
-              url: item.url,
-              description: item.description,
-              is_completed: item.is_completed === 1
-            });
-            completedVideosBySemester[semester].total += 1;
-            if (item.is_completed === 1) {
-              completedVideosBySemester[semester].completed += 1;
-            }
-          } else if (item.type === 'document') {
-            contentBySemester[semester].documents.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          } else if (item.type === 'material') {
-            contentBySemester[semester].materials.push({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              file_name: item.file_name,
-              file_path: item.file_path,
-              file_size: item.file_size
-            });
-          }
-        });
-        
-        // Determine which semesters are unlocked
-        const semesters = Object.keys(contentBySemester).sort((a, b) => {
-          const numA = parseInt(a.match(/\d+/)?.[0] || 0);
-          const numB = parseInt(b.match(/\d+/)?.[0] || 0);
-          return numA - numB;
-        });
-        const unlockedSemesters = [semesters[0]];
-        for (let i = 0; i < semesters.length - 1; i++) {
-          const currentSemester = semesters[i];
-          if (completedVideosBySemester[currentSemester].total > 0 && 
-              completedVideosBySemester[currentSemester].total === completedVideosBySemester[currentSemester].completed) {
-            unlockedSemesters.push(semesters[i + 1]);
-          }
-        }
-        
-        res.json({
-          course_id,
-          course,
-          specialization,
-          content: contentBySemester,
-          unlockedSemesters
-        });
+      res.json({
+        course_id,
+        course,
+        specialization,
+        content: contentBySemester,
+        unlockedSemesters
       });
     });
   });
+});
+
 // Mark a video as completed
 router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
   console.log('Received POST request to /user/videos/:videoId/complete', req.params, req.body); // Debug log
@@ -446,62 +452,62 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     });
   });
   
-  // Video CRUD operations
   router.get('/videos', (req, res) => {
-    const { colg_id, course, specialization, search, sort } = req.query;
-    let query = 'SELECT * FROM videos WHERE 1=1';
-    const params = [];
-    
-    if (colg_id) {
-      query += ' AND college_id = ?';
-      params.push(colg_id);
-    }
-    if (course) {
-      query += ' AND course = ?';
-      params.push(course);
-    }
-    if (specialization) {
-      query += ' AND specialization = ?';
-      params.push(specialization);
-    }
-    if (search) {
-      query += ' AND (title LIKE ? OR description LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
-    }
-    
-    // Sorting
-    if (sort === 'oldest') {
-      query += ' ORDER BY created_at ASC';
-    } else if (sort === 'title-asc') {
-      query += ' ORDER BY title ASC';
-    } else if (sort === 'title-desc') {
-      query += ' ORDER BY title DESC';
-    } else {
-      query += ' ORDER BY created_at DESC'; // newest first
-    }
-    
-    db.query(query, params, (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      res.json(results);
-    });
+  const { colg_id, course, specialization, search, sort } = req.query;
+  let query = 'SELECT * FROM videos WHERE 1=1';
+  const params = [];
+  
+  if (colg_id) {
+    query += ' AND college_id = ?';
+    params.push(colg_id);
+  }
+  if (course) {
+    query += ' AND course = ?';
+    params.push(course);
+  }
+  if (specialization) {
+    query += ' AND specialization = ?';
+    params.push(specialization);
+  }
+  if (search) {
+    query += ' AND (title LIKE ? OR description LIKE ? OR subject LIKE ?)'; // Added subject search
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+  }
+  
+  // Sorting
+  if (sort === 'oldest') {
+    query += ' ORDER BY created_at ASC';
+  } else if (sort === 'title-asc') {
+    query += ' ORDER BY title ASC';
+  } else if (sort === 'title-desc') {
+    query += ' ORDER BY title DESC';
+  } else {
+    query += ' ORDER BY created_at DESC'; // newest first
+  }
+  
+  db.query(query, params, (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    res.json(results);
   });
+});
+
   router.post('/videos', (req, res) => {
   console.log('POST /videos endpoint called');
   console.log('Request body:', req.body);
 
-  const { title, url, description, college_id, course, specialization, semester } = req.body;
+  const { title, url, description, college_id, course, specialization, semester, subject } = req.body; // Added subject
 
-  if (!title || !url || !college_id || !course || !specialization || !semester) {
+  if (!title || !url || !college_id || !course || !specialization || !semester || !subject) { // Added subject validation
     console.log('Missing required fields');
     return res.status(400).json({ msg: 'All required fields must be filled' });
   }
 
   const insertVideoQuery = `
-    INSERT INTO videos (title, url, description, college_id, course, specialization, semester, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+    INSERT INTO videos (title, url, description, college_id, course, specialization, semester, subject, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
   `;
 
-  const values = [title, url, description, college_id, course, specialization, semester];
+  const values = [title, url, description, college_id, course, specialization, semester, subject]; // Added subject
   console.log('Query values:', values);
 
   db.query(insertVideoQuery, values, (err, result) => {
@@ -534,22 +540,23 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
 });
   
   router.put('/videos/:id', (req, res) => {
-    const { id } = req.params;
-    const { title, url, description, semester } = req.body;
-    
-    const query = `
-      UPDATE videos 
-      SET title = ?, url = ?, description = ?, semester = ?, updated_at = NOW()
-      WHERE id = ?
-    `;
-    
-    db.query(query, [title, url, description, semester, id], (err, result) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      if (result.affectedRows === 0) return res.status(404).json({ msg: 'Video not found' });
-      res.json({ msg: 'Video updated successfully' });
-    });
-  });
+  const { id } = req.params;
+  const { title, url, description, semester, subject } = req.body; // Added subject
   
+  const query = `
+    UPDATE videos 
+    SET title = ?, url = ?, description = ?, semester = ?, subject = ?, updated_at = NOW()
+    WHERE id = ?
+  `;
+  
+  db.query(query, [title, url, description, semester, subject, id], (err, result) => { // Added subject
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    if (result.affectedRows === 0) return res.status(404).json({ msg: 'Video not found' });
+    res.json({ msg: 'Video updated successfully' });
+  });
+});
+
+
   router.delete('/videos/:id', (req, res) => {
     const { id } = req.params;
     
@@ -560,47 +567,45 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     });
   });
   
-  // Document CRUD operations
   router.get('/documents', (req, res) => {
-    const { colg_id, course, specialization, search, sort } = req.query;
-    let query = 'SELECT * FROM documents WHERE 1=1';
-    const params = [];
-    
-    if (colg_id) {
-      query += ' AND college_id = ?';
-      params.push(colg_id);
-    }
-    if (course) {
-      query += ' AND course = ?';
-      params.push(course);
-    }
-    if (specialization) {
-      query += ' AND specialization = ?';
-      params.push(specialization);
-    }
-    if (search) {
-      query += ' AND (title LIKE ? OR description LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
-    }
-    
-    // Sorting
-    if (sort === 'oldest') {
-      query += ' ORDER BY created_at ASC';
-    } else if (sort === 'title-asc') {
-      query += ' ORDER BY title ASC';
-    } else if (sort === 'title-desc') {
-      query += ' ORDER BY title DESC';
-    } else {
-      query += ' ORDER BY created_at DESC'; // newest first
-    }
-    
-    db.query(query, params, (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      res.json(results);
-    });
-  });
+  const { colg_id, course, specialization, search, sort } = req.query;
+  let query = 'SELECT * FROM documents WHERE 1=1';
+  const params = [];
   
-  // Document upload with error handling
+  if (colg_id) {
+    query += ' AND college_id = ?';
+    params.push(colg_id);
+  }
+  if (course) {
+    query += ' AND course = ?';
+    params.push(course);
+  }
+  if (specialization) {
+    query += ' AND specialization = ?';
+    params.push(specialization);
+  }
+  if (search) {
+    query += ' AND (title LIKE ? OR description LIKE ? OR subject LIKE ?)'; // Added subject search
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+  }
+  
+  // Sorting
+  if (sort === 'oldest') {
+    query += ' ORDER BY created_at ASC';
+  } else if (sort === 'title-asc') {
+    query += ' ORDER BY title ASC';
+  } else if (sort === 'title-desc') {
+    query += ' ORDER BY title DESC';
+  } else {
+    query += ' ORDER BY created_at DESC'; // newest first
+  }
+  
+  db.query(query, params, (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    res.json(results);
+  });
+});
+  
   router.post('/documents', (req, res) => {
   console.log('POST /documents endpoint called');
   console.log('Request body:', req.body);
@@ -610,10 +615,10 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     return res.status(400).json({ msg: 'No file uploaded' });
   }
   
-  const { title, description, college_id, course, specialization, semester } = req.body;
+  const { title, description, college_id, course, specialization, semester, subject } = req.body; // Added subject
   const file = req.files.file;
   
-  if (!title || !college_id || !course || !specialization || !semester) {
+  if (!title || !college_id || !course || !specialization || !semester || !subject) { // Added subject validation
     console.log('Missing required fields');
     return res.status(400).json({ msg: 'All required fields must be filled' });
   }
@@ -636,8 +641,8 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     const relativePath = `uploads/${fileName}`;
     
     const query = `
-      INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+      INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, subject, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
     `;
     
     const documentData = [
@@ -649,7 +654,9 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       college_id,
       course,
       specialization,
-      semester
+      semester,
+      subject, // Added subject
+      new Date() // Added created_at
     ];
     
     console.log('Document data:', documentData);
@@ -665,69 +672,70 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     });
   });
 });
-  
+
   router.put('/documents/:id', (req, res) => {
-    console.log('PUT /documents endpoint called');
-    console.log('Request body:', req.body);
-    console.log('Request files:', req.files);
+  console.log('PUT /documents endpoint called');
+  console.log('Request body:', req.body);
+  console.log('Request files:', req.files);
+  
+  const { id } = req.params;
+  const { title, description, semester, subject } = req.body; // Added subject
+  
+  // If a new file is uploaded, update file info as well
+  if (req.files && req.files.file) {
+    const file = req.files.file;
     
-    const { id } = req.params;
-    const { title, description, semester } = req.body;
+    const uploadPath = path.join(__dirname, '../uploads/');
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
     
-    // If a new file is uploaded, update file info as well
-    if (req.files && req.files.file) {
-      const file = req.files.file;
-      
-      const uploadPath = path.join(__dirname, '../uploads/');
-      if (!fs.existsSync(uploadPath)) {
-        fs.mkdirSync(uploadPath, { recursive: true });
+    const fileName = `${Date.now()}-${file.name}`;
+    const filePath = path.join(uploadPath, fileName);
+    
+    file.mv(filePath, (err) => {
+      if (err) {
+        console.error('Error saving file:', err);
+        return res.status(500).json({ msg: 'Error saving file' });
       }
       
-      const fileName = `${Date.now()}-${file.name}`;
-      const filePath = path.join(uploadPath, fileName);
-      
-      file.mv(filePath, (err) => {
-        if (err) {
-          console.error('Error saving file:', err);
-          return res.status(500).json({ msg: 'Error saving file' });
-        }
-        
-        const query = `
-          UPDATE documents 
-          SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, updated_at = NOW()
-          WHERE id = ?
-        `;
-        
-        const documentData = [
-          title,
-          description,
-          file.name,
-          filePath,
-          `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-          semester,
-          id
-        ];
-        
-        db.query(query, documentData, (err, result) => {
-          if (err) return res.status(500).json({ msg: 'Server error' });
-          if (result.affectedRows === 0) return res.status(404).json({ msg: 'Document not found' });
-          res.json({ msg: 'Document updated successfully' });
-        });
-      });
-    } else {
       const query = `
         UPDATE documents 
-        SET title = ?, description = ?, semester = ?, updated_at = NOW()
+        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, subject = ?, updated_at = NOW()
         WHERE id = ?
       `;
       
-      db.query(query, [title, description, semester, id], (err, result) => {
+      const documentData = [
+        title,
+        description,
+        file.name,
+        filePath,
+        `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        semester,
+        subject, // Added subject
+        id
+      ];
+      
+      db.query(query, documentData, (err, result) => {
         if (err) return res.status(500).json({ msg: 'Server error' });
         if (result.affectedRows === 0) return res.status(404).json({ msg: 'Document not found' });
         res.json({ msg: 'Document updated successfully' });
       });
-    }
-  });
+    });
+  } else {
+    const query = `
+      UPDATE documents 
+      SET title = ?, description = ?, semester = ?, subject = ?, updated_at = NOW()
+      WHERE id = ?
+    `;
+    
+    db.query(query, [title, description, semester, subject, id], (err, result) => { // Added subject
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (result.affectedRows === 0) return res.status(404).json({ msg: 'Document not found' });
+      res.json({ msg: 'Document updated successfully' });
+    });
+  }
+});
   
   router.delete('/documents/:id', (req, res) => {
     const { id } = req.params;
@@ -752,63 +760,120 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     });
   });
   
-  // Material CRUD operations (similar to documents)
   router.get('/materials', (req, res) => {
-    const { colg_id, course, specialization, search, sort } = req.query;
-    let query = 'SELECT * FROM materials WHERE 1=1';
-    const params = [];
+  const { colg_id, course, specialization, search, sort } = req.query;
+  let query = 'SELECT * FROM materials WHERE 1=1';
+  const params = [];
+  
+  if (colg_id) {
+    query += ' AND college_id = ?';
+    params.push(colg_id);
+  }
+  if (course) {
+    query += ' AND course = ?';
+    params.push(course);
+  }
+  if (specialization) {
+    query += ' AND specialization = ?';
+    params.push(specialization);
+  }
+  if (search) {
+    query += ' AND (title LIKE ? OR description LIKE ? OR subject LIKE ?)'; // Added subject search
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+  }
+  
+  // Sorting
+  if (sort === 'oldest') {
+    query += ' ORDER BY created_at ASC';
+  } else if (sort === 'title-asc') {
+    query += ' ORDER BY title ASC';
+  } else if (sort === 'title-desc') {
+    query += ' ORDER BY title DESC';
+  } else {
+    query += ' ORDER BY created_at DESC'; // newest first
+  }
+  
+  db.query(query, params, (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    res.json(results);
+  });
+});
+  
+  router.post('/materials', (req, res) => {
+  console.log('POST /materials endpoint called');
+  console.log('Request body:', req.body);
+  console.log('Request files:', req.files);
+  
+  if (!req.files || !req.files.file) {
+    return res.status(400).json({ msg: 'No file uploaded' });
+  }
+  
+  const { title, description, college_id, course, specialization, semester, subject } = req.body; // Added subject
+  const file = req.files.file;
+  
+  if (!title || !college_id || !course || !specialization || !semester || !subject) { // Added subject validation
+    console.log('Missing required fields');
+    return res.status(400).json({ msg: 'All required fields must be filled' });
+  }
+  
+  const uploadPath = path.join(__dirname, '../uploads/');
+  if (!fs.existsSync(uploadPath)) {
+    fs.mkdirSync(uploadPath, { recursive: true });
+  }
+  
+  const fileName = `${Date.now()}-${file.name}`;
+  const filePath = path.join(uploadPath, fileName);
+  
+  file.mv(filePath, (err) => {
+    if (err) {
+      console.error('Error saving file:', err);
+      return res.status(500).json({ msg: 'Error saving file' });
+    }
     
-    if (colg_id) {
-      query += ' AND college_id = ?';
-      params.push(colg_id);
-    }
-    if (course) {
-      query += ' AND course = ?';
-      params.push(course);
-    }
-    if (specialization) {
-      query += ' AND specialization = ?';
-      params.push(specialization);
-    }
-    if (search) {
-      query += ' AND (title LIKE ? OR description LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
-    }
+    const query = `
+      INSERT INTO materials (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, subject, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+    `;
     
-    // Sorting
-    if (sort === 'oldest') {
-      query += ' ORDER BY created_at ASC';
-    } else if (sort === 'title-asc') {
-      query += ' ORDER BY title ASC';
-    } else if (sort === 'title-desc') {
-      query += ' ORDER BY title DESC';
-    } else {
-      query += ' ORDER BY created_at DESC'; // newest first
-    }
+    const materialData = [
+      title,
+      description,
+      file.name,
+      filePath,
+      `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+      college_id,
+      course,
+      specialization,
+      semester,
+      subject, // Added subject
+      new Date() // Added created_at
+    ];
     
-    db.query(query, params, (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      res.json(results);
+    console.log('Material data:', materialData);
+    
+    db.query(query, materialData, (err, result) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      console.log('Insert result:', result);
+      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: filePath } });
     });
   });
+});
   
-  // Material upload with error handling
-  router.post('/materials', (req, res) => {
-    console.log('POST /materials endpoint called');
-    console.log('Request body:', req.body);
-    console.log('Request files:', req.files);
-    
-    if (!req.files || !req.files.file) {
-      return res.status(400).json({ msg: 'No file uploaded' });
-    }
-    
-    const { title, description, college_id, course, specialization, semester } = req.body;
+  router.put('/materials/:id', (req, res) => {
+  console.log('PUT /materials endpoint called');
+  console.log('Request body:', req.body);
+  console.log('Request files:', req.files);
+  
+  const { id } = req.params;
+  const { title, description, semester, subject } = req.body; // Added subject
+  
+  // If a new file is uploaded, update file info as well
+  if (req.files && req.files.file) {
     const file = req.files.file;
-    
-    if (!title || !college_id || !course || !specialization || !semester) {
-      console.log('Missing required fields');
-      return res.status(400).json({ msg: 'All required fields must be filled' });
-    }
     
     const uploadPath = path.join(__dirname, '../uploads/');
     if (!fs.existsSync(uploadPath)) {
@@ -825,8 +890,9 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       }
       
       const query = `
-        INSERT INTO materials (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+        UPDATE materials 
+        SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, subject = ?, updated_at = NOW()
+        WHERE id = ?
       `;
       
       const materialData = [
@@ -835,88 +901,31 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
         file.name,
         filePath,
         `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        college_id,
-        course,
-        specialization,
-        semester
+        semester,
+        subject, // Added subject
+        id
       ];
       
-      console.log('Material data:', materialData);
-      
       db.query(query, materialData, (err, result) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
-        console.log('Insert result:', result);
-        res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: filePath } });
-      });
-    });
-  });
-  
-  router.put('/materials/:id', (req, res) => {
-    console.log('PUT /materials endpoint called');
-    console.log('Request body:', req.body);
-    console.log('Request files:', req.files);
-    
-    const { id } = req.params;
-    const { title, description, semester } = req.body;
-    
-    // If a new file is uploaded, update file info as well
-    if (req.files && req.files.file) {
-      const file = req.files.file;
-      
-      const uploadPath = path.join(__dirname, '../uploads/');
-      if (!fs.existsSync(uploadPath)) {
-        fs.mkdirSync(uploadPath, { recursive: true });
-      }
-      
-      const fileName = `${Date.now()}-${file.name}`;
-      const filePath = path.join(uploadPath, fileName);
-      
-      file.mv(filePath, (err) => {
-        if (err) {
-          console.error('Error saving file:', err);
-          return res.status(500).json({ msg: 'Error saving file' });
-        }
-        
-        const query = `
-          UPDATE materials 
-          SET title = ?, description = ?, file_name = ?, file_path = ?, file_size = ?, semester = ?, updated_at = NOW()
-          WHERE id = ?
-        `;
-        
-        const materialData = [
-          title,
-          description,
-          file.name,
-          filePath,
-          `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-          semester,
-          id
-        ];
-        
-        db.query(query, materialData, (err, result) => {
-          if (err) return res.status(500).json({ msg: 'Server error' });
-          if (result.affectedRows === 0) return res.status(404).json({ msg: 'Material not found' });
-          res.json({ msg: 'Material updated successfully' });
-        });
-      });
-    } else {
-      const query = `
-        UPDATE materials 
-        SET title = ?, description = ?, semester = ?, updated_at = NOW()
-        WHERE id = ?
-      `;
-      
-      db.query(query, [title, description, semester, id], (err, result) => {
         if (err) return res.status(500).json({ msg: 'Server error' });
         if (result.affectedRows === 0) return res.status(404).json({ msg: 'Material not found' });
         res.json({ msg: 'Material updated successfully' });
       });
-    }
-  });
+    });
+  } else {
+    const query = `
+      UPDATE materials 
+      SET title = ?, description = ?, semester = ?, subject = ?, updated_at = NOW()
+      WHERE id = ?
+    `;
+    
+    db.query(query, [title, description, semester, subject, id], (err, result) => { // Added subject
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (result.affectedRows === 0) return res.status(404).json({ msg: 'Material not found' });
+      res.json({ msg: 'Material updated successfully' });
+    });
+  }
+});
   
   router.delete('/materials/:id', (req, res) => {
     const { id } = req.params;

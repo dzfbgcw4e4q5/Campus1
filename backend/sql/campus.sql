@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS `documents` (
   `course` varchar(255) NOT NULL,
   `specialization` varchar(255) NOT NULL,
   `semester` varchar(100) NOT NULL,
+  `subject` varchar(100) NOT NULL DEFAULT '',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
@@ -390,6 +391,7 @@ CREATE TABLE IF NOT EXISTS `materials` (
   `course` varchar(255) NOT NULL,
   `specialization` varchar(255) NOT NULL,
   `semester` varchar(100) NOT NULL,
+  `subject` varchar(100) NOT NULL DEFAULT '',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
@@ -569,6 +571,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `total_seats` INT DEFAULT 50,
+  `subjects` JSON DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_university_name` (`university_name`),
   KEY `idx_specialization` (`specialization`),
@@ -674,6 +677,7 @@ CREATE TABLE IF NOT EXISTS `videos` (
   `course` varchar(255) NOT NULL,
   `specialization` varchar(255) NOT NULL,
   `semester` varchar(100) NOT NULL,
+  `subject` varchar(100) NOT NULL DEFAULT '',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)

@@ -43,7 +43,7 @@ const Courses = () => {
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [semesters, setSemesters] = useState([]);
   const [activeSemester, setActiveSemester] = useState(0);
-  const [currentSemesterName, setCurrentSemesterName] = useState(''); // Track current semester name
+  const [currentSemesterName, setCurrentSemesterName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [videoModal, setVideoModal] = useState({ 
@@ -65,40 +65,40 @@ const Courses = () => {
   const previewIframeRef = useRef(null);
   const modalIframeRef = useRef(null);
 
-const buildFileUrl = (file_path_or_obj) => {
-  if (!file_path_or_obj) return null;
-  
-  if (typeof file_path_or_obj === "object") {
-    const obj = file_path_or_obj;
-    const candidates = [obj.file_path, obj.fileUrl, obj.url, obj.path, obj.link];
-    const found = candidates.find((c) => !!c);
-    file_path_or_obj = found || null;
-  }
-  
-  const file_path = String(file_path_or_obj);
-  if (!file_path) return null;
-  
-  // If it's already a full URL, return as is
-  if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
-  
-  // If it starts with "uploads/", use it directly (NEW CODE)
-  if (file_path.startsWith("uploads/")) {
-    return `${BASE_URL}/${file_path}`;
-  }
-  
-  // Extract filename from path
-  let filename = file_path;
-  if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
-    const parts = file_path.split("\\");
-    filename = parts[parts.length - 1];
-  } else if (file_path.includes("/")) {
-    const parts = file_path.split("/");
-    filename = parts[parts.length - 1];
-  }
-  
-  // Return the correct path (UPDATED)
-  return `${BASE_URL}/uploads/${filename}`;
-};
+  const buildFileUrl = (file_path_or_obj) => {
+    if (!file_path_or_obj) return null;
+    
+    if (typeof file_path_or_obj === "object") {
+      const obj = file_path_or_obj;
+      const candidates = [obj.file_path, obj.fileUrl, obj.url, obj.path, obj.link];
+      const found = candidates.find((c) => !!c);
+      file_path_or_obj = found || null;
+    }
+    
+    const file_path = String(file_path_or_obj);
+    if (!file_path) return null;
+    
+    // If it's already a full URL, return as is
+    if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
+    
+    // If it starts with "uploads/", use it directly
+    if (file_path.startsWith("uploads/")) {
+      return `${BASE_URL}/${file_path}`;
+    }
+    
+    // Extract filename from path
+    let filename = file_path;
+    if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
+      const parts = file_path.split("\\");
+      filename = parts[parts.length - 1];
+    } else if (file_path.includes("/")) {
+      const parts = file_path.split("/");
+      filename = parts[parts.length - 1];
+    }
+    
+    // Return the correct path
+    return `${BASE_URL}/uploads/${filename}`;
+  };
 
   const getEmbedType = (url) => {
     if (!url) return { embedUrl: "", isEmbed: false, isS3: false, isLocal: false };
@@ -161,27 +161,27 @@ const buildFileUrl = (file_path_or_obj) => {
     }
   };
 
-const downloadFile = async (url, suggestedName = "download") => {
-  if (!url) return;
-  try {
-    // If the URL is a relative path, convert it to absolute (NEW CODE)
-    const absoluteUrl = url.startsWith('/') ? `${BASE_URL}${url}` : url;
-    
-    const resp = await fetch(absoluteUrl, { method: "GET" });
-    if (!resp.ok) throw new Error("Network response not ok");
-    const blob = await resp.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = suggestedName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(blobUrl);
-  } catch (e) {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-};
+  const downloadFile = async (url, suggestedName = "download") => {
+    if (!url) return;
+    try {
+      // If the URL is a relative path, convert it to absolute
+      const absoluteUrl = url.startsWith('/') ? `${BASE_URL}${url}` : url;
+      
+      const resp = await fetch(absoluteUrl, { method: "GET" });
+      if (!resp.ok) throw new Error("Network response not ok");
+      const blob = await resp.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = suggestedName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (e) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   const fetchEnrolledCourses = useCallback(async () => {
     try {
@@ -260,17 +260,6 @@ const downloadFile = async (url, suggestedName = "download") => {
     fetchCourseContent();
   }, [selectedCourse, fetchCourseContent]);
 
-  // Periodic polling to refresh course content
-  // useEffect(() => {
-  //   if (!selectedCourse) return;
-
-  //   const intervalId = setInterval(() => {
-  //     fetchCourseContent();
-  //   }, 60000); // Refresh every 60 seconds
-
-  //   return () => clearInterval(intervalId);
-  // }, [selectedCourse, fetchCourseContent]);
-
   const processContentData = (contentData) => {
     const content = contentData?.content ?? contentData ?? {};
     const unlockedSemesters = contentData.unlockedSemesters ?? ['Semester 1'];
@@ -280,36 +269,77 @@ const downloadFile = async (url, suggestedName = "download") => {
       const sem = content[semesterName];
       if (!sem) return null;
       
-      const videos = (sem.videos || []).map((v) => ({
-        id: `video-${v.id || v._id || Math.random()}`,
-        title: v.title || v.name || "Untitled Video",
-        duration: v.duration || v.length || "Video",
-        type: "video",
-        url: v.url || v.video_url || v.file_path || v.link,
-        raw: v,
-        is_completed: v.is_completed || false
-      }));
+      // Group content by subject
+      const subjectsMap = new Map();
       
-      const documents = (sem.documents || []).map((d) => ({
-        id: `doc-${d.id || d._id || Math.random()}`,
-        title: d.title || d.name || "Document",
-        duration: d.file_size || d.size || "Document",
-        type: "document",
-        file_path: d.file_path || d.url || d.fileUrl || d.path || d.link,
-        raw: d,
-      }));
+      // Process videos
+      (sem.videos || []).forEach(video => {
+        const subjectName = video.subject || 'General';
+        if (!subjectsMap.has(subjectName)) {
+          subjectsMap.set(subjectName, {
+            name: subjectName,
+            videos: [],
+            documents: [],
+            materials: []
+          });
+        }
+        subjectsMap.get(subjectName).videos.push({
+          id: `video-${video.id || video._id || Math.random()}`,
+          title: video.title || video.name || "Untitled Video",
+          duration: video.duration || video.length || "Video",
+          type: "video",
+          url: video.url || video.video_url || video.file_path || video.link,
+          raw: video,
+          is_completed: video.is_completed || false
+        });
+      });
       
-      const materials = (sem.materials || []).map((m) => ({
-        id: `mat-${m.id || m._id || Math.random()}`,
-        title: m.title || m.name || "Material",
-        duration: m.file_size || m.size || "Material",
-        type: "material",
-        file_path: m.file_path || m.url || m.fileUrl || m.path || m.link,
-        raw: m,
-      }));
+      // Process documents
+      (sem.documents || []).forEach(document => {
+        const subjectName = document.subject || 'General';
+        if (!subjectsMap.has(subjectName)) {
+          subjectsMap.set(subjectName, {
+            name: subjectName,
+            videos: [],
+            documents: [],
+            materials: []
+          });
+        }
+        subjectsMap.get(subjectName).documents.push({
+          id: `doc-${document.id || document._id || Math.random()}`,
+          title: document.title || document.name || "Document",
+          duration: document.file_size || document.size || "Document",
+          type: "document",
+          file_path: document.file_path || document.url || document.fileUrl || document.path || document.link,
+          raw: document,
+        });
+      });
       
-      const all = [...videos, ...documents, ...materials];
-      return { name: semesterName, subjects: all };
+      // Process materials
+      (sem.materials || []).forEach(material => {
+        const subjectName = material.subject || 'General';
+        if (!subjectsMap.has(subjectName)) {
+          subjectsMap.set(subjectName, {
+            name: subjectName,
+            videos: [],
+            documents: [],
+            materials: []
+          });
+        }
+        subjectsMap.get(subjectName).materials.push({
+          id: `mat-${material.id || material._id || Math.random()}`,
+          title: material.title || material.name || "Material",
+          duration: material.file_size || material.size || "Material",
+          type: "material",
+          file_path: material.file_path || material.url || material.fileUrl || material.path || material.link,
+          raw: material,
+        });
+      });
+      
+      // Convert map to array
+      const subjectsArray = Array.from(subjectsMap.values());
+      
+      return { name: semesterName, subjects: subjectsArray };
     }).filter(Boolean);
     
     setSemesters(semestersArray);
@@ -319,7 +349,6 @@ const downloadFile = async (url, suggestedName = "download") => {
     // Preserve the current semester if it exists and is unlocked
     let newActiveSemester = activeSemester;
     if (currentSemesterName && semestersArray.length > 0) {
-      // Find the current semester by name (case-insensitive)
       const semesterIndex = semestersArray.findIndex(sem => 
         sem.name.toLowerCase() === currentSemesterName.toLowerCase()
       );
@@ -327,25 +356,27 @@ const downloadFile = async (url, suggestedName = "download") => {
       if (semesterIndex !== -1 && unlockedSemesters.includes(semestersArray[semesterIndex].name)) {
         newActiveSemester = semesterIndex;
       } else {
-        // If current semester is now locked, fall back to first unlocked
         newActiveSemester = semestersArray.findIndex(sem => unlockedSemesters.includes(sem.name));
         if (newActiveSemester === -1) newActiveSemester = 0;
       }
     } else if (semestersArray.length > 0) {
-      // Default to first unlocked semester if no current semester is set
       newActiveSemester = semestersArray.findIndex(sem => unlockedSemesters.includes(sem.name));
       if (newActiveSemester === -1) newActiveSemester = 0;
     }
     
     setActiveSemester(newActiveSemester);
     
+    // Set the first subject of the first semester as preview content
     if (semestersArray.length && semestersArray[newActiveSemester]?.subjects?.length > 0) {
-      setPreviewContent(semestersArray[newActiveSemester].subjects[0]);
+      const firstSubject = semestersArray[newActiveSemester].subjects[0];
+      const firstContent = firstSubject.videos[0] || firstSubject.documents[0] || firstSubject.materials[0];
+      setPreviewContent(firstContent);
       setExpandedSubjects({ [`${newActiveSemester}-0`]: true });
     } else {
       setPreviewContent(null);
     }
-    console.log('Processed semesters:', semestersArray);
+    
+    console.log('Processed semesters with subjects:', semestersArray);
     console.log('Course video stats:', courseVideoStats);
   };
 
@@ -369,11 +400,12 @@ const downloadFile = async (url, suggestedName = "download") => {
   const handleSemesterChange = (index) => {
     if (unlockedSemesters.includes(semesters[index].name)) {
       setActiveSemester(index);
-      // Track the current semester name
       setCurrentSemesterName(semesters[index].name);
       
       if (semesters[index]?.subjects?.length > 0) {
-        setPreviewContent(semesters[index].subjects[0]);
+        const firstSubject = semesters[index].subjects[0];
+        const firstContent = firstSubject.videos[0] || firstSubject.documents[0] || firstSubject.materials[0];
+        setPreviewContent(firstContent);
         setExpandedSubjects({ [`${index}-0`]: true });
       } else {
         setPreviewContent(null);
@@ -388,7 +420,7 @@ const downloadFile = async (url, suggestedName = "download") => {
     }
     
     // Check if the video is already completed
-    const video = semesters[activeSemester]?.subjects.find(s => s.id === videoId);
+    const video = findVideoById(videoId);
     if (video?.is_completed) {
       console.log('Video already completed:', videoId);
       return;
@@ -421,12 +453,16 @@ const downloadFile = async (url, suggestedName = "download") => {
         const newSemesters = [...prev];
         const semesterIdx = newSemesters.findIndex(s => s.name === semester);
         if (semesterIdx !== -1) {
-          const subjectIdx = newSemesters[semesterIdx].subjects.findIndex(s => s.id === videoId);
-          if (subjectIdx !== -1) {
-            newSemesters[semesterIdx].subjects[subjectIdx] = {
-              ...newSemesters[semesterIdx].subjects[subjectIdx],
-              is_completed: true
-            };
+          // Find the subject and video within the semester
+          for (const subject of newSemesters[semesterIdx].subjects) {
+            const videoIdx = subject.videos.findIndex(v => v.id === videoId);
+            if (videoIdx !== -1) {
+              newSemesters[semesterIdx].subjects[videoIdx].videos[videoIdx] = {
+                ...newSemesters[semesterIdx].subjects[videoIdx].videos[videoIdx],
+                is_completed: true
+              };
+              break;
+            }
           }
         }
         console.log('Updated local semesters:', newSemesters);
@@ -443,12 +479,21 @@ const downloadFile = async (url, suggestedName = "download") => {
         setCourseCompleted(newStats.completedVideos >= newStats.totalVideos);
         return newStats;
       });
-      // Do NOT refresh course content here to avoid semester switching
     } catch (err) {
       console.error('Error marking video as completed:', err);
       setError(err.message || "Failed to mark video as completed");
     }
-  }, [semesters, activeSemester]);
+  }, [semesters]);
+
+  const findVideoById = (videoId) => {
+    for (const semester of semesters) {
+      for (const subject of semester.subjects) {
+        const video = subject.videos.find(v => v.id === videoId);
+        if (video) return video;
+      }
+    }
+    return null;
+  };
 
   // Load YouTube IFrame API
   useEffect(() => {
@@ -477,7 +522,7 @@ const downloadFile = async (url, suggestedName = "download") => {
   );
 
   const renderVideoProgressBar = () => {
-    const videoSubjects = semesters[activeSemester]?.subjects?.filter(s => s.type === "video") || [];
+    const videoSubjects = semesters[activeSemester]?.subjects?.flatMap(s => s.videos) || [];
     const semesterCompletedCount = videoSubjects.filter(v => v.is_completed).length;
     const semesterTotal = videoSubjects.length;
     const semesterPercent = semesterTotal > 0 ? Math.round((semesterCompletedCount / semesterTotal) * 100) : 0;
@@ -577,7 +622,7 @@ const downloadFile = async (url, suggestedName = "download") => {
       );
     }
     
-    // Handle both documents and materials here
+    // Handle both documents and materials
     const fp = content.file_path || content.raw?.file_path || content.raw?.url || content.raw;
     const url = buildFileUrl(fp);
     
@@ -647,13 +692,137 @@ const downloadFile = async (url, suggestedName = "download") => {
     );
   };
 
-  const filteredSubjects = semesters[activeSemester]?.subjects?.filter(subject => {
-    if (activeContentType === 'all') return true;
-    return subject.type === activeContentType;
-  }) || [];
-
-  const videoSubjects = semesters[activeSemester]?.subjects?.filter(s => s.type === "video") || [];
-  const firstUncompletedIdx = videoSubjects.findIndex(v => !v.is_completed);
+  const renderSubjectsList = () => {
+    const currentSemester = semesters[activeSemester];
+    
+    if (!currentSemester || !currentSemester.subjects || currentSemester.subjects.length === 0) {
+      return (
+        <div className="no-content-message">
+          <MdLibraryBooks size={36} />
+          <p>No subjects available in this semester</p>
+        </div>
+      );
+    }
+    
+    return (
+      <div className="subjects-list scrollable-list">
+        {currentSemester.subjects.map((subject, subjectIndex) => {
+          const key = `${activeSemester}-${subjectIndex}`;
+          const isExpanded = !!expandedSubjects[key];
+          
+          // Combine all content for this subject based on active filter
+          let subjectContent = [];
+          if (activeContentType === 'all' || activeContentType === 'video') {
+            subjectContent = [...subjectContent, ...subject.videos];
+          }
+          if (activeContentType === 'all' || activeContentType === 'document') {
+            subjectContent = [...subjectContent, ...subject.documents];
+          }
+          if (activeContentType === 'all' || activeContentType === 'material') {
+            subjectContent = [...subjectContent, ...subject.materials];
+          }
+          
+          // Check if subject has any content matching the filter
+          if (subjectContent.length === 0) {
+            return null;
+          }
+          
+          return (
+            <div className="subject-container" key={subject.name || subjectIndex}>
+              <div
+                className="subject-header"
+                onClick={() => toggleSubject(activeSemester, subjectIndex, subjectContent[0])}
+              >
+                <div className="subject-title">
+                  <MdMenuBook className="subject-icon" />
+                  <span>{subject.name}</span>
+                </div>
+                <div className="subject-meta">
+                  <span className="content-count">
+                    {subject.videos.length} videos, {subject.documents.length} docs, {subject.materials.length} materials
+                  </span>
+                  <MdChevronRight className={`chev ${isExpanded ? "open" : ""}`} />
+                </div>
+              </div>
+              
+              {isExpanded && (
+                <div className="subject-content">
+                  {subjectContent.map((contentItem, contentIndex) => {
+                    let isLocked = false;
+                    if (contentItem.type === "video") {
+                      // Check if previous video in this subject is completed
+                      const videoIndex = subject.videos.findIndex(v => v.id === contentItem.id);
+                      if (videoIndex > 0 && !subject.videos[videoIndex - 1].is_completed) {
+                        isLocked = true;
+                      }
+                    }
+                    
+                    return (
+                      <div className={`content-item ${isLocked ? "locked" : ""}`} key={contentItem.id}>
+                        <div className="content-row">
+                          <div className="content-left">
+                            <div className="content-icon">
+                              {contentItem.type === "video" ? <MdVideoLibrary /> :
+                               contentItem.type === "document" ? <MdPictureAsPdf /> : <MdMenuBook />}
+                            </div>
+                            <div className="content-info">
+                              <div className="content-title">{contentItem.title}</div>
+                              <div className="content-meta">{contentItem.duration}</div>
+                            </div>
+                          </div>
+                          <div className="content-actions">
+                            {contentItem.type === "video" ? (
+                              <>
+                                <button 
+                                  className="btn btn-sm" 
+                                  onClick={() => setPreviewContent(contentItem)}
+                                  disabled={isLocked}
+                                >
+                                  <MdPlayCircle />
+                                </button>
+                                <button 
+                                  className="btn btn-sm btn-outline" 
+                                  onClick={() => openVideoModal(contentItem)}
+                                  disabled={isLocked}
+                                >
+                                  <MdOpenInFull />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button 
+                                  className="btn btn-sm" 
+                                  onClick={() => setPreviewContent(contentItem)}
+                                >
+                                  <MdDescription />
+                                </button>
+                                <button
+                                  className="btn btn-sm btn-outline"
+                                  onClick={() => {
+                                    const url = buildFileUrl(contentItem.file_path || contentItem.raw?.file_path || contentItem.raw?.url || contentItem.raw);
+                                    downloadFile(url, (contentItem.title || "file").replace(/\s+/g, "_"));
+                                  }}
+                                >
+                                  <MdDownload />
+                                </button>
+                              </>
+                            )}
+                            {contentItem.is_completed && (
+                              <span className="completed-label">Completed</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   if (loading) {
     return <div className="loading-container"><div className="spinner" /><p>Loading your courses…</p></div>;
@@ -787,83 +956,7 @@ const downloadFile = async (url, suggestedName = "download") => {
                   </div>
                 </div>
                 
-                <div className="subjects-list scrollable-list">
-                  {filteredSubjects.length > 0 ? (
-                    filteredSubjects.map((subject, index) => {
-                      const originalIndex = semesters[activeSemester].subjects.findIndex(s => s.id === subject.id);
-                      const key = `${activeSemester}-${originalIndex}`;
-                      const isExpanded = !!expandedSubjects[key];
-
-                      let isLocked = false;
-                      if (subject.type === "video") {
-                        const videoIdx = videoSubjects.findIndex(v => v.id === subject.id);
-                        if (videoIdx > 0 && !videoSubjects[videoIdx - 1].is_completed) {
-                          isLocked = true;
-                        }
-                      }
-
-                      return (
-                        <div className={`subject-item${isLocked ? " locked" : ""}`} key={subject.id || `${subject.title}-${index}`}>
-                          <div
-                            className="subject-row"
-                            onClick={() => !isLocked && toggleSubject(activeSemester, originalIndex, subject)}
-                            style={isLocked ? { opacity: 0.5, pointerEvents: "none" } : {}}
-                          >
-                            <div className="subject-left">
-                              <div className="sub-icon">
-                                {subject.type === "video" ? <MdVideoLibrary /> :
-                                  subject.type === "document" ? <MdDescription /> : <MdFolder />}
-                              </div>
-                              <div className="sub-info">
-                                <div className="sub-title">{subject.title}</div>
-                                <div className="sub-meta">{subject.duration}</div>
-                              </div>
-                            </div>
-                            <div className={`chev ${isExpanded ? "open" : ""}`}><MdChevronRight /></div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="subject-actions">
-                              {subject.type === "video" ? (
-                                <>
-                                  <button className="btn" onClick={() => setPreviewContent(subject)}>
-                                    <MdPlayCircle /> Preview
-                                  </button>
-                                  <button className="btn btn-outline" onClick={() => openVideoModal(subject)}>
-                                    <MdOpenInFull /> Fullscreen
-                                  </button>
-                                  {subject.is_completed && (
-                                    <span className="completed-label">Completed</span>
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  <button className="btn" onClick={() => openDocumentModal(subject)}>
-                                    <MdDescription /> Preview
-                                  </button>
-                                  <button
-                                    className="btn btn-outline"
-                                    onClick={() => {
-                                      const url = buildFileUrl(subject.file_path || subject.raw?.file_path || subject.raw?.url || subject.raw);
-                                      downloadFile(url, (subject.title || "file").replace(/\s+/g, "_"));
-                                    }}
-                                  >
-                                    Download
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="no-content-message">
-                      <MdLibraryBooks size={36} />
-                      <p>No {activeContentType !== 'all' ? activeContentType : ''} content available in this semester</p>
-                    </div>
-                  )}
-                </div>
+                {renderSubjectsList()}
               </div>
               
               <div className="right-col">
