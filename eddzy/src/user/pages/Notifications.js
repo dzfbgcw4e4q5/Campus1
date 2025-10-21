@@ -1,4 +1,3 @@
-// File: ./user/pages/Notifications.js
 import React, { useEffect, useMemo, useState } from "react";
 import { BASE_URL } from "../../config";
 
@@ -24,6 +23,23 @@ export default function Notifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [markingAsUnread, setMarkingAsUnread] = useState(false);
+  const [showMobileDetail, setShowMobileDetail] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+
+  // Check if mobile view
+  const isMobile = viewportWidth <= 768;
+
+  // Update viewport width on resize
+  useEffect(() => {
+    const handleResize = () => {
+      setViewportWidth(window.innerWidth);
+      if (window.innerWidth > 768) {
+        setShowMobileDetail(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Fetch user details on mount
   useEffect(() => {
@@ -426,6 +442,23 @@ export default function Notifications() {
     }
   };
 
+  // Handle mobile notification click
+  const handleMobileNotificationClick = (id) => {
+    setSelectedId(id);
+    setShowMobileDetail(true);
+  };
+
+  // Handle mobile sent notification click
+  const handleMobileSentClick = (id) => {
+    setSelectedSentId(id);
+    setShowMobileDetail(true);
+  };
+
+  // Close mobile detail view
+  const closeMobileDetail = () => {
+    setShowMobileDetail(false);
+  };
+
   // Derived inbox list
   const inboxItems = useMemo(() => items, [items]);
   const list = inboxItems;
@@ -444,26 +477,29 @@ export default function Notifications() {
       setSelectedSentId(sentList[0]?.id ?? null);
       setSelectedId(null);
     }
+    setShowMobileDetail(false);
   }, [activeTab, list, sentList]);
 
-  // Styles (unchanged)
+  // Styles
   const styles = {
     container: {
       maxWidth: '1200px',
       margin: '0 auto',
-      padding: '20px',
-      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif'",
+      padding: isMobile ? '10px' : '20px',
+      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
     },
     header: {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: '20px',
+      marginBottom: isMobile ? '15px' : '20px',
       paddingBottom: '10px',
-      borderBottom: '1px solid #eaeaea'
+      borderBottom: '1px solid #eaeaea',
+      flexDirection: isMobile ? 'column' : 'row',
+      gap: isMobile ? '10px' : '0'
     },
     title: {
-      fontSize: '28px',
+      fontSize: isMobile ? '24px' : '28px',
       fontWeight: '600',
       color: '#2c3e50',
       margin: 0
@@ -474,23 +510,26 @@ export default function Notifications() {
       padding: '6px 12px',
       borderRadius: '20px',
       fontSize: '14px',
-      fontWeight: '500'
+      fontWeight: '500',
+      display: 'none' // Hide on both mobile and web
     },
     tabs: {
       display: 'flex',
       borderBottom: '1px solid #dee2e6',
-      marginBottom: '20px'
+      marginBottom: '20px',
+      overflowX: isMobile ? 'auto' : 'visible'
     },
     tab: {
-      padding: '12px 20px',
+      padding: isMobile ? '10px 15px' : '12px 20px',
       cursor: 'pointer',
       border: 'none',
       background: 'none',
-      fontSize: '16px',
+      fontSize: isMobile ? '14px' : '16px',
       fontWeight: '500',
       color: '#6c757d',
       borderBottom: '2px solid transparent',
-      transition: 'all 0.3s ease'
+      transition: 'all 0.3s ease',
+      whiteSpace: 'nowrap'
     },
     activeTab: {
       color: '#3498db',
@@ -512,7 +551,7 @@ export default function Notifications() {
     },
     cardTitle: {
       margin: 0,
-      fontSize: '18px',
+      fontSize: isMobile ? '16px' : '18px',
       fontWeight: '600'
     },
     badge: {
@@ -523,11 +562,11 @@ export default function Notifications() {
       fontSize: '12px'
     },
     listContainer: {
-      maxHeight: '500px',
+      maxHeight: isMobile ? '60vh' : '500px',
       overflowY: 'auto'
     },
     listItem: {
-      padding: '15px',
+      padding: isMobile ? '12px' : '15px',
       borderBottom: '1px solid #f1f1f1',
       cursor: 'pointer',
       transition: 'background-color 0.2s',
@@ -555,7 +594,7 @@ export default function Notifications() {
       color: '#2c3e50'
     },
     date: {
-      fontSize: '12px',
+      fontSize: isMobile ? '11px' : '12px',
       color: '#6c757d'
     },
     subject: {
@@ -565,7 +604,7 @@ export default function Notifications() {
     },
     snippet: {
       color: '#6c757d',
-      fontSize: '14px',
+      fontSize: isMobile ? '13px' : '14px',
       marginTop: '5px',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
@@ -579,11 +618,11 @@ export default function Notifications() {
       fontSize: '12px'
     },
     detailContainer: {
-      padding: '20px',
-      minHeight: '500px'
+      padding: isMobile ? '15px' : '20px',
+      minHeight: isMobile ? 'auto' : '500px'
     },
     detailTitle: {
-      fontSize: '22px',
+      fontSize: isMobile ? '18px' : '22px',
       fontWeight: '600',
       color: '#2c3e50',
       marginBottom: '10px'
@@ -597,7 +636,7 @@ export default function Notifications() {
       marginBottom: '4px'
     },
     metaValue: {
-      fontSize: '14px',
+      fontSize: isMobile ? '13px' : '14px',
       color: '#2c3e50'
     },
     statusSuccess: {
@@ -707,11 +746,11 @@ export default function Notifications() {
     },
     emptyState: {
       textAlign: 'center',
-      padding: '40px 20px',
+      padding: isMobile ? '30px 15px' : '40px 20px',
       color: '#6c757d'
     },
     emptyStateIcon: {
-      fontSize: '48px',
+      fontSize: isMobile ? '36px' : '48px',
       color: '#dee2e6',
       marginBottom: '15px'
     },
@@ -720,7 +759,7 @@ export default function Notifications() {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '40px 20px'
+      padding: isMobile ? '30px 15px' : '40px 20px'
     },
     spinner: {
       width: '40px',
@@ -779,12 +818,13 @@ export default function Notifications() {
     buttonContainer: {
       display: 'flex',
       gap: '10px',
-      marginTop: '20px'
+      marginTop: '20px',
+      flexDirection: isMobile ? 'column' : 'row'
     },
     composeContainer: {
       backgroundColor: '#f8f9fa',
       borderRadius: '12px',
-      padding: '30px',
+      padding: isMobile ? '20px' : '30px',
       boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
     },
     composeHeader: {
@@ -792,7 +832,7 @@ export default function Notifications() {
       marginBottom: '30px'
     },
     composeTitle: {
-      fontSize: '24px',
+      fontSize: isMobile ? '20px' : '24px',
       fontWeight: '600',
       color: '#2c3e50',
       margin: '0 0 8px 0'
@@ -824,6 +864,45 @@ export default function Notifications() {
     },
     failedIcon: {
       backgroundColor: '#dc3545'
+    },
+    // Mobile specific styles
+    mobileDetailOverlay: {
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1000,
+      padding: '10px'
+    },
+    mobileDetailContent: {
+      backgroundColor: '#fff',
+      borderRadius: '12px',
+      padding: '20px',
+      maxWidth: '100%',
+      maxHeight: '90vh',
+      overflowY: 'auto',
+      width: '100%',
+      position: 'relative'
+    },
+    mobileDetailCloseButton: {
+      position: 'absolute',
+      top: '10px',
+      right: '10px',
+      background: 'none',
+      border: 'none',
+      fontSize: '24px',
+      cursor: 'pointer',
+      color: '#6b7280',
+      zIndex: 10
+    },
+    mobileDetailHeader: {
+      paddingRight: '40px', // Add padding to prevent overlap with close button
+      marginBottom: '15px'
     }
   };
 
@@ -831,6 +910,7 @@ export default function Notifications() {
     <div style={styles.container}>
       <div style={styles.header}>
         <h2 style={styles.title}>Notifications</h2>
+        {/* Hide user badge on both mobile and web */}
         <span style={styles.userBadge}>
           {user?.username
             ? `Welcome, ${user.username} (${user.email})`
@@ -868,9 +948,9 @@ export default function Notifications() {
             <span style={styles.badge}>{unreadCount} unread</span>
           </div>
           
-          <div className="row g-0">
-            {/* List */}
-            <div className="col-md-5 border-end">
+          {isMobile ? (
+            // Mobile layout for Inbox
+            <div>
               <div style={styles.listContainer}>
                 {loading ? (
                   <div style={styles.loadingState}>
@@ -903,7 +983,7 @@ export default function Notifications() {
                         }}
                         onMouseEnter={() => setHoveredId(n.id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        onClick={() => setSelectedId(n.id)}
+                        onClick={() => handleMobileNotificationClick(n.id)}
                       >
                         <div style={{display: 'flex', justifyContent: 'space-between'}}>
                           <div style={{...styles.senderName, fontWeight: !n.read ? 'bold' : '600'}}>
@@ -928,118 +1008,181 @@ export default function Notifications() {
                 )}
               </div>
             </div>
-            
-            {/* Detail */}
-            <div className="col-md-7">
-              <div style={styles.detailContainer}>
-                {!selected ? (
-                  <div style={styles.emptyState}>
-                    <div style={styles.emptyStateIcon}>
-                      <i className="fas fa-envelope-open"></i>
+          ) : (
+            // Desktop layout for Inbox
+            <div className="row g-0">
+              {/* List */}
+              <div className="col-md-5 border-end">
+                <div style={styles.listContainer}>
+                  {loading ? (
+                    <div style={styles.loadingState}>
+                      <div style={styles.spinner}></div>
+                      <p>Loading notifications...</p>
                     </div>
-                    <p>Select a message to view.</p>
-                  </div>
-                ) : (
-                  <div>
-                    {/* Status message for mark as read/unread */}
-                    {sendStatus && (
-                      <div style={{
-                        ...styles.alert,
-                        ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
-                      }}>
-                        {sendStatus.message}
+                  ) : list.length === 0 ? (
+                    <div style={styles.emptyState}>
+                      <div style={styles.emptyStateIcon}>
+                        <i className="fas fa-inbox"></i>
                       </div>
-                    )}
-                    
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                      <h4 style={styles.detailTitle}>
-                        {!selected.read && <span style={styles.unreadIndicator}></span>}
-                        {selected.subject}
-                      </h4>
-                      <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
+                      <p>No messages.</p>
                     </div>
-                    
-                    <div style={styles.detailMeta}>
-                      <div style={styles.metaLabel}>Sender</div>
-                      <div style={styles.metaValue}>{selected.senderName}</div>
-                    </div>
-                    
-                    {/* Status information */}
-                    <div style={styles.detailMeta}>
-                      <div style={styles.metaLabel}>Status</div>
-                      <div style={{
-                        ...styles.metaValue,
-                        ...(selected.status === 'sent' ? styles.statusSuccess : 
-                           selected.status === 'failed' ? styles.statusFailed : 
-                           styles.statusPending)
-                      }}>
-                        {selected.status === 'sent' ? 'Delivered' : 
-                         selected.status === 'failed' ? 'Failed to deliver' : 
-                         'Pending delivery'}
+                  ) : (
+                    list.map((n) => {
+                      const isActive = n.id === selectedId;
+                      const isHover = n.id === hoveredId;
+                      const fromDisplay = n.senderName;
+                      const when = new Date(n.when).toLocaleString();
+                      
+                      return (
+                        <button
+                          key={n.id}
+                          style={{
+                            ...styles.listItem,
+                            ...(isActive ? styles.listItemActive : {}),
+                            ...(isHover ? styles.listItemHover : {}),
+                            ...(n.status === 'failed' ? styles.listItemFailed : {}),
+                            ...(!n.read ? styles.listItemUnread : {})
+                          }}
+                          onMouseEnter={() => setHoveredId(n.id)}
+                          onMouseLeave={() => setHoveredId(null)}
+                          onClick={() => setSelectedId(n.id)}
+                        >
+                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                            <div style={{...styles.senderName, fontWeight: !n.read ? 'bold' : '600'}}>
+                              {!n.read && <span style={styles.unreadIndicator}></span>}
+                              {fromDisplay}
+                            </div>
+                            <div style={styles.date}>{when}</div>
+                          </div>
+                          <div style={{...styles.subject, fontWeight: !n.read ? 'bold' : '600'}}>{n.subject}</div>
+                          <div style={styles.snippet}>{n.body}</div>
+                          
+                          {/* Status indicator */}
+                          {n.status === 'failed' && (
+                            <div style={styles.statusIndicator}>
+                              <i className="fas fa-exclamation-circle me-1"></i>
+                              <span>Failed to deliver</span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+              
+              {/* Detail */}
+              <div className="col-md-7">
+                <div style={styles.detailContainer}>
+                  {!selected ? (
+                    <div style={styles.emptyState}>
+                      <div style={styles.emptyStateIcon}>
+                        <i className="fas fa-envelope-open"></i>
                       </div>
-                      {selected.sentAt && (
-                        <div style={{fontSize: '12px', color: '#6c757d'}}>
-                          Sent at: {new Date(selected.sentAt).toLocaleString()}
+                      <p>Select a message to view.</p>
+                    </div>
+                  ) : (
+                    <div>
+                      {/* Status message for mark as read/unread */}
+                      {sendStatus && (
+                        <div style={{
+                          ...styles.alert,
+                          ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
+                        }}>
+                          {sendStatus.message}
                         </div>
                       )}
+                      
+                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                        <h4 style={styles.detailTitle}>
+                          {!selected.read && <span style={styles.unreadIndicator}></span>}
+                          {selected.subject}
+                        </h4>
+                        <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
+                      </div>
+                      
+                      <div style={styles.detailMeta}>
+                        <div style={styles.metaLabel}>Sender</div>
+                        <div style={styles.metaValue}>{selected.senderName}</div>
+                      </div>
+                      
+                      {/* Status information */}
+                      <div style={styles.detailMeta}>
+                        <div style={styles.metaLabel}>Status</div>
+                        <div style={{
+                          ...styles.metaValue,
+                          ...(selected.status === 'sent' ? styles.statusSuccess : 
+                             selected.status === 'failed' ? styles.statusFailed : 
+                             styles.statusPending)
+                        }}>
+                          {selected.status === 'sent' ? 'Delivered' : 
+                           selected.status === 'failed' ? 'Failed to deliver' : 
+                           'Pending delivery'}
+                        </div>
+                        {selected.sentAt && (
+                          <div style={{fontSize: '12px', color: '#6c757d'}}>
+                            Sent at: {new Date(selected.sentAt).toLocaleString()}
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div style={styles.messageBody}>
+                        <p style={{margin: 0}}>{selected.body}</p>
+                      </div>
+                      
+                      {/* Buttons container */}
+                      <div style={styles.buttonContainer}>
+                        {/* Mark as Read/Unread button */}
+                        {!selected.read ? (
+                          <button
+                            style={{
+                              ...styles.markAsReadButton,
+                              ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
+                            }}
+                            onClick={() => markAsRead(selected.id)}
+                            disabled={markingAsRead}
+                          >
+                            {markingAsRead ? (
+                              <>
+                                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                Marking as read...
+                              </>
+                            ) : (
+                              <>
+                                <i className="fas fa-check-circle me-2"></i>
+                                Mark as Read
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            style={{
+                              ...styles.markAsUnreadButton,
+                              ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
+                            }}
+                            onClick={() => markAsUnread(selected.id)}
+                            disabled={markingAsUnread}
+                          >
+                            {markingAsUnread ? (
+                              <>
+                                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                Marking as unread...
+                              </>
+                            ) : (
+                              <>
+                                <i className="fas fa-envelope me-2"></i>
+                                Mark as Unread
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    
-                    <div style={styles.messageBody}>
-                      <p style={{margin: 0}}>{selected.body}</p>
-                    </div>
-                    
-                    {/* Buttons container */}
-                    <div style={styles.buttonContainer}>
-                      {/* Mark as Read/Unread button */}
-                      {!selected.read ? (
-                        <button
-                          style={{
-                            ...styles.markAsReadButton,
-                            ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
-                          }}
-                          onClick={() => markAsRead(selected.id)}
-                          disabled={markingAsRead}
-                        >
-                          {markingAsRead ? (
-                            <>
-                              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                              Marking as read...
-                            </>
-                          ) : (
-                            <>
-                              <i className="fas fa-check-circle me-2"></i>
-                              Mark as Read
-                            </>
-                          )}
-                        </button>
-                      ) : (
-                        <button
-                          style={{
-                            ...styles.markAsUnreadButton,
-                            ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
-                          }}
-                          onClick={() => markAsUnread(selected.id)}
-                          disabled={markingAsUnread}
-                        >
-                          {markingAsUnread ? (
-                            <>
-                              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                              Marking as unread...
-                            </>
-                          ) : (
-                            <>
-                              <i className="fas fa-envelope me-2"></i>
-                              Mark as Unread
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       ) : activeTab === "sent" ? (
         // Two-pane layout for Sent
@@ -1049,9 +1192,9 @@ export default function Notifications() {
             <span style={styles.badge}>{sentList.length} messages</span>
           </div>
           
-          <div className="row g-0">
-            {/* List */}
-            <div className="col-md-5 border-end">
+          {isMobile ? (
+            // Mobile layout for Sent
+            <div>
               <div style={styles.listContainer}>
                 {sentLoading ? (
                   <div style={styles.loadingState}>
@@ -1081,7 +1224,7 @@ export default function Notifications() {
                         }}
                         onMouseEnter={() => setHoveredSentId(n.id)}
                         onMouseLeave={() => setHoveredSentId(null)}
-                        onClick={() => setSelectedSentId(n.id)}
+                        onClick={() => handleMobileSentClick(n.id)}
                       >
                         <div style={{display: 'flex', justifyContent: 'space-between'}}>
                           <div style={styles.senderName}>{n.subject}</div>
@@ -1108,50 +1251,112 @@ export default function Notifications() {
                 )}
               </div>
             </div>
-            
-            {/* Detail */}
-            <div className="col-md-7">
-              <div style={styles.detailContainer}>
-                {!selectedSent ? (
-                  <div style={styles.emptyState}>
-                    <div style={styles.emptyStateIcon}>
-                      <i className="fas fa-envelope-open"></i>
+          ) : (
+            // Desktop layout for Sent
+            <div className="row g-0">
+              {/* List */}
+              <div className="col-md-5 border-end">
+                <div style={styles.listContainer}>
+                  {sentLoading ? (
+                    <div style={styles.loadingState}>
+                      <div style={styles.spinner}></div>
+                      <p>Loading sent messages...</p>
                     </div>
-                    <p>Select a message to view.</p>
-                  </div>
-                ) : (
-                  <div>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                      <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
-                      <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
-                    </div>
-                    
-                    <div style={styles.detailMeta}>
-                      <div style={styles.metaLabel}>Message</div>
-                    </div>
-                    
-                    <div style={styles.messageBody}>
-                      <p style={{margin: 0}}>{selectedSent.body}</p>
-                    </div>
-                    
-                    {/* Recipient stats */}
-                    <div style={styles.recipientStats}>
-                      <div style={styles.statItem}>
-                        <span style={{...styles.statIcon, ...styles.successIcon}}></span>
-                        <span>{selectedSent.sentCount || 0} sent</span>
+                  ) : sentList.length === 0 ? (
+                    <div style={styles.emptyState}>
+                      <div style={styles.emptyStateIcon}>
+                        <i className="fas fa-paper-plane"></i>
                       </div>
-                      {selectedSent.failedCount > 0 && (
-                        <div style={styles.statItem}>
-                          <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
-                          <span>{selectedSent.failedCount} failed</span>
-                        </div>
-                      )}
+                      <p>No sent messages.</p>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    sentList.map((n) => {
+                      const isActive = n.id === selectedSentId;
+                      const isHover = n.id === hoveredSentId;
+                      const when = new Date(n.when).toLocaleString();
+                      
+                      return (
+                        <button
+                          key={n.id}
+                          style={{
+                            ...styles.listItem,
+                            ...(isActive ? styles.listItemActive : {}),
+                            ...(isHover ? styles.listItemHover : {})
+                          }}
+                          onMouseEnter={() => setHoveredSentId(n.id)}
+                          onMouseLeave={() => setHoveredSentId(null)}
+                          onClick={() => setSelectedSentId(n.id)}
+                        >
+                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                            <div style={styles.senderName}>{n.subject}</div>
+                            <div style={styles.date}>{when}</div>
+                          </div>
+                          <div style={styles.snippet}>{n.body}</div>
+                          
+                          {/* Status indicator */}
+                          <div style={styles.recipientStats}>
+                            <div style={styles.statItem}>
+                              <span style={{...styles.statIcon, ...styles.successIcon}}></span>
+                              <span>{n.sentCount || 0} sent</span>
+                            </div>
+                            {n.failedCount > 0 && (
+                              <div style={styles.statItem}>
+                                <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
+                                <span>{n.failedCount} failed</span>
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+              
+              {/* Detail */}
+              <div className="col-md-7">
+                <div style={styles.detailContainer}>
+                  {!selectedSent ? (
+                    <div style={styles.emptyState}>
+                      <div style={styles.emptyStateIcon}>
+                        <i className="fas fa-envelope-open"></i>
+                      </div>
+                      <p>Select a message to view.</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                        <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
+                        <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
+                      </div>
+                      
+                      <div style={styles.detailMeta}>
+                        <div style={styles.metaLabel}>Message</div>
+                      </div>
+                      
+                      <div style={styles.messageBody}>
+                        <p style={{margin: 0}}>{selectedSent.body}</p>
+                      </div>
+                      
+                      {/* Recipient stats */}
+                      <div style={styles.recipientStats}>
+                        <div style={styles.statItem}>
+                          <span style={{...styles.statIcon, ...styles.successIcon}}></span>
+                          <span>{selectedSent.sentCount || 0} sent</span>
+                        </div>
+                        {selectedSent.failedCount > 0 && (
+                          <div style={styles.statItem}>
+                            <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
+                            <span>{selectedSent.failedCount} failed</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       ) : (
         // Compose Tab with improved styling
@@ -1239,6 +1444,147 @@ export default function Notifications() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      
+      {/* Mobile Detail Modal */}
+      {isMobile && showMobileDetail && (
+        <div style={styles.mobileDetailOverlay} onClick={closeMobileDetail}>
+          <div style={styles.mobileDetailContent} onClick={(e) => e.stopPropagation()}>
+            <button style={styles.mobileDetailCloseButton} onClick={closeMobileDetail}>&times;</button>
+            
+            {activeTab === "inbox" && selected ? (
+              <div>
+                {/* Status message for mark as read/unread */}
+                {sendStatus && (
+                  <div style={{
+                    ...styles.alert,
+                    ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
+                  }}>
+                    {sendStatus.message}
+                  </div>
+                )}
+                
+                <div style={styles.mobileDetailHeader}>
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                    <h4 style={styles.detailTitle}>
+                      {!selected.read && <span style={styles.unreadIndicator}></span>}
+                      {selected.subject}
+                    </h4>
+                    <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
+                  </div>
+                </div>
+                
+                <div style={styles.detailMeta}>
+                  <div style={styles.metaLabel}>Sender</div>
+                  <div style={styles.metaValue}>{selected.senderName}</div>
+                </div>
+                
+                {/* Status information */}
+                <div style={styles.detailMeta}>
+                  <div style={styles.metaLabel}>Status</div>
+                  <div style={{
+                    ...styles.metaValue,
+                    ...(selected.status === 'sent' ? styles.statusSuccess : 
+                       selected.status === 'failed' ? styles.statusFailed : 
+                       styles.statusPending)
+                  }}>
+                    {selected.status === 'sent' ? 'Delivered' : 
+                     selected.status === 'failed' ? 'Failed to deliver' : 
+                     'Pending delivery'}
+                  </div>
+                  {selected.sentAt && (
+                    <div style={{fontSize: '12px', color: '#6c757d'}}>
+                      Sent at: {new Date(selected.sentAt).toLocaleString()}
+                    </div>
+                  )}
+                </div>
+                
+                <div style={styles.messageBody}>
+                  <p style={{margin: 0}}>{selected.body}</p>
+                </div>
+                
+                {/* Buttons container */}
+                <div style={styles.buttonContainer}>
+                  {/* Mark as Read/Unread button */}
+                  {!selected.read ? (
+                    <button
+                      style={{
+                        ...styles.markAsReadButton,
+                        ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
+                      }}
+                      onClick={() => markAsRead(selected.id)}
+                      disabled={markingAsRead}
+                    >
+                      {markingAsRead ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                          Marking as read...
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-check-circle me-2"></i>
+                          Mark as Read
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      style={{
+                        ...styles.markAsUnreadButton,
+                        ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
+                      }}
+                      onClick={() => markAsUnread(selected.id)}
+                      disabled={markingAsUnread}
+                    >
+                      {markingAsUnread ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                          Marking as unread...
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-envelope me-2"></i>
+                          Mark as Unread
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : activeTab === "sent" && selectedSent ? (
+              <div>
+                <div style={styles.mobileDetailHeader}>
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                    <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
+                    <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
+                  </div>
+                </div>
+                
+                <div style={styles.detailMeta}>
+                  <div style={styles.metaLabel}>Message</div>
+                </div>
+                
+                <div style={styles.messageBody}>
+                  <p style={{margin: 0}}>{selectedSent.body}</p>
+                </div>
+                
+                {/* Recipient stats */}
+                <div style={styles.recipientStats}>
+                  <div style={styles.statItem}>
+                    <span style={{...styles.statIcon, ...styles.successIcon}}></span>
+                    <span>{selectedSent.sentCount || 0} sent</span>
+                  </div>
+                  {selectedSent.failedCount > 0 && (
+                    <div style={styles.statItem}>
+                      <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
+                      <span>{selectedSent.failedCount} failed</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
       

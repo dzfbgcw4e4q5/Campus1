@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from "react";
 import { 
   MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, 
@@ -847,11 +848,15 @@ const Payment = () => {
                 </div>
                 <div style={styles.receiptDetailItem}>
                   <span style={styles.receiptDetailLabel}>Date:</span>
-                  <span style={styles.receiptDetailValue}>{new Date().toLocaleDateString()}</span>
+                  <span style={styles.receiptDetailValue}>
+                    {currentReceipt.created_at ? new Date(currentReceipt.created_at).toLocaleDateString() : 'N/A'}
+                  </span>
                 </div>
                 <div style={styles.receiptDetailItem}>
                   <span style={styles.receiptDetailLabel}>Time:</span>
-                  <span style={styles.receiptDetailValue}>{new Date().toLocaleTimeString()}</span>
+                  <span style={styles.receiptDetailValue}>
+                    {currentReceipt.created_at ? new Date(currentReceipt.created_at).toLocaleTimeString() : 'N/A'}
+                  </span>
                 </div>
                 <div style={styles.receiptDetailItem}>
                   <span style={styles.receiptDetailLabel}>Payment ID:</span>
@@ -1156,7 +1161,7 @@ const styles = {
     padding: "8px 16px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "1px solid #cbd5e1",
+    border: "#cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1172,7 +1177,7 @@ const styles = {
     padding: "16px",
     backgroundColor: "#f8fafc",
     borderRadius: "8px",
-    border: "1px solid #e2e8f0",
+    border:  "#e2e8f0",
   },
   balanceHeader: {
     display: "flex",
@@ -1225,7 +1230,7 @@ const styles = {
   upcomingContainer: {},
   paymentsTable: {
     marginTop: "12px",
-    border: "1px solid #e2e8f0",
+    border: "#e2e8f0",
     borderRadius: "8px",
     overflowX: "auto",
     scrollbarWidth: "thin",
@@ -1236,7 +1241,7 @@ const styles = {
     padding: "8px 12px",
     backgroundColor: "#f8fafc",
     fontWeight: "600",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "#e2e8f0",
     color: "#334155",
     fontSize: "12px",
     minWidth: "600px",
@@ -1245,7 +1250,7 @@ const styles = {
     display: "grid",
     gridTemplateColumns: "1fr 2fr 1fr 1fr 1fr",
     padding: "8px 12px",
-    borderBottom: "1px solid #f1f5f9",
+    borderBottom: "#f1f5f9",
     minWidth: "600px",
   },
   tableCell: {
@@ -1294,7 +1299,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "1px solid #cbd5e1",
+    border: "#cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1347,8 +1352,8 @@ const styles = {
   loadingSpinner: {
     width: "32px",
     height: "32px",
-    border: "3px solid #f3f4f6",
-    borderTop: "3px solid #2563eb",
+    border:  "#f3f4f6",
+    borderTop:  "#2563eb",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
     marginBottom: "12px",
@@ -1358,7 +1363,7 @@ const styles = {
     textAlign: "center",
     backgroundColor: "#fef2f2",
     borderRadius: "8px",
-    border: "1px solid #fecaca",
+    border: "#fecaca",
   },
   errorTitle: {
     margin: "0 0 8px 0",
@@ -1407,7 +1412,7 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     padding: "12px 16px",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "#e2e8f0",
   },
   receiptModalTitle: {
     margin: 0,
@@ -1431,7 +1436,7 @@ const styles = {
     alignItems: "center",
     marginBottom: "16px",
     paddingBottom: "12px",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "#e2e8f0",
   },
   receiptLogo: {
     display: "flex",
@@ -1458,7 +1463,7 @@ const styles = {
     color: "#1f2937",
   },
   receiptTitleP: {
-    margin: "0",
+    margin: 0,
     fontSize: "12px",
     color: "#6b7280",
   },
@@ -1499,7 +1504,7 @@ const styles = {
     marginRight: "6px",
   },
   receiptSectionTitle: {
-    margin: "0",
+    margin: 0,
     fontSize: "14px",
     fontWeight: "600",
     color: "#1f2937",
@@ -1585,7 +1590,7 @@ const styles = {
     padding: "12px",
     fontSize: "10px",
     color: "#6b7280",
-    borderTop: "1px solid #e2e8f0",
+    borderTop:  "#e2e8f0",
   },
   footerText: {
     margin: "0 0 6px 0",
@@ -1595,7 +1600,7 @@ const styles = {
     justifyContent: "center",
     gap: "12px",
     padding: "12px 16px",
-    borderTop: "1px solid #e2e8f0",
+    borderTop:  "#e2e8f0",
   },
   receiptPrintButton: {
     display: "flex",
@@ -1603,7 +1608,7 @@ const styles = {
     padding: "8px 12px",
     backgroundColor: "#f3f4f6",
     color: "#4b5563",
-    border: "1px solid #d1d5db",
+    border:  "#d1d5db",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1615,7 +1620,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "1px solid #cbd5e1",
+    border:  "#cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1640,7 +1645,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "1px solid #cbd5e1",
+    border:  "#cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1666,14 +1671,14 @@ const styles = {
   },
   formInput: {
     padding: "8px 12px",
-    border: "1px solid #d1d5db",
+    border:  "#d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
   },
   formTextarea: {
     padding: "8px 12px",
-    border: "1px solid #d1d5db",
+    border: "#d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
@@ -1681,7 +1686,7 @@ const styles = {
   },
   formSelect: {
     padding: "8px 12px",
-    border: "1px solid #d1d5db",
+    border:  "#d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
@@ -1690,8 +1695,8 @@ const styles = {
   smallSpinner: {
     width: "14px",
     height: "14px",
-    border: "2px solid #f3f4f6",
-    borderTop: "2px solid #2563eb",
+    border:  "#f3f4f6",
+    borderTop:  "#2563eb",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
     marginRight: "6px",

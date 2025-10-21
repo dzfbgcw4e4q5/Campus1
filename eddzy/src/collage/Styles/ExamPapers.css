@@ -578,89 +578,159 @@
    RESPONSIVE DESIGN
    ======================================== */
 
-@media (max-width: 1024px) {
-  .exam-papers-container {
-    padding: var(--space-lg) var(--space-md);
-  }
-}
 
 @media (max-width: 768px) {
+  /* Fix container overflow */
   .exam-papers-container {
     padding: var(--space-md);
+    width: 100%;
+    overflow-x: hidden;
   }
 
+  /* Fix header overflow */
   .exam-papers-header {
     padding: var(--space-lg);
-    margin-bottom: var(--space-xl);
+    margin-bottom: var(--space-lg);
   }
 
   .exam-papers-header h1 {
-    font-size: 1.875rem;
+    font-size: 1.5rem;
+    word-break: break-word;
+    hyphens: auto;
   }
 
   .exam-papers-header p {
-    font-size: 1rem;
+    font-size: 0.9rem;
   }
 
-  .btn-toggle-upload {
-    width: 100%;
-    min-width: auto;
-  }
-
-  .upload-form,
-  .exam-papers-list {
+  /* Fix upload form overflow */
+  .upload-form {
     padding: var(--space-lg);
-  }
-
-  /* Table becomes horizontally scrollable */
-  .exam-papers-list table {
-    display: block;
     width: 100%;
-    overflow-x: auto;
-    white-space: nowrap;
+    box-sizing: border-box;
   }
 
-  .exam-papers-list th,
-  .exam-papers-list td {
-    font-size: 0.8rem;
-    padding: var(--space-md) var(--space-sm);
-  }
-
-  /* Stack action buttons vertically */
-  .exam-papers-list td:last-child {
-    white-space: normal;
-  }
-
-  .exam-papers-list .download-btn,
-  .exam-papers-list .delete-btn {
-    display: block;
-    width: 100%;
-    margin: var(--space-xs) 0;
-    text-align: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .exam-papers-header h1 {
-    font-size: 1.5rem;
-  }
-
-  .upload-form h2,
-  .exam-papers-list h2 {
-    font-size: 1.25rem;
+  /* Fix form elements overflow */
+  .form-group {
+    margin-bottom: var(--space-md);
   }
 
   .form-group input,
   .form-group select,
   .form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 0.9rem;
+  }
+
+  /* Fix file info display */
+  .file-info {
+    padding: var(--space-md);
+    font-size: 0.8rem;
+  }
+
+  .file-info p {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+
+  /* Fix table overflow */
+  .exam-papers-list {
+    padding: var(--space-lg);
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+  }
+
+  .exam-papers-list table {
+    min-width: 600px; /* Set minimum width for table */
+    width: 100%;
+  }
+
+  /* Make table cells wrap text */
+  .exam-papers-list th,
+  .exam-papers-list td {
+    padding: var(--space-sm);
+    font-size: 0.8rem;
+    white-space: normal;
+    word-break: break-word;
+    hyphens: auto;
+  }
+
+  /* Fix action buttons on mobile */
+  .exam-papers-list td:last-child {
+    width: auto;
+    min-width: 120px;
+  }
+
+  .exam-papers-list .download-btn,
+  .exam-papers-list .delete-btn {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 0.7rem;
+    margin: var(--space-xs) 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Further adjustments for very small screens */
+  .exam-papers-container {
+    padding: var(--space-sm);
+  }
+
+  .exam-papers-header {
+    padding: var(--space-md);
+  }
+
+  .upload-form,
+  .exam-papers-list {
+    padding: var(--space-md);
+  }
+
+  .btn-toggle-upload {
     padding: var(--space-sm) var(--space-md);
+    font-size: 0.9rem;
+    width: 100%;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    padding: var(--space-sm);
+    font-size: 0.85rem;
   }
 
   .exam-papers-list th,
   .exam-papers-list td {
+    padding: var(--space-xs);
     font-size: 0.75rem;
-    padding: var(--space-sm);
   }
+
+  /* Stack action buttons vertically on very small screens */
+  .exam-papers-list td:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+}
+
+/* Add this to ensure proper box sizing */
+*{
+
+  box-sizing: border-box;
+}
+
+/* Add this to prevent text overflow in table cells */
+.exam-papers-list td {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* For the file input specifically */
+.form-group input[type="file"] {
+  max-width: 100%;
 }
 
 /* ========================================
@@ -692,3 +762,4 @@
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
   }
 }
+

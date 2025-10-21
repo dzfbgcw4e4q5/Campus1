@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Container,
@@ -35,7 +34,7 @@ const emptyForm = {
   price_amount: "",
   currency: "INR",
   order_index: "",
-  image_base64: "",
+  image_base64: null, // Changed from empty string to null
   image_mime: "image/jpeg",
 };
 
@@ -98,7 +97,7 @@ const AddProgram = () => {
       price_amount: row.price_amount ?? "",
       currency: row.currency || "INR",
       order_index: row.order_index ?? "",
-      image_base64: "", // keep empty unless user uploads a new one
+      image_base64: null, // Keep as null when editing
       image_mime: "image/jpeg",
     });
     // Show previously uploaded image (absolute URL)
@@ -149,7 +148,7 @@ const AddProgram = () => {
     const toIntOrNull = (v) => (v === "" || v === null || v === undefined ? null : parseInt(v, 10));
     const toFloatOrZero = (v) => (v === "" || v === null || v === undefined ? 0 : parseFloat(v));
 
-    return {
+    const payload = {
       title: form.title.trim(),
       description: form.description || "",
       duration_hours: toIntOrNull(form.duration_hours),
@@ -158,9 +157,15 @@ const AddProgram = () => {
       price_amount: toFloatOrZero(form.price_amount),
       currency: (form.currency || "INR").slice(0, 3).toUpperCase(),
       order_index: toIntOrNull(form.order_index),
-      image_base64: form.image_base64 || "",
-      image_mime: form.image_mime || "image/jpeg",
     };
+
+    // Only include image data if we have a non-empty base64 string
+    if (form.image_base64 && typeof form.image_base64 === 'string' && form.image_base64.trim() !== '') {
+      payload.image_base64 = form.image_base64;
+      payload.image_mime = form.image_mime || "image/jpeg";
+    }
+
+    return payload;
   };
 
   const handleSubmit = async (e) => {
@@ -439,6 +444,11 @@ const AddProgram = () => {
                   <Form.Control type="file" accept="image/*" onChange={handleImageChange} className="rounded-3" />
                   {formErrors.image_base64 && (
                     <div className="text-danger small mt-1">{formErrors.image_base64}</div>
+                  )}
+                  {isEditing && (
+                    <Form.Text className="text-muted">
+                      Only select a new image if you want to change the existing one.
+                    </Form.Text>
                   )}
                 </Form.Group>
                 <div className="image-preview-wrapper flex-grow-1 d-flex align-items-start justify-content-center mt-3">

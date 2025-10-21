@@ -1,4 +1,4 @@
-/* StudyAbroad.css - Enhanced styling for Study Abroad programs UI with improved form */
+/* StudyAbroad.css - Enhanced styling for Study Abroad programs UI with modal */
 
 .programs-container {
   max-width: 1200px;
@@ -20,6 +20,10 @@
   font-size: 1.5rem;
   font-weight: 600;
   color: #ffffff;
+  background: linear-gradient(90deg, #007bff, #0056b3);
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
 }
 
 .form-card {
@@ -45,9 +49,9 @@
 }
 
 .form-control, .form-select {
-  border-radius: 50px;
+  border-radius: 8px;
   border: 1px solid #ced4da;
-  padding: 12px 20px;
+  padding: 12px 15px;
   font-size: 0.95rem;
   transition: all 0.3s ease;
 }
@@ -70,7 +74,7 @@
   background: linear-gradient(90deg, #007bff, #0056b3);
   border: none;
   padding: 12px 30px;
-  border-radius: 50px;
+  border-radius: 8px;
   font-weight: 600;
   transition: all 0.3s ease;
 }
@@ -83,7 +87,7 @@
   border-color: #6c757d;
   color: #6c757d;
   padding: 12px 30px;
-  border-radius: 50px;
+  border-radius: 8px;
   font-weight: 600;
   transition: all 0.3s ease;
 }
@@ -94,14 +98,14 @@
 }
 
 .btn-outline-primary, .btn-outline-info, .btn-warning, .btn-success {
-  border-radius: 50px;
+  border-radius: 8px;
   padding: 8px 20px;
   font-size: 0.9rem;
 }
 
 .dropdown-toggle {
-  border-radius: 50px;
-  padding: 12px 20px;
+  border-radius: 8px;
+  padding: 12px 15px;
   font-size: 0.95rem;
 }
 
@@ -113,7 +117,7 @@
 }
 
 .dropdown-item {
-  padding: 10px 20px;
+  padding: 10px 15px;
   font-size: 0.95rem;
 }
 
@@ -125,13 +129,13 @@
   background-color: #e9ecef;
   border: 1px solid #ced4da;
   border-right: none;
-  border-radius: 50px 0 0 50px;
+  border-radius: 8px 0 0 8px;
   padding: 12px 15px;
 }
 
 .search-bar .form-control {
-  border-radius: 0 50px 50px 0;
-  padding: 12px 20px;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 15px;
 }
 
 .table {
@@ -186,19 +190,83 @@
   color: #6c757d !important;
 }
 
+/* Modal specific styles */
+.program-form-modal .modal-content {
+  border-radius: 15px;
+  overflow: hidden;
+  border: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.program-form-modal .modal-header {
+  background: linear-gradient(90deg, #007bff, #0056b3);
+  color: white;
+  border-bottom: none;
+  padding: 15px 20px;
+}
+
+.program-form-modal .modal-title {
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.program-form-modal .modal-body {
+  padding: 25px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.program-form-modal .modal-footer {
+  background-color: #f8f9fa;
+  border-top: 1px solid #dee2e6;
+  padding: 15px 20px;
+}
+
+/* Scrollbar styling for modal body */
+.modal-body-scrollable::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modal-body-scrollable::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.modal-body-scrollable::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.modal-body-scrollable::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
 @media (max-width: 768px) {
   .page-title {
     font-size: 2rem;
   }
   .section-title {
     font-size: 1.25rem;
+    padding: 8px 12px;
   }
   .form-control, .form-select, .dropdown-toggle {
-    border-radius: 25px;
-    padding: 10px 15px;
+    border-radius: 8px;
+    padding: 10px 12px;
   }
   .btn-primary, .btn-outline-secondary {
     padding: 10px 20px;
-    border-radius: 25px;
+    border-radius: 8px;
+  }
+  
+  .program-form-modal .modal-body {
+    padding: 15px;
+  }
+  
+  .program-form-modal .modal-header {
+    padding: 12px 15px;
+  }
+  
+  .program-form-modal .modal-footer {
+    padding: 12px 15px;
   }
 }

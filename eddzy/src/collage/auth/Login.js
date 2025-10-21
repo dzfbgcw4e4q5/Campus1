@@ -374,14 +374,6 @@ const handleResetPassword = async (e) => {
               {loading ? <span><i className="fas fa-spinner fa-spin"></i> Authenticating...</span> : "Login Now"}
             </button>
             
-            <div className="social-login">
-              <div className="social-text">Or login with</div>
-              <div className="social-icons">
-                <a href="#" className="social-icon"><FaFacebookF /></a>
-                <a href="#" className="social-icon"><FaTwitter /></a>
-                <a href="#" className="social-icon"><FaGoogle /></a>
-              </div>
-            </div>
             
             <div className="signup-link">
               Don't have an account? <Link to="/college/register">Sign Up Now</Link>

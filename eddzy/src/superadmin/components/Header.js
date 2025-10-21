@@ -249,65 +249,120 @@ export default function Header({ toggleSidebar }) {
         </div>
       </nav>
 
-      {/* Change Password Modal */}
+      {/* Change Password Modal - Mobile Optimized and Centered */}
       {showChangePasswordModal && (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog">
+        <div 
+          className="modal fade show d-block" 
+          tabIndex="-1" 
+          style={{ 
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          <div 
+            className="modal-dialog modal-dialog-centered" 
+            style={{ 
+              maxWidth: '500px',
+              width: '90%',
+              margin: '0 auto'
+            }}
+          >
             <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">Change Password</h5>
-                <button type="button" className="btn-close" onClick={() => setShowChangePasswordModal(false)}></button>
+              <div className="modal-header border-bottom-0 pb-0">
+                <h5 className="modal-title fw-bold">Change Password</h5>
+                <button 
+                  type="button" 
+                  className="btn-close" 
+                  onClick={() => setShowChangePasswordModal(false)}
+                  aria-label="Close"
+                ></button>
               </div>
-              <div className="modal-body">
+              <div className="modal-body pt-2">
                 {passwordError && (
-                  <div className="alert alert-danger">{passwordError}</div>
+                  <div className="alert alert-danger d-flex align-items-center" role="alert">
+                    <i className="fas fa-exclamation-circle me-2"></i>
+                    <div>{passwordError}</div>
+                  </div>
                 )}
                 <form onSubmit={handleChangePasswordSubmit}>
-                  <div className="mb-3">
-                    <label htmlFor="currentPassword" className="form-label">Current Password</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      id="currentPassword"
-                      name="currentPassword"
-                      value={passwordData.currentPassword}
-                      onChange={handlePasswordChange}
-                      required
-                    />
+                  <div className="mb-4">
+                    <label htmlFor="currentPassword" className="form-label fw-medium">
+                      Current Password
+                    </label>
+                    <div className="input-group">
+                      <span className="input-group-text bg-light border-end-0">
+                        <i className="fas fa-lock text-muted"></i>
+                      </span>
+                      <input
+                        type="password"
+                        className="form-control border-start-0"
+                        id="currentPassword"
+                        name="currentPassword"
+                        value={passwordData.currentPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Enter current password"
+                        required
+                        style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                      />
+                    </div>
                   </div>
-                  <div className="mb-3">
-                    <label htmlFor="newPassword" className="form-label">New Password</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      id="newPassword"
-                      name="newPassword"
-                      value={passwordData.newPassword}
-                      onChange={handlePasswordChange}
-                      required
-                    />
+                  <div className="mb-4">
+                    <label htmlFor="newPassword" className="form-label fw-medium">
+                      New Password
+                    </label>
+                    <div className="input-group">
+                      <span className="input-group-text bg-light border-end-0">
+                        <i className="fas fa-key text-muted"></i>
+                      </span>
+                      <input
+                        type="password"
+                        className="form-control border-start-0"
+                        id="newPassword"
+                        name="newPassword"
+                        value={passwordData.newPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Enter new password"
+                        required
+                        style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                      />
+                    </div>
+                    <div className="form-text text-muted mt-1">
+                      Password must be at least 6 characters long
+                    </div>
                   </div>
-                  <div className="mb-3">
-                    <label htmlFor="confirmPassword" className="form-label">Confirm New Password</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      value={passwordData.confirmPassword}
-                      onChange={handlePasswordChange}
-                      required
-                    />
+                  <div className="mb-4">
+                    <label htmlFor="confirmPassword" className="form-label fw-medium">
+                      Confirm New Password
+                    </label>
+                    <div className="input-group">
+                      <span className="input-group-text bg-light border-end-0">
+                        <i className="fas fa-check-circle text-muted"></i>
+                      </span>
+                      <input
+                        type="password"
+                        className="form-control border-start-0"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        value={passwordData.confirmPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Confirm new password"
+                        required
+                        style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                      />
+                    </div>
                   </div>
-                  <div className="d-flex justify-content-end">
+                  <div className="d-flex flex-column flex-sm-row gap-2 justify-content-end mt-4">
                     <button 
                       type="button" 
-                      className="btn btn-secondary me-2" 
+                      className="btn btn-secondary w-100 w-sm-auto" 
                       onClick={() => setShowChangePasswordModal(false)}
                     >
                       Cancel
                     </button>
-                    <button type="submit" className="btn btn-primary">
+                    <button type="submit" className="btn btn-primary w-100 w-sm-auto">
+                      <i className="fas fa-save me-2"></i>
                       Update Password
                     </button>
                   </div>

@@ -14,6 +14,23 @@ const PartnerNotifications = () => {
   const [sending, setSending] = useState(false);
   const [activeTab, setActiveTab] = useState('received'); // 'received' or 'sent'
   const [unreadCount, setUnreadCount] = useState(0); // Added for unread count
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    // Check if we're on mobile
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    // Initial check
+    checkMobile();
+    
+    // Add event listener for window resize
+    window.addEventListener('resize', checkMobile);
+    
+    // Clean up
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     try {
@@ -155,6 +172,7 @@ const PartnerNotifications = () => {
     }
   };
 
+  // Base styles
   const styles = {
     container: {
       width: "100%",
@@ -456,67 +474,118 @@ const PartnerNotifications = () => {
       backgroundColor: '#1890ff',
       color: 'white',
     },
-    /* Mobile styles */
-    "@media (max-width: 768px)": {
-      container: {
-        marginLeft: 0,
-        padding: "15px",
-        width: "100%",
-      },
-      header: {
-        flexDirection: "column",
-        alignItems: "flex-start",
-        gap: "10px",
-      },
-      notificationItem: {
-        flexDirection: "column",
-        padding: "12px",
-      },
-      notificationMessage: {
-        fontSize: "14px",
-        marginBottom: "8px",
-      },
-      notificationBody: {
-        fontSize: "13px",
-      },
-      notificationTime: {
-        fontSize: "11px",
-      },
-      modal: {
-        width: '95%',
-        padding: '20px',
-      },
-      tabsContainer: {
-        overflowX: 'auto',
-        whiteSpace: 'nowrap',
-      },
-      tab: {
-        padding: '10px 16px',
-        fontSize: '14px',
-      },
-    }
   };
+
+  // Mobile styles
+  const mobileStyles = {
+    ...styles, // Inherit all styles from base
+    container: {
+      ...styles.container,
+      marginLeft: 0,
+      padding: "15px",
+      width: "100%",
+    },
+    header: {
+      ...styles.header,
+      flexDirection: "column",
+      alignItems: "stretch",
+      gap: "15px",
+    },
+    headerActions: {
+      ...styles.headerActions,
+      flexDirection: "column",
+      width: "100%",
+      gap: "10px",
+    },
+    sendButton: {
+      ...styles.sendButton,
+      width: "100%",
+      justifyContent: "center",
+      padding: "12px 16px",
+      fontSize: "14px",
+    },
+    unreadCount: {
+      ...styles.unreadCount,
+      width: "100%",
+      textAlign: "center",
+      fontSize: "14px",
+      padding: "10px",
+      backgroundColor: "#f0f7ff",
+      borderRadius: "6px",
+      color: "#1890ff",
+      fontWeight: "500",
+      boxSizing: "border-box",
+      whiteSpace: "normal",
+    },
+    notificationItem: {
+      ...styles.notificationItem,
+      flexDirection: "column",
+      padding: "12px",
+    },
+    notificationMessage: {
+      ...styles.notificationMessage,
+      fontSize: "14px",
+      marginBottom: "8px",
+    },
+    notificationBody: {
+      ...styles.notificationBody,
+      fontSize: "13px",
+    },
+    notificationTime: {
+      ...styles.notificationTime,
+      fontSize: "11px",
+    },
+    modal: {
+      ...styles.modal,
+      width: '95%',
+      padding: '20px',
+    },
+    tabsContainer: {
+      ...styles.tabsContainer,
+      overflowX: 'auto',
+      whiteSpace: 'nowrap',
+    },
+    tab: {
+      ...styles.tab,
+      padding: '10px 16px',
+      fontSize: '14px',
+    },
+    // Ensure all hover styles are available
+    tabHover: styles.tabHover,
+    tabActive: styles.tabActive,
+    tabCount: styles.tabCount,
+    tabActiveCount: styles.tabActiveCount,
+    sendButtonHover: styles.sendButtonHover,
+    cancelButtonHover: styles.cancelButtonHover,
+    sendModalButtonHover: styles.sendModalButtonHover,
+    modalCloseButtonHover: styles.modalCloseButtonHover,
+    inputFocus: styles.inputFocus,
+    textareaFocus: styles.textareaFocus,
+  };
+
+  // Apply mobile styles if on mobile
+  const appliedStyles = isMobile ? mobileStyles : styles;
 
   if (loading) {
     return (
-      <div style={styles.container}>
-        <div style={styles.header}>
+      <div style={appliedStyles.container}>
+        <div style={appliedStyles.header}>
           <h2>Partner Notifications</h2>
         </div>
-        <div style={styles.loading}>Loading notifications...</div>
+        <div style={appliedStyles.loading}>Loading notifications...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={styles.container}>
-        <div style={styles.header}>
+      <div style={appliedStyles.container}>
+        <div style={appliedStyles.header}>
           <h2>Partner Notifications</h2>
         </div>
-        <div style={styles.error}>
+        <div style={appliedStyles.error}>
           <p>{error}</p>
-          <button onClick={handleLoginRedirect} style={styles.retryButton}>
+          <button onClick={handleLoginRedirect} style={appliedStyles.retryButton}>
             Go to Login
           </button>
         </div>
@@ -525,31 +594,31 @@ const PartnerNotifications = () => {
   }
 
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
+    <div style={appliedStyles.container}>
+      <div style={appliedStyles.header}>
         <h2>Partner Notifications</h2>
-        <div style={styles.headerActions}>
+        <div style={appliedStyles.headerActions}>
           <button 
             onClick={() => setShowSendModal(true)} 
-            style={styles.sendButton}
-            onMouseOver={(e) => e.target.style.transform = styles.sendButtonHover.transform}
+            style={appliedStyles.sendButton}
+            onMouseOver={(e) => e.target.style.transform = appliedStyles.sendButtonHover.transform}
             onMouseOut={(e) => e.target.style.transform = 'none'}
           >
             <span>✉️</span> Send Notification
           </button>
-          <span style={styles.unreadCount}>
+          <span style={appliedStyles.unreadCount}>
             {notifications.length} notification{notifications.length !== 1 ? 's' : ''}
           </span>
         </div>
       </div>
 
       {/* Tabs for Received/Sent Notifications */}
-      <div style={styles.tabsContainer}>
+      <div style={appliedStyles.tabsContainer}>
         <div 
-          style={{...styles.tab, ...(activeTab === 'received' ? styles.tabActive : {})}}
+          style={{...appliedStyles.tab, ...(activeTab === 'received' ? appliedStyles.tabActive : {})}}
           onClick={() => setActiveTab('received')}
           onMouseOver={(e) => {
-            if (activeTab !== 'received') e.target.style.background = styles.tabHover.background;
+            if (activeTab !== 'received') e.target.style.background = appliedStyles.tabHover.background;
           }}
           onMouseOut={(e) => {
             if (activeTab !== 'received') e.target.style.background = 'transparent';
@@ -557,16 +626,16 @@ const PartnerNotifications = () => {
         >
           Received
           {unreadCount > 0 && (
-            <span style={{...styles.tabCount, ...(activeTab === 'received' ? styles.tabActiveCount : {})}}>
+            <span style={{...appliedStyles.tabCount, ...(activeTab === 'received' ? appliedStyles.tabActiveCount : {})}}>
               {unreadCount}
             </span>
           )}
         </div>
         <div 
-          style={{...styles.tab, ...(activeTab === 'sent' ? styles.tabActive : {})}}
+          style={{...appliedStyles.tab, ...(activeTab === 'sent' ? appliedStyles.tabActive : {})}}
           onClick={() => setActiveTab('sent')}
           onMouseOver={(e) => {
-            if (activeTab !== 'sent') e.target.style.background = styles.tabHover.background;
+            if (activeTab !== 'sent') e.target.style.background = appliedStyles.tabHover.background;
           }}
           onMouseOut={(e) => {
             if (activeTab !== 'sent') e.target.style.background = 'transparent';
@@ -577,39 +646,39 @@ const PartnerNotifications = () => {
       </div>
 
       {notifications.length > 0 ? (
-        <div style={styles.notificationList}>
+        <div style={appliedStyles.notificationList}>
           {notifications.map(notification => (
             <div 
               key={notification.id} 
               style={{
-                ...styles.notificationItem,
+                ...appliedStyles.notificationItem,
                 backgroundColor: notification.read_status === 'unread' ? '#f9f9f9' : '#fff'
               }}
             >
-              <div style={styles.notificationContent}>
-                <div style={styles.notificationMessage}>
+              <div style={appliedStyles.notificationContent}>
+                <div style={appliedStyles.notificationMessage}>
                   {notification.read_status === 'unread' && (
-                    <span style={styles.unreadIndicator}></span>
+                    <span style={appliedStyles.unreadIndicator}></span>
                   )}
                   <strong>{notification.subject}</strong>
                 </div>
-                <div style={styles.notificationBody}>
+                <div style={appliedStyles.notificationBody}>
                   {notification.body.length > 100 
                     ? `${notification.body.substring(0, 100)}...` 
                     : notification.body}
                 </div>
-                <div style={styles.notificationTime}>
+                <div style={appliedStyles.notificationTime}>
                   {new Date(notification.created_at).toLocaleString()}
                 </div>
                 {notification.status === 'failed' && (
-                  <div style={styles.failedStatus}>
+                  <div style={appliedStyles.failedStatus}>
                     Failed to deliver
                   </div>
                 )}
                 {activeTab === 'received' && (
                   <button
                     onClick={() => toggleReadStatus(notification.id, notification.read_status || 'unread')}
-                    style={styles.readStatusButton}
+                    style={appliedStyles.readStatusButton}
                   >
                     {notification.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
                   </button>
@@ -619,75 +688,75 @@ const PartnerNotifications = () => {
           ))}
         </div>
       ) : (
-        <div style={styles.noNotifications}>
-          <div style={styles.noNotificationsIcon}>📭</div>
+        <div style={appliedStyles.noNotifications}>
+          <div style={appliedStyles.noNotificationsIcon}>📭</div>
           <p>No notifications</p>
-          <p style={styles.noNotificationsText}>
+          <p style={appliedStyles.noNotificationsText}>
             You're all caught up! When you have notifications, they'll appear here.
           </p>
         </div>
       )}
 
       {showSendModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
-            <div style={styles.modalHeader}>
-              <h3 style={styles.modalTitle}>Send Notification</h3>
+        <div style={appliedStyles.modalOverlay}>
+          <div style={appliedStyles.modal}>
+            <div style={appliedStyles.modalHeader}>
+              <h3 style={appliedStyles.modalTitle}>Send Notification</h3>
               <button 
-                style={styles.modalCloseButton}
+                style={appliedStyles.modalCloseButton}
                 onClick={() => setShowSendModal(false)}
-                onMouseOver={(e) => e.target.style.color = styles.modalCloseButtonHover.color}
-                onMouseOut={(e) => e.target.style.color = styles.modalCloseButton.color}
+                onMouseOver={(e) => e.target.style.color = appliedStyles.modalCloseButtonHover.color}
+                onMouseOut={(e) => e.target.style.color = appliedStyles.modalCloseButton.color}
               >
                 ×
               </button>
             </div>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Subject:</label>
+            <div style={appliedStyles.formGroup}>
+              <label style={appliedStyles.label}>Subject:</label>
               <input 
                 type="text" 
                 value={subject} 
                 onChange={(e) => setSubject(e.target.value)} 
-                style={styles.input}
+                style={appliedStyles.input}
                 placeholder="Enter notification subject"
                 onFocus={(e) => {
-                  e.target.style.borderColor = styles.inputFocus.borderColor;
-                  e.target.style.boxShadow = styles.inputFocus.boxShadow;
+                  e.target.style.borderColor = appliedStyles.inputFocus.borderColor;
+                  e.target.style.boxShadow = appliedStyles.inputFocus.boxShadow;
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = styles.input.borderColor;
+                  e.target.style.borderColor = appliedStyles.input.borderColor;
                   e.target.style.boxShadow = 'none';
                 }}
               />
             </div>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Content:</label>
+            <div style={appliedStyles.formGroup}>
+              <label style={appliedStyles.label}>Content:</label>
               <textarea 
                 value={content} 
                 onChange={(e) => setContent(e.target.value)} 
-                style={styles.textarea}
+                style={appliedStyles.textarea}
                 placeholder="Enter notification content"
                 onFocus={(e) => {
-                  e.target.style.borderColor = styles.textareaFocus.borderColor;
-                  e.target.style.boxShadow = styles.textareaFocus.boxShadow;
+                  e.target.style.borderColor = appliedStyles.textareaFocus.borderColor;
+                  e.target.style.boxShadow = appliedStyles.textareaFocus.boxShadow;
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = styles.textarea.borderColor;
+                  e.target.style.borderColor = appliedStyles.textarea.borderColor;
                   e.target.style.boxShadow = 'none';
                 }}
               />
             </div>
-            <div style={styles.modalActions}>
+            <div style={appliedStyles.modalActions}>
               <button 
                 onClick={() => setShowSendModal(false)} 
-                style={styles.cancelButton}
+                style={appliedStyles.cancelButton}
                 onMouseOver={(e) => {
-                  e.target.style.background = styles.cancelButtonHover.background;
-                  e.target.style.borderColor = styles.cancelButtonHover.borderColor;
+                  e.target.style.background = appliedStyles.cancelButtonHover.background;
+                  e.target.style.borderColor = appliedStyles.cancelButtonHover.borderColor;
                 }}
                 onMouseOut={(e) => {
-                  e.target.style.background = styles.cancelButton.background;
-                  e.target.style.borderColor = styles.cancelButton.borderColor;
+                  e.target.style.background = appliedStyles.cancelButton.background;
+                  e.target.style.borderColor = appliedStyles.cancelButton.borderColor;
                 }}
               >
                 Cancel
@@ -695,17 +764,17 @@ const PartnerNotifications = () => {
               <button 
                 onClick={handleSend} 
                 disabled={sending} 
-                style={styles.sendModalButton}
+                style={appliedStyles.sendModalButton}
                 onMouseOver={(e) => {
                   if (!sending) {
-                    e.target.style.transform = styles.sendModalButtonHover.transform;
-                    e.target.style.boxShadow = styles.sendModalButtonHover.boxShadow;
+                    e.target.style.transform = appliedStyles.sendModalButtonHover.transform;
+                    e.target.style.boxShadow = appliedStyles.sendModalButtonHover.boxShadow;
                   }
                 }}
                 onMouseOut={(e) => {
                   if (!sending) {
                     e.target.style.transform = 'none';
-                    e.target.style.boxShadow = styles.sendModalButton.boxShadow;
+                    e.target.style.boxShadow = appliedStyles.sendModalButton.boxShadow;
                   }
                 }}
               >

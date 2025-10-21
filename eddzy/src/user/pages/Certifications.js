@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from "react";
 import "./Certifications.css";
 import jsPDF from "jspdf";
@@ -68,20 +69,29 @@ export default function Certification() {
       return;
     }
     
-    // Fetch completed courses from enroll table with program details
-    fetch(`${BASE_URL}/api/user/courses-certificate`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
-      }
-    })
-      .then(res => res.ok ? res.json() : [])
+    // Fetch completed courses from exam_results
+    fetch(`${BASE_URL}/api/exam-papers/results?email=${encodeURIComponent(user.email)}`)
+      .then(res => res.ok ? res.json() : { results: [] })
       .then(data => {
-        // Process courses to get the course name properly
-        const courses = data.map(course => ({
-          course_id: course.course_id,
-          course_name: course.course_name || course.degree_courses || "Unknown Course",
-          completed_at: course.updated_at || new Date().toISOString()
-        }));
+        // Process courses where at least one exam is completed
+        const courses = [];
+        if (data && data.results && Array.isArray(data.results)) {
+          data.results.forEach(courseGroup => {
+            // Check if any exam in this course is completed
+            const hasCompletedExam = courseGroup.exams && 
+              courseGroup.exams.some(exam => exam.status === 'completed');
+            
+            if (hasCompletedExam) {
+              courses.push({
+                course_id: courseGroup.course_id,
+                course_name: courseGroup.course_name || "Unknown Course",
+                completed_at: courseGroup.exams
+                  .filter(exam => exam.status === 'completed')
+                  .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at))[0]?.completed_at
+              });
+            }
+          });
+        }
         
         setCompletedCourses(courses);
         setLoading(false);
@@ -92,7 +102,7 @@ export default function Certification() {
       });
   }, []);
 
-  // Fetch exam results
+  // Existing exam results fetch logic remains unchanged
   useEffect(() => {
     if (activeTab === "result") {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
