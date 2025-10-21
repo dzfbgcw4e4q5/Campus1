@@ -330,14 +330,18 @@ const fetchPrograms = async () => {
     const data = await response.json();
     console.log('Programs received:', data.length); // Debug log
     
-    setPrograms(data);
+    // Filter out "On Hold" programs for user views
+    const activePrograms = data.filter(program => program.status === "Active");
+    console.log('Active programs after filtering:', activePrograms.length);
+    
+    setPrograms(activePrograms);
     
     // Check if partner has no colleges
-    if (studentReferralId && 
-        isLoggedIn && 
-        data.length === 0 && 
-        !selectedUniversity && 
-        !selectedCourse && 
+    if (studentReferralId &&
+        isLoggedIn &&
+        activePrograms.length === 0 &&
+        !selectedUniversity &&
+        !selectedCourse &&
         !selectedSpecialization) {
       setNoCollegesForPartner(true);
       
@@ -906,7 +910,7 @@ const fetchPrograms = async () => {
       fontSize: "12px",
       color: "#555",
       display: "flex",
-      flexWrap: "wrap",
+      flexWrap:"wrap",
       gap: "6px",
       justifyContent: "center",
       marginBottom: "12px",
@@ -1217,16 +1221,31 @@ const fetchPrograms = async () => {
                         </div>
                       )}
                       <div style={styles.logoContainer}>
-                        <img
-                          src={program.university_logo}
-                          alt={`${program.university_name} Logo`}
-                          style={{
-                            width: isMobile ? "72px" : "62px",
-                            height: isMobile ? "72px" : "62px",
-                            borderRadius: "50%",
-                            objectFit: "contain",
-                          }}
-                        />
+                        {program.university_logo ? (
+                          <img
+                            src={program.university_logo}
+                            alt={`${program.university_name} Logo`}
+                            style={{
+                              width: isMobile ? "72px" : "62px",
+                              height: isMobile ? "72px" : "62px",
+                              borderRadius: "50%",
+                              objectFit: "contain",
+                            }}
+                          />
+                        ) : (
+                          <div style={{ 
+                            width: "100%", 
+                            height: "100%", 
+                            display: "flex", 
+                            alignItems: "center", 
+                            justifyContent: "center",
+                            textAlign: "center",
+                            backgroundColor: "#f0f0f0",
+                            borderRadius: "50%"
+                          }}>
+                            <span style={{ color: "#999", fontSize: "12px", padding: "4px" }}>No Logo Available</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div style={styles.universityName}>
@@ -1256,7 +1275,7 @@ const fetchPrograms = async () => {
                       </div>
                     </div>
                   </div>
-                ))}
+                 ))}
               </div>
 
               {/* View More Button */}

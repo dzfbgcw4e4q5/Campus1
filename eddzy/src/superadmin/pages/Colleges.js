@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal, Pagination } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes } from "react-icons/fa";
+import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes, FaBan } from "react-icons/fa";
 import "../css/CoursesPage.css";
 import { BASE_URL } from "../../config";
 
@@ -248,6 +248,90 @@ const College = ({ setCollegesListForParent }) => {
     } catch (error) {
       console.error("Error updating status:", error);
       alert("An error occurred while updating status.");
+    }
+  };
+
+  const handleHoldCollege = async (colgId, universityName) => {
+    if (!colgId) {
+      alert("College ID is required");
+      return;
+    }
+
+    if (!window.confirm(`Are you sure you want to hold all courses for ${universityName} (${colgId})? This will make all courses from this college invisible to users.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: "On Hold" }),
+      });
+
+      if (response.ok) {
+        // Update the local state to reflect the change
+        setPrograms(programs.map(program =>
+          program.colg_id === colgId ? { ...program, status: "On Hold" } : program
+        ));
+        alert(`All courses for ${universityName} have been placed on hold`);
+      } else {
+        let errorMsg = "Failed to hold college courses";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch {
+          // If response is not JSON or has no msg, keep default errorMsg
+        }
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error holding college courses:", error);
+      alert("An error occurred while holding college courses.");
+    }
+  };
+
+  const handleUnholdCollege = async (colgId, universityName) => {
+    if (!colgId) {
+      alert("College ID is required");
+      return;
+    }
+
+    if (!window.confirm(`Are you sure you want to activate all courses for ${universityName} (${colgId})? This will make all courses from this college visible to users.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: "Active" }),
+      });
+
+      if (response.ok) {
+        // Update the local state to reflect the change
+        setPrograms(programs.map(program =>
+          program.colg_id === colgId ? { ...program, status: "Active" } : program
+        ));
+        alert(`All courses for ${universityName} have been activated`);
+      } else {
+        let errorMsg = "Failed to activate college courses";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch {
+          // If response is not JSON or has no msg, keep default errorMsg
+        }
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error activating college courses:", error);
+      alert("An error occurred while activating college courses.");
     }
   };
 
@@ -979,9 +1063,27 @@ const College = ({ setCollegesListForParent }) => {
                         variant="outline-info"
                         size="sm"
                         onClick={() => handleViewCourses(group.university_name, group.colg_id)}
+                        className="me-2"
                       >
                         <FaBook className="me-1" /> Courses
                       </Button>
+                      {group.program.status === "Active" ? (
+                        <Button
+                          variant="outline-warning"
+                          size="sm"
+                          onClick={() => handleHoldCollege(group.colg_id, group.university_name)}
+                        >
+                          <FaBan className="me-1" /> Hold
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline-success"
+                          size="sm"
+                          onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}
+                        >
+                          <FaPlayCircle className="me-1" /> Activate
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}

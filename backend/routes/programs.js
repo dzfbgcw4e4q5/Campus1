@@ -654,6 +654,38 @@ const parseSubjects = (program) => {
     });
   });
 
+  // Hold/unhold all programs for a specific college
+  router.put('/programs/college/:colg_id/hold', (req, res) => {
+    const { colg_id } = req.params;
+    const { status } = req.body;
+    
+    if (!status || !['Active', 'On Hold'].includes(status)) {
+      return res.status(400).json({ msg: 'Invalid status. Must be "Active" or "On Hold"' });
+    }
+    
+    if (!colg_id) {
+      return res.status(400).json({ msg: 'College ID is required' });
+    }
+    
+    const sql = 'UPDATE programs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE colg_id = ?';
+    db.query(sql, [status, colg_id], (err, result) => {
+      if (err) {
+        console.error('Error updating college programs:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ msg: 'No programs found for this college' });
+      }
+      
+      res.json({
+        msg: `Successfully updated ${result.affectedRows} programs to ${status}`,
+        updated_count: result.affectedRows,
+        status: status
+      });
+    });
+  });
+
   // Fetch distinct active colleges
   router.get('/colleges', (req, res) => {
     const query = `
