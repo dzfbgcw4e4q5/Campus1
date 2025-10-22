@@ -11,6 +11,8 @@ import {
   Modal,
   Spinner,
   InputGroup,
+  Tabs,
+  Tab,
 } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../css/AddProgram.css";
@@ -52,6 +54,16 @@ const AddProgram = () => {
   const [submitting, setSubmitting] = useState(false);
   const [imagePreview, setImagePreview] = useState("");
 
+  const [activeTab, setActiveTab] = useState("institutes");
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState("");
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [userForm, setUserForm] = useState({});
+  const [userFormErrors, setUserFormErrors] = useState({});
+  const [userSubmitting, setUserSubmitting] = useState(false);
+
   const schedules = ["Weekend", "Weekday", "Evening"]; // simple suggestions
   const modes = ["Online", "Offline", "Hybrid"];
 
@@ -70,9 +82,30 @@ const AddProgram = () => {
     }
   };
 
+  // Fetch users (applications)
+  const fetchUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/institue-details`);
+      if (!res.ok) throw new Error("Failed to fetch users");
+      const data = await res.json();
+      setUsers(data || []);
+      setUsersError("");
+    } catch (e) {
+      setUsersError(e.message || "Failed to load users");
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchInstitutes();
   }, []);
+
+  // Fetch users when tab is switched
+  useEffect(() => {
+    if (activeTab === "users") fetchUsers();
+  }, [activeTab]);
 
   const resetForm = () => {
     setForm({ ...emptyForm });
@@ -208,6 +241,68 @@ const AddProgram = () => {
     }
   };
 
+  // User Edit Modal logic
+  const openUserEdit = (user) => {
+    setEditingUser(user);
+    setUserForm({ ...user });
+    setUserFormErrors({});
+    setShowUserModal(true);
+  };
+  const closeUserModal = () => {
+    if (userSubmitting) return;
+    setShowUserModal(false);
+    setEditingUser(null);
+    setUserForm({});
+    setUserFormErrors({});
+  };
+  const handleUserChange = (e) => {
+    const { name, value } = e.target;
+    setUserForm((prev) => ({ ...prev, [name]: value }));
+  };
+  const validateUserForm = () => {
+    const errs = {};
+    if (!userForm.name?.trim()) errs.name = "Name required";
+    if (!userForm.email?.trim()) errs.email = "Email required";
+    if (!userForm.phone?.trim()) errs.phone = "Phone required";
+    return errs;
+  };
+  const handleUserSubmit = async (e) => {
+    e.preventDefault();
+    const errs = validateUserForm();
+    if (Object.keys(errs).length) {
+      setUserFormErrors(errs);
+      return;
+    }
+    setUserSubmitting(true);
+    try {
+      const url = `${API_BASE}/institue-details/${editingUser.id}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userForm),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setShowUserModal(false);
+      await fetchUsers();
+    } catch (e) {
+      setUserFormErrors((prev) => ({ ...prev, submit: e.message || "Failed to update" }));
+    } finally {
+      setUserSubmitting(false);
+    }
+  };
+  const handleUserDelete = async (user) => {
+    const ok = window.confirm(`Delete user: ${user.name}?`);
+    if (!ok) return;
+    try {
+      const url = `${API_BASE}/institue-details/${user.id}`;
+      const res = await fetch(url, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to delete");
+      await fetchUsers();
+    } catch (e) {
+      alert(e.message || "Delete failed");
+    }
+  };
+
   const tableEmpty = useMemo(() => !loading && (!items || items.length === 0), [loading, items]);
 
   return (
@@ -216,86 +311,152 @@ const AddProgram = () => {
         <Col lg={12}>
           <Card className="course-form-card shadow-lg border-0">
             <Card.Body className="p-4">
-              <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-                <h2 className="mb-0 fw-bold text-dark">🏫 Manage Institutes</h2>
-                <Button variant="primary" className="btn-submit px-4" onClick={openCreate}>
-                  + Add Institute
-                </Button>
-              </div>
+              <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
+                <Tab eventKey="institutes" title="Institutes">
+                  <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                    <h2 className="mb-0 fw-bold text-dark">🏫 Manage Institutes</h2>
+                    <Button variant="primary" className="btn-submit px-4" onClick={openCreate}>
+                      + Add Institute
+                    </Button>
+                  </div>
 
-              {error && (
-                <Alert variant="danger" className="mb-3">
-                  {error}
-                </Alert>
-              )}
+                  {error && (
+                    <Alert variant="danger" className="mb-3">
+                      {error}
+                    </Alert>
+                  )}
 
-              {loading ? (
-                <div className="text-center py-5">
-                  <Spinner animation="border" className="me-2" />
-                  <span>Loading...</span>
-                </div>
-              ) : tableEmpty ? (
-                <div className="text-center text-muted py-5">
-                  No institutes found. Click "Add Institute" to create one.
-                </div>
-              ) : (
-                <div className="table-responsive">
-                  <Table hover bordered responsive className="institutes-table align-middle mb-0">
-                    <thead className="table-light">
-                      <tr>
-                        <th className="text-center" style={{ width: "5%" }}>#</th>
-                        <th className="text-center" style={{ width: "10%" }}>Image</th>
-                        <th style={{ width: "20%" }}>Title</th>
-                        <th className="text-center" style={{ width: "8%" }}>Duration (hrs)</th>
-                        <th style={{ width: "10%" }}>Schedule</th>
-                        <th style={{ width: "8%" }}>Mode</th>
-                        <th className="text-end" style={{ width: "10%" }}>Price</th>
-                        <th className="text-center" style={{ width: "8%" }}>Currency</th>
-                        <th className="text-center" style={{ width: "8%" }}>Order</th>
-                        <th className="text-center" style={{ width: "13%" }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((row, idx) => (
-                        <tr key={row.id}>
-                          <td className="text-center fw-medium">{idx + 1}</td>
-                          <td className="text-center">
-                            {row.image_url ? (
-                              <img
-                                src={toAbsolute(row.image_url)}
-                                alt={row.title}
-                                className="thumb rounded"
-                                style={{ width: "50px", height: "50px", objectFit: "cover" }}
-                              />
-                            ) : (
-                              <div className="thumb placeholder bg-light d-flex align-items-center justify-content-center rounded" style={{ width: "50px", height: "50px" }}>
-                                No Image
-                              </div>
-                            )}
-                          </td>
-                          <td className="align-middle">{row.title}</td>
-                          <td className="text-center align-middle fw-medium">{row.duration_hours ?? "-"}</td>
-                          <td className="align-middle">{row.schedule}</td>
-                          <td className="text-center align-middle">{row.mode}</td>
-                          <td className="text-end align-middle fw-bold">₹{Number(row.price_amount || 0).toFixed(2)}</td>
-                          <td className="text-center align-middle">{row.currency}</td>
-                          <td className="text-center align-middle">{row.order_index ?? "-"}</td>
-                          <td className="text-center align-middle">
-                            <div className="d-flex gap-2 justify-content-center">
-                              <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openEdit(row)}>
-                                Edit
-                              </Button>
-                              <Button size="sm" variant="outline-danger" className="px-3" onClick={() => handleDelete(row)}>
-                                Delete
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
+                  {loading ? (
+                    <div className="text-center py-5">
+                      <Spinner animation="border" className="me-2" />
+                      <span>Loading...</span>
+                    </div>
+                  ) : tableEmpty ? (
+                    <div className="text-center text-muted py-5">
+                      No institutes found. Click "Add Institute" to create one.
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <Table hover bordered responsive className="institutes-table align-middle mb-0">
+                        <thead className="table-light">
+                          <tr>
+                            <th className="text-center" style={{ width: "5%" }}>#</th>
+                            <th className="text-center" style={{ width: "10%" }}>Image</th>
+                            <th style={{ width: "20%" }}>Title</th>
+                            <th className="text-center" style={{ width: "8%" }}>Duration (hrs)</th>
+                            <th style={{ width: "10%" }}>Schedule</th>
+                            <th style={{ width: "8%" }}>Mode</th>
+                            <th className="text-end" style={{ width: "10%" }}>Price</th>
+                            <th className="text-center" style={{ width: "8%" }}>Currency</th>
+                            <th className="text-center" style={{ width: "8%" }}>Order</th>
+                            <th className="text-center" style={{ width: "13%" }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {items.map((row, idx) => (
+                            <tr key={row.id}>
+                              <td className="text-center fw-medium">{idx + 1}</td>
+                              <td className="text-center">
+                                {row.image_url ? (
+                                  <img
+                                    src={toAbsolute(row.image_url)}
+                                    alt={row.title}
+                                    className="thumb rounded"
+                                    style={{ width: "50px", height: "50px", objectFit: "cover" }}
+                                  />
+                                ) : (
+                                  <div className="thumb placeholder bg-light d-flex align-items-center justify-content-center rounded" style={{ width: "50px", height: "50px" }}>
+                                    No Image
+                                  </div>
+                                )}
+                              </td>
+                              <td className="align-middle">{row.title}</td>
+                              <td className="text-center align-middle fw-medium">{row.duration_hours ?? "-"}</td>
+                              <td className="align-middle">{row.schedule}</td>
+                              <td className="text-center align-middle">{row.mode}</td>
+                              <td className="text-end align-middle fw-bold">₹{Number(row.price_amount || 0).toFixed(2)}</td>
+                              <td className="text-center align-middle">{row.currency}</td>
+                              <td className="text-center align-middle">{row.order_index ?? "-"}</td>
+                              <td className="text-center align-middle">
+                                <div className="d-flex gap-2 justify-content-center">
+                                  <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openEdit(row)}>
+                                    Edit
+                                  </Button>
+                                  <Button size="sm" variant="outline-danger" className="px-3" onClick={() => handleDelete(row)}>
+                                    Delete
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                </Tab>
+                <Tab eventKey="users" title="Users">
+                  <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                    <h2 className="mb-0 fw-bold text-dark">👥 Institute Users</h2>
+                  </div>
+                  {usersError && (
+                    <Alert variant="danger" className="mb-3">
+                      {usersError}
+                    </Alert>
+                  )}
+                  {usersLoading ? (
+                    <div className="text-center py-5">
+                      <Spinner animation="border" className="me-2" />
+                      <span>Loading...</span>
+                    </div>
+                  ) : users.length === 0 ? (
+                    <div className="text-center text-muted py-5">
+                      No users found.
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <Table hover bordered responsive className="institutes-table align-middle mb-0">
+                        <thead className="table-light">
+                          <tr>
+                            <th className="text-center" style={{ width: "5%" }}>#</th>
+                            <th style={{ width: "15%" }}>Name</th>
+                            <th style={{ width: "15%" }}>Email</th>
+                            <th style={{ width: "10%" }}>Phone</th>
+                            <th style={{ width: "15%" }}>Institute</th>
+                            <th style={{ width: "10%" }}>Current Company</th>
+                            <th style={{ width: "10%" }}>Skills</th>
+                            <th style={{ width: "10%" }}>Notice Period</th>
+                            <th className="text-center" style={{ width: "10%" }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {users.map((user, idx) => (
+                            <tr key={user.id}>
+                              <td className="text-center fw-medium">{idx + 1}</td>
+                              <td>{user.name}</td>
+                              <td>{user.email}</td>
+                              <td>{user.phone}</td>
+                              <td>{user.institute_title || "-"}</td>
+                              <td>{user.current_company || "-"}</td>
+                              <td>{user.skills || "-"}</td>
+                              <td>{user.notice_period || "-"}</td>
+                              <td className="text-center align-middle">
+                                <div className="d-flex gap-2 justify-content-center">
+                                  <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openUserEdit(user)}>
+                                    Edit
+                                  </Button>
+                                  <Button size="sm" variant="outline-danger" className="px-3" onClick={() => handleUserDelete(user)}>
+                                    Delete
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                </Tab>
+              </Tabs>
             </Card.Body>
           </Card>
         </Col>
@@ -476,6 +637,112 @@ const AddProgram = () => {
                 "Update"
               ) : (
                 "Create"
+              )}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* User Edit Modal */}
+      <Modal show={showUserModal} onHide={closeUserModal} centered size="md" className="add-program-modal">
+        <Form onSubmit={handleUserSubmit} noValidate>
+          <Modal.Header closeButton className="border-bottom-0 pb-0">
+            <Modal.Title className="fw-bold">Edit User</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-4">
+            {userFormErrors.submit && (
+              <Alert variant="danger" className="mb-3">
+                {userFormErrors.submit}
+              </Alert>
+            )}
+            <Form.Group className="mb-3">
+              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                name="name"
+                value={userForm.name || ""}
+                onChange={handleUserChange}
+                isInvalid={!!userFormErrors.name}
+                placeholder="Name"
+                className="rounded-3"
+              />
+              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.name}</Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Email <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                name="email"
+                value={userForm.email || ""}
+                onChange={handleUserChange}
+                isInvalid={!!userFormErrors.email}
+                placeholder="Email"
+                className="rounded-3"
+              />
+              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.email}</Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Phone <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                name="phone"
+                value={userForm.phone || ""}
+                onChange={handleUserChange}
+                isInvalid={!!userFormErrors.phone}
+                placeholder="Phone"
+                className="rounded-3"
+              />
+              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.phone}</Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Current Company</Form.Label>
+              <Form.Control
+                name="current_company"
+                value={userForm.current_company || ""}
+                onChange={handleUserChange}
+                placeholder="Current Company"
+                className="rounded-3"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Previous Company</Form.Label>
+              <Form.Control
+                name="previous_company"
+                value={userForm.previous_company || ""}
+                onChange={handleUserChange}
+                placeholder="Previous Company"
+                className="rounded-3"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Skills</Form.Label>
+              <Form.Control
+                name="skills"
+                value={userForm.skills || ""}
+                onChange={handleUserChange}
+                placeholder="Skills"
+                className="rounded-3"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Notice Period</Form.Label>
+              <Form.Control
+                name="notice_period"
+                value={userForm.notice_period || ""}
+                onChange={handleUserChange}
+                placeholder="Notice Period"
+                className="rounded-3"
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer className="border-top pt-3">
+            <Button variant="secondary" onClick={closeUserModal} disabled={userSubmitting} className="px-4 rounded-3">
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={userSubmitting}>
+              {userSubmitting ? (
+                <>
+                  <Spinner size="sm" className="me-2" animation="border" /> Saving...
+                </>
+              ) : (
+                "Update"
               )}
             </Button>
           </Modal.Footer>

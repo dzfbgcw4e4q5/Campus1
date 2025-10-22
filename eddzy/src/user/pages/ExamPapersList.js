@@ -170,7 +170,8 @@ function ExamPapersList() {
           return (
             <div key={paper.id} className={`exam-paper-item ${examTaken ? 'completed' : ''}`}>
               <div className="exam-paper-info">
-                <h4>{paper.title}</h4>
+                {/* Display subject name instead of title */}
+                <h4>{paper.subject || paper.title}</h4>
                 <p>{paper.description || 'No description available'}</p>
                 <div className="exam-meta">
                   <span className="exam-type">{paper.content_type === 'json' ? 'MCQ Exam' : 'Document'}</span>

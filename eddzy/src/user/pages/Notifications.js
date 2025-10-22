@@ -1,3 +1,4 @@
+// File: ./user/pages/Notifications.js
 import React, { useEffect, useMemo, useState } from "react";
 import { BASE_URL } from "../../config";
 
@@ -23,27 +24,12 @@ export default function Notifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [markingAsUnread, setMarkingAsUnread] = useState(false);
-  const [showMobileDetail, setShowMobileDetail] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  const [programAdmins, setProgramAdmins] = useState([]);
+  const [selectedAdminEmails, setSelectedAdminEmails] = useState([]);
 
-  // Check if mobile view
-  const isMobile = viewportWidth <= 768;
-
-  // Update viewport width on resize
+  // Fetch user details and enrolled programs on mount
   useEffect(() => {
-    const handleResize = () => {
-      setViewportWidth(window.innerWidth);
-      if (window.innerWidth > 768) {
-        setShowMobileDetail(false);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Fetch user details on mount
-  useEffect(() => {
-    const fetchUser = async () => {
+    const fetchUserAndPrograms = async () => {
       try {
         // Try to get email from localStorage first
         let email = "";
@@ -56,50 +42,70 @@ export default function Notifications() {
         } catch {}
         if (!email) {
           setUser(null);
+          setProgramAdmins([]);
           return;
         }
-        // Fetch user details from backend
+        // Fetch user details
         const res = await fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(email)}`);
         if (!res.ok) {
           setUser(null);
+          setProgramAdmins([]);
           return;
         }
         const data = await res.json();
         setUser(data);
-        console.log("User details:", data);
 
-        // Fetch colg_id from enroll table using email
-        let colg_id = "";
-        try {
-          const enrollRes = await fetch(`${BASE_URL}/api/enroll?email=${encodeURIComponent(email)}`);
-          if (enrollRes.ok) {
-            const enrollData = await enrollRes.json();
-            // If multiple enrollments, pick the first with a colg_id
-            if (Array.isArray(enrollData) && enrollData.length > 0) {
-              const found = enrollData.find(e => e.colg_id) || enrollData[0];
-              colg_id = found.colg_id || "";
-            }
-          }
-        } catch {}
-        // Fetch admin for user's college if colg_id exists
-        if (colg_id) {
-          try {
-            const adminRes = await fetch(`${BASE_URL}/api/admin-email?colg_id=${encodeURIComponent(colg_id)}`);
-            if (adminRes.ok) {
-              const adminData = await adminRes.json();
-              setColgAdmin(adminData);
-              setAdmins([adminData]); // Only show this admin in dropdown
-              setSelectedAdmin(adminData.email);
-            }
-          } catch (e) {
-            // Ignore admin fetch error
-          }
+        // Fetch enrollments (courses/programs)
+        const enrollRes = await fetch(`${BASE_URL}/api/enroll?email=${encodeURIComponent(email)}`);
+        let enrollData = [];
+        if (enrollRes.ok) {
+          enrollData = await enrollRes.json();
+        }
+        // Log all enrollments/courses for debugging
+        console.log("User enrollments/courses:", enrollData);
+
+        // For each enrollment, fetch admin email using colg_id
+        const adminPromises = (enrollData || []).map(async (enroll) => {
+          if (!enroll.colg_id) return null;
+          // Log program details before fetching admin
+          console.log(`Fetching admin for program:`, {
+            programName: enroll.program_name || enroll.program || enroll.colg_id,
+            colg_id: enroll.colg_id
+          });
+          // Fetch admin for this colg_id
+          const adminRes = await fetch(`${BASE_URL}/api/admin-email?colg_id=${encodeURIComponent(enroll.colg_id)}`);
+          if (!adminRes.ok) return null;
+          const adminData = await adminRes.json();
+          // Log mapping of program to admin
+          console.log(`Program "${enroll.program_name || enroll.program || enroll.colg_id}" (colg_id: ${enroll.colg_id}) admin:`, adminData);
+          return {
+            programName: enroll.program_name || enroll.program || enroll.colg_id,
+            adminEmail: adminData.email,
+            adminName: adminData.name || "Admin"
+          };
+        });
+        // Remove duplicate admin emails
+        const adminsRawList = (await Promise.all(adminPromises)).filter(Boolean);
+        const seenEmails = new Set();
+        const adminsList = adminsRawList.filter(a => {
+          if (seenEmails.has(a.adminEmail)) return false;
+          seenEmails.add(a.adminEmail);
+          return true;
+        });
+        setProgramAdmins(adminsList);
+
+        // If only one admin, select it by default
+        if (adminsList.length === 1) {
+          setSelectedAdminEmails([adminsList[0].adminEmail]);
+        } else {
+          setSelectedAdminEmails([]);
         }
       } catch {
         setUser(null);
+        setProgramAdmins([]);
       }
     };
-    fetchUser();
+    fetchUserAndPrograms();
   }, []);
 
   // If no colgAdmin, fallback to all admins (for non-college users)
@@ -384,12 +390,16 @@ export default function Notifications() {
     }
   };
 
-  // Compose: send notification to selected admin (send to admin notification, not user notification)
+  // Compose: send notification to selected admins
   const canSend =
-    (user?.username || senderName.trim()) && // Ensure user name is present (readonly field)
+    (user?.username || senderName.trim()) &&
     subject.trim() &&
     body.trim() &&
-    selectedAdmin;
+    (
+      (programAdmins.length === 1 && selectedAdminEmails.length === 1) ||
+      (programAdmins.length > 1 && selectedAdminEmails.length > 0)
+    );
+
   const handleSend = async () => {
     if (!canSend) return;
     setSendStatus(null);
@@ -399,15 +409,21 @@ export default function Notifications() {
         setSendStatus({ error: true, message: "User email not found. Please login." });
         return;
       }
-      // Find selected admin object to get name/email
-      const adminObj = admins.find(a => a.email === selectedAdmin);
-      const recipientName = adminObj?.name || "Admin";
-      const recipientEmail = adminObj?.email || selectedAdmin;
-      // Use 'message' field for backend compatibility
+      // Prepare recipients array
+      const recipients = programAdmins
+        .filter(a => selectedAdminEmails.includes(a.adminEmail))
+        .map(a => ({
+          email: a.adminEmail,
+          name: a.adminName
+        }));
+      if (recipients.length === 0) {
+        setSendStatus({ error: true, message: "Please select at least one admin." });
+        return;
+      }
       const payload = {
-        recipients: [{ email: recipientEmail, name: recipientName }],
+        recipients,
         subject: subject.trim(),
-        message: body.trim(), // <-- use 'message' not 'body'
+        message: body.trim(),
         sender: user?.username || senderName.trim() || userEmail,
       };
       const res = await fetch(`${BASE_URL}/api/send-user-notification`, {
@@ -419,44 +435,16 @@ export default function Notifications() {
         const err = await res.json();
         throw new Error(err.msg || "Failed to send notification");
       }
-      
-      // Clear form fields
       setSenderName("");
       setSubject("");
       setBody("");
-      
-      // Show success message
       setSendStatus({ error: false, message: "Message sent successfully!" });
-      
-      // Refresh sent notifications to show the new message
       await fetchSentNotifications();
-      
-      // Switch to sent tab after sending
       setActiveTab("sent");
-      
-      // Clear success message after 3 seconds
       setTimeout(() => setSendStatus(null), 3000);
-      
     } catch (e) {
       setSendStatus({ error: true, message: e.message || "Failed to send notification" });
     }
-  };
-
-  // Handle mobile notification click
-  const handleMobileNotificationClick = (id) => {
-    setSelectedId(id);
-    setShowMobileDetail(true);
-  };
-
-  // Handle mobile sent notification click
-  const handleMobileSentClick = (id) => {
-    setSelectedSentId(id);
-    setShowMobileDetail(true);
-  };
-
-  // Close mobile detail view
-  const closeMobileDetail = () => {
-    setShowMobileDetail(false);
   };
 
   // Derived inbox list
@@ -477,29 +465,26 @@ export default function Notifications() {
       setSelectedSentId(sentList[0]?.id ?? null);
       setSelectedId(null);
     }
-    setShowMobileDetail(false);
   }, [activeTab, list, sentList]);
 
-  // Styles
+  // Styles (unchanged)
   const styles = {
     container: {
       maxWidth: '1200px',
       margin: '0 auto',
-      padding: isMobile ? '10px' : '20px',
-      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+      padding: '20px',
+      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif'",
     },
     header: {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: isMobile ? '15px' : '20px',
+      marginBottom: '20px',
       paddingBottom: '10px',
-      borderBottom: '1px solid #eaeaea',
-      flexDirection: isMobile ? 'column' : 'row',
-      gap: isMobile ? '10px' : '0'
+      borderBottom: '1px solid #eaeaea'
     },
     title: {
-      fontSize: isMobile ? '24px' : '28px',
+      fontSize: '28px',
       fontWeight: '600',
       color: '#2c3e50',
       margin: 0
@@ -510,26 +495,23 @@ export default function Notifications() {
       padding: '6px 12px',
       borderRadius: '20px',
       fontSize: '14px',
-      fontWeight: '500',
-      display: 'none' // Hide on both mobile and web
+      fontWeight: '500'
     },
     tabs: {
       display: 'flex',
       borderBottom: '1px solid #dee2e6',
-      marginBottom: '20px',
-      overflowX: isMobile ? 'auto' : 'visible'
+      marginBottom: '20px'
     },
     tab: {
-      padding: isMobile ? '10px 15px' : '12px 20px',
+      padding: '12px 20px',
       cursor: 'pointer',
       border: 'none',
       background: 'none',
-      fontSize: isMobile ? '14px' : '16px',
+      fontSize: '16px',
       fontWeight: '500',
       color: '#6c757d',
       borderBottom: '2px solid transparent',
-      transition: 'all 0.3s ease',
-      whiteSpace: 'nowrap'
+      transition: 'all 0.3s ease'
     },
     activeTab: {
       color: '#3498db',
@@ -551,7 +533,7 @@ export default function Notifications() {
     },
     cardTitle: {
       margin: 0,
-      fontSize: isMobile ? '16px' : '18px',
+      fontSize: '18px',
       fontWeight: '600'
     },
     badge: {
@@ -562,11 +544,11 @@ export default function Notifications() {
       fontSize: '12px'
     },
     listContainer: {
-      maxHeight: isMobile ? '60vh' : '500px',
+      maxHeight: '500px',
       overflowY: 'auto'
     },
     listItem: {
-      padding: isMobile ? '12px' : '15px',
+      padding: '15px',
       borderBottom: '1px solid #f1f1f1',
       cursor: 'pointer',
       transition: 'background-color 0.2s',
@@ -594,7 +576,7 @@ export default function Notifications() {
       color: '#2c3e50'
     },
     date: {
-      fontSize: isMobile ? '11px' : '12px',
+      fontSize: '12px',
       color: '#6c757d'
     },
     subject: {
@@ -604,7 +586,7 @@ export default function Notifications() {
     },
     snippet: {
       color: '#6c757d',
-      fontSize: isMobile ? '13px' : '14px',
+      fontSize: '14px',
       marginTop: '5px',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
@@ -618,11 +600,11 @@ export default function Notifications() {
       fontSize: '12px'
     },
     detailContainer: {
-      padding: isMobile ? '15px' : '20px',
-      minHeight: isMobile ? 'auto' : '500px'
+      padding: '20px',
+      minHeight: '500px'
     },
     detailTitle: {
-      fontSize: isMobile ? '18px' : '22px',
+      fontSize: '22px',
       fontWeight: '600',
       color: '#2c3e50',
       marginBottom: '10px'
@@ -636,7 +618,7 @@ export default function Notifications() {
       marginBottom: '4px'
     },
     metaValue: {
-      fontSize: isMobile ? '13px' : '14px',
+      fontSize: '14px',
       color: '#2c3e50'
     },
     statusSuccess: {
@@ -746,11 +728,11 @@ export default function Notifications() {
     },
     emptyState: {
       textAlign: 'center',
-      padding: isMobile ? '30px 15px' : '40px 20px',
+      padding: '40px 20px',
       color: '#6c757d'
     },
     emptyStateIcon: {
-      fontSize: isMobile ? '36px' : '48px',
+      fontSize: '48px',
       color: '#dee2e6',
       marginBottom: '15px'
     },
@@ -759,7 +741,7 @@ export default function Notifications() {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: isMobile ? '30px 15px' : '40px 20px'
+      padding: '40px 20px'
     },
     spinner: {
       width: '40px',
@@ -818,13 +800,12 @@ export default function Notifications() {
     buttonContainer: {
       display: 'flex',
       gap: '10px',
-      marginTop: '20px',
-      flexDirection: isMobile ? 'column' : 'row'
+      marginTop: '20px'
     },
     composeContainer: {
       backgroundColor: '#f8f9fa',
       borderRadius: '12px',
-      padding: isMobile ? '20px' : '30px',
+      padding: '30px',
       boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
     },
     composeHeader: {
@@ -832,7 +813,7 @@ export default function Notifications() {
       marginBottom: '30px'
     },
     composeTitle: {
-      fontSize: isMobile ? '20px' : '24px',
+      fontSize: '24px',
       fontWeight: '600',
       color: '#2c3e50',
       margin: '0 0 8px 0'
@@ -864,45 +845,6 @@ export default function Notifications() {
     },
     failedIcon: {
       backgroundColor: '#dc3545'
-    },
-    // Mobile specific styles
-    mobileDetailOverlay: {
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1000,
-      padding: '10px'
-    },
-    mobileDetailContent: {
-      backgroundColor: '#fff',
-      borderRadius: '12px',
-      padding: '20px',
-      maxWidth: '100%',
-      maxHeight: '90vh',
-      overflowY: 'auto',
-      width: '100%',
-      position: 'relative'
-    },
-    mobileDetailCloseButton: {
-      position: 'absolute',
-      top: '10px',
-      right: '10px',
-      background: 'none',
-      border: 'none',
-      fontSize: '24px',
-      cursor: 'pointer',
-      color: '#6b7280',
-      zIndex: 10
-    },
-    mobileDetailHeader: {
-      paddingRight: '40px', // Add padding to prevent overlap with close button
-      marginBottom: '15px'
     }
   };
 
@@ -910,7 +852,6 @@ export default function Notifications() {
     <div style={styles.container}>
       <div style={styles.header}>
         <h2 style={styles.title}>Notifications</h2>
-        {/* Hide user badge on both mobile and web */}
         <span style={styles.userBadge}>
           {user?.username
             ? `Welcome, ${user.username} (${user.email})`
@@ -948,9 +889,9 @@ export default function Notifications() {
             <span style={styles.badge}>{unreadCount} unread</span>
           </div>
           
-          {isMobile ? (
-            // Mobile layout for Inbox
-            <div>
+          <div className="row g-0">
+            {/* List */}
+            <div className="col-md-5 border-end">
               <div style={styles.listContainer}>
                 {loading ? (
                   <div style={styles.loadingState}>
@@ -983,7 +924,7 @@ export default function Notifications() {
                         }}
                         onMouseEnter={() => setHoveredId(n.id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        onClick={() => handleMobileNotificationClick(n.id)}
+                        onClick={() => setSelectedId(n.id)}
                       >
                         <div style={{display: 'flex', justifyContent: 'space-between'}}>
                           <div style={{...styles.senderName, fontWeight: !n.read ? 'bold' : '600'}}>
@@ -1008,181 +949,118 @@ export default function Notifications() {
                 )}
               </div>
             </div>
-          ) : (
-            // Desktop layout for Inbox
-            <div className="row g-0">
-              {/* List */}
-              <div className="col-md-5 border-end">
-                <div style={styles.listContainer}>
-                  {loading ? (
-                    <div style={styles.loadingState}>
-                      <div style={styles.spinner}></div>
-                      <p>Loading notifications...</p>
+            
+            {/* Detail */}
+            <div className="col-md-7">
+              <div style={styles.detailContainer}>
+                {!selected ? (
+                  <div style={styles.emptyState}>
+                    <div style={styles.emptyStateIcon}>
+                      <i className="fas fa-envelope-open"></i>
                     </div>
-                  ) : list.length === 0 ? (
-                    <div style={styles.emptyState}>
-                      <div style={styles.emptyStateIcon}>
-                        <i className="fas fa-inbox"></i>
+                    <p>Select a message to view.</p>
+                  </div>
+                ) : (
+                  <div>
+                    {/* Status message for mark as read/unread */}
+                    {sendStatus && (
+                      <div style={{
+                        ...styles.alert,
+                        ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
+                      }}>
+                        {sendStatus.message}
                       </div>
-                      <p>No messages.</p>
+                    )}
+                    
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                      <h4 style={styles.detailTitle}>
+                        {!selected.read && <span style={styles.unreadIndicator}></span>}
+                        {selected.subject}
+                      </h4>
+                      <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
                     </div>
-                  ) : (
-                    list.map((n) => {
-                      const isActive = n.id === selectedId;
-                      const isHover = n.id === hoveredId;
-                      const fromDisplay = n.senderName;
-                      const when = new Date(n.when).toLocaleString();
-                      
-                      return (
-                        <button
-                          key={n.id}
-                          style={{
-                            ...styles.listItem,
-                            ...(isActive ? styles.listItemActive : {}),
-                            ...(isHover ? styles.listItemHover : {}),
-                            ...(n.status === 'failed' ? styles.listItemFailed : {}),
-                            ...(!n.read ? styles.listItemUnread : {})
-                          }}
-                          onMouseEnter={() => setHoveredId(n.id)}
-                          onMouseLeave={() => setHoveredId(null)}
-                          onClick={() => setSelectedId(n.id)}
-                        >
-                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                            <div style={{...styles.senderName, fontWeight: !n.read ? 'bold' : '600'}}>
-                              {!n.read && <span style={styles.unreadIndicator}></span>}
-                              {fromDisplay}
-                            </div>
-                            <div style={styles.date}>{when}</div>
-                          </div>
-                          <div style={{...styles.subject, fontWeight: !n.read ? 'bold' : '600'}}>{n.subject}</div>
-                          <div style={styles.snippet}>{n.body}</div>
-                          
-                          {/* Status indicator */}
-                          {n.status === 'failed' && (
-                            <div style={styles.statusIndicator}>
-                              <i className="fas fa-exclamation-circle me-1"></i>
-                              <span>Failed to deliver</span>
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-              
-              {/* Detail */}
-              <div className="col-md-7">
-                <div style={styles.detailContainer}>
-                  {!selected ? (
-                    <div style={styles.emptyState}>
-                      <div style={styles.emptyStateIcon}>
-                        <i className="fas fa-envelope-open"></i>
+                    
+                    <div style={styles.detailMeta}>
+                      <div style={styles.metaLabel}>Sender</div>
+                      <div style={styles.metaValue}>{selected.senderName}</div>
+                    </div>
+                    
+                    {/* Status information */}
+                    <div style={styles.detailMeta}>
+                      <div style={styles.metaLabel}>Status</div>
+                      <div style={{
+                        ...styles.metaValue,
+                        ...(selected.status === 'sent' ? styles.statusSuccess : 
+                           selected.status === 'failed' ? styles.statusFailed : 
+                           styles.statusPending)
+                      }}>
+                        {selected.status === 'sent' ? 'Delivered' : 
+                         selected.status === 'failed' ? 'Failed to deliver' : 
+                         'Pending delivery'}
                       </div>
-                      <p>Select a message to view.</p>
-                    </div>
-                  ) : (
-                    <div>
-                      {/* Status message for mark as read/unread */}
-                      {sendStatus && (
-                        <div style={{
-                          ...styles.alert,
-                          ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
-                        }}>
-                          {sendStatus.message}
+                      {selected.sentAt && (
+                        <div style={{fontSize: '12px', color: '#6c757d'}}>
+                          Sent at: {new Date(selected.sentAt).toLocaleString()}
                         </div>
                       )}
-                      
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                        <h4 style={styles.detailTitle}>
-                          {!selected.read && <span style={styles.unreadIndicator}></span>}
-                          {selected.subject}
-                        </h4>
-                        <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
-                      </div>
-                      
-                      <div style={styles.detailMeta}>
-                        <div style={styles.metaLabel}>Sender</div>
-                        <div style={styles.metaValue}>{selected.senderName}</div>
-                      </div>
-                      
-                      {/* Status information */}
-                      <div style={styles.detailMeta}>
-                        <div style={styles.metaLabel}>Status</div>
-                        <div style={{
-                          ...styles.metaValue,
-                          ...(selected.status === 'sent' ? styles.statusSuccess : 
-                             selected.status === 'failed' ? styles.statusFailed : 
-                             styles.statusPending)
-                        }}>
-                          {selected.status === 'sent' ? 'Delivered' : 
-                           selected.status === 'failed' ? 'Failed to deliver' : 
-                           'Pending delivery'}
-                        </div>
-                        {selected.sentAt && (
-                          <div style={{fontSize: '12px', color: '#6c757d'}}>
-                            Sent at: {new Date(selected.sentAt).toLocaleString()}
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div style={styles.messageBody}>
-                        <p style={{margin: 0}}>{selected.body}</p>
-                      </div>
-                      
-                      {/* Buttons container */}
-                      <div style={styles.buttonContainer}>
-                        {/* Mark as Read/Unread button */}
-                        {!selected.read ? (
-                          <button
-                            style={{
-                              ...styles.markAsReadButton,
-                              ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
-                            }}
-                            onClick={() => markAsRead(selected.id)}
-                            disabled={markingAsRead}
-                          >
-                            {markingAsRead ? (
-                              <>
-                                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                Marking as read...
-                              </>
-                            ) : (
-                              <>
-                                <i className="fas fa-check-circle me-2"></i>
-                                Mark as Read
-                              </>
-                            )}
-                          </button>
-                        ) : (
-                          <button
-                            style={{
-                              ...styles.markAsUnreadButton,
-                              ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
-                            }}
-                            onClick={() => markAsUnread(selected.id)}
-                            disabled={markingAsUnread}
-                          >
-                            {markingAsUnread ? (
-                              <>
-                                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                Marking as unread...
-                              </>
-                            ) : (
-                              <>
-                                <i className="fas fa-envelope me-2"></i>
-                                Mark as Unread
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
                     </div>
-                  )}
-                </div>
+                    
+                    <div style={styles.messageBody}>
+                      <p style={{margin: 0}}>{selected.body}</p>
+                    </div>
+                    
+                    {/* Buttons container */}
+                    <div style={styles.buttonContainer}>
+                      {/* Mark as Read/Unread button */}
+                      {!selected.read ? (
+                        <button
+                          style={{
+                            ...styles.markAsReadButton,
+                            ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
+                          }}
+                          onClick={() => markAsRead(selected.id)}
+                          disabled={markingAsRead}
+                        >
+                          {markingAsRead ? (
+                            <>
+                              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                              Marking as read...
+                            </>
+                          ) : (
+                            <>
+                              <i className="fas fa-check-circle me-2"></i>
+                              Mark as Read
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          style={{
+                            ...styles.markAsUnreadButton,
+                            ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
+                          }}
+                          onClick={() => markAsUnread(selected.id)}
+                          disabled={markingAsUnread}
+                        >
+                          {markingAsUnread ? (
+                            <>
+                              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                              Marking as unread...
+                            </>
+                          ) : (
+                            <>
+                              <i className="fas fa-envelope me-2"></i>
+                              Mark as Unread
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       ) : activeTab === "sent" ? (
         // Two-pane layout for Sent
@@ -1192,9 +1070,9 @@ export default function Notifications() {
             <span style={styles.badge}>{sentList.length} messages</span>
           </div>
           
-          {isMobile ? (
-            // Mobile layout for Sent
-            <div>
+          <div className="row g-0">
+            {/* List */}
+            <div className="col-md-5 border-end">
               <div style={styles.listContainer}>
                 {sentLoading ? (
                   <div style={styles.loadingState}>
@@ -1224,7 +1102,7 @@ export default function Notifications() {
                         }}
                         onMouseEnter={() => setHoveredSentId(n.id)}
                         onMouseLeave={() => setHoveredSentId(null)}
-                        onClick={() => handleMobileSentClick(n.id)}
+                        onClick={() => setSelectedSentId(n.id)}
                       >
                         <div style={{display: 'flex', justifyContent: 'space-between'}}>
                           <div style={styles.senderName}>{n.subject}</div>
@@ -1251,112 +1129,50 @@ export default function Notifications() {
                 )}
               </div>
             </div>
-          ) : (
-            // Desktop layout for Sent
-            <div className="row g-0">
-              {/* List */}
-              <div className="col-md-5 border-end">
-                <div style={styles.listContainer}>
-                  {sentLoading ? (
-                    <div style={styles.loadingState}>
-                      <div style={styles.spinner}></div>
-                      <p>Loading sent messages...</p>
+            
+            {/* Detail */}
+            <div className="col-md-7">
+              <div style={styles.detailContainer}>
+                {!selectedSent ? (
+                  <div style={styles.emptyState}>
+                    <div style={styles.emptyStateIcon}>
+                      <i className="fas fa-envelope-open"></i>
                     </div>
-                  ) : sentList.length === 0 ? (
-                    <div style={styles.emptyState}>
-                      <div style={styles.emptyStateIcon}>
-                        <i className="fas fa-paper-plane"></i>
-                      </div>
-                      <p>No sent messages.</p>
+                    <p>Select a message to view.</p>
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
+                      <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
+                      <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
                     </div>
-                  ) : (
-                    sentList.map((n) => {
-                      const isActive = n.id === selectedSentId;
-                      const isHover = n.id === hoveredSentId;
-                      const when = new Date(n.when).toLocaleString();
-                      
-                      return (
-                        <button
-                          key={n.id}
-                          style={{
-                            ...styles.listItem,
-                            ...(isActive ? styles.listItemActive : {}),
-                            ...(isHover ? styles.listItemHover : {})
-                          }}
-                          onMouseEnter={() => setHoveredSentId(n.id)}
-                          onMouseLeave={() => setHoveredSentId(null)}
-                          onClick={() => setSelectedSentId(n.id)}
-                        >
-                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                            <div style={styles.senderName}>{n.subject}</div>
-                            <div style={styles.date}>{when}</div>
-                          </div>
-                          <div style={styles.snippet}>{n.body}</div>
-                          
-                          {/* Status indicator */}
-                          <div style={styles.recipientStats}>
-                            <div style={styles.statItem}>
-                              <span style={{...styles.statIcon, ...styles.successIcon}}></span>
-                              <span>{n.sentCount || 0} sent</span>
-                            </div>
-                            {n.failedCount > 0 && (
-                              <div style={styles.statItem}>
-                                <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
-                                <span>{n.failedCount} failed</span>
-                              </div>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-              
-              {/* Detail */}
-              <div className="col-md-7">
-                <div style={styles.detailContainer}>
-                  {!selectedSent ? (
-                    <div style={styles.emptyState}>
-                      <div style={styles.emptyStateIcon}>
-                        <i className="fas fa-envelope-open"></i>
-                      </div>
-                      <p>Select a message to view.</p>
+                    
+                    <div style={styles.detailMeta}>
+                      <div style={styles.metaLabel}>Message</div>
                     </div>
-                  ) : (
-                    <div>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                        <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
-                        <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
+                    
+                    <div style={styles.messageBody}>
+                      <p style={{margin: 0}}>{selectedSent.body}</p>
+                    </div>
+                    
+                    {/* Recipient stats */}
+                    <div style={styles.recipientStats}>
+                      <div style={styles.statItem}>
+                        <span style={{...styles.statIcon, ...styles.successIcon}}></span>
+                        <span>{selectedSent.sentCount || 0} sent</span>
                       </div>
-                      
-                      <div style={styles.detailMeta}>
-                        <div style={styles.metaLabel}>Message</div>
-                      </div>
-                      
-                      <div style={styles.messageBody}>
-                        <p style={{margin: 0}}>{selectedSent.body}</p>
-                      </div>
-                      
-                      {/* Recipient stats */}
-                      <div style={styles.recipientStats}>
+                      {selectedSent.failedCount > 0 && (
                         <div style={styles.statItem}>
-                          <span style={{...styles.statIcon, ...styles.successIcon}}></span>
-                          <span>{selectedSent.sentCount || 0} sent</span>
+                          <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
+                          <span>{selectedSent.failedCount} failed</span>
                         </div>
-                        {selectedSent.failedCount > 0 && (
-                          <div style={styles.statItem}>
-                            <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
-                            <span>{selectedSent.failedCount} failed</span>
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       ) : (
         // Compose Tab with improved styling
@@ -1365,7 +1181,6 @@ export default function Notifications() {
             <h3 style={styles.composeTitle}>Contact Admin</h3>
             <p style={styles.composeSubtitle}>Send a message to the administrator</p>
           </div>
-          
           <form>
             <div style={styles.formGroup}>
               <label style={styles.formLabel}>Your Name</label>
@@ -1374,30 +1189,51 @@ export default function Notifications() {
                 style={styles.formControl}
                 placeholder="Enter your name"
                 value={user?.username || ""}
-                disabled // User cannot change their name
+                disabled
                 readOnly
               />
             </div>
-            
             <div style={styles.formGroup}>
               <label style={styles.formLabel}>To Admin</label>
-              <select
-                style={styles.formSelect}
-                value={selectedAdmin}
-                onChange={(e) => setSelectedAdmin(e.target.value)}
-                disabled={admins.length === 1} // If only one admin, disable dropdown
-              >
-                {admins.length === 0 && <option value="">No admins found</option>}
-                {admins.map((admin) => (
-                  <option key={admin.email} value={admin.email}>
-                    {admin.name
-                      ? `${admin.name} (${admin.email})`
-                      : admin.email}
-                  </option>
-                ))}
-              </select>
+              {programAdmins.length === 1 ? (
+                <input
+                  type="text"
+                  style={styles.formControl}
+                  value={`${programAdmins[0].programName} (${programAdmins[0].adminEmail})`}
+                  disabled
+                  readOnly
+                />
+              ) : programAdmins.length > 1 ? (
+                <div>
+                  {programAdmins.map((admin, idx) => (
+                    <label key={admin.adminEmail} style={{display: 'block', marginBottom: '8px'}}>
+                      <input
+                        type="checkbox"
+                        checked={selectedAdminEmails.includes(admin.adminEmail)}
+                        onChange={e => {
+                          if (e.target.checked) {
+                            setSelectedAdminEmails(prev => [...prev, admin.adminEmail]);
+                          } else {
+                            setSelectedAdminEmails(prev => prev.filter(email => email !== admin.adminEmail));
+                          }
+                        }}
+                        style={{marginRight: '8px'}}
+                      />
+                      <span style={{fontWeight: '500'}}>{admin.programName}</span>
+                      <span style={{marginLeft: '8px', color: '#495057'}}>{admin.adminEmail}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  style={styles.formControl}
+                  value="No admins found"
+                  disabled
+                  readOnly
+                />
+              )}
             </div>
-            
             <div style={styles.formGroup}>
               <label style={styles.formLabel}>Subject</label>
               <input
@@ -1408,7 +1244,6 @@ export default function Notifications() {
                 onChange={(e) => setSubject(e.target.value)}
               />
             </div>
-            
             <div style={styles.formGroup}>
               <label style={styles.formLabel}>Message</label>
               <textarea
@@ -1418,7 +1253,6 @@ export default function Notifications() {
                 onChange={(e) => setBody(e.target.value)}
               ></textarea>
             </div>
-            
             {sendStatus && (
               <div style={{
                 ...styles.alert,
@@ -1427,7 +1261,6 @@ export default function Notifications() {
                 {sendStatus.message}
               </div>
             )}
-            
             <div style={{textAlign: 'center'}}>
               <button
                 type="button"
@@ -1444,147 +1277,6 @@ export default function Notifications() {
               </button>
             </div>
           </form>
-        </div>
-      )}
-      
-      {/* Mobile Detail Modal */}
-      {isMobile && showMobileDetail && (
-        <div style={styles.mobileDetailOverlay} onClick={closeMobileDetail}>
-          <div style={styles.mobileDetailContent} onClick={(e) => e.stopPropagation()}>
-            <button style={styles.mobileDetailCloseButton} onClick={closeMobileDetail}>&times;</button>
-            
-            {activeTab === "inbox" && selected ? (
-              <div>
-                {/* Status message for mark as read/unread */}
-                {sendStatus && (
-                  <div style={{
-                    ...styles.alert,
-                    ...(sendStatus.error ? styles.alertDanger : styles.alertSuccess)
-                  }}>
-                    {sendStatus.message}
-                  </div>
-                )}
-                
-                <div style={styles.mobileDetailHeader}>
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                    <h4 style={styles.detailTitle}>
-                      {!selected.read && <span style={styles.unreadIndicator}></span>}
-                      {selected.subject}
-                    </h4>
-                    <div style={styles.date}>{new Date(selected.when).toLocaleString()}</div>
-                  </div>
-                </div>
-                
-                <div style={styles.detailMeta}>
-                  <div style={styles.metaLabel}>Sender</div>
-                  <div style={styles.metaValue}>{selected.senderName}</div>
-                </div>
-                
-                {/* Status information */}
-                <div style={styles.detailMeta}>
-                  <div style={styles.metaLabel}>Status</div>
-                  <div style={{
-                    ...styles.metaValue,
-                    ...(selected.status === 'sent' ? styles.statusSuccess : 
-                       selected.status === 'failed' ? styles.statusFailed : 
-                       styles.statusPending)
-                  }}>
-                    {selected.status === 'sent' ? 'Delivered' : 
-                     selected.status === 'failed' ? 'Failed to deliver' : 
-                     'Pending delivery'}
-                  </div>
-                  {selected.sentAt && (
-                    <div style={{fontSize: '12px', color: '#6c757d'}}>
-                      Sent at: {new Date(selected.sentAt).toLocaleString()}
-                    </div>
-                  )}
-                </div>
-                
-                <div style={styles.messageBody}>
-                  <p style={{margin: 0}}>{selected.body}</p>
-                </div>
-                
-                {/* Buttons container */}
-                <div style={styles.buttonContainer}>
-                  {/* Mark as Read/Unread button */}
-                  {!selected.read ? (
-                    <button
-                      style={{
-                        ...styles.markAsReadButton,
-                        ...(markingAsRead ? styles.markAsReadButtonDisabled : {})
-                      }}
-                      onClick={() => markAsRead(selected.id)}
-                      disabled={markingAsRead}
-                    >
-                      {markingAsRead ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                          Marking as read...
-                        </>
-                      ) : (
-                        <>
-                          <i className="fas fa-check-circle me-2"></i>
-                          Mark as Read
-                        </>
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      style={{
-                        ...styles.markAsUnreadButton,
-                        ...(markingAsUnread ? styles.markAsUnreadButtonDisabled : {})
-                      }}
-                      onClick={() => markAsUnread(selected.id)}
-                      disabled={markingAsUnread}
-                    >
-                      {markingAsUnread ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                          Marking as unread...
-                        </>
-                      ) : (
-                        <>
-                          <i className="fas fa-envelope me-2"></i>
-                          Mark as Unread
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : activeTab === "sent" && selectedSent ? (
-              <div>
-                <div style={styles.mobileDetailHeader}>
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px'}}>
-                    <h4 style={styles.detailTitle}>{selectedSent.subject}</h4>
-                    <div style={styles.date}>{new Date(selectedSent.when).toLocaleString()}</div>
-                  </div>
-                </div>
-                
-                <div style={styles.detailMeta}>
-                  <div style={styles.metaLabel}>Message</div>
-                </div>
-                
-                <div style={styles.messageBody}>
-                  <p style={{margin: 0}}>{selectedSent.body}</p>
-                </div>
-                
-                {/* Recipient stats */}
-                <div style={styles.recipientStats}>
-                  <div style={styles.statItem}>
-                    <span style={{...styles.statIcon, ...styles.successIcon}}></span>
-                    <span>{selectedSent.sentCount || 0} sent</span>
-                  </div>
-                  {selectedSent.failedCount > 0 && (
-                    <div style={styles.statItem}>
-                      <span style={{...styles.statIcon, ...styles.failedIcon}}></span>
-                      <span>{selectedSent.failedCount} failed</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
         </div>
       )}
       

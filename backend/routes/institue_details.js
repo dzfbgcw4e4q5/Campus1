@@ -74,5 +74,42 @@ module.exports = (db) => {
     }
   });
 
+  // PUT /api/institue-details/:id - update user
+  router.put('/institue-details/:id', (req, res) => {
+    const { id } = req.params;
+    const {
+      name,
+      email,
+      phone,
+      current_company = null,
+      previous_company = null,
+      skills = null,
+      notice_period = null,
+    } = req.body || {};
+    if (!name || !email || !phone) {
+      return res.status(400).json({ msg: 'name, email and phone are required' });
+    }
+    const sql = `UPDATE institue_details SET
+      name = ?, email = ?, phone = ?, current_company = ?, previous_company = ?, skills = ?, notice_period = ?
+      WHERE id = ?`;
+    db.query(
+      sql,
+      [name, email, phone, current_company, previous_company, skills, notice_period, id],
+      (err, result) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        res.json({ msg: 'User updated' });
+      }
+    );
+  });
+
+  // DELETE /api/institue-details/:id - delete user
+  router.delete('/institue-details/:id', (req, res) => {
+    const { id } = req.params;
+    db.query('DELETE FROM institue_details WHERE id = ?', [id], (err, result) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'User deleted' });
+    });
+  });
+
   return router;
 };

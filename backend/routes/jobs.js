@@ -28,6 +28,28 @@ module.exports = (db) => {
   };
   ensureColumns();
 
+  // Create job_users table if not exists
+  const createJobUsersTable = `
+    CREATE TABLE IF NOT EXISTS job_users (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      job_id BIGINT NOT NULL,
+      name VARCHAR(150) NOT NULL,
+      email VARCHAR(200) NOT NULL,
+      phone VARCHAR(50) NOT NULL,
+      years_experience VARCHAR(50) NULL,
+      education VARCHAR(200) NULL,
+      skills TEXT NULL,
+      resume_filename VARCHAR(255) NULL,
+      resume_mime VARCHAR(100) NULL,
+      resume_blob LONGBLOB NULL,
+      applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      INDEX idx_job_id (job_id),
+      INDEX idx_email (email)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `;
+  db.query(createJobUsersTable, () => {});
+
   // GET /api/jobs - list jobs or get details action
   router.get('/jobs', (req, res) => {
     const { title, location, experience, action, id } = req.query;
@@ -76,6 +98,7 @@ module.exports = (db) => {
       const resume_mime = file ? file.mimetype : null;
       const resume_blob = file ? file.data : null; // Buffer
 
+      // Update latest applicant in jobs table
       const sql = `UPDATE jobs SET
         applicant_name = ?,
         applicant_email = ?,
@@ -105,7 +128,27 @@ module.exports = (db) => {
       db.query(sql, params, (err, result) => {
         if (err) return res.status(500).json({ msg: 'Server error' });
         if (result.affectedRows === 0) return res.status(404).json({ msg: 'Job not found' });
-        return res.status(200).json({ msg: 'Application submitted' });
+
+        // Also insert into job_users table
+        const insertUserSql = `INSERT INTO job_users
+          (job_id, name, email, phone, years_experience, education, skills, resume_filename, resume_mime, resume_blob)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        const userParams = [
+          id,
+          b.name || null,
+          b.email || null,
+          b.phone || null,
+          b.years_experience || null,
+          b.education || null,
+          b.skills || null,
+          resume_filename,
+          resume_mime,
+          resume_blob,
+        ];
+        db.query(insertUserSql, userParams, (userErr) => {
+          if (userErr) return res.status(500).json({ msg: 'Server error (user)' });
+          return res.status(200).json({ msg: 'Application submitted' });
+        });
       });
       return;
     }
@@ -162,6 +205,75 @@ module.exports = (db) => {
       if (err) return res.status(500).json({ msg: 'Server error' });
       if (result.affectedRows === 0) return res.status(404).json({ msg: 'Job not found' });
       return res.json({ msg: 'Job deleted' });
+    });
+  });
+
+  // GET /api/job-users - list all job applicants (with job title and has_resume)
+  router.get('/job-users', (req, res) => {
+    const sql = `
+      SELECT ju.*, j.title AS job_title,
+        CASE WHEN ju.resume_blob IS NOT NULL AND ju.resume_filename IS NOT NULL THEN 1 ELSE 0 END AS has_resume
+      FROM job_users ju
+      LEFT JOIN jobs j ON ju.job_id = j.id
+      ORDER BY ju.applied_at DESC, ju.id DESC
+    `;
+    db.query(sql, (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json(rows || []);
+    });
+  });
+
+  // GET /api/job-users/:id/resume - download resume file for applicant
+  router.get('/job-users/:id/resume', (req, res) => {
+    const { id } = req.params;
+    db.query(
+      'SELECT resume_blob, resume_filename, resume_mime FROM job_users WHERE id = ? LIMIT 1',
+      [id],
+      (err, rows) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        if (!rows || rows.length === 0) return res.status(404).json({ msg: 'Resume not found' });
+        const { resume_blob, resume_filename, resume_mime } = rows[0];
+        if (!resume_blob) return res.status(404).json({ msg: 'No resume uploaded' });
+        res.setHeader('Content-Type', resume_mime || 'application/octet-stream');
+        res.setHeader('Content-Disposition', `attachment; filename="${resume_filename || 'resume'}"`);
+        res.send(resume_blob);
+      }
+    );
+  });
+
+  // PUT /api/job-users/:id - update job applicant
+  router.put('/job-users/:id', (req, res) => {
+    const { id } = req.params;
+    const {
+      name,
+      email,
+      phone,
+      years_experience = null,
+      education = null,
+      skills = null,
+    } = req.body || {};
+    if (!name || !email || !phone) {
+      return res.status(400).json({ msg: 'name, email and phone are required' });
+    }
+    const sql = `UPDATE job_users SET
+      name = ?, email = ?, phone = ?, years_experience = ?, education = ?, skills = ?
+      WHERE id = ?`;
+    db.query(
+      sql,
+      [name, email, phone, years_experience, education, skills, id],
+      (err, result) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        res.json({ msg: 'User updated' });
+      }
+    );
+  });
+
+  // DELETE /api/job-users/:id - delete job applicant
+  router.delete('/job-users/:id', (req, res) => {
+    const { id } = req.params;
+    db.query('DELETE FROM job_users WHERE id = ?', [id], (err, result) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'User deleted' });
     });
   });
 

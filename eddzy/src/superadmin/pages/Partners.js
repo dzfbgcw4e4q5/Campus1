@@ -34,6 +34,8 @@ const Partners = () => {
   const [partnerStudents, setPartnerStudents] = useState([]);
   const [partnerPayments, setPartnerPayments] = useState([]);
   const [partnerLoading, setPartnerLoading] = useState(true);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [filteredPartnerStudents, setFilteredPartnerStudents] = useState([]);
   
   // New state for college assignment
   const [colleges, setColleges] = useState([]);
@@ -100,6 +102,21 @@ const Partners = () => {
       setFilteredColleges(colleges);
     }
   }, [collegeSearch, colleges]);
+
+  useEffect(() => {
+    // Filter partner students based on search term
+    if (studentSearch) {
+      const filtered = partnerStudents.filter(student => 
+        student.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+        student.email.toLowerCase().includes(studentSearch.toLowerCase()) ||
+        student.university.toLowerCase().includes(studentSearch.toLowerCase()) ||
+        student.course.toLowerCase().includes(studentSearch.toLowerCase())
+      );
+      setFilteredPartnerStudents(filtered);
+    } else {
+      setFilteredPartnerStudents(partnerStudents);
+    }
+  }, [studentSearch, partnerStudents]);
 
   const fetchColleges = async () => {
     try {
@@ -364,74 +381,75 @@ const Partners = () => {
     });
   };
 
-const updatePartner = async (e) => {
-  e.preventDefault();
-  setEditLoading(true);
-  
-  try {
-    const token = getAuthToken();
+  const updatePartner = async (e) => {
+    e.preventDefault();
+    setEditLoading(true);
     
-    // Format the college commissions data
-    const formattedPartnerColleges = selectedColleges.map(collegeId => {
-      const college = colleges.find(c => c.id === collegeId);
-      return {
-        collegeId,
-        collegeName: college?.name || '',
-        commissionRanges: (collegeRanges[collegeId] || []).map(range => {
-          const [min, max] = range.range.split(':');
-          return {
-            min: parseInt(min) || 0,
-            max: max === '∞' ? null : parseInt(max) || null,
-            commission: parseFloat(range.commission) || 0
-          };
-        })
-      };
-    });
-    
-    // Prepare update data
-    const updateData = {
-      ...editingPartner,
-      college_commissions: formattedPartnerColleges
-    };
-    
-    // Use the correct endpoint with partner ID
-    const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify(updateData)
-    });
-    
-    const data = await response.json();
-    
-    if (data.success) {
-      // Update the partners list with the new data
-      setPartners(partners.map(p => 
-        p.id === editingPartner.id ? { 
-          ...editingPartner, 
-          college_commissions: formattedPartnerColleges 
-        } : p
-      ));
+    try {
+      const token = getAuthToken();
       
-      // Show success message
-      alert('Partner updated successfully!');
-      setShowEditModal(false);
-    } else {
-      // Display more detailed error message
-      const errorMessage = data.message || 'Failed to update partner';
-      setError(errorMessage);
-      alert(`Error: ${errorMessage}`);
+      // Format the college commissions data
+      const formattedPartnerColleges = selectedColleges.map(collegeId => {
+        const college = colleges.find(c => c.id === collegeId);
+        return {
+          collegeId,
+          collegeName: college?.name || '',
+          commissionRanges: (collegeRanges[collegeId] || []).map(range => {
+            const [min, max] = range.range.split(':');
+            return {
+              min: parseInt(min) || 0,
+              max: max === '∞' ? null : parseInt(max) || null,
+              commission: parseFloat(range.commission) || 0
+            };
+          })
+        };
+      });
+      
+      // Prepare update data
+      const updateData = {
+        ...editingPartner,
+        college_commissions: formattedPartnerColleges
+      };
+      
+      // Use the correct endpoint with partner ID
+      const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(updateData)
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Update the partners list with the new data
+        setPartners(partners.map(p => 
+          p.id === editingPartner.id ? { 
+            ...editingPartner, 
+            college_commissions: formattedPartnerColleges 
+          } : p
+        ));
+        
+        // Show success message
+        alert('Partner updated successfully!');
+        setShowEditModal(false);
+      } else {
+        // Display more detailed error message
+        const errorMessage = data.message || 'Failed to update partner';
+        setError(errorMessage);
+        alert(`Error: ${errorMessage}`);
+      }
+    } catch (err) {
+      console.error('Update partner error:', err);
+      setError('An error occurred while updating partner');
+      alert('An unexpected error occurred. Please try again.');
+    } finally {
+      setEditLoading(false);
     }
-  } catch (err) {
-    console.error('Update partner error:', err);
-    setError('An error occurred while updating partner');
-    alert('An unexpected error occurred. Please try again.');
-  } finally {
-    setEditLoading(false);
-  }
-};
+  };
+
   // Handle status change
   const handleStatusChange = async (partnerId, newStatus) => {
     setUpdatingStatus(prev => ({ ...prev, [partnerId]: true }));
@@ -1958,7 +1976,21 @@ const updatePartner = async (e) => {
               
               <Tab eventKey="users" title="Users">
                 <div className="partner-users">
-                  <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
+                  <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <h4 className="mb-3 mb-md-0">Students for {viewingPartner?.name}</h4>
+                    <div className="search-bar" style={{ maxWidth: '300px' }}>
+                      <InputGroup>
+                        <FormControl
+                          placeholder="Search students..."
+                          value={studentSearch}
+                          onChange={(e) => setStudentSearch(e.target.value)}
+                        />
+                        <InputGroup.Text>
+                          <FaSearch />
+                        </InputGroup.Text>
+                      </InputGroup>
+                    </div>
+                  </div>
                   <div className="table-responsive">
                     <Table striped bordered hover>
                       <thead>
@@ -1975,8 +2007,8 @@ const updatePartner = async (e) => {
                         </tr>
                       </thead>
                       <tbody>
-                        {partnerStudents.length > 0 ? (
-                          partnerStudents.map((student) => (
+                        {filteredPartnerStudents.length > 0 ? (
+                          filteredPartnerStudents.map((student) => (
                             <tr key={student.id}>
                               <td>{student.id}</td>
                               <td>{student.name}</td>
@@ -1991,8 +2023,8 @@ const updatePartner = async (e) => {
                           ))
                         ) : (
                           <tr>
-                            <td colSpan="8" className="text-center text-muted py-3">
-                              No students found for this partner
+                            <td colSpan="9" className="text-center text-muted py-3">
+                              {studentSearch ? 'No students match your search' : 'No students found for this partner'}
                             </td>
                           </tr>
                         )}
@@ -2002,13 +2034,13 @@ const updatePartner = async (e) => {
                           <td colSpan={5}><strong>Total</strong></td>
                           <td>
                             <strong>
-                              ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
+                              ${filteredPartnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
                             </strong>
                           </td>
                           <td></td>
                           <td>
                             <strong>
-                              ${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
+                              ${filteredPartnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
                             </strong>
                           </td>
                           <td></td>
@@ -2026,4 +2058,4 @@ const updatePartner = async (e) => {
   );
 };
 
-export default Partners;
+export default Partners; 

@@ -60,6 +60,36 @@ module.exports = (db) => {
     }
   });
   
+  // Check if subject column exists in exam_papers table and add it if it doesn't
+  db.query(`
+    SELECT COLUMN_NAME 
+    FROM INFORMATION_SCHEMA.COLUMNS 
+    WHERE TABLE_SCHEMA = DATABASE() 
+    AND TABLE_NAME = 'exam_papers' 
+    AND COLUMN_NAME = 'subject'
+  `, (err, results) => {
+    if (err) {
+      console.error('Error checking for subject column:', err);
+      return;
+    }
+    
+    if (results.length === 0) {
+      // Column doesn't exist, add it
+      db.query(`
+        ALTER TABLE exam_papers 
+        ADD COLUMN subject VARCHAR(255) NULL
+      `, (alterErr) => {
+        if (alterErr) {
+          console.error('Error adding subject column to exam_papers:', alterErr);
+        } else {
+          console.log('subject column added to exam_papers table');
+        }
+      });
+    } else {
+      console.log('subject column already exists in exam_papers table');
+    }
+  });
+  
   // Check if status column exists in exam_results table and add it if it doesn't
   db.query(`
     SELECT COLUMN_NAME 
@@ -218,7 +248,7 @@ module.exports = (db) => {
     }
     
     let query = `
-      SELECT ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.created_at, ep.updated_at 
+      SELECT ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.subject, ep.created_at, ep.updated_at 
       FROM exam_papers ep 
       WHERE ep.colg_id = ? 
       ORDER BY ep.created_at DESC
@@ -230,7 +260,7 @@ module.exports = (db) => {
     if (user_id) {
       query = `
         SELECT 
-          ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.created_at, ep.updated_at,
+          ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.subject, ep.created_at, ep.updated_at,
           EXISTS (
             SELECT 1 FROM exam_results 
             WHERE exam_id = ep.id AND user_id = ?
@@ -258,7 +288,7 @@ module.exports = (db) => {
     console.log("Upload request received");
     
     try {
-      let title, description, colg_id, course_id, fileBuffer, fileName, fileMime;
+      let title, description, colg_id, course_id, subject, fileBuffer, fileName, fileMime;
       
       // Check if we have files uploaded via FormData
       if (req.files && req.files.file) {
@@ -267,6 +297,7 @@ module.exports = (db) => {
         description = req.body.description;
         colg_id = req.body.colg_id;
         course_id = req.body.course_id;
+        subject = req.body.subject;
         fileName = file.name;
         fileMime = file.mimetype;
         fileBuffer = file.data;
@@ -277,6 +308,7 @@ module.exports = (db) => {
         description = req.body.description;
         colg_id = req.body.colg_id;
         course_id = req.body.course_id;
+        subject = req.body.subject;
         fileName = req.body.file_name;
         fileMime = req.body.file_mime;
         
@@ -288,7 +320,7 @@ module.exports = (db) => {
         return res.status(400).json({ error: 'No file data provided' });
       }
       
-      console.log("Received data:", { title, description, colg_id, course_id, fileName });
+      console.log("Received data:", { title, description, colg_id, course_id, subject, fileName });
       
       if (!title || !colg_id || !course_id) {
         return res.status(400).json({ error: 'Title, college ID, and course ID are required' });
@@ -320,13 +352,14 @@ module.exports = (db) => {
       
       const query = `
         INSERT INTO exam_papers 
-        (colg_id, course_id, title, description, file_name, file_data, file_mime, content_type, json_content)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (colg_id, course_id, subject, title, description, file_name, file_data, file_mime, content_type, json_content)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
       
       const values = [
         colg_id,
         course_id,
+        subject || null,
         title,
         description || null,
         fileName,
@@ -362,7 +395,7 @@ module.exports = (db) => {
     const { user_id } = req.query;
     
     let query = `
-      SELECT id, title, description, file_name, content_type, course_id, created_at 
+      SELECT id, title, description, file_name, content_type, course_id, subject, created_at 
       FROM exam_papers ep 
       WHERE colg_id = ? 
       ORDER BY created_at DESC
@@ -374,14 +407,14 @@ module.exports = (db) => {
     if (user_id) {
       query = `
         SELECT 
-          ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.created_at,
+          ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.subject, ep.created_at,
           EXISTS (
             SELECT 1 FROM exam_results 
             WHERE exam_id = ep.id AND user_id = ?
           ) as is_taken
         FROM exam_papers ep 
         WHERE ep.colg_id = ? 
-        ORDER BY ep.created_at DESC
+        ORDER BY created_at DESC
       `;
       queryParams = [user_id, colgId];
     }
@@ -422,7 +455,7 @@ module.exports = (db) => {
           ) as is_taken
         FROM exam_papers ep 
         WHERE ep.course_id = ? 
-        ORDER BY ep.created_at DESC
+        ORDER BY created_at DESC
       `;
       queryParams = [user_id, courseId];
     }
@@ -435,6 +468,90 @@ module.exports = (db) => {
       
       console.log(`Exam papers for course ${courseId}:`, results);
       res.json(results);
+    });
+  });
+  
+  // Get all available subjects
+  router.get('/subjects', (req, res) => {
+    db.query(
+      'SELECT DISTINCT subject FROM exam_papers WHERE subject IS NOT NULL',
+      (err, results) => {
+        if (err) {
+          console.error('Error fetching subjects:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        const subjects = results.map(row => row.subject);
+        console.log("Available subjects:", subjects);
+        res.json(subjects);
+      }
+    );
+  });
+  
+  // Get exam papers by subject
+  router.get('/subject/:subject', (req, res) => {
+    const { subject } = req.params;
+    const { user_id } = req.query;
+    
+    console.log(`Searching for exams with subject: "${subject}"`);
+    
+    // First, let's check what subjects exist in the database
+    db.query('SELECT DISTINCT subject FROM exam_papers WHERE subject IS NOT NULL', (err, subjects) => {
+      if (err) {
+        console.error('Error fetching subjects:', err);
+      } else {
+        console.log('Available subjects in database:', subjects.map(s => s.subject));
+      }
+      
+      // Then proceed with the main query - include json_content
+      let query = `
+        SELECT ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.subject, ep.created_at, ep.json_content
+        FROM exam_papers ep 
+        WHERE ep.subject IS NOT NULL AND LOWER(ep.subject) = LOWER(?)
+        ORDER BY ep.created_at DESC
+      `;
+      
+      let queryParams = [subject];
+      
+      // If user_id is provided, include exam taken status
+      if (user_id) {
+        query = `
+          SELECT 
+            ep.id, ep.title, ep.description, ep.file_name, ep.content_type, ep.course_id, ep.subject, ep.created_at, ep.json_content,
+            EXISTS (
+              SELECT 1 FROM exam_results 
+              WHERE exam_id = ep.id AND user_id = ?
+            ) as is_taken
+          FROM exam_papers ep 
+          WHERE ep.subject IS NOT NULL AND LOWER(ep.subject) = LOWER(?)
+          ORDER BY ep.created_at DESC
+        `;
+        queryParams = [user_id, subject];
+      }
+      
+      db.query(query, queryParams, (err, results) => {
+        if (err) {
+          console.error('Error fetching exam papers by subject:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        console.log(`Found ${results.length} exams for subject "${subject}"`);
+        
+        // Parse JSON content for each exam
+        const parsedResults = results.map(exam => {
+          if (exam.json_content && typeof exam.json_content === 'string') {
+            try {
+              exam.json_content = JSON.parse(exam.json_content);
+            } catch (parseErr) {
+              console.error('Error parsing JSON content for exam', exam.id, ':', parseErr);
+              exam.json_content = null;
+            }
+          }
+          return exam;
+        });
+        
+        res.json(parsedResults);
+      });
     });
   });
   
@@ -780,7 +897,7 @@ module.exports = (db) => {
     );
   });
 
-    router.get('/user', (req, res) => {
+  router.get('/user', (req, res) => {
     const { email } = req.query;
     
     if (!email) {
@@ -802,6 +919,61 @@ module.exports = (db) => {
         }
         
         res.json(results[0]);
+      }
+    );
+  });
+  
+  // Get subjects for a course
+  router.get('/subjects/:courseId', (req, res) => {
+    const { courseId } = req.params;
+    const { colg_id } = req.query;
+    
+    if (!courseId || !colg_id) {
+      return res.status(400).json({ error: 'Course ID and College ID are required' });
+    }
+    
+    db.query(
+      'SELECT subjects FROM programs WHERE id = ? AND colg_id = ?',
+      [courseId, colg_id],
+      (err, results) => {
+        if (err) {
+          console.error('Error fetching subjects:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        if (results.length === 0) {
+          return res.status(404).json({ error: 'Course not found' });
+        }
+        
+        const subjectsData = results[0].subjects;
+        
+        // If subjectsData is null, return empty array
+        if (!subjectsData) {
+          return res.json([]);
+        }
+        
+        // Parse JSON if it's a string, otherwise use as-is
+        let subjectsArray;
+        if (typeof subjectsData === 'string') {
+          try {
+            subjectsArray = JSON.parse(subjectsData);
+          } catch (parseErr) {
+            console.error('Error parsing subjects JSON:', parseErr);
+            return res.status(500).json({ error: 'Error parsing subjects data' });
+          }
+        } else {
+          subjectsArray = subjectsData;
+        }
+        
+        // Ensure we return an array
+        if (Array.isArray(subjectsArray)) {
+          res.json(subjectsArray);
+        } else if (typeof subjectsArray === 'object') {
+          res.json(Object.values(subjectsArray));
+        } else {
+          console.error('Subjects data is not in expected format:', subjectsArray);
+          res.json([]);
+        }
       }
     );
   });

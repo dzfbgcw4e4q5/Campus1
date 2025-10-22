@@ -259,7 +259,8 @@ function TakeExam() {
   return (
     <div className="take-exam">
       <div className="exam-header">
-        <h1>{exam.title}</h1>
+        {/* Changed from exam.title to exam.subject */}
+        <h1>{exam.subject}</h1>
         {examStarted && (
           <div className="timer">
             Time Left: {formatTime(timeLeft)}

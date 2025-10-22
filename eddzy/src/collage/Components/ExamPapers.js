@@ -14,8 +14,11 @@ function ExamPapers() {
   const [description, setDescription] = useState("");
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState("");
+  const [subjects, setSubjects] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState("");
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [adminProfile, setAdminProfile] = useState(null);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
   const navigate = useNavigate();
 
   // Check session and get admin profile
@@ -122,12 +125,16 @@ function ExamPapers() {
         const response = await fetch(`${BASE_URL}/api/programs?colg_id=${colgId}`);
         if (response.ok) {
           const data = await response.json();
+          console.log("Fetched courses data:", data);
           // Map to get both id and course name
           const coursesList = data.map(program => ({
             id: program.id,
-            name: program.course
+            name: program.course || program.course_name // Use course_name if course is not available
           }));
+          console.log("Mapped courses list:", coursesList);
           setCourses(coursesList);
+        } else {
+          console.error("Failed to fetch courses:", response.status, response.statusText);
         }
       } catch (err) {
         console.error('Error fetching courses:', err);
@@ -136,6 +143,49 @@ function ExamPapers() {
 
     fetchCourses();
   }, [adminProfile]);
+
+  // Fetch subjects when a course is selected
+  useEffect(() => {
+    if (!selectedCourse || !adminProfile) {
+      setSubjects([]);
+      setSelectedSubject("");
+      return;
+    }
+    
+    const fetchSubjects = async () => {
+      setLoadingSubjects(true);
+      try {
+        const colgId = adminProfile?.colg_id;
+        
+        if (!colgId) {
+          console.error("College ID not available");
+          return;
+        }
+
+        const url = `${BASE_URL}/api/exam-papers/subjects/${selectedCourse}?colg_id=${colgId}`;
+        console.log("Fetching subjects from:", url);
+        
+        const response = await fetch(url);
+        console.log("Response status:", response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log("Subjects data:", data);
+          setSubjects(data);
+        } else {
+          console.error('Failed to fetch subjects:', response.statusText);
+          setSubjects([]);
+        }
+      } catch (err) {
+        console.error('Error fetching subjects:', err);
+        setSubjects([]);
+      } finally {
+        setLoadingSubjects(false);
+      }
+    };
+
+    fetchSubjects();
+  }, [selectedCourse, adminProfile]);
 
   // Handle logout
   const handleLogout = () => {
@@ -202,10 +252,13 @@ function ExamPapers() {
           description: description || '',
           colg_id: colgId,
           course_id: selectedCourse,
+          subject: selectedSubject, // This is now included
           file_data: base64Data,
           file_name: file.name,
           file_mime: file.type
         };
+        
+        console.log("Sending payload:", payload);
         
         const response = await fetch(`${BASE_URL}/api/exam-papers`, {
           method: 'POST',
@@ -230,6 +283,7 @@ function ExamPapers() {
         setTitle("");
         setDescription("");
         setSelectedCourse("");
+        setSelectedSubject("");
         setShowUploadForm(false);
         
         // Refresh exam papers list
@@ -301,12 +355,16 @@ function ExamPapers() {
       setTitle("");
       setDescription("");
       setSelectedCourse("");
+      setSelectedSubject("");
     }
   };
 
-  // Get course name by ID
+  // Get course name by ID - Updated to handle type conversion
   const getCourseNameById = (courseId) => {
-    const course = courses.find(c => c.id === courseId);
+    console.log("Looking for course with ID:", courseId, "in courses:", courses);
+    // Convert both IDs to strings for comparison to handle type mismatches
+    const course = courses.find(c => String(c.id) === String(courseId));
+    console.log("Found course:", course);
     return course ? course.name : 'N/A';
   };
 
@@ -426,13 +484,35 @@ function ExamPapers() {
                     <select
                       id="course"
                       value={selectedCourse}
-                      onChange={(e) => setSelectedCourse(e.target.value)}
+                      onChange={(e) => {
+                        setSelectedCourse(e.target.value);
+                        setSelectedSubject(""); // Reset subject when course changes
+                      }}
                       required
                     >
                       <option value="">Select a course</option>
                       {courses.map((course) => (
                         <option key={course.id} value={course.id}>
                           {course.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="subject">Subject</label>
+                    <select
+                      id="subject"
+                      value={selectedSubject}
+                      onChange={(e) => setSelectedSubject(e.target.value)}
+                      disabled={!selectedCourse || loadingSubjects}
+                    >
+                      <option value="">
+                        {loadingSubjects ? "Loading subjects..." : "Select a subject"}
+                      </option>
+                      {subjects.map((subject, index) => (
+                        <option key={index} value={subject}>
+                          {subject}
                         </option>
                       ))}
                     </select>
@@ -498,6 +578,7 @@ function ExamPapers() {
                     <tr>
                       <th>Title</th>
                       <th>Course</th>
+                      <th>Subject</th>
                       <th>Description</th>
                       <th>File Name</th>
                       <th>Upload Date</th>
@@ -509,6 +590,7 @@ function ExamPapers() {
                       <tr key={paper.id}>
                         <td>{paper.title}</td>
                         <td>{getCourseNameById(paper.course_id)}</td>
+                        <td>{paper.subject || 'N/A'}</td>
                         <td>{paper.description || 'N/A'}</td>
                         <td>{paper.file_name}</td>
                         <td>{new Date(paper.created_at).toLocaleDateString()}</td>
