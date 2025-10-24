@@ -192,7 +192,7 @@ const CollegeForm = () => {
     if (values.Phone && !/^\+?[0-9\-\s]{7,15}$/.test(values.Phone)) {
       newErrors.Phone = 'Invalid phone';
     }
-    if (values.Pincode && !/^[0-9]{4,10}$/.test(values.Pincode)) {
+    if (values.Pincode && !/^[0-9]{6}$/.test(values.Pincode)) {
       newErrors.Pincode = 'Invalid pincode';
     }
 

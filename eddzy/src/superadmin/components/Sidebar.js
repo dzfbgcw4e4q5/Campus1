@@ -1,20 +1,48 @@
 import React, { useState, forwardRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import axios from 'axios';
+import { BASE_URL } from "../../config";
 import logo from "../Assets/university-logo.jpg";
 
 const Sidebar = forwardRef(({ collapsed, isMobile }, ref) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(null);
 
   // Check active route
   const isActive = (path) => location.pathname === path;
 
-  // Handle Logout confirmation
-  const handleLogout = () => {
-    setShowLogoutModal(false);
-    localStorage.removeItem('adminToken');
-    navigate("/superadmin/login", { replace: true });
+  // Handle Logout with backend call
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    setLogoutError(null);
+    
+    try {
+      const token = localStorage.getItem('adminToken');
+      
+      if (token) {
+        // Call backend logout endpoint
+        await axios.post(`${BASE_URL}/api/auth/superadmin/logout`, {}, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+      }
+      
+      // Redirect to login page with full page reload
+      window.location.href = "/superadmin/login";
+    } catch (error) {
+      console.error('Logout error:', error);
+      setLogoutError(error.response?.data?.msg || 'Logout failed');
+      
+      // Even if backend call fails, redirect to login
+      window.location.href = "/superadmin/login";
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutModal(false);
+    }
   };
 
   return (
@@ -100,9 +128,12 @@ const Sidebar = forwardRef(({ collapsed, isMobile }, ref) => {
           <button
             className="nav-item adminnav-item logout-link w-100 text-start"
             onClick={() => setShowLogoutModal(true)}
+            disabled={isLoggingOut}
           >
             <i className="fas fa-sign-out-alt"></i>
-            <span className="ms-2">Logout</span>
+            <span className="ms-2">
+              {isLoggingOut ? 'Logging out...' : 'Logout'}
+            </span>
           </button>
         </div>
       </div>
@@ -118,20 +149,35 @@ const Sidebar = forwardRef(({ collapsed, isMobile }, ref) => {
                   type="button"
                   className="btn-close"
                   onClick={() => setShowLogoutModal(false)}
+                  disabled={isLoggingOut}
                 ></button>
               </div>
               <div className="modal-body">
-                <p>Are you sure you want to logout?</p>
+                {logoutError ? (
+                  <div className="alert alert-danger">{logoutError}</div>
+                ) : (
+                  <p>Are you sure you want to logout?</p>
+                )}
               </div>
               <div className="modal-footer">
                 <button
                   className="btn btn-secondary"
                   onClick={() => setShowLogoutModal(false)}
+                  disabled={isLoggingOut}
                 >
                   No
                 </button>
-                <button className="btn btn-danger" onClick={handleLogout}>
-                  Yes
+                <button 
+                  className="btn btn-danger" 
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                >
+                  {isLoggingOut ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                      Logging out...
+                    </>
+                  ) : 'Yes, Logout'}
                 </button>
               </div>
             </div>

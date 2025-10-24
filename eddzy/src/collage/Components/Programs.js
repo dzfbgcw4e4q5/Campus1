@@ -442,7 +442,7 @@ function Programs() {
     
     const formDataSend = new FormData();
     formDataSend.append('course_name', editFormData.title);
-    formDataSend.append('course', editFormData.specialization || 'Certification');
+    formDataSend.append('course', editFormData.title);
     formDataSend.append('specialization', editFormData.specialization);
     formDataSend.append('description', editFormData.description);
     formDataSend.append('duration_value', editFormData.duration);

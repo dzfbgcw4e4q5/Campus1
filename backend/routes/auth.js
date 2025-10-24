@@ -689,47 +689,64 @@ router.post('/register', async (req, res) => {
   });
   
   // Login route to check verification
-  router.post('/login', (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
+// Login route to check verification and status
+router.post('/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
+  
+  db.query('SELECT * FROM students WHERE email = ?', [email], async (err, rows) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
     
-    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, rows) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
-      
-      const user = rows[0];
-      
-      // Check if user is verified
-      if (!user.is_verified) {
-        return res.status(401).json({ 
-          msg: 'Please verify your email before logging in',
-          verified: false
+    const user = rows[0];
+    
+    // Check if user is verified
+    if (!user.is_verified) {
+      return res.status(401).json({ 
+        msg: 'Please verify your email before logging in',
+        verified: false
+      });
+    }
+    
+    // Check if user is "On Hold"
+    db.query('SELECT status FROM enroll WHERE email = ?', [email], (err, enrollRows) => {
+      if (err) {
+        console.error('Error checking enrollment status:', err);
+        // Continue with login even if we can't check enrollment status
+      } else if (enrollRows.length > 0 && enrollRows[0].status === "On Hold") {
+        return res.status(403).json({ 
+          msg: 'Your account is on hold. Please contact support.',
+          status: 'On Hold'
         });
       }
       
-      const isMatch = await bcrypt.compare(password, user.password);
-      if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
-      
-      // Generate JWT token
-      const token = jwt.sign({ 
-        id: user.id, 
-        email: user.email 
-      }, process.env.JWT_SECRET, { expiresIn: '1h' });
-      
-      // Return user object with all necessary fields including referral_id
-      res.json({ 
-        msg: 'Login successful', 
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          colg_id: user.colg_id,
-          referral_id: user.referral_id // Include referral_id in response
-        },
-        verified: true
+      // Continue with password verification if status is not "On Hold"
+      bcrypt.compare(password, user.password, (err, isMatch) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+        
+        // Generate JWT token
+        const token = jwt.sign({ 
+          id: user.id, 
+          email: user.email 
+        }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        
+        // Return user object with all necessary fields including referral_id
+        res.json({ 
+          msg: 'Login successful', 
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            colg_id: user.colg_id,
+            referral_id: user.referral_id // Include referral_id in response
+          },
+          verified: true
+        });
       });
     });
   });
+});
   
   // Forgot password route
 router.post('/forgot-password', (req, res) => {

@@ -98,6 +98,12 @@ const StudentRegister = () => {
         ...prev,
         [name]: filteredValue
       }));
+    } else if (name === 'email') {
+      // Convert email to lowercase for consistency
+      setFormData(prev => ({
+        ...prev,
+        [name]: value.toLowerCase()
+      }));
     } else {
       setFormData(prev => ({
         ...prev,
@@ -124,10 +130,11 @@ const StudentRegister = () => {
 
   const validateEmail = () => {
     const newErrors = {};
+    const email = formData.email.toLowerCase(); // Convert to lowercase for validation
     
-    if (!formData.email) {
+    if (!email) {
       newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
       newErrors.email = 'Email is invalid';
     }
     
@@ -217,58 +224,57 @@ const StudentRegister = () => {
     }
   };
 
-// In the StudentRegister component, modify the handleVerifyEmail function
-const handleVerifyEmail = async (e) => {
-  e.preventDefault();
-  
-  // Validate only the email field
-  const emailErrors = validateEmail();
-  if (Object.keys(emailErrors).length > 0) {
-    setErrors(emailErrors);
-    return;
-  }
-  
-  setEmailVerificationLoading(true);
-  setErrors({});
-  
-  try {
-    // First check if email exists in other tables
-    const checkResponse = await axios.get(`${BASE_URL}/api/auth/check-email-existence`, {
-      params: { email: formData.email }
-    });
+  const handleVerifyEmail = async (e) => {
+    e.preventDefault();
     
-    if (checkResponse.data.exists) {
-      setErrors({ 
-        email: `This email is already registered as a ${checkResponse.data.role}. Please use a different email.` 
-      });
-      setEmailVerificationLoading(false);
+    // Validate only the email field
+    const emailErrors = validateEmail();
+    if (Object.keys(emailErrors).length > 0) {
+      setErrors(emailErrors);
       return;
     }
     
-    // If email doesn't exist, proceed to send OTP
-    const response = await axios.post(`${BASE_URL}/api/auth/student-send-otp`, {
-      email: formData.email
-    });
+    setEmailVerificationLoading(true);
+    setErrors({});
     
-    if (response.data.emailSent) {
-      setEmailVerificationLoading(false);
-      setShowOtpInput(true);
-      setOtpMessage(`A verification code has been sent to ${formData.email}. Please enter it below.`);
-      setEmailSent(true);
-    } else {
-      throw new Error(response.data.msg || 'Failed to send verification code');
-    }
-  } catch (error) {
-    if (error.response?.status === 409) {
-      setErrors({ 
-        email: error.response.data.msg || 'This email is already registered. Please use a different email.' 
+    try {
+      // First check if email exists in other tables
+      const checkResponse = await axios.get(`${BASE_URL}/api/auth/check-email-existence`, {
+        params: { email: formData.email }
       });
-    } else {
-      setErrors({ general: error.response?.data?.msg || 'Failed to send verification code. Please try again.' });
+      
+      if (checkResponse.data.exists) {
+        setErrors({ 
+          email: `This email is already registered as a ${checkResponse.data.role}. Please use a different email.` 
+        });
+        setEmailVerificationLoading(false);
+        return;
+      }
+      
+      // If email doesn't exist, proceed to send OTP
+      const response = await axios.post(`${BASE_URL}/api/auth/student-send-otp`, {
+        email: formData.email
+      });
+      
+      if (response.data.emailSent) {
+        setEmailVerificationLoading(false);
+        setShowOtpInput(true);
+        setOtpMessage(`A verification code has been sent to ${formData.email}. Please enter it below.`);
+        setEmailSent(true);
+      } else {
+        throw new Error(response.data.msg || 'Failed to send verification code');
+      }
+    } catch (error) {
+      if (error.response?.status === 409) {
+        setErrors({ 
+          email: error.response.data.msg || 'This email is already registered. Please use a different email.' 
+        });
+      } else {
+        setErrors({ general: error.response?.data?.msg || 'Failed to send verification code. Please try again.' });
+      }
+      setEmailVerificationLoading(false);
     }
-    setEmailVerificationLoading(false);
-  }
-};
+  };
 
   const handleVerifyOtp = async () => {
     if (!otp) {

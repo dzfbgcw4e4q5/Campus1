@@ -2,33 +2,30 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BASE_URL } from "../../config";
 import { MdSchool, MdComputer, MdBusiness, MdScience, MdEngineering } from 'react-icons/md';
-
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
 const getImageUrl = (u) => (!u ? "" : u.startsWith("https") ? u : `${API_ORIGIN}${u}`);
-
 const Programs = () => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("institute");
+  const [tab, setTab] = useState("institute"); // "institute" or "abroad"
   const [abroadPrograms, setAbroadPrograms] = useState([]);
   const [abroadLoading, setAbroadLoading] = useState(false);
   const [abroadError, setAbroadError] = useState("");
   const navigate = useNavigate();
+  // Track viewport width for responsive layout
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
-  
   // Modal states for institutes
   const [showDetails, setShowDetails] = useState(false);
   const [showApply, setShowApply] = useState(false);
   const [selectedInstitute, setSelectedInstitute] = useState(null);
-  
   // Modal states for abroad programs
   const [showAbroadDetails, setShowAbroadDetails] = useState(false);
   const [selectedAbroadProgram, setSelectedAbroadProgram] = useState(null);
+  // Modal states for abroad enrollment
   const [showAbroadEnroll, setShowAbroadEnroll] = useState(false);
-  
-  // Apply form state
+  // Apply form state (copied and adapted from institue_apply.js)
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -47,10 +44,6 @@ const Programs = () => {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-
-  // Check if mobile view
-  const isMobile = viewportWidth <= 768;
-
   // Mock specializations based on program titles
   const getSpecializations = (title) => {
     if (title.toLowerCase().includes("python")) {
@@ -69,7 +62,6 @@ const Programs = () => {
       return ["Specialization 1", "Specialization 2", "Specialization 3"];
     }
   };
-
   // Get icon based on program title
   const getProgramIcon = (title) => {
     if (title.toLowerCase().includes("computer") || title.toLowerCase().includes("python") || title.toLowerCase().includes("full stack")) {
@@ -84,7 +76,6 @@ const Programs = () => {
       return <MdSchool />;
     }
   };
-
   useEffect(() => {
     const loadPrograms = async () => {
       setLoading(true);
@@ -102,7 +93,6 @@ const Programs = () => {
     };
     loadPrograms();
   }, []);
-
   useEffect(() => {
     if (tab === "abroad") {
       setAbroadLoading(true);
@@ -117,22 +107,44 @@ const Programs = () => {
         .finally(() => setAbroadLoading(false));
     }
   }, [tab]);
-
-  const goApply = (program) => {
+  const goApply = async (program) => {
     const isAuthenticated = !!localStorage.getItem("token");
     if (!isAuthenticated) {
       navigate("/student-login", { state: { from: "/programs", institute: program } });
       return;
     }
+    // Prefill student details from backend profile
+    const student = JSON.parse(localStorage.getItem('user') || '{}');
+    let name = "";
+    let email = student?.email || "";
+    let phone = "";
+    if (email) {
+      try {
+        const resp = await fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(email)}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          name = data?.username || "";
+          phone = data?.mobile_number || "";
+        }
+      } catch {
+        // fallback to localStorage values if backend fails
+        name = student?.username || student?.fname || "";
+        phone = student?.mobile_number || student?.phone || "";
+      }
+    }
+    setForm((prev) => ({
+      ...prev,
+      name,
+      email,
+      phone,
+    }));
     setSelectedInstitute(program);
     setShowApply(true);
   };
-
   const goDetails = (program) => {
     setSelectedInstitute(program);
     setShowDetails(true);
   };
-
   const goAbroadDetails = (program) => {
     const isAuthenticated = !!localStorage.getItem("token");
     if (!isAuthenticated) {
@@ -142,7 +154,6 @@ const Programs = () => {
     setSelectedAbroadProgram(program);
     setShowAbroadDetails(true);
   };
-
   const goAbroadApply = (program) => {
     const isAuthenticated = !!localStorage.getItem("token");
     if (!isAuthenticated) {
@@ -152,13 +163,11 @@ const Programs = () => {
     setSelectedAbroadProgram(program);
     setShowAbroadEnroll(true);
   };
-
-  // Apply form handlers
+  // Apply form handlers (adapted from institue_apply.js)
   const onChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
-
   const onSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -192,8 +201,7 @@ const Programs = () => {
       setSubmitting(false);
     }
   };
-
-  // Modal styles - improved for mobile view
+  // Modal styles - improved for better view: larger width, height to 90vh, centered, with shadow
   const modalOverlay = {
     position: 'fixed',
     top: 0,
@@ -205,22 +213,19 @@ const Programs = () => {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1050,
-    padding: isMobile ? '10px' : '0',
   };
-
   const modalContent = {
     backgroundColor: '#fff',
-    borderRadius: '12px',
-    padding: isMobile ? '20px' : '30px',
-    maxWidth: isMobile ? '100%' : '90vw',
-    width: isMobile ? '100%' : '1200px',
+    borderRadius: '12px', // Slightly larger radius for better look
+    padding: '30px', // Increased padding for better spacing
+    maxWidth: '90vw',
+    width: '1200px', // Wider for details content
     maxHeight: '90vh',
-    height: 'auto',
+    height: 'auto', // Auto height to fit content, but capped by maxHeight
     overflowY: 'auto',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)', // Added shadow for depth
     position: 'relative',
   };
-
   const closeButton = {
     position: 'absolute',
     top: '10px',
@@ -230,114 +235,74 @@ const Programs = () => {
     fontSize: '24px',
     cursor: 'pointer',
     color: '#6b7280',
-    zIndex: 10,
   };
-
-  // Apply modal styles
+  // Apply modal styles (copied from institue_apply.js)
   const applyStyles = {
-    container: { 
-      maxWidth: isMobile ? '100%' : 900, 
-      margin: "0 auto", 
-      padding: isMobile ? '10px' : "24px" 
-    },
+    container: { maxWidth: 900, margin: "0 auto", padding: "24px" },
     header: { marginBottom: 16 },
     card: {
       background: "#fff",
       border: "1px solid #e5e7eb",
       borderRadius: 12,
-      padding: isMobile ? '15px' : 24,
+      padding: 24,
       boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
     },
-    grid: { 
-      display: "grid", 
-      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", 
-      gap: isMobile ? '12px' : 16 
-    },
+    grid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 },
     full: { gridColumn: "1 / -1" },
-    label: { 
-      fontWeight: 600, 
-      fontSize: 14, 
-      color: "#374151", 
-      marginBottom: 6,
-      marginTop: isMobile ? '8px' : '0'
-    },
+    label: { fontWeight: 600, fontSize: 14, color: "#374151", marginBottom: 6 },
     input: {
       width: "100%",
-      padding: isMobile ? '10px' : "10px 12px",
+      padding: "10px 12px",
       border: "1px solid #d1d5db",
       borderRadius: 8,
       outline: "none",
-      fontSize: isMobile ? '16px' : '14px', // Larger font for better mobile usability
     },
     textarea: {
       width: "100%",
       minHeight: 90,
-      padding: isMobile ? '10px' : "10px 12px",
+      padding: "10px 12px",
       border: "1px solid #d1d5db",
       borderRadius: 8,
       outline: "none",
       resize: "vertical",
-      fontSize: isMobile ? '16px' : '14px',
     },
-    actions: { 
-      display: "flex", 
-      gap: isMobile ? '10px' : 12, 
-      marginTop: 16,
-      flexDirection: isMobile ? 'column' : 'row'
-    },
+    actions: { display: "flex", gap: 12, marginTop: 16 },
     submit: {
-      padding: isMobile ? '14px' : "12px 18px",
+      padding: "12px 18px",
       background: "#3b82f6",
       color: "#fff",
       border: "none",
       borderRadius: 10,
       fontWeight: 600,
       cursor: "pointer",
-      fontSize: isMobile ? '16px' : '14px',
-      width: isMobile ? '100%' : 'auto',
     },
     back: {
-      padding: isMobile ? '14px' : "12px 18px",
+      padding: "12px 18px",
       background: "#f3f4f6",
       color: "#111827",
       border: "1px solid #e5e7eb",
       borderRadius: 10,
       fontWeight: 600,
       cursor: "pointer",
-      fontSize: isMobile ? '16px' : '14px',
-      width: isMobile ? '100%' : 'auto',
     },
-    alertOk: { 
-      marginTop: 12, 
-      color: "#065f46", 
-      background: "#ecfdf5", 
-      padding: 10, 
-      borderRadius: 8 
-    },
-    alertErr: { 
-      marginTop: 12, 
-      color: "#991b1b", 
-      background: "#fee2e2", 
-      padding: 10, 
-      borderRadius: 8 
-    },
+    alertOk: { marginTop: 12, color: "#065f46", background: "#ecfdf5", padding: 10, borderRadius: 8 },
+    alertErr: { marginTop: 12, color: "#991b1b", background: "#fee2e2", padding: 10, borderRadius: 8 },
   };
-
-  // Details styles
+  // Details styles (copied from institue_details.js)
   const getDetailsStyles = () => {
     const baseStyles = {
       container: {
-        minHeight: "auto",
+        minHeight: "auto", // Adjusted for modal
         backgroundColor: "#ffffff",
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       },
       content: {
-        padding: isMobile ? "15px" : "20px 24px 40px",
+        padding: "20px 24px 40px", // Reduced padding for modal fit
         maxWidth: "1200px",
         margin: "0 auto",
         display: "grid",
-        gridTemplateColumns: isMobile ? "1fr" : "1fr 320px",
-        gap: isMobile ? "20px" : "32px",
+        gridTemplateColumns: "1fr 320px",
+        gap: "32px", // Reduced gap
       },
       mainContent: { minWidth: 0 },
       breadcrumb: {
@@ -355,22 +320,17 @@ const Programs = () => {
         transition: "color 0.2s ease",
       },
       title: {
-        fontSize: isMobile ? "22px" : "28px",
+        fontSize: "28px", // Slightly smaller for modal
         fontWeight: "700",
         color: "#1a1a1a",
         lineHeight: "1.2",
         marginBottom: "8px",
         letterSpacing: "-0.025em",
       },
-      subtitle: { 
-        fontSize: isMobile ? "14px" : "16px", 
-        color: "#6b7280", 
-        marginBottom: "24px", 
-        fontWeight: 500 
-      },
+      subtitle: { fontSize: "16px", color: "#6b7280", marginBottom: "24px", fontWeight: 500 },
       heroImage: {
         width: "100%",
-        height: isMobile ? "200px" : "300px",
+        height: "300px", // Reduced height for better fit
         objectFit: "cover",
         borderRadius: "12px",
         marginBottom: "24px",
@@ -379,7 +339,7 @@ const Programs = () => {
       metaInfo: {
         display: "flex",
         flexWrap: "wrap",
-        gap: isMobile ? "10px" : "16px",
+        gap: "16px", // Reduced gap
         marginBottom: "24px",
         padding: "16px",
         backgroundColor: "#f8fafc",
@@ -394,20 +354,16 @@ const Programs = () => {
         textTransform: "uppercase",
         letterSpacing: "0.05em",
       },
-      metaValue: { 
-        fontSize: isMobile ? "13px" : "14px", 
-        color: "#1a1a1a", 
-        fontWeight: "500" 
-      },
+      metaValue: { fontSize: "14px", color: "#1a1a1a", fontWeight: "500" },
       descriptionCard: {
         backgroundColor: "#ffffff",
         borderRadius: "12px",
-        padding: isMobile ? "15px" : "24px",
+        padding: "24px", // Reduced padding
         border: "1px solid #e2e8f0",
         boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
       },
       descriptionTitle: {
-        fontSize: isMobile ? "18px" : "20px",
+        fontSize: "20px", // Smaller for modal
         fontWeight: "600",
         color: "#1a1a1a",
         marginBottom: "12px",
@@ -415,331 +371,56 @@ const Programs = () => {
         borderBottom: "2px solid #3b82f6",
         display: "inline-block",
       },
-      descriptionText: { 
-        fontSize: isMobile ? "14px" : "15px", 
-        lineHeight: "1.6", 
-        color: "#374151", 
-        margin: 0 
-      },
-      sidebar: { 
-        position: isMobile ? "static" : "relative", 
-        height: "fit-content" 
-      },
+      descriptionText: { fontSize: "15px", lineHeight: "1.6", color: "#374151", margin: 0 },
+      sidebar: { position: "relative", height: "fit-content" }, // Changed to relative for modal
       enrollmentCard: {
         backgroundColor: "#ffffff",
         borderRadius: "16px",
-        padding: isMobile ? "20px" : "24px",
+        padding: "24px", // Reduced
         border: "1px solid #e2e8f0",
         boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
       },
-      priceSection: { 
-        textAlign: "center", 
-        marginBottom: "24px", 
-        paddingBottom: "16px", 
-        borderBottom: "1px solid #e2e8f0" 
-      },
-      priceAmount: { 
-        fontSize: isMobile ? "28px" : "32px", 
-        fontWeight: "700", 
-        color: "#1a1a1a", 
-        marginBottom: "4px" 
-      },
-      pricePeriod: { 
-        fontSize: "14px", 
-        color: "#6b7280", 
-        fontWeight: "500" 
-      },
-      detailsList: { 
-        display: "flex", 
-        flexDirection: "column", 
-        gap: isMobile ? "10px" : "12px", 
-        marginBottom: "24px" 
-      },
-      detailItem: { 
-        display: "flex", 
-        justifyContent: "space-between", 
-        alignItems: "flex-start", 
-        gap: "12px" 
-      },
-      detailLabel: { 
-        fontSize: isMobile ? "13px" : "14px", 
-        fontWeight: "600", 
-        color: "#374151", 
-        minWidth: "100px" 
-      },
-      detailValue: { 
-        fontSize: isMobile ? "13px" : "14px", 
-        color: "#1a1a1a", 
-        textAlign: "right", 
-        fontWeight: "500" 
-      },
+      priceSection: { textAlign: "center", marginBottom: "24px", paddingBottom: "16px", borderBottom: "1px solid #e2e8f0" },
+      priceAmount: { fontSize: "32px", fontWeight: "700", color: "#1a1a1a", marginBottom: "4px" },
+      pricePeriod: { fontSize: "14px", color: "#6b7280", fontWeight: "500" },
+      detailsList: { display: "flex", flexDirection: "column", gap: "12px", marginBottom: "24px" },
+      detailItem: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" },
+      detailLabel: { fontSize: "14px", fontWeight: "600", color: "#374151", minWidth: "100px" },
+      detailValue: { fontSize: "14px", color: "#1a1a1a", textAlign: "right", fontWeight: "500" },
       applyButton: {
         width: "100%",
-        padding: isMobile ? "14px" : "14px 20px",
+        padding: "14px 20px",
         backgroundColor: "#3b82f6",
         color: "#ffffff",
         border: "none",
         borderRadius: "12px",
-        fontSize: isMobile ? "16px" : "16px",
+        fontSize: "16px",
         fontWeight: "600",
         cursor: "pointer",
         transition: "all 0.2s ease",
         boxShadow: "0 4px 6px -1px rgba(59, 130, 246, 0.3)",
       },
-      applyButtonHover: { 
-        backgroundColor: "#2563eb", 
-        transform: "translateY(-1px)", 
-        boxShadow: "0 6px 8px -1px rgba(59, 130, 246, 0.4)" 
-      },
-      footer: { 
-        textAlign: "center", 
-        marginTop: "32px", 
-        padding: "20px", 
-        color: "#6b7280", 
-        fontSize: "14px", 
-        borderTop: "1px solid #e2e8f0" 
-      },
+      applyButtonHover: { backgroundColor: "#2563eb", transform: "translateY(-1px)", boxShadow: "0 6px 8px -1px rgba(59, 130,246, 0.4)" },
+      footer: { textAlign: "center", marginTop: "32px", padding: "20px", color: "#6b7280", fontSize: "14px", borderTop: "1px solid #e2e8f0" },
+      // Error styles not needed for modal
     };
-
+    // Responsive adjustments (adapted for modal)
+    const mediaQuery = window.matchMedia('(max-width: 1024px)');
+    if (mediaQuery.matches) {
+      baseStyles.content = {
+        ...baseStyles.content,
+        gridTemplateColumns: "1fr",
+        gap: "24px",
+        padding: "10px 12px 30px",
+      };
+      baseStyles.sidebar = { position: "static" };
+      baseStyles.heroImage.height = "200px";
+      baseStyles.title.fontSize = "24px";
+      baseStyles.descriptionTitle.fontSize = "18px";
+    }
     return baseStyles;
   };
-
   const detailsStyles = getDetailsStyles();
-
-  // Styles object moved inside the component
-  const styles = {
-    container: {
-      padding: isMobile ? '15px' : '20px',
-      fontFamily: 'Inter, system-ui, Arial, sans-serif',
-      color: '#111827',
-      backgroundColor: '#eef2f7',
-      minHeight: 'calc(100vh - 40px)',
-    },
-    header: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: isMobile ? '20px' : '24px',
-      flexDirection: isMobile ? 'column' : 'row',
-      gap: isMobile ? '10px' : '0'
-    },
-    titleWrap: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-    },
-    titleBadge: {
-      width: isMobile ? '36px' : '42px',
-      height: isMobile ? '36px' : '42px',
-      borderRadius: '12px',
-      background: '#2563eb',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#fff',
-      fontSize: isMobile ? '18px' : '22px',
-      boxShadow: '0 6px 24px rgba(37,99,235,0.35)',
-    },
-    pageTitle: {
-      margin: 0,
-      fontSize: isMobile ? '24px' : '28px',
-      fontWeight: '800',
-    },
-    headerMeta: {
-      color: '#6b7280',
-      fontSize: isMobile ? '13px' : '14px',
-      textAlign: isMobile ? 'center' : 'left'
-    },
-    introSection: {
-      marginBottom: isMobile ? '20px' : '30px',
-      backgroundColor: '#fff',
-      borderRadius: '16px',
-      padding: isMobile ? '15px' : '20px',
-      boxShadow: '0 8px 24px rgba(17,24,39,0.06)',
-      border: '1px solid rgba(226,232,240,0.9)',
-    },
-    introTitle: {
-      marginTop: 0,
-      fontSize: isMobile ? '18px' : '22px',
-      fontWeight: '700',
-      color: '#111827',
-    },
-    introText: {
-      fontSize: isMobile ? '14px' : '16px',
-      lineHeight: '1.6',
-      color: '#4b5563',
-    },
-    loading: {
-      padding: '20px',
-      textAlign: 'center',
-      fontSize: '18px',
-      color: '#6b7280',
-    },
-    error: {
-      padding: '20px',
-      textAlign: 'center',
-      fontSize: '18px',
-      color: '#ef4444',
-      backgroundColor: '#fee2e2',
-      borderRadius: '8px',
-    },
-    programsGrid: {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(3, 1fr)',
-      gap: isMobile ? '15px' : '20px',
-    },
-    programCard: {
-      background: '#fff',
-      borderRadius: '16px',
-      overflow: 'hidden',
-      boxShadow: '0 8px 24px rgba(17,24,39,0.06)',
-      border: '1px solid rgba(226,232,240,0.9)',
-      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    programHeader: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-      padding: isMobile ? '12px' : '16px',
-      borderBottom: '1px solid #e5e7eb',
-    },
-    programIcon: {
-      width: isMobile ? '36px' : '40px',
-      height: isMobile ? '36px' : '40px',
-      borderRadius: '10px',
-      background: '#dbeafe',
-      color: '#2563eb',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontSize: isMobile ? '18px' : '20px',
-    },
-    programName: {
-      margin: 0,
-      fontSize: isMobile ? '16px' : '18px',
-      fontWeight: '700',
-      color: '#111827',
-    },
-    programImageContainer: {
-      height: isMobile ? '140px' : '160px',
-      overflow: 'hidden',
-    },
-    programImage: {
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover',
-    },
-    programDetails: {
-      padding: isMobile ? '12px' : '16px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: isMobile ? '10px' : '12px',
-      flex: 1,
-    },
-    programDescription: {
-      margin: 0,
-      fontSize: isMobile ? '13px' : '13px',
-      lineHeight: '1.4',
-      color: '#4b5563',
-      maxHeight: '60px',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      display: '-webkit-box',
-      WebkitLineClamp: 3,
-      WebkitBoxOrient: 'vertical',
-    },
-    programMeta: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '6px',
-    },
-    metaItem: {
-      fontSize: isMobile ? '10px' : '11px',
-      padding: '3px 6px',
-      backgroundColor: '#f3f4f6',
-      borderRadius: '4px',
-      color: '#4b5563',
-    },
-    specializationsSection: {
-      marginTop: '8px',
-    },
-    specializationsTitle: {
-      margin: '0 0 6px 0',
-      fontSize: isMobile ? '13px' : '14px',
-      fontWeight: '600',
-      color: '#4b5563',
-    },
-    specializationsList: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '6px',
-    },
-    specializationTag: {
-      fontSize: isMobile ? '10px' : '11px',
-      padding: '3px 8px',
-      backgroundColor: '#e0f2fe',
-      color: '#0369a1',
-      borderRadius: '12px',
-      fontWeight: '500',
-    },
-    programActions: {
-      display: 'flex',
-      gap: isMobile ? '8px' : '8px',
-      marginTop: 'auto',
-    },
-    applyButton: {
-      flex: 1,
-      padding: isMobile ? '10px 8px' : '8px 12px',
-      backgroundColor: '#2563eb',
-      color: 'white',
-      border: 'none',
-      borderRadius: '8px',
-      fontWeight: '600',
-      cursor: 'pointer',
-      transition: 'background-color 0.2s ease',
-      fontSize: isMobile ? '13px' : '13px',
-    },
-    detailsButton: {
-      flex: 1,
-      padding: isMobile ? '10px 8px' : '8px 12px',
-      backgroundColor: '#f3f4f6',
-      color: '#111827',
-      border: 'none',
-      borderRadius: '8px',
-      fontWeight: '600',
-      cursor: 'pointer',
-      transition: 'background-color 0.2s ease',
-      fontSize: isMobile ? '13px' : '13px',
-    },
-    tabsRow: {
-      display: 'flex',
-      gap: isMobile ? '6px' : '8px',
-      marginBottom: isMobile ? '15px' : '18px',
-      marginTop: '8px',
-      overflowX: 'auto'
-    },
-    tabBtn: {
-      padding: '8px 24px',
-      border: 'none',
-      borderRadius: '8px 8px 0 0',
-      background: '#e5e7eb',
-      color: '#374151',
-      fontWeight: 600,
-      fontSize: '15px',
-      cursor: 'pointer',
-      outline: 'none',
-      transition: 'background 0.2s',
-      whiteSpace: 'nowrap'
-    },
-    tabBtnActive: {
-      background: '#2563eb',
-      color: '#fff',
-      boxShadow: '0 4px 12px rgba(37,99,235,0.10)',
-    },
-  };
-
   return (
     <div style={styles.container}>
       <div style={styles.header}>
@@ -757,9 +438,7 @@ const Programs = () => {
         <button
           style={{
             ...styles.tabBtn,
-            ...(tab === "institute" ? styles.tabBtnActive : {}),
-            padding: isMobile ? '12px 16px' : '8px 24px',
-            fontSize: isMobile ? '14px' : '15px'
+            ...(tab === "institute" ? styles.tabBtnActive : {})
           }}
           onClick={() => setTab("institute")}
         >
@@ -768,9 +447,7 @@ const Programs = () => {
         <button
           style={{
             ...styles.tabBtn,
-            ...(tab === "abroad" ? styles.tabBtnActive : {}),
-            padding: isMobile ? '12px 16px' : '8px 24px',
-            fontSize: isMobile ? '14px' : '15px'
+            ...(tab === "abroad" ? styles.tabBtnActive : {})
           }}
           onClick={() => setTab("abroad")}
         >
@@ -794,7 +471,7 @@ const Programs = () => {
           ) : (
             <div style={{
               ...styles.programsGrid,
-              gridTemplateColumns: isMobile ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
+              gridTemplateColumns: viewportWidth < 640 ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
             }}>
               {programs.map((program) => (
                 <div key={program.id} style={styles.programCard}>
@@ -880,7 +557,7 @@ const Programs = () => {
           ) : (
             <div style={{
               ...styles.programsGrid,
-              gridTemplateColumns: isMobile ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
+              gridTemplateColumns: viewportWidth < 640 ? '1fr' : viewportWidth < 1024 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'
             }}>
               {abroadPrograms.map((p) => (
                 <div key={p.id} style={styles.programCard}>
@@ -959,7 +636,7 @@ const Programs = () => {
         </>
       )}
 
-      {/* Details Modal */}
+      {/* Details Modal (content adapted from institue_details.js) */}
       {showDetails && selectedInstitute && (
         <div style={modalOverlay} onClick={() => setShowDetails(false)}>
           <div style={modalContent} onClick={(e) => e.stopPropagation()}>
@@ -1075,7 +752,7 @@ const Programs = () => {
         </div>
       )}
 
-      {/* Abroad Details Modal */}
+      {/* Abroad Details Modal (adapted similarly to institute details) */}
       {showAbroadDetails && selectedAbroadProgram && (
         <div style={modalOverlay} onClick={() => setShowAbroadDetails(false)}>
           <div style={modalContent} onClick={(e) => e.stopPropagation()}>
@@ -1188,26 +865,26 @@ const Programs = () => {
         </div>
       )}
 
-      {/* Abroad Enrollment Modal */}
+      {/* Abroad Enrollment Modal (content from Enroll.js) */}
       {showAbroadEnroll && selectedAbroadProgram && (
         <div style={modalOverlay} onClick={() => setShowAbroadEnroll(false)}>
           <div style={modalContent} onClick={(e) => e.stopPropagation()}>
             <button style={closeButton} onClick={() => setShowAbroadEnroll(false)}>&times;</button>
-            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '10px' : '20px' }}>
+            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
               <div style={{ marginBottom: '20px' }}>
-                <h2 style={{ margin: '0 0 10px 0', fontSize: isMobile ? '20px' : '24px', fontWeight: '700' }}>
+                <h2 style={{ margin: '0 0 10px 0', fontSize: '24px', fontWeight: '700' }}>
                   Enrollment Form
                 </h2>
-                <p style={{ margin: '0', color: '#6b7280', fontSize: isMobile ? '14px' : '16px' }}>
+                <p style={{ margin: '0', color: '#6b7280' }}>
                   {selectedAbroadProgram.course_name} - {selectedAbroadProgram.university_name}
                 </p>
               </div>
               
-              <div style={{ backgroundColor: '#fff', borderRadius: '12px', padding: isMobile ? '15px' : '30px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
+              {/* Import and render Enroll component */}
+              <div style={{ backgroundColor: '#fff', borderRadius: '12px', padding: '30px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
                 <AbroadEnrollForm
                   program={selectedAbroadProgram}
                   onClose={() => setShowAbroadEnroll(false)}
-                  isMobile={isMobile}
                 />
               </div>
             </div>
@@ -1215,7 +892,7 @@ const Programs = () => {
         </div>
       )}
 
-      {/* Apply Modal */}
+      {/* Apply Modal (content adapted from institue_apply.js) */}
       {showApply && selectedInstitute && (
         <div style={modalOverlay} onClick={() => setShowApply(false)}>
           <div style={modalContent} onClick={(e) => e.stopPropagation()}>
@@ -1228,12 +905,12 @@ const Programs = () => {
               <div style={applyStyles.card}>
                 {selectedInstitute ? (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: isMobile ? '16px' : 18, fontWeight: 700 }}>{selectedInstitute.title}</div>
-                    <div style={{ color: "#6b7280", fontSize: isMobile ? '14px' : '16px' }}>{selectedInstitute.description || ""}</div>
+                    <div style={{ fontSize: 18, fontWeight: 700 }}>{selectedInstitute.title}</div>
+                    <div style={{ color: "#6b7280" }}>{selectedInstitute.description || ""}</div>
                   </div>
                 ) : null}
 
-                <h2 style={{ margin: "8px 0 16px", fontWeight: 700, fontSize: isMobile ? '18px' : '20px' }}>Apply to Institute</h2>
+                <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
                 <form onSubmit={onSubmit}>
                   <div style={applyStyles.grid}>
                     <div>
@@ -1330,8 +1007,8 @@ const Programs = () => {
   );
 };
 
-// Abroad Enroll Form Component
-const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
+// Abroad Enroll Form Component (adapted from Enroll.js)
+const AbroadEnrollForm = ({ program, onClose }) => {
   const initialState = {
     id: '',
     CustomerId: '',
@@ -1578,13 +1255,8 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
     const isRequired = requiredFieldsByStep[step].includes(name);
     
     return (
-      <div className="form-group" style={{ marginBottom: isMobile ? '12px' : '16px' }}>
-        <label className="form-label" htmlFor={name} style={{ 
-          display: 'block', 
-          marginBottom: '4px', 
-          fontWeight: '500',
-          fontSize: isMobile ? '14px' : '14px'
-        }}>
+      <div className="form-group" style={{ marginBottom: '16px' }}>
+        <label className="form-label" htmlFor={name} style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
           {label}
           {isRequired && <span style={{ color: '#ef4444' }}>*</span>}
         </label>
@@ -1596,11 +1268,10 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
             onChange={handleChange}
             style={{
               width: '100%',
-              padding: isMobile ? '10px' : '8px 12px',
+              padding: '8px 12px',
               border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
               borderRadius: '6px',
-              outline: 'none',
-              fontSize: isMobile ? '16px' : '14px'
+              outline: 'none'
             }}
             disabled={readOnlyFields.includes(name)}
           >
@@ -1616,11 +1287,10 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
             onChange={handleFileChange}
             style={{
               width: '100%',
-              padding: isMobile ? '10px' : '8px 12px',
+              padding: '8px 12px',
               border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
               borderRadius: '6px',
-              outline: 'none',
-              fontSize: isMobile ? '16px' : '14px'
+              outline: 'none'
             }}
           />
         ) : (
@@ -1632,11 +1302,10 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
             onChange={handleChange}
             style={{
               width: '100%',
-              padding: isMobile ? '10px' : '8px 12px',
+              padding: '8px 12px',
               border: errors[name] ? '1px solid #ef4444' : '1px solid #d1d5db',
               borderRadius: '6px',
-              outline: 'none',
-              fontSize: isMobile ? '16px' : '14px'
+              outline: 'none'
             }}
             placeholder={`Enter ${label}`}
             readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
@@ -1662,27 +1331,18 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
         </div>
       )}
       
-      <div style={{ 
-        display: 'flex', 
-        gap: isMobile ? '8px' : '20px', 
-        marginBottom: isMobile ? '16px' : '24px', 
-        borderBottom: '1px solid #e5e7eb', 
-        paddingBottom: isMobile ? '12px' : '16px',
-        overflowX: 'auto'
-      }}>
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '24px', borderBottom: '1px solid #e5e7eb', paddingBottom: '16px' }}>
         {steps.map((label, index) => (
           <div
             key={label}
             style={{
-              padding: isMobile ? '8px 12px' : '8px 16px',
+              padding: '8px 16px',
               borderRadius: '6px',
               backgroundColor: step === index ? '#3b82f6' : '#f3f4f6',
               color: step === index ? '#fff' : '#6b7280',
               cursor: 'pointer',
-              fontSize: isMobile ? '12px' : '14px',
-              fontWeight: '500',
-              whiteSpace: 'nowrap',
-              flexShrink: 0
+              fontSize: '14px',
+              fontWeight: '500'
             }}
             onClick={() => {
               if (index <= step || index === step + 1) {
@@ -1705,13 +1365,9 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
       <form onSubmit={handleSubmit}>
         {step === 0 && (
           <>
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Personal Information</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Personal Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('Fname', 'First Name')}
                 {renderInput('Mname', 'Middle Name')}
                 {renderInput('Lname', 'Last Name')}
@@ -1729,13 +1385,9 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Contact Information</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Contact Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('Phone', 'Phone')}
                 {renderInput('Phone2', 'Alternate Phone')}
                 {renderInput('EmailId', 'Email', 'email')}
@@ -1750,26 +1402,18 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Family / Guardian Information</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Family / Guardian Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('FatherName', 'Father Name')}
                 {renderInput('FatherOccupation', 'Father Occupation')}
                 {renderInput('FatherPhone', 'Father Phone')}
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Documents / Identity</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Documents / Identity</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('Photo', 'Photo', 'file')}
                 {renderInput('AadharCard', 'Aadhar Card', 'file')}
                 {renderInput('PanCard', 'PAN Card', 'file')}
@@ -1780,49 +1424,30 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
         
         {step === 1 && (
           <>
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Academic Details</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Academic Details</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('SscYear', 'SSC Year')}
                 {renderInput('SscPercentage', 'SSC %')}
                 {renderInput('SscInstitution', 'SSC Institution')}
                 {renderInput('SscMarksheet', 'SSC Marksheet', 'file')}
                 {renderInput('SscLeaving', 'SSC Leaving', 'file')}
               </div>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px', 
-                marginTop: isMobile ? '12px' : '16px' 
-              }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
                 {renderInput('HsscYear', 'HSSC Year')}
                 {renderInput('HsscPercentage', 'HSSC %')}
                 {renderInput('HsscInstitution', 'HSSC Institution')}
                 {renderInput('HsscMarksheet', 'HSSC Marksheet', 'file')}
                 {renderInput('HsscLeaving', 'HSSC Leaving', 'file')}
               </div>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px', 
-                marginTop: isMobile ? '12px' : '16px' 
-              }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
                 {renderInput('GradYear', 'Graduation Year')}
                 {renderInput('GradPercentage', 'Graduation %')}
                 {renderInput('GradInstitution', 'Graduation Institution')}
                 {renderInput('GradMarksheet', 'Graduation Marksheet', 'file')}
                 {renderInput('GradLeaving', 'Graduation Leaving', 'file')}
               </div>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px', 
-                marginTop: isMobile ? '12px' : '16px' 
-              }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
                 {renderInput('PgYear', 'PG Year')}
                 {renderInput('PgPercentage', 'PG %')}
                 {renderInput('PgInstitution', 'PG Institution')}
@@ -1831,13 +1456,9 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Course / College / University</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Course / College / University</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('ColgId', 'College Id')}
                 {renderInput('ColgId2', 'College Id 2')}
                 {renderInput('UniversityId', 'University Id')}
@@ -1851,13 +1472,9 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Finance / Fees</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Finance / Fees</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('CourseFees', 'Course Fees', 'number')}
                 {renderInput('PaidStatus', 'Paid Status', 'number')}
                 {renderInput('GstNo', 'GST Number')}
@@ -1868,25 +1485,17 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
         
         {step === 2 && (
           <>
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>Business / Corporate Fields</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Business / Corporate Fields</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('ContactPersonName', 'Contact Person Name')}
                 {renderInput('Designation', 'Designation')}
               </div>
             </div>
             
-            <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-              <h3 style={{ marginBottom: isMobile ? '12px' : '16px', fontSize: isMobile ? '16px' : '18px', fontWeight: '600' }}>System / Metadata</h3>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', 
-                gap: isMobile ? '12px' : '16px' 
-              }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>System / Metadata</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {renderInput('Password', 'Password', 'password')}
                 {renderInput('Status', 'Status', 'number')}
                 {renderInput('ExpertRating', 'Expert Rating', 'number')}
@@ -1901,25 +1510,18 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
           </>
         )}
         
-        <div style={{ 
-          display: 'flex', 
-          gap: isMobile ? '10px' : '12px', 
-          justifyContent: 'flex-end',
-          flexDirection: isMobile ? 'column-reverse' : 'row'
-        }}>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
           {step > 0 && (
             <button
               type="button"
               style={{
-                padding: isMobile ? '12px' : '10px 20px',
+                padding: '10px 20px',
                 backgroundColor: '#f3f4f6',
                 color: '#111827',
                 border: '1px solid #e5e7eb',
                 borderRadius: '6px',
                 fontWeight: '500',
-                cursor: 'pointer',
-                fontSize: isMobile ? '16px' : '14px',
-                width: isMobile ? '100%' : 'auto'
+                cursor: 'pointer'
               }}
               onClick={handleBack}
             >
@@ -1930,15 +1532,13 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
             <button
               type="button"
               style={{
-                padding: isMobile ? '12px' : '10px 20px',
+                padding: '10px 20px',
                 backgroundColor: '#3b82f6',
                 color: '#fff',
                 border: 'none',
                 borderRadius: '6px',
                 fontWeight: '500',
-                cursor: 'pointer',
-                fontSize: isMobile ? '16px' : '14px',
-                width: isMobile ? '100%' : 'auto'
+                cursor: 'pointer'
               }}
               onClick={handleNext}
             >
@@ -1948,15 +1548,13 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
             <button
               type="submit"
               style={{
-                padding: isMobile ? '12px' : '10px 20px',
+                padding: '10px 20px',
                 backgroundColor: '#10b981',
                 color: '#fff',
                 border: 'none',
                 borderRadius: '6px',
                 fontWeight: '500',
-                cursor: 'pointer',
-                fontSize: isMobile ? '16px' : '14px',
-                width: isMobile ? '100%' : 'auto'
+                cursor: 'pointer'
               }}
             >
               Submit Enrollment
@@ -1968,4 +1566,231 @@ const AbroadEnrollForm = ({ program, onClose, isMobile }) => {
   );
 };
 
+const styles = {
+  container: {
+    padding: '20px',
+    fontFamily: 'Inter, system-ui, Arial, sans-serif',
+    color: '#111827',
+    backgroundColor: '#eef2f7',
+    minHeight: 'calc(100vh - 40px)',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: '24px',
+  },
+  titleWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  titleBadge: {
+    width: '42px',
+    height: '42px',
+    borderRadius: '12px',
+    background: '#2563eb',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#fff',
+    fontSize: '22px',
+    boxShadow: '0 6px 24px rgba(37,99,235,0.35)',
+  },
+  pageTitle: {
+    margin: 0,
+    fontSize: '28px',
+    fontWeight: '800',
+  },
+  headerMeta: {
+    color: '#6b7280',
+    fontSize: '14px',
+  },
+  introSection: {
+    marginBottom: '30px',
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '20px',
+    boxShadow: '0 8px 24px rgba(17,24,39,0.06)',
+    border: '1px solid rgba(226,232,240,0.9)',
+  },
+  introTitle: {
+    marginTop: 0,
+    fontSize: '22px',
+    fontWeight: '700',
+    color: '#111827',
+  },
+  introText: {
+    fontSize: '16px',
+    lineHeight: '1.6',
+    color: '#4b5563',
+  },
+  loading: {
+    padding: '20px',
+    textAlign: 'center',
+    fontSize: '18px',
+    color: '#6b7280',
+  },
+  error: {
+    padding: '20px',
+    textAlign: 'center',
+    fontSize: '18px',
+    color: '#ef4444',
+    backgroundColor: '#fee2e2',
+    borderRadius: '8px',
+  },
+  programsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)', // Changed to fixed 3 columns
+    gap: '20px', // Reduced gap to fit more content
+  },
+  programCard: {
+    background: '#fff',
+    borderRadius: '16px',
+    overflow: 'hidden',
+    boxShadow: '0 8px 24px rgba(17,24,39,0.06)',
+    border: '1px solid rgba(226,232,240,0.9)',
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  programHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '16px',
+    borderBottom: '1px solid #e5e7eb',
+  },
+  programIcon: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '10px',
+    background: '#dbeafe',
+    color: '#2563eb',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '20px',
+  },
+  programName: {
+    margin: 0,
+    fontSize: '18px', // Reduced font size to fit better
+    fontWeight: '700',
+    color: '#111827',
+  },
+  programImageContainer: {
+    height: '160px', // Reduced height to fit more content
+    overflow: 'hidden',
+  },
+  programImage: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
+  programDetails: {
+    padding: '16px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+    flex: 1,
+  },
+  programDescription: {
+    margin: 0,
+    fontSize: '13px', // Reduced font size
+    lineHeight: '1.4',
+    color: '#4b5563',
+    maxHeight: '60px', // Added max height with ellipsis
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    display: '-webkit-box',
+    WebkitLineClamp: 3,
+    WebkitBoxOrient: 'vertical',
+  },
+  programMeta: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px', // Reduced gap
+  },
+  metaItem: {
+    fontSize: '11px', // Reduced font size
+    padding: '3px 6px', // Reduced padding
+    backgroundColor: '#f3f4f6',
+    borderRadius: '4px',
+    color: '#4b5563',
+  },
+  specializationsSection: {
+    marginTop: '8px',
+  },
+  specializationsTitle: {
+    margin: '0 0 6px 0', // Reduced margin
+    fontSize: '14px', // Reduced font size
+    fontWeight: '600',
+    color: '#4b5563',
+  },
+  specializationsList: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px', // Reduced gap
+  },
+  specializationTag: {
+    fontSize: '11px', // Reduced font size
+    padding: '3px 8px', // Reduced padding
+    backgroundColor: '#e0f2fe',
+    color: '#0369a1',
+    borderRadius: '12px',
+    fontWeight: '500',
+  },
+  programActions: {
+    display: 'flex',
+    gap: '8px', // Reduced gap
+    marginTop: 'auto',
+  },
+  applyButton: {
+    flex: 1,
+    padding: '8px 12px', // Reduced padding
+    backgroundColor: '#2563eb',
+    color: 'white',
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'background-color 0.2s ease',
+    fontSize: '13px', // Reduced font size
+  },
+  detailsButton: {
+    flex: 1,
+    padding: '8px 12px', // Reduced padding
+    backgroundColor: '#f3f4f6',
+    color: '#111827',
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'background-color 0.2s ease',
+    fontSize: '13px', // Reduced font size
+  },
+  tabsRow: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: '18px',
+    marginTop: '8px',
+  },
+  tabBtn: {
+    padding: '8px 24px',
+    border: 'none',
+    borderRadius: '8px 8px 0 0',
+    background: '#e5e7eb',
+    color: '#374151',
+    fontWeight: 600,
+    fontSize: '15px',
+    cursor: 'pointer',
+    outline: 'none',
+    transition: 'background 0.2s',
+  },
+  tabBtnActive: {
+    background: '#2563eb',
+    color: '#fff',
+    boxShadow: '0 4px 12px rgba(37,99,235,0.10)',
+  },
+};
 export default Programs;

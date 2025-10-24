@@ -34,8 +34,6 @@ const Partners = () => {
   const [partnerStudents, setPartnerStudents] = useState([]);
   const [partnerPayments, setPartnerPayments] = useState([]);
   const [partnerLoading, setPartnerLoading] = useState(true);
-  const [studentSearch, setStudentSearch] = useState('');
-  const [filteredPartnerStudents, setFilteredPartnerStudents] = useState([]);
   
   // New state for college assignment
   const [colleges, setColleges] = useState([]);
@@ -102,21 +100,6 @@ const Partners = () => {
       setFilteredColleges(colleges);
     }
   }, [collegeSearch, colleges]);
-
-  useEffect(() => {
-    // Filter partner students based on search term
-    if (studentSearch) {
-      const filtered = partnerStudents.filter(student => 
-        student.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
-        student.email.toLowerCase().includes(studentSearch.toLowerCase()) ||
-        student.university.toLowerCase().includes(studentSearch.toLowerCase()) ||
-        student.course.toLowerCase().includes(studentSearch.toLowerCase())
-      );
-      setFilteredPartnerStudents(filtered);
-    } else {
-      setFilteredPartnerStudents(partnerStudents);
-    }
-  }, [studentSearch, partnerStudents]);
 
   const fetchColleges = async () => {
     try {
@@ -381,75 +364,74 @@ const Partners = () => {
     });
   };
 
-  const updatePartner = async (e) => {
-    e.preventDefault();
-    setEditLoading(true);
+const updatePartner = async (e) => {
+  e.preventDefault();
+  setEditLoading(true);
+  
+  try {
+    const token = getAuthToken();
     
-    try {
-      const token = getAuthToken();
-      
-      // Format the college commissions data
-      const formattedPartnerColleges = selectedColleges.map(collegeId => {
-        const college = colleges.find(c => c.id === collegeId);
-        return {
-          collegeId,
-          collegeName: college?.name || '',
-          commissionRanges: (collegeRanges[collegeId] || []).map(range => {
-            const [min, max] = range.range.split(':');
-            return {
-              min: parseInt(min) || 0,
-              max: max === '∞' ? null : parseInt(max) || null,
-              commission: parseFloat(range.commission) || 0
-            };
-          })
-        };
-      });
-      
-      // Prepare update data
-      const updateData = {
-        ...editingPartner,
-        college_commissions: formattedPartnerColleges
+    // Format the college commissions data
+    const formattedPartnerColleges = selectedColleges.map(collegeId => {
+      const college = colleges.find(c => c.id === collegeId);
+      return {
+        collegeId,
+        collegeName: college?.name || '',
+        commissionRanges: (collegeRanges[collegeId] || []).map(range => {
+          const [min, max] = range.range.split(':');
+          return {
+            min: parseInt(min) || 0,
+            max: max === '∞' ? null : parseInt(max) || null,
+            commission: parseFloat(range.commission) || 0
+          };
+        })
       };
+    });
+    
+    // Prepare update data
+    const updateData = {
+      ...editingPartner,
+      college_commissions: formattedPartnerColleges
+    };
+    
+    // Use the correct endpoint with partner ID
+    const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(updateData)
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      // Update the partners list with the new data
+      setPartners(partners.map(p => 
+        p.id === editingPartner.id ? { 
+          ...editingPartner, 
+          college_commissions: formattedPartnerColleges 
+        } : p
+      ));
       
-      // Use the correct endpoint with partner ID
-      const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(updateData)
-      });
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update the partners list with the new data
-        setPartners(partners.map(p => 
-          p.id === editingPartner.id ? { 
-            ...editingPartner, 
-            college_commissions: formattedPartnerColleges 
-          } : p
-        ));
-        
-        // Show success message
-        alert('Partner updated successfully!');
-        setShowEditModal(false);
-      } else {
-        // Display more detailed error message
-        const errorMessage = data.message || 'Failed to update partner';
-        setError(errorMessage);
-        alert(`Error: ${errorMessage}`);
-      }
-    } catch (err) {
-      console.error('Update partner error:', err);
-      setError('An error occurred while updating partner');
-      alert('An unexpected error occurred. Please try again.');
-    } finally {
-      setEditLoading(false);
+      // Show success message
+      alert('Partner updated successfully!');
+      setShowEditModal(false);
+    } else {
+      // Display more detailed error message
+      const errorMessage = data.message || 'Failed to update partner';
+      setError(errorMessage);
+      alert(`Error: ${errorMessage}`);
     }
-  };
-
+  } catch (err) {
+    console.error('Update partner error:', err);
+    setError('An error occurred while updating partner');
+    alert('An unexpected error occurred. Please try again.');
+  } finally {
+    setEditLoading(false);
+  }
+};
   // Handle status change
   const handleStatusChange = async (partnerId, newStatus) => {
     setUpdatingStatus(prev => ({ ...prev, [partnerId]: true }));
@@ -1412,258 +1394,440 @@ const Partners = () => {
         </Modal.Header>
         <Modal.Body>
           <Form onSubmit={updatePartner}>
-            {/* Existing partner edit form fields */}
-            <Row className="mb-3">
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="name"
-                    value={editingPartner.name || ''}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Email</Form.Label>
-                  <Form.Control
-                    type="email"
-                    name="email"
-                    value={editingPartner.email || ''}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-            
-            <Row className="mb-3">
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Phone</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="phone"
-                    value={editingPartner.phone || ''}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Referral ID</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="referral_id"
-                    value={editingPartner.referral_id || ''}
-                    onChange={handleInputChange}
-                    required
-                    readOnly
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-            
-            <Row className="mb-3">
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Company Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="company_name"
-                    value={editingPartner.company_name || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Company Type</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="company_type"
-                    value={editingPartner.company_type || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-            
-            <Row className="mb-3">
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Contact Mobile</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="contact_mobile"
-                    value={editingPartner.contact_mobile || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-            
-            <Row className="mb-3">
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Registered Office</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="registered_office"
-                    value={editingPartner.registered_office || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Branch Office</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="branch_office"
-                    value={editingPartner.branch_office || ''}
-                    onChange={handleInputChange}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-            
-            {/* College Assignment Section */}
-            <div className="mt-4">
-              <h5>College Assignments</h5>
-              
-              <Form.Group className="mb-3">
-                <Form.Label>Select Colleges</Form.Label>
-                <Dropdown show={showCollegeDropdown} onToggle={setShowCollegeDropdown}>
-                  <Dropdown.Toggle variant="outline-secondary" className="w-100 text-start">
-                    {selectedColleges.length > 0 
-                      ? `${selectedColleges.length} college${selectedColleges.length > 1 ? 'es' : ''} selected` 
-                      : 'Select colleges'}
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu className="w-100 p-0" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <div className="p-2 border-bottom">
-                      <FormControl
-                        placeholder="Search colleges..."
-                        value={collegeSearch}
-                        onChange={(e) => setCollegeSearch(e.target.value)}
-                        onClick={(e) => e.stopPropagation()}
+            <Tabs defaultActiveKey="basic" id="partner-edit-tabs">
+              {/* Basic Information Tab */}
+              <Tab eventKey="basic" title="Basic Information">
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Name</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="name"
+                        value={editingPartner.name || ''}
+                        onChange={handleInputChange}
+                        required
                       />
-                    </div>
-                    {filteredColleges.length > 0 ? (
-                      filteredColleges.map(college => (
-                        <div key={college.id} className="px-3 py-2">
-                          <Form.Check 
-                            type="checkbox"
-                            id={`college-${college.id}`}
-                            label={college.name}
-                            checked={selectedColleges.includes(college.id)}
-                            onChange={() => handleCollegeCheckboxChange(college.id)}
-                          />
-                        </div>
-                      ))
-                    ) : (
-                      <div className="px-3 py-2 text-muted">No colleges found</div>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown>
-              </Form.Group>
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Email</Form.Label>
+                      <Form.Control
+                        type="email"
+                        name="email"
+                        value={editingPartner.email || ''}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Phone</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="phone"
+                        value={editingPartner.phone || ''}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Referral ID</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="referral_id"
+                        value={editingPartner.referral_id || ''}
+                        onChange={handleInputChange}
+                        required
+                        readOnly
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Address</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="address"
+                        value={editingPartner.address || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>City</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="city"
+                        value={editingPartner.city || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>State</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="state"
+                        value={editingPartner.state || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Country</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="country"
+                        value={editingPartner.country || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Zip Code</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="zip_code"
+                        value={editingPartner.zip_code || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Status</Form.Label>
+                      <Form.Select
+                        name="status"
+                        value={editingPartner.status || 'Active'}
+                        onChange={handleInputChange}
+                      >
+                        <option value="Active">Active</option>
+                        <option value="Hold">Hold</option>
+                        <option value="Blocked">Blocked</option>
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </Tab>
               
-              {selectedColleges.length > 0 && (
-                <div>
-                  <h6>College Assignment</h6>
-                  <div className="college-assignment-table" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <Table striped bordered hover size="sm">
-                      <thead>
-                        <tr>
-                          <th>College Name</th>
-                          <th>Range</th>
-                          <th>Commission (%)</th>
-                          <th style={{ width: '80px' }}>Action</th>
-                          <th style={{ width: '80px' }}>Remove</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedColleges.map(collegeId => {
-                          const college = colleges.find(c => c.id === collegeId);
-                          const ranges = collegeRanges[collegeId] || [{ range: '', commission: '' }];
-                          
-                          return ranges.map((range, index) => (
-                            <tr key={`${collegeId}-${index}`}>
-                              {index === 0 && (
-                                <td rowSpan={ranges.length}>
-                                  {college?.name}
-                                </td>
-                              )}
-                              <td>
-                                <Form.Control
-                                  type="text"
-                                  placeholder="Range (e.g., 1:10)"
-                                  value={range.range}
-                                  onChange={(e) => handleCollegeRangeChange(
-                                    collegeId, index, 'range', e.target.value
-                                  )}
-                                />
-                              </td>
-                              <td>
-                                <Form.Control
-                                  type="number"
-                                  placeholder="Commission %"
-                                  value={range.commission}
-                                  onChange={(e) => handleCollegeRangeChange(
-                                    collegeId, index, 'commission', e.target.value
-                                  )}
-                                  min="0"
-                                  max="100"
-                                  step="0.1"
-                                />
-                              </td>
-                              <td>
-                                {index === ranges.length - 1 ? (
-                                  <Button 
-                                    variant="outline-primary" 
-                                    size="sm"
-                                    onClick={() => addCollegeRange(collegeId)}
-                                    title="Add Range"
-                                  >
-                                    <FaPlus />
-                                  </Button>
-                                ) : (
-                                  <Button 
-                                    variant="outline-danger" 
-                                    size="sm"
-                                    onClick={() => removeCollegeRange(collegeId, index)}
-                                    title="Remove Range"
-                                    disabled={ranges.length <= 1}
-                                  >
-                                    <FaTrash />
-                                  </Button>
+              {/* Company Details Tab */}
+              <Tab eventKey="company" title="Company Details">
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Company Name</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="company_name"
+                        value={editingPartner.company_name || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>GST</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="gst"
+                        value={editingPartner.gst || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Aadhaar</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="aadhaar"
+                        value={editingPartner.aadhaar || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>PAN</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="pan"
+                        value={editingPartner.pan || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+
+                </Row>
+                
+
+              </Tab>
+              
+              {/* Contact Details Tab */}
+              <Tab eventKey="contact" title="Contact Details">
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Contact Person</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="contact_person"
+                        value={editingPartner.contact_person || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Contact Mobile</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="contact_mobile"
+                        value={editingPartner.contact_mobile || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Registered Office</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="registered_office"
+                        value={editingPartner.registered_office || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Branch Office</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="branch_office"
+                        value={editingPartner.branch_office || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </Tab>
+              
+              {/* Bank Details Tab */}
+              <Tab eventKey="bank" title="Bank Details">
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Bank Name</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="bank_name"
+                        value={editingPartner.bank_name || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Account Number</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="account_number"
+                        value={editingPartner.account_number || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>IFSC</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="ifsc"
+                        value={editingPartner.ifsc || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Branch</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="branch"
+                        value={editingPartner.branch || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </Tab>
+              
+              {/* College Assignments Tab */}
+              <Tab eventKey="colleges" title="College Assignments">
+                <Form.Group className="mb-3">
+                  <Form.Label>Select Colleges</Form.Label>
+                  <Dropdown show={showCollegeDropdown} onToggle={setShowCollegeDropdown}>
+                    <Dropdown.Toggle variant="outline-secondary" className="w-100 text-start">
+                      {selectedColleges.length > 0 
+                        ? `${selectedColleges.length} college${selectedColleges.length > 1 ? 'es' : ''} selected` 
+                        : 'Select colleges'}
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="w-100 p-0" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                      <div className="p-2 border-bottom">
+                        <FormControl
+                          placeholder="Search colleges..."
+                          value={collegeSearch}
+                          onChange={(e) => setCollegeSearch(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                      {filteredColleges.length > 0 ? (
+                        filteredColleges.map(college => (
+                          <div key={college.id} className="px-3 py-2">
+                            <Form.Check 
+                              type="checkbox"
+                              id={`college-${college.id}`}
+                              label={college.name}
+                              checked={selectedColleges.includes(college.id)}
+                              onChange={() => handleCollegeCheckboxChange(college.id)}
+                            />
+                          </div>
+                        ))
+                      ) : (
+                        <div className="px-3 py-2 text-muted">No colleges found</div>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
+                </Form.Group>
+                
+                {selectedColleges.length > 0 && (
+                  <div>
+                    <h6>College Assignment</h6>
+                    <div className="college-assignment-table" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                      <Table striped bordered hover size="sm">
+                        <thead>
+                          <tr>
+                            <th>College Name</th>
+                            <th>Range</th>
+                            <th>Commission (%)</th>
+                            <th style={{ width: '80px' }}>Action</th>
+                            <th style={{ width: '80px' }}>Remove</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedColleges.map(collegeId => {
+                            const college = colleges.find(c => c.id === collegeId);
+                            const ranges = collegeRanges[collegeId] || [{ range: '', commission: '' }];
+                            
+                            return ranges.map((range, index) => (
+                              <tr key={`${collegeId}-${index}`}>
+                                {index === 0 && (
+                                  <td rowSpan={ranges.length}>
+                                    {college?.name}
+                                  </td>
                                 )}
-                              </td>
-                              {index === 0 && (
-                                <td rowSpan={ranges.length}>
-                                  <Button 
-                                    variant="outline-danger" 
-                                    size="sm"
-                                    onClick={() => removeCollege(collegeId)}
-                                    title="Remove College"
-                                  >
-                                    <FaTrash />
-                                  </Button>
+                                <td>
+                                  <Form.Control
+                                    type="text"
+                                    placeholder="Range (e.g., 1:10)"
+                                    value={range.range}
+                                    onChange={(e) => handleCollegeRangeChange(
+                                      collegeId, index, 'range', e.target.value
+                                    )}
+                                  />
                                 </td>
-                              )}
-                            </tr>
-                          ));
-                        })}
-                      </tbody>
-                    </Table>
+                                <td>
+                                  <Form.Control
+                                    type="number"
+                                    placeholder="Commission %"
+                                    value={range.commission}
+                                    onChange={(e) => handleCollegeRangeChange(
+                                      collegeId, index, 'commission', e.target.value
+                                    )}
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                  />
+                                </td>
+                                <td>
+                                  {index === ranges.length - 1 ? (
+                                    <Button 
+                                      variant="outline-primary" 
+                                      size="sm"
+                                      onClick={() => addCollegeRange(collegeId)}
+                                      title="Add Range"
+                                    >
+                                      <FaPlus />
+                                    </Button>
+                                  ) : (
+                                    <Button 
+                                      variant="outline-danger" 
+                                      size="sm"
+                                      onClick={() => removeCollegeRange(collegeId, index)}
+                                      title="Remove Range"
+                                      disabled={ranges.length <= 1}
+                                    >
+                                      <FaTrash />
+                                    </Button>
+                                  )}
+                                </td>
+                                {index === 0 && (
+                                  <td rowSpan={ranges.length}>
+                                    <Button 
+                                      variant="outline-danger" 
+                                      size="sm"
+                                      onClick={() => removeCollege(collegeId)}
+                                      title="Remove College"
+                                    >
+                                      <FaTrash />
+                                    </Button>
+                                  </td>
+                                )}
+                              </tr>
+                            ));
+                          })}
+                        </tbody>
+                      </Table>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </Tab>
+            </Tabs>
             
             <Modal.Footer>
               <Button variant="secondary" onClick={() => setShowEditModal(false)}>
@@ -1976,21 +2140,7 @@ const Partners = () => {
               
               <Tab eventKey="users" title="Users">
                 <div className="partner-users">
-                  <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
-                    <h4 className="mb-3 mb-md-0">Students for {viewingPartner?.name}</h4>
-                    <div className="search-bar" style={{ maxWidth: '300px' }}>
-                      <InputGroup>
-                        <FormControl
-                          placeholder="Search students..."
-                          value={studentSearch}
-                          onChange={(e) => setStudentSearch(e.target.value)}
-                        />
-                        <InputGroup.Text>
-                          <FaSearch />
-                        </InputGroup.Text>
-                      </InputGroup>
-                    </div>
-                  </div>
+                  <h4 className="mb-3">Students for {viewingPartner?.name}</h4>
                   <div className="table-responsive">
                     <Table striped bordered hover>
                       <thead>
@@ -2007,8 +2157,8 @@ const Partners = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredPartnerStudents.length > 0 ? (
-                          filteredPartnerStudents.map((student) => (
+                        {partnerStudents.length > 0 ? (
+                          partnerStudents.map((student) => (
                             <tr key={student.id}>
                               <td>{student.id}</td>
                               <td>{student.name}</td>
@@ -2023,8 +2173,8 @@ const Partners = () => {
                           ))
                         ) : (
                           <tr>
-                            <td colSpan="9" className="text-center text-muted py-3">
-                              {studentSearch ? 'No students match your search' : 'No students found for this partner'}
+                            <td colSpan="8" className="text-center text-muted py-3">
+                              No students found for this partner
                             </td>
                           </tr>
                         )}
@@ -2034,13 +2184,13 @@ const Partners = () => {
                           <td colSpan={5}><strong>Total</strong></td>
                           <td>
                             <strong>
-                              ${filteredPartnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
+                              ${partnerStudents.reduce((sum, student) => sum + Number(student.amount || 0), 0).toLocaleString()}
                             </strong>
                           </td>
                           <td></td>
                           <td>
                             <strong>
-                              ${filteredPartnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
+                              ${partnerStudents.reduce((sum, student) => sum + Number(student.partnerAmount || 0), 0).toLocaleString()}
                             </strong>
                           </td>
                           <td></td>
@@ -2048,6 +2198,124 @@ const Partners = () => {
                       </tfoot>
                     </Table>
                   </div>
+                </div>
+              </Tab>
+              
+              <Tab eventKey="details" title="Details">
+                <div className="partner-details">
+                  <h4 className="mb-3">Complete Partner Information</h4>
+                  <Row>
+                    <Col md={6}>
+                      <Table striped bordered hover size="sm">
+                        <tbody>
+                          <tr>
+                            <td><strong>Name</strong></td>
+                            <td>{viewingPartner?.name || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Email</strong></td>
+                            <td>{viewingPartner?.email || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Phone</strong></td>
+                            <td>{viewingPartner?.phone || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Address</strong></td>
+                            <td>{viewingPartner?.address || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>City</strong></td>
+                            <td>{viewingPartner?.city || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>State</strong></td>
+                            <td>{viewingPartner?.state || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Country</strong></td>
+                            <td>{viewingPartner?.country || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Zip Code</strong></td>
+                            <td>{viewingPartner?.zip_code || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Referral ID</strong></td>
+                            <td>{viewingPartner?.referral_id || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Company Name</strong></td>
+                            <td>{viewingPartner?.company_name || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Company Type</strong></td>
+                            <td>{viewingPartner?.company_type || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>GST</strong></td>
+                            <td>{viewingPartner?.gst || 'N/A'}</td>
+                          </tr>
+                        </tbody>
+                      </Table>
+                    </Col>
+                    <Col md={6}>
+                      <Table striped bordered hover size="sm">
+                        <tbody>
+                          <tr>
+                            <td><strong>Aadhaar</strong></td>
+                            <td>{viewingPartner?.aadhaar || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>PAN</strong></td>
+                            <td>{viewingPartner?.pan || 'N/A'}</td>
+                          </tr>
+
+                          <tr>
+                            <td><strong>Bank Name</strong></td>
+                            <td>{viewingPartner?.bank_name || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Account Number</strong></td>
+                            <td>{viewingPartner?.account_number || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>IFSC</strong></td>
+                            <td>{viewingPartner?.ifsc || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Branch</strong></td>
+                            <td>{viewingPartner?.branch || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Contact Person</strong></td>
+                            <td>{viewingPartner?.contact_person || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Contact Mobile</strong></td>
+                            <td>{viewingPartner?.contact_mobile || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Registered Office</strong></td>
+                            <td>{viewingPartner?.registered_office || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Branch Office</strong></td>
+                            <td>{viewingPartner?.branch_office || 'N/A'}</td>
+                          </tr>
+
+                          <tr>
+                            <td><strong>Status</strong></td>
+                            <td>{getStatusBadge(viewingPartner?.status)}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Created At</strong></td>
+                            <td>{viewingPartner?.created_at ? new Date(viewingPartner.created_at).toLocaleString() : 'N/A'}</td>
+                          </tr>
+                        </tbody>
+                      </Table>
+                    </Col>
+                  </Row>
                 </div>
               </Tab>
             </Tabs>
@@ -2058,4 +2326,4 @@ const Partners = () => {
   );
 };
 
-export default Partners; 
+export default Partners;

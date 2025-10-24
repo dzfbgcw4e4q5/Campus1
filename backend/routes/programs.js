@@ -277,7 +277,7 @@ router.post('/programs', (req, res) => {
     `;
 
     const params = [
-      university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
+      university_name, course_name, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
       course_image ? course_image.data : null, university_logo ? university_logo.data : null,
       parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
       eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats),

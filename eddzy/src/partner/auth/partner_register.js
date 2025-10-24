@@ -84,9 +84,41 @@ const PartnerRegister = () => {
     }
   };
 
+  // Function to check field uniqueness
+  const checkFieldUniqueness = async (fieldName, value) => {
+    if (!value || value.length < 3) return; // Don't check for very short values
+    
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/check-field-unique`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ field: fieldName, value })
+      });
+      
+      const data = await response.json();
+      if (!data.unique) {
+        setErrors(prev => ({ 
+          ...prev, 
+          [fieldName]: `${fieldName === 'gst' ? 'GST Number' : 
+                        fieldName === 'pan' ? 'PAN Number' : 
+                        fieldName === 'aadhaar' ? 'Aadhaar Number' :
+                        fieldName === 'accountNumber' ? 'Bank Account Number' : 
+                        fieldName === 'contactMobile' ? 'Mobile Number' : 'Field'} is already registered` 
+        }));
+      } else {
+        setErrors(prev => ({ ...prev, [fieldName]: null }));
+      }
+    } catch (err) {
+      console.error('Error checking field uniqueness:', err);
+    }
+  };
+
   const validateTab = useCallback((tab) => {
     const newErrors = {};
     let isValid = true;
+    
     if (tab === "company") {
       if (!formData.companyName) newErrors.companyName = "Company Name is required";
       if (!formData.companyType) newErrors.companyType = "Company Type is required";
@@ -96,18 +128,34 @@ const PartnerRegister = () => {
       else if (!/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
       if (!formData.pan) newErrors.pan = "PAN is required";
       else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
-      isValid = Object.keys(newErrors).length === 0 && formData.companyName && formData.companyType && formData.aadhaar && formData.pan;
+      
+      // Check for duplicate errors and block if any exist
+      const hasDuplicateErrors = errors.gst || errors.pan || errors.aadhaar;
+      const hasFormatErrors = newErrors.gst || newErrors.pan || newErrors.aadhaar;
+      
+      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+                formData.companyName && formData.companyType && 
+                formData.aadhaar && formData.pan;
       setIsCompanyValid(isValid);
-    } else if (tab === "bank") {
+    } 
+    else if (tab === "bank") {
       if (!formData.bankName) newErrors.bankName = "Bank Name is required";
       if (!formData.accountNumber) newErrors.accountNumber = "Account Number is required";
       else if (!/^\d{9,18}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 9-18 digits";
       if (!formData.ifsc) newErrors.ifsc = "IFSC is required";
       else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
       if (!formData.branch) newErrors.branch = "Branch is required";
-      isValid = Object.keys(newErrors).length === 0 && formData.bankName && formData.accountNumber && formData.ifsc && formData.branch;
+      
+      // Check for duplicate errors and block if any exist
+      const hasDuplicateErrors = errors.accountNumber;
+      const hasFormatErrors = newErrors.accountNumber || newErrors.ifsc;
+      
+      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+                formData.bankName && formData.accountNumber && 
+                formData.ifsc && formData.branch;
       setIsBankValid(isValid);
-    } else if (tab === "contact") {
+    } 
+    else if (tab === "contact") {
       if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = "Valid Email is required";
       if (!formData.password) newErrors.password = "Password is required";
       if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
@@ -116,17 +164,37 @@ const PartnerRegister = () => {
       else if (!/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be 10 digits";
       if (!formData.registeredOffice) newErrors.registeredOffice = "Registered Office is required";
       if (!formData.branchOffice) newErrors.branchOffice = "Branch Office is required";
-      isValid = Object.keys(newErrors).length === 0 && formData.email && formData.password && formData.confirmPassword && 
-                formData.contactName && formData.contactMobile && formData.registeredOffice && formData.branchOffice;
+      
+      // Check for duplicate errors and block if any exist
+      const hasDuplicateErrors = errors.contactMobile;
+      const hasFormatErrors = newErrors.contactMobile;
+      
+      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+                formData.email && formData.password && formData.confirmPassword && 
+                formData.contactName && formData.contactMobile && 
+                formData.registeredOffice && formData.branchOffice;
     }
-    setErrors(newErrors);
+    
+    // Update errors state with new validation errors
+    setErrors(prev => ({ ...prev, ...newErrors }));
     return isValid;
-  }, [formData]);
+  }, [formData, errors]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
     setErrors((prev) => ({ ...prev, [name]: null }));
+    
+    // Check uniqueness for specific fields with debounce
+    if (name === 'gst' || name === 'pan' || name === 'aadhaar' || name === 'accountNumber' || name === 'contactMobile') {
+      // Clear previous timer
+      if (window.uniquenessTimer) clearTimeout(window.uniquenessTimer);
+      
+      // Set new timer
+      window.uniquenessTimer = setTimeout(() => {
+        checkFieldUniqueness(name, value);
+      }, 500);
+    }
   };
 
   const handleTabChange = (tab) => {
@@ -150,34 +218,34 @@ const PartnerRegister = () => {
     }
   };
 
-const sendVerificationEmail = async () => {
-  if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-    setErrors({ ...errors, email: "Valid Email is required" });
-    return;
-  }
-
-  setEmailVerificationLoading(true);
-  try {
-    const response = await fetch(`${BASE_URL}/api/partners/verify-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email: formData.email })
-    });
-    const data = await response.json();
-    if (data.success) {
-      setShowVerificationInput(true);
-      setError(''); // Clear any previous errors
-    } else {
-      setError(data.message || 'Failed to send verification email');
+  const sendVerificationEmail = async () => {
+    if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setErrors({ ...errors, email: "Valid Email is required" });
+      return;
     }
-  } catch (err) {
-    setError('An error occurred while sending verification email');
-  } finally {
-    setEmailVerificationLoading(false);
-  }
-};
+
+    setEmailVerificationLoading(true);
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/verify-email?referralId=${referralId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: formData.email })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setShowVerificationInput(true);
+        setError(''); // Clear any previous errors
+      } else {
+        setError(data.message || 'Failed to send verification email');
+      }
+    } catch (err) {
+      setError('An error occurred while sending verification email');
+    } finally {
+      setEmailVerificationLoading(false);
+    }
+  };
 
   const verifyEmailCode = async () => {
     try {
@@ -247,7 +315,21 @@ const sendVerificationEmail = async () => {
         alert("Registration successful! Please login.");
         navigate("/partner/login");
       } else {
-        setError(data.message || 'Registration failed');
+        // Handle duplicate field errors specifically
+        if (data.duplicateFields && data.duplicateFields.length > 0) {
+          const newErrors = {};
+          data.duplicateFields.forEach(field => {
+            if (field === 'GST') newErrors.gst = "GST Number is already registered";
+            if (field === 'PAN') newErrors.pan = "PAN Number is already registered";
+            if (field === 'Aadhaar') newErrors.aadhaar = "Aadhaar Number is already registered";
+            if (field === 'Bank Account') newErrors.accountNumber = "Bank Account Number is already registered";
+            if (field === 'Mobile Number') newErrors.contactMobile = "Mobile Number is already registered";
+          });
+          setErrors(newErrors);
+          setError(data.message || 'Registration failed due to duplicate information');
+        } else {
+          setError(data.message || 'Registration failed');
+        }
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
@@ -288,7 +370,7 @@ const sendVerificationEmail = async () => {
                 name="email"
                 placeholder="Email ID *"
                 value={formData.email}
-                style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc" }}
+                style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc", backgroundColor: '#f0f0f0' }}
                 readOnly={true}
               />
               {emailVerified && <span style={styles.verifiedBadge}>✓ Verified</span>}

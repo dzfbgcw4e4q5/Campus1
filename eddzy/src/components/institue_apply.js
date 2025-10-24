@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../config";
 
@@ -8,6 +8,7 @@ export default function InstitueApply() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const institute = state?.institute || null;
+  const userProfile = state?.userProfile || null; // Get the passed userProfile
 
   const [form, setForm] = useState({
     name: "",
@@ -21,6 +22,60 @@ export default function InstitueApply() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState("");
+
+  // Check if userProfile is passed and use it
+  useEffect(() => {
+    if (userProfile) {
+      // Use the passed profile data
+      setForm(prev => ({
+        ...prev,
+        name: userProfile.name || "",
+        email: userProfile.email || "",
+        phone: userProfile.phone || ""
+      }));
+      setLoadingProfile(false);
+    } else {
+      // Fetch profile data if not passed
+      const fetchProfile = async () => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          setProfileError("Authentication token not found. Please login again.");
+          setLoadingProfile(false);
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_BASE}/profile`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+
+          if (!response.ok) {
+            throw new Error('Failed to fetch profile');
+          }
+
+          const profileData = await response.json();
+          
+          // Update form with profile data
+          setForm(prev => ({
+            ...prev,
+            name: `${profileData.fname || ''} ${profileData.lname || ''}`.trim(),
+            email: profileData.email || '',
+            phone: profileData.phone || ''
+          }));
+        } catch (err) {
+          setProfileError(err.message || "Error fetching profile data");
+        } finally {
+          setLoadingProfile(false);
+        }
+      };
+
+      fetchProfile();
+    }
+  }, [userProfile]); // Only re-run if userProfile changes
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -111,6 +166,7 @@ export default function InstitueApply() {
     },
     alertOk: { marginTop: 12, color: "#065f46", background: "#ecfdf5", padding: 10, borderRadius: 8 },
     alertErr: { marginTop: 12, color: "#991b1b", background: "#fee2e2", padding: 10, borderRadius: 8 },
+    loading: { padding: 20, textAlign: "center", color: "#6b7280" },
   };
 
   return (
@@ -128,6 +184,21 @@ export default function InstitueApply() {
         ) : null}
 
         <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
+        
+        {/* Loading state */}
+        {loadingProfile && (
+          <div style={styles.loading}>
+            Loading your profile information...
+          </div>
+        )}
+        
+        {/* Profile error state */}
+        {profileError && (
+          <div style={styles.alertErr}>
+            {profileError}
+          </div>
+        )}
+
         <form onSubmit={onSubmit}>
           <div style={styles.grid}>
             <div>
@@ -139,6 +210,8 @@ export default function InstitueApply() {
                 onChange={onChange}
                 placeholder="Your full name"
                 style={styles.input}
+                disabled={loadingProfile}
+                readOnly
               />
             </div>
             <div>
@@ -151,6 +224,8 @@ export default function InstitueApply() {
                 onChange={onChange}
                 placeholder="you@example.com"
                 style={styles.input}
+                disabled={loadingProfile}
+                readOnly
               />
             </div>
             <div>
@@ -162,6 +237,8 @@ export default function InstitueApply() {
                 onChange={onChange}
                 placeholder="9876543210"
                 style={styles.input}
+                disabled={loadingProfile}
+                readOnly
               />
             </div>
             <div>
@@ -207,7 +284,7 @@ export default function InstitueApply() {
           </div>
 
           <div style={styles.actions}>
-            <button type="submit" style={styles.submit} disabled={submitting}>
+            <button type="submit" style={styles.submit} disabled={submitting || loadingProfile}>
               {submitting ? "Submitting..." : "Submit Application"}
             </button>
             <button type="button" style={styles.back} onClick={() => navigate(-1)}>Cancel</button>
