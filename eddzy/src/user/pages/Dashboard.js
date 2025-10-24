@@ -22,12 +22,9 @@ import {
   MdPlayCircle,
   MdTrendingDown,
   MdBook,
-  MdRefresh,
-  MdCameraAlt,
-  MdDelete,
-  MdCancel
+  MdRefresh
 } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {BASE_URL} from "../../config";
 import Courses from "./Courses";
 import Notifications from "./Notifications";
@@ -61,17 +58,13 @@ function UserDashboard() {
   const [activeItem, setActiveItem] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [forceLogout, setForceLogout] = useState(false);
+  const [hasPaidEnrollment, setHasPaidEnrollment] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0); // Key to force re-render
   const navigate = useNavigate();
+  const location = useLocation();
   const navigateRef = React.useRef(navigate);
   useEffect(() => { navigateRef.current = navigate; }, [navigate]);
-  
-  // Profile picture states
-  const [profilePicture, setProfilePicture] = useState(null);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState(null);
-  const [profileSuccess, setProfileSuccess] = useState(null);
-  const [editProfilePic, setEditProfilePic] = useState(false); // New state for edit mode
   
   const [analytics, setAnalytics] = useState({
     totalCourses: 0,
@@ -90,6 +83,132 @@ function UserDashboard() {
   const [courseProgress, setCourseProgress] = useState({});
   const [refreshing, setRefreshing] = useState(false);
 
+  // Function to log out the user
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+    navigate("/");
+  }, [navigate]);
+
+  // Function to check user enrollment status using the provided endpoint
+  const checkEnrollmentStatus = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        handleLogout();
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/api/enroll/check-paid-status`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setHasPaidEnrollment(data.hasPaidEnrollment);
+        
+        // If user is in hold or blocked status, log them out automatically
+        if (data.userStatus === "hold" || data.userStatus === "blocked") {
+          handleLogout();
+          return;
+        }
+      } else {
+        setHasPaidEnrollment(false);
+      }
+    } catch (err) {
+      console.error("Error checking enrollment status:", err);
+      setHasPaidEnrollment(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [handleLogout]);
+
+  // Add this function after the existing checkEnrollmentStatus function
+const checkEnrollmentStatusPeriodically = useCallback(async () => {
+  try {
+    const token = localStorage.getItem("token");
+    if (!token || isTokenExpired(token)) {
+      handleLogout();
+      return;
+    }
+
+    const response = await fetch(`${BASE_URL}/api/enroll/check-paid-status`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Update the enrollment status if it changed
+      if (data.hasPaidEnrollment !== hasPaidEnrollment) {
+        setHasPaidEnrollment(data.hasPaidEnrollment);
+      }
+    } else {
+      // If the response is not ok, it might be because the token is invalid
+      handleLogout();
+    }
+  } catch (err) {
+    console.error("Error checking enrollment status:", err);
+  }
+}, [handleLogout, hasPaidEnrollment]);
+
+// Add this useEffect to set up periodic status checks
+useEffect(() => {
+  // Only set up interval if the user is authenticated (has token and is not loading)
+  if (loading) return;
+
+  const intervalId = setInterval(() => {
+    checkEnrollmentStatusPeriodically();
+  }, 30000); // Check every 30 seconds
+
+  return () => clearInterval(intervalId);
+}, [loading, checkEnrollmentStatusPeriodically]);
+
+// Also check status when the window gains focus (user switches back to the tab)
+useEffect(() => {
+  const handleVisibilityChange = () => {
+    if (!document.hidden && !loading) {
+      checkEnrollmentStatusPeriodically();
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  return () => {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+  };
+}, [loading, checkEnrollmentStatusPeriodically]);
+
+// Add this useEffect to check status when the user interacts with the page
+useEffect(() => {
+  if (loading) return;
+
+  const handleUserActivity = () => {
+    // Debounce the check to avoid too many requests
+    clearTimeout(activityTimeout);
+    activityTimeout = setTimeout(() => {
+      checkEnrollmentStatusPeriodically();
+    }, 1000);
+  };
+
+  let activityTimeout;
+  
+  // Add event listeners for user activity
+  window.addEventListener('click', handleUserActivity);
+  window.addEventListener('keypress', handleUserActivity);
+  window.addEventListener('scroll', handleUserActivity);
+
+  return () => {
+    window.removeEventListener('click', handleUserActivity);
+    window.removeEventListener('keypress', handleUserActivity);
+    window.removeEventListener('scroll', handleUserActivity);
+    clearTimeout(activityTimeout);
+  };
+}, [loading, checkEnrollmentStatusPeriodically]);
+
   useEffect(() => {
     const checkIsMobile = () => {
       setIsMobile(window.innerWidth < 768);
@@ -103,129 +222,6 @@ function UserDashboard() {
     
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
-
-  // Fetch profile picture
-  const fetchProfilePicture = useCallback(async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const response = await fetch(`${BASE_URL}/api/dashboard/student/profile`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch profile picture');
-      }
-
-      const data = await response.json();
-      // Now data.photo is either a base64 string or null
-      setProfilePicture(data.photo);
-    } catch (err) {
-      console.error('Error fetching profile picture:', err);
-    }
-  }, []);
-
-  // Handle profile picture upload
-  const handleProfilePictureUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    // Check file type
-    if (!file.type.startsWith('image/')) {
-      setProfileError('Please select an image file');
-      return;
-    }
-    
-    // Check file size (5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setProfileError('File size must be less than 5MB');
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append('photo', file);
-
-    setProfileLoading(true);
-    setProfileError(null);
-    setProfileSuccess(null);
-
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        throw new Error('Authentication required');
-      }
-
-      console.log('Uploading file to:', `${BASE_URL}/api/dashboard/upload-profile-picture`);
-      
-      const response = await fetch(`${BASE_URL}/api/dashboard/upload-profile-picture`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData
-      });
-
-      console.log('Response status:', response.status);
-      
-      const data = await response.json();
-      console.log('Response data:', data);
-      
-      if (!response.ok) {
-        throw new Error(data.msg || 'Failed to upload profile picture');
-      }
-
-      // After successful upload, fetch the updated profile picture
-      setProfileSuccess('Profile picture uploaded successfully');
-      fetchProfilePicture(); // Refresh the profile picture
-      setEditProfilePic(false); // Exit edit mode
-    } catch (err) {
-      console.error('Upload error:', err);
-      setProfileError(err.message);
-    } finally {
-      setProfileLoading(false);
-    }
-  };
-
-  // Handle profile picture deletion
-  const handleProfilePictureDelete = async () => {
-    if (!profilePicture) return;
-
-    setProfileLoading(true);
-    setProfileError(null);
-    setProfileSuccess(null);
-
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        throw new Error('Authentication required');
-      }
-
-      const response = await fetch(`${BASE_URL}/api/dashboard/delete-profile-picture`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.msg || 'Failed to delete profile picture');
-      }
-
-      setProfilePicture(null);
-      setProfileSuccess('Profile picture deleted successfully');
-      setEditProfilePic(false); // Exit edit mode
-    } catch (err) {
-      console.error('Delete error:', err);
-      setProfileError(err.message);
-    } finally {
-      setProfileLoading(false);
-    }
-  };
 
   // Fetch detailed course progress data
   const fetchCourseProgressData = useCallback(async (courses) => {
@@ -345,8 +341,7 @@ function UserDashboard() {
   
   useEffect(() => {
     fetchAnalyticsData();
-    fetchProfilePicture();
-  }, [fetchAnalyticsData, fetchProfilePicture]);
+  }, [fetchAnalyticsData]);
 
   // Refresh data when dashboard becomes active
   useEffect(() => {
@@ -384,9 +379,7 @@ function UserDashboard() {
   
   const handleClick = (itemId) => {
     if (itemId === "logout") {
-      localStorage.removeItem("token");
-      sessionStorage.removeItem("user");
-      navigate("/");
+      handleLogout();
       return;
     }
     setActiveItem(itemId);
@@ -403,34 +396,194 @@ function UserDashboard() {
     fetchAnalyticsData();
   };
 
-  useEffect(() => {
-    // Check token immediately on mount
-    const token = localStorage.getItem("token");
-    if (token && isTokenExpired(token)) {
-      localStorage.removeItem("token");
-      sessionStorage.removeItem("user");
-      setForceLogout(true);
-    }
-    // Auto-logout if token is expired (check every minute)
-    const intervalId = setInterval(() => {
-      const token = localStorage.getItem("token");
-      if (token && isTokenExpired(token)) {
-        localStorage.removeItem("token");
-        sessionStorage.removeItem("user");
-        setForceLogout(true);
-      }
-    }, 60 * 1000);
-    return () => clearInterval(intervalId);
-  }, []);
+  // Function to refresh enrollment status
+  const refreshEnrollmentStatus = () => {
+    setLoading(true);
+    checkEnrollmentStatus();
+  };
 
+  // Main authentication and status check effect
   useEffect(() => {
-    if (forceLogout) {
-      navigateRef.current("/");
-    }
-  }, [forceLogout]);
+    const checkAuthAndStatus = async () => {
+      const token = localStorage.getItem("token");
+      
+      // Check if token exists and is not expired
+      if (!token || isTokenExpired(token)) {
+        handleLogout();
+        return;
+      }
+      
+      // Check user enrollment and status
+      await checkEnrollmentStatus();
+    };
+    
+    checkAuthAndStatus();
+  }, [checkEnrollmentStatus, handleLogout]);
+
+  // Check user status on location change (even same URL)
+  useEffect(() => {
+    const checkStatusOnLocationChange = async () => {
+      const token = localStorage.getItem("token");
+      
+      // Check if token exists and is not expired
+      if (!token || isTokenExpired(token)) {
+        handleLogout();
+        return;
+      }
+      
+      // Check user enrollment and status
+      try {
+        const response = await fetch(`${BASE_URL}/api/enroll/check-paid-status`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          // If user is in hold or blocked status, log them out automatically
+          if (data.userStatus === "hold" || data.userStatus === "blocked") {
+            handleLogout();
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Error checking user status:", err);
+      }
+    };
+    
+    checkStatusOnLocationChange();
+  }, [location, handleLogout]);
+
+  // Force re-render when location changes
+  useEffect(() => {
+    setRefreshKey(prev => prev + 1);
+  }, [location]);
+
+  // If user doesn't have paid enrollment, show a message but don't log out
+  if (!hasPaidEnrollment) {
+    return (
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100vh",
+        backgroundColor: "#f8fafc",
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        padding: "20px",
+        textAlign: "center"
+      }}>
+        <div style={{
+          width: "80px",
+          height: "80px",
+          borderRadius: "50%",
+          backgroundColor: "#fee2e2",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: "24px"
+        }}>
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ width: 40, height: 40, color: "#ef4444" }}>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 style={{
+          fontSize: "24px",
+          fontWeight: "700",
+          color: "#0f172a",
+          marginBottom: "12px"
+        }}>
+          Access Restricted
+        </h1>
+        <p style={{
+          fontSize: "16px",
+          color: "#64748b",
+          marginBottom: "24px",
+          maxWidth: "500px"
+        }}>
+          Your account doesn't have an active paid enrollment. 
+          Please complete your enrollment to access this area.
+        </p>
+        <div style={{ display: "flex", gap: "12px" }}>
+          <button
+            style={{
+              padding: "12px 24px",
+              background: "linear-gradient(135deg, #3b82f6, #2563eb)",
+              color: "white",
+              border: "none",
+              borderRadius: "8px",
+              fontSize: "16px",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "all 0.3s ease",
+              boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)"
+            }}
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+          <button
+            style={{
+              padding: "12px 24px",
+              background: "#f1f5f9",
+              color: "#3b82f6",
+              border: '1px solid "#e2e8f0"',
+              borderRadius: "8px",
+              fontSize: "16px",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "all 0.3s ease"
+            }}
+            onClick={refreshEnrollmentStatus}
+            disabled={loading}
+          >
+            {loading ? 'Checking...' : 'Refresh Status'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state while checking enrollment
+  if (loading) {
+    return (
+      <div style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        height: "100vh",
+        backgroundColor: "#f8fafc",
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      }}>
+        <div style={{ textAlign: "center" }}>
+          <div style={{
+            width: "60px",
+            height: "60px",
+            borderRadius: "50%",
+            backgroundColor: "#e0e7ff",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: "20px"
+          }}>
+            <div style={{
+              width: "30px",
+              height: "30px",
+              borderRadius: "50%",
+              backgroundColor: "#3b82f6",
+              animation: "pulse 1.5s infinite"
+            }} />
+          </div>
+          <p style={{ color: "#64748b", fontSize: "16px" }}>Verifying your enrollment...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div style={styles.appWrapper}>
+    <div key={refreshKey} style={styles.appWrapper}>
       {isMobile && (
         <button style={styles.mobileMenuBtn} onClick={toggleSidebar}>
           {sidebarOpen ? <MdClose size={24} /> : <MdMenu size={24} />}
@@ -446,77 +599,11 @@ function UserDashboard() {
         ...(isMobile ? styles.sidebarMobile : {}),
         ...(isMobile && sidebarOpen ? styles.sidebarMobileOpen : {})
       }}>
-        {/* Profile Picture Section - Now at the top */}
-        <div style={styles.profileSection}>
-          <div 
-            style={{
-              ...styles.profilePictureContainer,
-              ...(editProfilePic ? styles.profilePictureContainerEdit : {}),
-              cursor: 'pointer'
-            }}
-            onClick={() => setEditProfilePic(true)}
-          >
-            {profilePicture ? (
-              <img 
-                src={profilePicture} // Now using base64 data directly
-                alt="Profile" 
-                style={styles.profilePicture} 
-              />
-            ) : (
-              <div style={styles.profilePlaceholder}>
-                <div style={styles.profilePlaceholderIcon}>👤</div>
-              </div>
-            )}
-            
-            {/* Edit overlay that appears when in edit mode */}
-            {editProfilePic && (
-              <div style={styles.editOverlay}>
-                <div style={styles.editOverlayText}>Click to edit</div>
-              </div>
-            )}
+        <div style={styles.logoWrap}>
+          <div style={styles.logoCircle}>
+            <img src="\Campus1.png" alt="Campus1 logo" style={styles.logoImg} />
           </div>
-          
-          {/* Show buttons only in edit mode */}
-          {editProfilePic && (
-            <div style={styles.profileActionsEdit}>
-              <label style={styles.uploadButton}>
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={handleProfilePictureUpload}
-                  disabled={profileLoading}
-                />
-                <MdCameraAlt style={{ marginRight: 4 }} />
-                {profileLoading ? 'Uploading...' : 'Upload'}
-              </label>
-              
-              {profilePicture && (
-                <button
-                  style={styles.deleteButton}
-                  onClick={handleProfilePictureDelete}
-                  disabled={profileLoading}
-                >
-                  <MdDelete style={{ marginRight: 4 }} />
-                  {profileLoading ? 'Deleting...' : 'Delete'}
-                </button>
-              )}
-              
-              <button
-                style={styles.cancelButton}
-                onClick={() => setEditProfilePic(false)}
-                disabled={profileLoading}
-              >
-                <MdCancel style={{ marginRight: 4 }} />
-                Cancel
-              </button>
-            </div>
-          )}
-          
-          {profileError && <div style={styles.profileError}>{profileError}</div>}
-          {profileSuccess && <div style={styles.profileSuccess}>{profileSuccess}</div>}
         </div>
-        
         <nav style={styles.navWrapper}>
           <ul style={styles.menuList}>
             {menuItems.map((item) => {
@@ -971,145 +1058,28 @@ const styles = {
   sidebarMobileOpen: {
     transform: "translateX(0)",
   },
-  profileSection: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    padding: '20px 0',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-    marginBottom: '20px',
-    marginTop: '0',
+  logoWrap: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: "8px 0 24px 0",
   },
-  profilePictureContainer: {
-    width: '120px',
-    height: '120px',
-    borderRadius: '50%',
-    overflow: 'hidden',
-    border: '4px solid #fff',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-    marginBottom: '16px',
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    transition: 'all 0.3s ease',
+  logoCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: "50%",
+    backgroundColor: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    boxShadow: "0 8px 20px rgba(0,0,0,0.15)",
   },
-  profilePictureContainerEdit: {
-    border: '4px solid #3b82f6',
-    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.3)',
-  },
-  profilePicture: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    display: 'block',
-  },
-  profilePlaceholder: {
-    width: '100%',
-    height: '100%',
-    background: 'rgba(255, 255, 255, 0.1)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '50%',
-  },
-  profilePlaceholderIcon: {
-    fontSize: '48px',
-    color: '#fff',
-  },
-  editOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    background: 'rgba(0, 0, 0, 0.6)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '50%',
-    cursor: 'pointer',
-  },
-  editOverlayText: {
-    color: 'white',
-    fontSize: '12px',
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-    padding: '4px 8px',
-    background: 'rgba(0, 0, 0, 0.7)',
-    borderRadius: '4px',
-  },
-  profileActionsEdit: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    width: '100%',
-    marginBottom: '12px',
-    animation: 'fadeIn 0.3s ease',
-  },
-  uploadButton: {
-    padding: '8px 12px',
-    background: 'linear-gradient(135deg, #10b981, #059669)',
-    color: 'white',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontWeight: '600',
-    fontSize: '12px',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteButton: {
-    padding: '8px 12px',
-    background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-    color: 'white',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontWeight: '600',
-    fontSize: '12px',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.3)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButton: {
-    padding: '8px 12px',
-    background: 'linear-gradient(135deg, #6b7280, #4b5563)',
-    color: 'white',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontWeight: '600',
-    fontSize: '12px',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 2px 8px rgba(107, 114, 128, 0.3)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileError: {
-    padding: '6px 10px',
-    backgroundColor: 'rgba(239, 68, 68, 0.2)',
-    color: '#fecaca',
-    borderRadius: '4px',
-    fontSize: '12px',
-    textAlign: 'center',
-    width: '100%',
-  },
-  profileSuccess: {
-    padding: '6px 10px',
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-    color: '#bbf7d0',
-    borderRadius: '4px',
-    fontSize: '12px',
-    textAlign: 'center',
-    width: '100%',
+  logoImg: {
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
+    backgroundColor: "#ffffff",
   },
   navWrapper: {
     flex: 1,
@@ -1231,13 +1201,13 @@ const styles = {
     borderRadius: 20,
     fontSize: 13,
     fontWeight: 600,
-    border: "1px solid #bbf7d0",
+    border: '1px solid "#bbf7d0"',
   },
   refreshBtn: {
     display: "flex",
     alignItems: "center",
     background: "linear-gradient(135deg, #f1f5f9, #e2e8f0)",
-    border: "1px solid #e2e8f0",
+    border: '1px solid "#e2e8f0"',
     color: "#3b82f6",
     padding: "6px 14px",
     borderRadius: 20,
@@ -1256,7 +1226,7 @@ const styles = {
     borderRadius: 20,
     padding: 28,
     boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
-    border: "1px solid #e2e8f0",
+    border: '1px solid "#e2e8f0"',
     transition: "all 0.3s ease",
   },
   progressCardHeader: {
@@ -1351,7 +1321,7 @@ const styles = {
     borderRadius: 20,
     padding: 28,
     boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
-    border: "1px solid #bfdbfe",
+    border: '1px solid "#bfdbfe"',
     transition: "all 0.3s ease",
   },
   currentCourseHeader: {
@@ -1365,7 +1335,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: 6,
-    background: "linear-gradient(135deg, #10b981, #059669)",
+    background: 'linear-gradient(135deg, "#10b981", "#059669")',
     color: "white",
     fontSize: 12,
     fontWeight: 600,
@@ -1415,7 +1385,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: 10,
-    background: "linear-gradient(135deg, #0ea5e9, #0284c7)",
+    background: 'linear-gradient(135deg, "#0ea5e9", "#0284c7")',
     color: "white",
     border: "none",
     padding: "14px 28px",
@@ -1448,7 +1418,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: 8,
-    background: "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+    background: 'linear-gradient(135deg, "#8b5cf6", "#7c3aed")',
     color: "white",
     border: "none",
     padding: "12px 24px",
@@ -1473,7 +1443,7 @@ const styles = {
     borderRadius: 16,
     padding: 20,
     boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-    border: "1px solid #e2e8f0",
+    border: '1px solid "#e2e8f0"',
     transition: "all 0.3s ease",
     cursor: "pointer",
   },
@@ -1513,7 +1483,7 @@ const styles = {
     borderRadius: 20,
     padding: 24,
     boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
-    border: "1px solid #e2e8f0",
+    border: '1px solid "#e2e8f0"',
   },
   chartHeader: {
     marginBottom: 24,
