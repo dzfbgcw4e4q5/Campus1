@@ -689,64 +689,47 @@ router.post('/register', async (req, res) => {
   });
   
   // Login route to check verification
-// Login route to check verification and status
-router.post('/login', (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
-  
-  db.query('SELECT * FROM students WHERE email = ?', [email], async (err, rows) => {
-    if (err) return res.status(500).json({ msg: 'Server error' });
-    if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+  router.post('/login', (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
     
-    const user = rows[0];
-    
-    // Check if user is verified
-    if (!user.is_verified) {
-      return res.status(401).json({ 
-        msg: 'Please verify your email before logging in',
-        verified: false
-      });
-    }
-    
-    // Check if user is "On Hold"
-    db.query('SELECT status FROM enroll WHERE email = ?', [email], (err, enrollRows) => {
-      if (err) {
-        console.error('Error checking enrollment status:', err);
-        // Continue with login even if we can't check enrollment status
-      } else if (enrollRows.length > 0 && enrollRows[0].status === "On Hold") {
-        return res.status(403).json({ 
-          msg: 'Your account is on hold. Please contact support.',
-          status: 'On Hold'
+    db.query('SELECT * FROM students WHERE email = ?', [email], async (err, rows) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+      
+      const user = rows[0];
+      
+      // Check if user is verified
+      if (!user.is_verified) {
+        return res.status(401).json({ 
+          msg: 'Please verify your email before logging in',
+          verified: false
         });
       }
       
-      // Continue with password verification if status is not "On Hold"
-      bcrypt.compare(password, user.password, (err, isMatch) => {
-        if (err) return res.status(500).json({ msg: 'Server error' });
-        if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
-        
-        // Generate JWT token
-        const token = jwt.sign({ 
-          id: user.id, 
-          email: user.email 
-        }, process.env.JWT_SECRET, { expiresIn: '1h' });
-        
-        // Return user object with all necessary fields including referral_id
-        res.json({ 
-          msg: 'Login successful', 
-          token,
-          user: {
-            id: user.id,
-            email: user.email,
-            colg_id: user.colg_id,
-            referral_id: user.referral_id // Include referral_id in response
-          },
-          verified: true
-        });
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
+      
+      // Generate JWT token
+      const token = jwt.sign({ 
+        id: user.id, 
+        email: user.email 
+      }, process.env.JWT_SECRET, { expiresIn: '1h' });
+      
+      // Return user object with all necessary fields including referral_id
+      res.json({ 
+        msg: 'Login successful', 
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          colg_id: user.colg_id,
+          referral_id: user.referral_id // Include referral_id in response
+        },
+        verified: true
       });
     });
   });
-});
   
   // Forgot password route
 router.post('/forgot-password', (req, res) => {
@@ -983,42 +966,165 @@ router.post('/forgot-password', (req, res) => {
   });
   
   // Superadmin: Login
-  router.post('/superadmin/login', (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
-    db.query('SELECT * FROM superadmin WHERE email = ?', [email], async (err, rows) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
-      const admin = rows[0];
-      const ok = await bcrypt.compare(password, admin.password);
-      if (!ok) return res.status(400).json({ msg: 'Invalid credentials' });
-      const token = jwt.sign({ adminId: admin.id, role: 'superadmin' }, process.env.JWT_SECRET, { expiresIn: '12h' });
-      res.json({
-        msg: 'Login successful',
-        token,
-        admin: {
-          id: admin.id,
-          username: admin.username,
-          email: admin.email,
-          image_url: `/api/auth/superadmin/photo/${admin.id}`,
-        }
-      });
-    });
-  });
+router.post('/superadmin/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ msg: 'Email and password are required' });
   
-  // Auth middleware for superadmin
-  const authAdmin = (req, res, next) => {
-    const hdr = req.headers.authorization || '';
-    const parts = hdr.split(' ');
-    if (parts.length !== 2 || parts[0] !== 'Bearer') return res.status(401).json({ msg: 'Unauthorized' });
-    try {
-      const payload = jwt.verify(parts[1], process.env.JWT_SECRET);
-      req.adminId = payload.adminId;
-      next();
-    } catch (e) {
-      return res.status(401).json({ msg: 'Invalid token' });
+  db.query('SELECT * FROM superadmin WHERE email = ?', [email], async (err, rows) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    if (rows.length === 0) return res.status(400).json({ msg: 'Invalid credentials' });
+    
+    const admin = rows[0];
+    const ok = await bcrypt.compare(password, admin.password);
+    if (!ok) return res.status(400).json({ msg: 'Invalid credentials' });
+    
+    // Generate a unique session token
+    const sessionToken = require('crypto').randomBytes(32).toString('hex');
+    
+    // Update the admin's session token in the database
+    db.query(
+      'UPDATE superadmin SET session_token = ? WHERE id = ?',
+      [sessionToken, admin.id],
+      (err) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        
+        // Generate JWT with session token
+        const token = jwt.sign({ 
+          adminId: admin.id, 
+          role: 'superadmin',
+          sessionToken: sessionToken
+        }, process.env.JWT_SECRET, { expiresIn: '12h' });
+        
+        res.json({
+          msg: 'Login successful',
+          token,
+          admin: {
+            id: admin.id,
+            username: admin.username,
+            email: admin.email,
+            image_url: `/api/auth/superadmin/photo/${admin.id}`,
+          }
+        });
+      }
+    );
+  });
+});
+  
+// Auth middleware for superadmin
+const authAdmin = (req, res, next) => {
+  const hdr = req.headers.authorization || '';
+  const parts = hdr.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') return res.status(401).json({ msg: 'Unauthorized' });
+  
+  try {
+    const payload = jwt.verify(parts[1], process.env.JWT_SECRET);
+    
+    // Verify session token matches the one in database
+    db.query(
+      'SELECT session_token FROM superadmin WHERE id = ?',
+      [payload.adminId],
+      (err, rows) => {
+        if (err) return res.status(500).json({ msg: 'Server error' });
+        if (rows.length === 0) return res.status(401).json({ msg: 'Admin not found' });
+        
+        const admin = rows[0];
+        if (admin.session_token !== payload.sessionToken) {
+          return res.status(401).json({ 
+            msg: 'Session expired or logged in from another device' 
+          });
+        }
+        
+        req.adminId = payload.adminId;
+        next();
+      }
+    );
+  } catch (e) {
+    return res.status(401).json({ msg: 'Invalid token' });
+  }
+};
+
+// Superadmin: Logout
+router.post('/superadmin/logout', authAdmin, (req, res) => {
+  const adminId = req.adminId;
+  
+  // Clear session token in database
+  db.query(
+    'UPDATE superadmin SET session_token = NULL WHERE id = ?',
+    [adminId],
+    (err) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ msg: 'Logout successful' });
     }
-  };
+  );
+});
+
+// Add this endpoint to your auth router for superadmin password changes
+router.post('/superadmin/change-password', authAdmin, async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const adminId = req.adminId;
+    
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ msg: 'Current password and new password are required' });
+    }
+    
+    if (newPassword.length < 6) {
+      return res.status(400).json({ msg: 'New password must be at least 6 characters' });
+    }
+    
+    // Get current admin data
+    db.query('SELECT password FROM superadmin WHERE id = ?', [adminId], async (err, rows) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (rows.length === 0) {
+        return res.status(404).json({ msg: 'Admin not found' });
+      }
+      
+      const admin = rows[0];
+      
+      // Verify current password
+      const isMatch = await bcrypt.compare(oldPassword, admin.password);
+      if (!isMatch) {
+        return res.status(400).json({ msg: 'Current password is incorrect' });
+      }
+      
+      // Hash new password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(newPassword, salt);
+      
+      // Update password and clear session token
+      db.query(
+        'UPDATE superadmin SET password = ?, session_token = NULL WHERE id = ?',
+        [hashedPassword, adminId],
+        (err) => {
+          if (err) {
+            console.error('Error updating password:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          res.json({ msg: 'Password updated successfully. All sessions have been invalidated.' });
+        }
+      );
+    });
+  } catch (error) {
+    console.error('Unexpected error in password change:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
+
+// Check session endpoint
+router.get('/superadmin/check-session', authAdmin, (req, res) => {
+  res.json({ 
+    valid: true,
+    admin: {
+      id: req.adminId,
+      username: req.adminUsername // You can add more fields if needed
+    }
+  });
+});
   
   // Get current superadmin profile (no image blob)
   router.get('/superadmin/me', authAdmin, (req, res) => {
@@ -1183,7 +1289,6 @@ router.post('/forgot-password', (req, res) => {
   });
 
   // Update the admin registration endpoint to handle email_verified flag
-  // Update the admin registration endpoint to handle profile photo from programs table
   router.post('/admin/register', async (req, res) => {
     try {
       const { name, email, phone_no, colg_id, password, email_verified } = req.body;
@@ -1635,62 +1740,7 @@ router.post('/forgot-password', (req, res) => {
     });
   });
 
-  // Add this endpoint to your auth router for superadmin password changes
-  router.post('/superadmin/change-password', authAdmin, async (req, res) => {
-    try {
-      const { oldPassword, newPassword } = req.body;
-      const adminId = req.adminId;
-      
-      if (!oldPassword || !newPassword) {
-        return res.status(400).json({ msg: 'Current password and new password are required' });
-      }
-      
-      if (newPassword.length < 6) {
-        return res.status(400).json({ msg: 'New password must be at least 6 characters' });
-      }
-      
-      // Get current admin data
-      db.query('SELECT password FROM superadmin WHERE id = ?', [adminId], async (err, rows) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
-        if (rows.length === 0) {
-          return res.status(404).json({ msg: 'Admin not found' });
-        }
-        
-        const admin = rows[0];
-        
-        // Verify current password
-        const isMatch = await bcrypt.compare(oldPassword, admin.password);
-        if (!isMatch) {
-          return res.status(400).json({ msg: 'Current password is incorrect' });
-        }
-        
-        // Hash new password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(newPassword, salt);
-        
-        // Update password
-        db.query(
-          'UPDATE superadmin SET password = ? WHERE id = ?',
-          [hashedPassword, adminId],
-          (err) => {
-            if (err) {
-              console.error('Error updating password:', err);
-              return res.status(500).json({ msg: 'Server error' });
-            }
-            
-            res.json({ msg: 'Password updated successfully' });
-          }
-        );
-      });
-    } catch (error) {
-      console.error('Unexpected error in password change:', error);
-      res.status(500).json({ msg: 'Server error' });
-    }
-  });
+
 // Admin forgot password route - Updated
 router.post('/admin/forgot-password', (req, res) => {
   try {
