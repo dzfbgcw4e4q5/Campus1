@@ -10,7 +10,7 @@ module.exports = (db) => {
   
   // Session store setup
   const sessionStore = new MySQLStore({
-    expiration: 1000 * 60 * 60 * 2, // 2 hours
+    expiration: 1000 * 60 * 60 * 12, // 12 hours
     checkExpirationInterval: 1000 * 60 * 1, // Check every 2 hrs
     clearExpired: true,
   }, db);
@@ -714,7 +714,7 @@ router.post('/register', async (req, res) => {
       const token = jwt.sign({ 
         id: user.id, 
         email: user.email 
-      }, process.env.JWT_SECRET, { expiresIn: '1h' });
+      }, process.env.JWT_SECRET, { expiresIn: '12h' });
       
       // Return user object with all necessary fields including referral_id
       res.json({ 

@@ -188,135 +188,202 @@ router.post('/register', async (req, res) => {
       }
       
       // Check for duplicate GST, PAN, Aadhaar, Bank Account, and Mobile Number
-      const duplicateCheckSql = `
-        SELECT 
-          CASE WHEN gst = ? THEN 'GST' END as duplicate_gst,
-          CASE WHEN pan = ? THEN 'PAN' END as duplicate_pan,
-          CASE WHEN aadhaar = ? THEN 'Aadhaar' END as duplicate_aadhaar,
-          CASE WHEN account_number = ? THEN 'Bank Account' END as duplicate_account,
-          CASE WHEN contact_mobile = ? THEN 'Mobile Number' END as duplicate_mobile
-        FROM partners 
-        WHERE gst = ? OR pan = ? OR aadhaar = ? OR account_number = ? OR contact_mobile = ?
-      `;
-      
-      db.query(duplicateCheckSql, [gst, pan, aadhaar, accountNumber, contactMobile, gst, pan, aadhaar, accountNumber, contactMobile], (dupErr, dupResults) => {
-        if (dupErr) {
-          console.error('Database error checking duplicates:', dupErr);
-          return res.status(500).json({ success: false, message: 'Database error' });
-        }
+      let duplicateConditions = [];
+      let duplicateParams = [];
+
+      // Only add conditions for fields that have values
+      if (gst) {
+        duplicateConditions.push('gst = ?');
+        duplicateParams.push(gst);
+      }
+      if (pan) {
+        duplicateConditions.push('pan = ?');
+        duplicateParams.push(pan);
+      }
+      if (aadhaar) {
+        duplicateConditions.push('aadhaar = ?');
+        duplicateParams.push(aadhaar);
+      }
+      if (accountNumber) {
+        duplicateConditions.push('account_number = ?');
+        duplicateParams.push(accountNumber);
+      }
+      if (contactMobile) {
+        duplicateConditions.push('contact_mobile = ?');
+        duplicateParams.push(contactMobile);
+      }
+
+      // Only proceed with duplicate check if there are conditions to check
+      if (duplicateConditions.length > 0) {
+        const duplicateCheckSql = `
+          SELECT 
+            CASE WHEN gst = ? THEN 'GST' END as duplicate_gst,
+            CASE WHEN pan = ? THEN 'PAN' END as duplicate_pan,
+            CASE WHEN aadhaar = ? THEN 'Aadhaar' END as duplicate_aadhaar,
+            CASE WHEN account_number = ? THEN 'Bank Account' END as duplicate_account,
+            CASE WHEN contact_mobile = ? THEN 'Mobile Number' END as duplicate_mobile
+          FROM partners 
+          WHERE ${duplicateConditions.join(' OR ')}
+        `;
         
-        if (dupResults.length > 0) {
-          const duplicates = [];
-          dupResults.forEach(row => {
-            if (row.duplicate_gst) duplicates.push(row.duplicate_gst);
-            if (row.duplicate_pan) duplicates.push(row.duplicate_pan);
-            if (row.duplicate_aadhaar) duplicates.push(row.duplicate_aadhaar);
-            if (row.duplicate_account) duplicates.push(row.duplicate_account);
-            if (row.duplicate_mobile) duplicates.push(row.duplicate_mobile);
-          });
-          
-          if (duplicates.length > 0) {
-            return res.status(400).json({ 
-              success: false, 
-              message: `The following fields are already registered: ${duplicates.join(', ')}`,
-              duplicateFields: duplicates
-            });
+        // Combine all parameters for the query
+        const allParams = [gst, pan, aadhaar, accountNumber, contactMobile, ...duplicateParams];
+        
+        db.query(duplicateCheckSql, allParams, (dupErr, dupResults) => {
+          if (dupErr) {
+            console.error('Database error checking duplicates:', dupErr);
+            return res.status(500).json({ success: false, message: 'Database error' });
           }
-        }
-        
-        // Continue with the rest of the registration process
-        (async () => {
-          try {
-            // Hash the password
-            const salt = await bcrypt.genSalt(10);
-            const hashedPassword = await bcrypt.hash(password, salt);
-            
-            // Check if the edited referral ID already exists in referrals table
-            const checkEditedReferralSql = 'SELECT * FROM referrals WHERE referral_id = ?';
-            db.query(checkEditedReferralSql, [partnerReferenceNumber], async (editedErr, editedResults) => {
-              if (editedErr) {
-                console.error('Database error checking edited referral:', editedErr);
-                return res.status(500).json({ success: false, message: 'Database error' });
-              }
-              
-              // If the edited referral ID doesn't exist in referrals table, insert it
-              if (editedResults.length === 0) {
-                const insertEditedReferralSql = 'INSERT INTO referrals (referral_id, email, expires_at, created_at) VALUES (?, ?, ?, NOW())';
-                db.query(insertEditedReferralSql, [partnerReferenceNumber, email, new Date(Date.now() + 2 * 60 * 60 * 1000)], (insertErr) => {
-                  if (insertErr) {
-                    console.error('Database error inserting edited referral:', insertErr);
-                    return res.status(500).json({ success: false, message: 'Database error' });
-                  }
-                  
-                  // Now proceed with partner registration using the edited referral ID
-                  proceedWithRegistration(hashedPassword);
-                });
-              } else {
-                // Edited referral ID already exists, proceed with registration
-                proceedWithRegistration(hashedPassword);
-              }
+          
+          if (dupResults.length > 0) {
+            const duplicates = [];
+            dupResults.forEach(row => {
+              if (row.duplicate_gst) duplicates.push(row.duplicate_gst);
+              if (row.duplicate_pan) duplicates.push(row.duplicate_pan);
+              if (row.duplicate_aadhaar) duplicates.push(row.duplicate_aadhaar);
+              if (row.duplicate_account) duplicates.push(row.duplicate_account);
+              if (row.duplicate_mobile) duplicates.push(row.duplicate_mobile);
             });
             
-            function proceedWithRegistration(hashedPassword) {
-              // Fixed SQL query with correct number of placeholders
-              const insertSql = `INSERT INTO partners 
-                (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
-                company_name, company_type, gst, aadhaar, pan, bank_name, 
-                account_number, ifsc, branch, contact_mobile, registered_office, 
-                branch_office, partner_reference_number, college_commissions, created_at) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
-                
-              const params = [
-                contactName, 
-                email, 
-                phone, 
-                address, 
-                city, 
-                state, 
-                country, 
-                zipCode, 
-                partnerReferenceNumber, // referral_id: edited referral ID
-                hashedPassword,
-                companyName,
-                companyType,
-                gst,
-                aadhaar,
-                pan,
-                bankName,
-                accountNumber,
-                ifsc,
-                branch,
-                contactMobile,
-                registeredOffice,
-                branchOffice,
-                partnerReferenceNumber, // partner_reference_number: also edited referral ID
-                JSON.stringify(college_commissions || [])
-              ];
-              
-              db.query(insertSql, params, (err, result) => {
-                if (err) {
-                  console.error('Database error:', err);
+            if (duplicates.length > 0) {
+              return res.status(400).json({ 
+                success: false, 
+                message: `The following fields are already registered: ${duplicates.join(', ')}`,
+                duplicateFields: duplicates
+              });
+            }
+          }
+          
+          // No duplicates found, proceed with registration
+          proceedWithRegistration();
+        });
+      } else {
+        // No fields to check for duplicates, proceed with registration
+        proceedWithRegistration();
+      }
+      
+      async function proceedWithRegistration() {
+        try {
+          // Hash the password
+          const salt = await bcrypt.genSalt(10);
+          const hashedPassword = await bcrypt.hash(password, salt);
+          
+          // Check if the edited referral ID already exists in referrals table
+          const checkEditedReferralSql = 'SELECT * FROM referrals WHERE referral_id = ?';
+          db.query(checkEditedReferralSql, [partnerReferenceNumber], async (editedErr, editedResults) => {
+            if (editedErr) {
+              console.error('Database error checking edited referral:', editedErr);
+              return res.status(500).json({ success: false, message: 'Database error' });
+            }
+            
+            // If the edited referral ID doesn't exist in referrals table, insert it
+            if (editedResults.length === 0) {
+              const insertEditedReferralSql = 'INSERT INTO referrals (referral_id, email, expires_at, created_at) VALUES (?, ?, ?, NOW())';
+              db.query(insertEditedReferralSql, [partnerReferenceNumber, email, new Date(Date.now() + 2 * 60 * 60 * 1000)], (insertErr) => {
+                if (insertErr) {
+                  console.error('Database error inserting edited referral:', insertErr);
                   return res.status(500).json({ success: false, message: 'Database error' });
                 }
                 
-                // Mark the original referral as used
-                const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
-                db.query(updateSql, [referralId], (updateErr) => {
-                  if (updateErr) {
-                    console.error('Database error:', updateErr);
-                    // Not critical, so we continue
-                  }
-                });
-                
-                res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
+                // Now proceed with partner registration using the edited referral ID
+                insertPartner(hashedPassword);
               });
+            } else {
+              // Edited referral ID already exists, proceed with registration
+              insertPartner(hashedPassword);
             }
-          } catch (error) {
-            console.error('Server error:', error);
-            res.status(500).json({ success: false, message: 'Server error' });
+          });
+          
+          function insertPartner(hashedPassword) {
+            // Fixed SQL query with correct number of placeholders
+            const insertSql = `INSERT INTO partners 
+              (name, email, phone, address, city, state, country, zip_code, referral_id, password, 
+              company_name, company_type, gst, aadhaar, pan, bank_name, 
+              account_number, ifsc, branch, contact_mobile, registered_office, 
+              branch_office, partner_reference_number, college_commissions, created_at) 
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+              
+            const params = [
+              contactName, 
+              email, 
+              phone, 
+              address, 
+              city, 
+              state, 
+              country, 
+              zipCode, 
+              partnerReferenceNumber, // referral_id: edited referral ID
+              hashedPassword,
+              companyName,
+              companyType,
+              gst, // This can be null if not provided
+              aadhaar,
+              pan,
+              bankName,
+              accountNumber,
+              ifsc,
+              branch,
+              contactMobile,
+              registeredOffice,
+              branchOffice,
+              partnerReferenceNumber, // partner_reference_number: also edited referral ID
+              JSON.stringify(college_commissions || [])
+            ];
+            
+            db.query(insertSql, params, (err, result) => {
+              if (err) {
+                console.error('Database error:', err);
+                return res.status(500).json({ success: false, message: 'Database error' });
+              }
+              
+              // Mark the original referral as used
+              const updateSql = 'UPDATE referrals SET used = 1 WHERE referral_id = ?';
+              db.query(updateSql, [referralId], (updateErr) => {
+                if (updateErr) {
+                  console.error('Database error:', updateErr);
+                  // Not critical, so we continue
+                }
+              });
+              
+              res.json({ success: true, message: 'Partner registered successfully', partnerId: result.insertId });
+            });
           }
-        })();
-      });
+        } catch (error) {
+          console.error('Server error:', error);
+          res.status(500).json({ success: false, message: 'Server error' });
+        }
+      }
+    });
+  });
+});
+
+  router.post('/check-field-unique', (req, res) => {
+  const { field, value } = req.body;
+  
+  if (!field || !value) {
+    return res.status(400).json({ success: false, message: 'Field and value are required' });
+  }
+  
+  let dbField;
+  if (field === 'gst') dbField = 'gst';
+  else if (field === 'pan') dbField = 'pan';
+  else if (field === 'aadhaar') dbField = 'aadhaar'; // Added Aadhaar field check
+  else if (field === 'accountNumber') dbField = 'account_number';
+  else if (field === 'contactMobile') dbField = 'contact_mobile';
+  else {
+    return res.status(400).json({ success: false, message: 'Invalid field' });
+  }
+  
+  const sql = `SELECT id FROM partners WHERE ${dbField} = ?`;
+  db.query(sql, [value], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    res.json({ 
+      success: true, 
+      unique: results.length === 0 
     });
   });
 });
@@ -1438,36 +1505,6 @@ router.post('/reset-password', async (req, res) => {
   });
 });
 
-router.post('/check-field-unique', (req, res) => {
-  const { field, value } = req.body;
-  
-  if (!field || !value) {
-    return res.status(400).json({ success: false, message: 'Field and value are required' });
-  }
-  
-  let dbField;
-  if (field === 'gst') dbField = 'gst';
-  else if (field === 'pan') dbField = 'pan';
-  else if (field === 'aadhaar') dbField = 'aadhaar'; // Added Aadhaar field check
-  else if (field === 'accountNumber') dbField = 'account_number';
-  else if (field === 'contactMobile') dbField = 'contact_mobile';
-  else {
-    return res.status(400).json({ success: false, message: 'Invalid field' });
-  }
-  
-  const sql = `SELECT id FROM partners WHERE ${dbField} = ?`;
-  db.query(sql, [value], (err, results) => {
-    if (err) {
-      console.error('Database error:', err);
-      return res.status(500).json({ success: false, message: 'Database error' });
-    }
-    
-    res.json({ 
-      success: true, 
-      unique: results.length === 0 
-    });
-  });
-});
   
   return router;
 };

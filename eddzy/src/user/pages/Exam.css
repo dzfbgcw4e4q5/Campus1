@@ -122,3 +122,103 @@
 .error {
   color: #ef4444;
 }
+
+/* Mobile view styles */
+@media (max-width: 768px) {
+  .exam-papers-container {
+    padding: 15px;
+  }
+  
+  .exam-papers-container h3 {
+    font-size: 20px;
+    margin-bottom: 15px;
+  }
+  
+  .exam-paper-item {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 15px;
+    gap: 15px;
+  }
+  
+  .exam-paper-info {
+    width: 100%;
+  }
+  
+  .exam-paper-info h4 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  
+  .exam-paper-info p {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  
+  .exam-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .exam-type {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  
+  .exam-date {
+    font-size: 12px;
+  }
+  
+  .exam-paper-actions {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .take-exam-btn, .download-btn {
+    padding: 12px 20px;
+    font-size: 16px;
+    border-radius: 8px;
+    min-height: 48px; /* Minimum touch target size */
+    justify-content: center;
+  }
+  
+  .loading, .error, .no-exams {
+    font-size: 16px;
+    padding: 30px 15px;
+  }
+  
+  /* Styles for exam completed message on mobile */
+  .exam-completed-container {
+    width: 100%;
+  }
+  
+  .exam-completed-message {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background-color: #f0fdf4;
+    border-radius: 8px;
+  }
+  
+  .completed-icon {
+    color: #10b981;
+    font-size: 24px;
+  }
+  
+  .completed-text {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .completed-title {
+    font-weight: 600;
+    color: #047857;
+    font-size: 14px;
+  }
+  
+  .completed-subtitle {
+    color: #065f46;
+    font-size: 12px;
+  }
+}

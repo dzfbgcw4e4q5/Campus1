@@ -2256,7 +2256,7 @@ function Programs() {
                   <FaBook /> Study Materials
                 </button>
               </div>
-              <div className="tabs-content" style={{ overflowY: 'auto', maxHeight: 'calc(90vh - 150px)' }}>
+              <div className="tabs-content" style={{ overflowY: 'auto', maxHeight: 'calc(90vh - 250px)' }}>
                 {renderTabContent()}
               </div>
             </div>

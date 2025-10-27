@@ -336,15 +336,6 @@ function ExamPapers() {
     }
   };
 
-  // Handle download
-  const handleDownload = (paper) => {
-    const link = document.createElement('a');
-    link.href = `data:${paper.file_mime};base64,${paper.file_data}`;
-    link.download = paper.file_name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   // Toggle upload form
   const toggleUploadForm = () => {
@@ -595,12 +586,7 @@ function ExamPapers() {
                         <td>{paper.file_name}</td>
                         <td>{new Date(paper.created_at).toLocaleDateString()}</td>
                         <td>
-                          <button 
-                            onClick={() => handleDownload(paper)}
-                            className="download-btn"
-                          >
-                            <i className="fa-solid fa-download"></i> Download
-                          </button>
+
                           <button 
                             onClick={() => handleDelete(paper.id)} 
                             className="delete-btn"

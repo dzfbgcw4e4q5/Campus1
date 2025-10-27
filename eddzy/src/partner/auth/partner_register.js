@@ -39,6 +39,7 @@ const PartnerRegister = () => {
   const [activeTab, setActiveTab] = useState("email");
   const [isCompanyValid, setIsCompanyValid] = useState(false);
   const [isBankValid, setIsBankValid] = useState(false);
+  const [isContactValid, setIsContactValid] = useState(false);
   
   // Referral system states
   const [linkExpired, setLinkExpired] = useState(false);
@@ -86,7 +87,8 @@ const PartnerRegister = () => {
 
   // Function to check field uniqueness
   const checkFieldUniqueness = async (fieldName, value) => {
-    if (!value || value.length < 3) return; // Don't check for very short values
+    // Don't check for empty values or very short values
+    if (!value || value.trim() === '' || value.length < 3) return;
     
     try {
       const response = await fetch(`${BASE_URL}/api/partners/check-field-unique`, {
@@ -108,11 +110,19 @@ const PartnerRegister = () => {
                         fieldName === 'contactMobile' ? 'Mobile Number' : 'Field'} is already registered` 
         }));
       } else {
+        // Clear the error if field is unique
         setErrors(prev => ({ ...prev, [fieldName]: null }));
       }
     } catch (err) {
       console.error('Error checking field uniqueness:', err);
     }
+  };
+
+  // Define fields for each tab
+  const tabFields = {
+    company: ['companyName', 'companyType', 'gst', 'aadhaar', 'pan', 'partnerReferenceNumber'],
+    bank: ['bankName', 'accountNumber', 'ifsc', 'branch'],
+    contact: ['email', 'password', 'confirmPassword', 'contactName', 'contactMobile', 'registeredOffice', 'branchOffice']
   };
 
   const validateTab = useCallback((tab) => {
@@ -129,11 +139,7 @@ const PartnerRegister = () => {
       if (!formData.pan) newErrors.pan = "PAN is required";
       else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
       
-      // Check for duplicate errors and block if any exist
-      const hasDuplicateErrors = errors.gst || errors.pan || errors.aadhaar;
-      const hasFormatErrors = newErrors.gst || newErrors.pan || newErrors.aadhaar;
-      
-      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+      isValid = !Object.keys(newErrors).length && 
                 formData.companyName && formData.companyType && 
                 formData.aadhaar && formData.pan;
       setIsCompanyValid(isValid);
@@ -141,52 +147,126 @@ const PartnerRegister = () => {
     else if (tab === "bank") {
       if (!formData.bankName) newErrors.bankName = "Bank Name is required";
       if (!formData.accountNumber) newErrors.accountNumber = "Account Number is required";
-      else if (!/^\d{9,18}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 9-18 digits";
+      else if (!/^\d{10,16}$/.test(formData.accountNumber)) newErrors.accountNumber = "Account Number must be 10-16 digits";
       if (!formData.ifsc) newErrors.ifsc = "IFSC is required";
       else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
       if (!formData.branch) newErrors.branch = "Branch is required";
       
-      // Check for duplicate errors and block if any exist
-      const hasDuplicateErrors = errors.accountNumber;
-      const hasFormatErrors = newErrors.accountNumber || newErrors.ifsc;
-      
-      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+      isValid = !Object.keys(newErrors).length && 
                 formData.bankName && formData.accountNumber && 
                 formData.ifsc && formData.branch;
       setIsBankValid(isValid);
     } 
     else if (tab === "contact") {
       if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = "Valid Email is required";
-      if (!formData.password) newErrors.password = "Password is required";
+      
+      // Password validation with comprehensive checks
+      if (!formData.password) {
+        newErrors.password = "Password is required";
+      } else {
+        // Check minimum length
+        if (formData.password.length < 8) {
+          newErrors.password = "Password must be at least 8 characters";
+        } 
+        // Check for at least one uppercase letter
+        else if (!/[A-Z]/.test(formData.password)) {
+          newErrors.password = "Password must contain at least one uppercase letter";
+        } 
+        // Check for at least one special character
+        else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password)) {
+          newErrors.password = "Password must contain at least one special character";
+        }
+      }
+      
       if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
+      
       if (!formData.contactName) newErrors.contactName = "Contact Name is required";
-      if (!formData.contactMobile) newErrors.contactMobile = "Contact Mobile is required";
-      else if (!/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be 10 digits";
+      
+      // Phone number validation: exactly 10 digits
+      if (!formData.contactMobile) {
+        newErrors.contactMobile = "Contact Mobile is required";
+      } else if (!/^\d{10}$/.test(formData.contactMobile)) {
+        newErrors.contactMobile = "Mobile must be exactly 10 digits";
+      }
+      
       if (!formData.registeredOffice) newErrors.registeredOffice = "Registered Office is required";
       if (!formData.branchOffice) newErrors.branchOffice = "Branch Office is required";
       
-      // Check for duplicate errors and block if any exist
-      const hasDuplicateErrors = errors.contactMobile;
-      const hasFormatErrors = newErrors.contactMobile;
-      
-      isValid = !hasDuplicateErrors && !hasFormatErrors && 
+      isValid = !Object.keys(newErrors).length && 
                 formData.email && formData.password && formData.confirmPassword && 
                 formData.contactName && formData.contactMobile && 
                 formData.registeredOffice && formData.branchOffice;
+      
+      // Set isContactValid based on all validations
+      setIsContactValid(isValid);
     }
     
     // Update errors state with new validation errors
-    setErrors(prev => ({ ...prev, ...newErrors }));
+    // First, clear all errors for this tab
+    const clearedErrors = { ...errors };
+    tabFields[tab].forEach(field => {
+      delete clearedErrors[field];
+    });
+    
+    // Then add the new errors
+    setErrors({ ...clearedErrors, ...newErrors });
+    
     return isValid;
-  }, [formData, errors]);
+  }, [formData, errors, tabFields]);
+
+  // Function to validate all tabs and update all states
+  const validateAllTabs = useCallback(() => {
+    const companyValid = validateTab("company");
+    const bankValid = validateTab("bank");
+    const contactValid = validateTab("contact");
+    
+    // Update the states
+    setIsCompanyValid(companyValid);
+    setIsBankValid(bankValid);
+    setIsContactValid(contactValid);
+    
+    return companyValid && bankValid && contactValid;
+  }, [validateTab]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    
+    // Special handling for mobile number to only allow digits and limit to 10
+    if (name === 'contactMobile') {
+      // Only allow digits
+      const digitsOnly = value.replace(/\D/g, '');
+      // Limit to 10 digits
+      const limitedValue = digitsOnly.slice(0, 10);
+      
+      setFormData({ ...formData, [name]: limitedValue });
+      setErrors((prev) => ({ ...prev, [name]: null }));
+      
+      // Check uniqueness with debounce
+      if (window.uniquenessTimer) clearTimeout(window.uniquenessTimer);
+      
+      // Set new timer
+      window.uniquenessTimer = setTimeout(() => {
+        checkFieldUniqueness(name, limitedValue);
+      }, 500);
+      
+      // Determine which tab this field belongs to and validate it
+      if (tabFields.contact.includes(name)) {
+        validateTab("contact");
+      }
+      
+      // If we are on the contact tab, validate all tabs to update the register button state
+      if (activeTab === "contact") {
+        validateAllTabs();
+      }
+      
+      return;
+    }
+    
     setFormData({ ...formData, [name]: value });
     setErrors((prev) => ({ ...prev, [name]: null }));
     
     // Check uniqueness for specific fields with debounce
-    if (name === 'gst' || name === 'pan' || name === 'aadhaar' || name === 'accountNumber' || name === 'contactMobile') {
+    if (name === 'gst' || name === 'pan' || name === 'aadhaar' || name === 'accountNumber') {
       // Clear previous timer
       if (window.uniquenessTimer) clearTimeout(window.uniquenessTimer);
       
@@ -195,24 +275,57 @@ const PartnerRegister = () => {
         checkFieldUniqueness(name, value);
       }, 500);
     }
+    
+    // Determine which tab this field belongs to and validate it
+    if (tabFields.company.includes(name)) {
+      validateTab("company");
+    } else if (tabFields.bank.includes(name)) {
+      validateTab("bank");
+    } else if (tabFields.contact.includes(name)) {
+      validateTab("contact");
+    }
+    
+    // If we are on the contact tab, validate all tabs to update the register button state
+    if (activeTab === "contact") {
+      validateAllTabs();
+    }
   };
 
   const handleTabChange = (tab) => {
     if (tab === activeTab) return;
     if (!emailVerified) return; // Prevent tab change until email is verified
-    if (tab === "bank" && !isCompanyValid) {
-      validateTab("company");
+    
+    // Validate current tab before switching
+    const currentTabValid = validateTab(activeTab);
+    
+    // Check if there are any errors in the current tab
+    const hasErrors = tabFields[activeTab].some(field => errors[field]);
+    
+    if (tab === "bank" && (!currentTabValid || hasErrors)) {
       return;
     }
-    if (tab === "contact" && !isBankValid) {
-      validateTab("bank");
+    if (tab === "contact" && (!currentTabValid || hasErrors)) {
       return;
     }
     setActiveTab(tab);
+    
+    // Validate the tab we're switching to
+    validateTab(tab);
+    
+    // If switching to contact tab, validate all tabs to update the register button state
+    if (tab === "contact") {
+      validateAllTabs();
+    }
   };
 
   const handleNext = () => {
-    if (validateTab(activeTab)) {
+    // Validate current tab
+    const currentTabValid = validateTab(activeTab);
+    
+    // Check if there are any errors in the current tab
+    const hasErrors = tabFields[activeTab].some(field => errors[field]);
+    
+    if (currentTabValid && !hasErrors) {
       if (activeTab === "company") setActiveTab("bank");
       else if (activeTab === "bank") setActiveTab("contact");
     }
@@ -272,6 +385,21 @@ const PartnerRegister = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate all tabs before submission
+    const allValid = validateAllTabs();
+    
+    // Check if there are any errors in any tab
+    const companyErrors = tabFields.company.some(field => errors[field]);
+    const bankErrors = tabFields.bank.some(field => errors[field]);
+    const contactErrors = tabFields.contact.some(field => errors[field]);
+    
+    // If any tab is invalid or has errors, prevent submission
+    if (!allValid || companyErrors || bankErrors || contactErrors) {
+      setError("Please complete all required fields correctly before registering.");
+      return;
+    }
+    
     setError('');
     setLoading(true);
 
@@ -610,7 +738,7 @@ const PartnerRegister = () => {
                   {errors.contactName && <p style={styles.error}>{errors.contactName}</p>}
 
                   <input
-                    type="text"
+                    type="tel"
                     name="contactMobile"
                     placeholder="Contact Mobile *"
                     value={formData.contactMobile}
@@ -619,6 +747,7 @@ const PartnerRegister = () => {
                     required
                   />
                   {errors.contactMobile && <p style={styles.error}>{errors.contactMobile}</p>}
+                  <p style={styles.infoText}>Mobile number must be exactly 10 digits</p>
 
                   <textarea
                     name="registeredOffice"
@@ -650,6 +779,7 @@ const PartnerRegister = () => {
                     required
                   />
                   {errors.password && <p style={styles.error}>{errors.password}</p>}
+                  <p style={styles.infoText}>Password must be at least 8 characters with one uppercase letter and one special character</p>
 
                   <input
                     type="password"
@@ -668,8 +798,8 @@ const PartnerRegister = () => {
                     </button>
                     <button 
                       type="submit" 
-                      style={{...styles.button, ...(!emailVerified ? styles.disabledButton : {})}}
-                      disabled={!emailVerified || loading}
+                      style={{...styles.button, ...(!isContactValid ? styles.disabledButton : {})}}
+                      disabled={!isContactValid || loading}
                     >
                       {loading ? 'Registering...' : 'Register'}
                     </button>
