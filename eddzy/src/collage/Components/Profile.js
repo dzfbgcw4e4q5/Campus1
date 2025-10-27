@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
@@ -27,30 +26,70 @@ function Profile() {
   const email = profile?.email || adminProfile?.email || "-";
   const phone = profile?.phone_no || adminProfile?.phone_no || "-";
   const colgId = profile?.colg_id || adminProfile?.colg_id || "-";
+  
+  // NEW: Use direct URL for admin photo
+  const [adminPhotoUrl, setAdminPhotoUrl] = useState(null);
+  
   // Prefer backend profile image, fallback to UI Avatars
-  const imageUrl = (profile?.image_url || adminProfile?.image_url)
-    ? (profile?.image_url || adminProfile?.image_url)
+  const imageUrl = adminPhotoUrl || 
+    (profile?.image_url || adminProfile?.image_url)
+    ? (adminPhotoUrl || profile?.image_url || adminProfile?.image_url)
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`;
 
-  // Fetch university logo from programs table by admin colg_id
-  const [universityLogo, setUniversityLogo] = useState(null);
+  // Fetch admin photo directly - NEW APPROACH
   useEffect(() => {
-    const adminProfile = localStorage.getItem("adminProfile") ? JSON.parse(localStorage.getItem("adminProfile")) : {};
-    const colgId = adminProfile?.colg_id;
-    if (!colgId) return;
-    const fetchLogo = async () => {
+    if (!adminProfile?.id) return;
+    
+    const fetchAdminPhoto = async () => {
       try {
         const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
-        const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}`);
-        const data = await res.json();
-        const logo = data.find(p => p.university_logo)?.university_logo;
-        setUniversityLogo(logo || null);
-      } catch {
-        setUniversityLogo(null);
+        const timestamp = Date.now(); // Cache busting
+        const photoUrl = `${baseUrl}/api/auth/admin/photo/${adminProfile.id}?t=${timestamp}`;
+        
+        // Check if the photo exists by making a HEAD request first
+        const headResponse = await fetch(photoUrl, {
+          method: 'HEAD',
+          credentials: 'include'
+        });
+        
+        if (headResponse.ok) {
+          // Photo exists, use the URL directly
+          setAdminPhotoUrl(photoUrl);
+        } else {
+          // Photo doesn't exist, try to get from programs
+          const colgId = adminProfile?.colg_id;
+          if (colgId) {
+            const res = await fetch(`${baseUrl}/api/programs?colg_id=${encodeURIComponent(colgId)}&t=${timestamp}`);
+            const data = await res.json();
+            const logo = data.find(p => p.university_logo)?.university_logo;
+            
+            if (logo) {
+              // Convert Buffer to base64 if it's a Buffer
+              if (logo.type === 'Buffer') {
+                const base64String = btoa(
+                  new Uint8Array(logo.data).reduce((data, byte) => data + String.fromCharCode(byte), '')
+                );
+                setAdminPhotoUrl(`data:image/jpeg;base64,${base64String}`);
+              } else {
+                setAdminPhotoUrl(logo);
+              }
+            } else {
+              // No logo found, clear the URL
+              setAdminPhotoUrl(null);
+            }
+          } else {
+            setAdminPhotoUrl(null);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching admin photo:', error);
+        // Fallback to default
+        setAdminPhotoUrl(null);
       }
     };
-    fetchLogo();
-  }, []);
+    
+    fetchAdminPhoto();
+  }, [adminProfile?.id]);
 
   useEffect(() => {
     const link = document.createElement("link");
@@ -128,6 +167,8 @@ function Profile() {
     }
   };
 
+
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -145,8 +186,29 @@ function Profile() {
           </div>
         </header>
         <section className="profile-section">
-          <div className=" profile-card">
-            <img src={universityLogo || imageUrl} alt={name} className="profile-avatar" onError={e => { e.target.onerror=null; e.target.src=`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`; }} />
+          <div className="profile-card">
+            {adminPhotoUrl ? (
+              <img 
+                src={adminPhotoUrl} 
+                alt={name} 
+                className="profile-avatar" 
+                onError={(e) => {
+                  // If direct URL fails, fallback to UI avatar
+                  e.target.onerror = null;
+                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`;
+                }}
+              />
+            ) : (
+              <img 
+                src={imageUrl} 
+                alt={name} 
+                className="profile-avatar" 
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1976d2&color=fff&size=128`;
+                }}
+              />
+            )}
             <h2 className="profile-name">{name}</h2>
             <div className="profile-detail profile-email">
               <i className="fa-solid fa-envelope"></i> {email}
@@ -165,6 +227,8 @@ function Profile() {
             >
               {showChangePassword ? "Cancel" : "Change Password"}
             </button>
+            {/* Refresh Photo Button */}
+
             {/* Change Password Form */}
             {showChangePassword && (
               <form className="profile-change-password-form" style={{ marginTop: 16, width: "100%", maxWidth: 350 }} onSubmit={handleChangePassword}>

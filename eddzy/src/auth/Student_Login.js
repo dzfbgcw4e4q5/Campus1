@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
@@ -38,7 +38,54 @@ const StudentLogin = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmResetPassword, setShowConfirmResetPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState('');
   const navigate = useNavigate();
+  
+  // Create axios instance for this component
+  const api = axios.create({
+    baseURL: BASE_URL,
+  });
+
+  // Add request interceptor
+  useEffect(() => {
+    const requestInterceptor = api.interceptors.request.use(
+      config => {
+        const token = localStorage.getItem('token');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+      },
+      error => Promise.reject(error)
+    );
+
+    // Add response interceptor
+    const responseInterceptor = api.interceptors.response.use(
+      response => response,
+      error => {
+        if (error.response && error.response.status === 401) {
+          if (error.response.data.code === 'SESSION_EXPIRED') {
+            // Clear local storage
+            localStorage.removeItem('token');
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('user');
+            localStorage.removeItem('referral_id');
+            
+            // Show session expired modal
+            setSessionMessage(error.response.data.error || 'Your session has expired because you logged in from another device.');
+            setSessionExpired(true);
+          }
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      api.interceptors.request.eject(requestInterceptor);
+      api.interceptors.response.eject(responseInterceptor);
+    };
+  }, []);
   
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -84,7 +131,9 @@ const StudentLogin = () => {
     setErrors({});
     
     try {
-      const response = await axios.post(`${BASE_URL}/api/auth/login`, {
+      console.log('Attempting login with:', formData.email);
+      
+      const response = await api.post('/api/auth/login', {
         email: formData.email,
         password: formData.password
       });
@@ -108,14 +157,9 @@ const StudentLogin = () => {
           localStorage.setItem('referral_id', userData.referral_id);
           console.log("Referral ID stored:", userData.referral_id);
         }
-      } else {
-        // Fallback if user object is not in response
-        localStorage.setItem('user', JSON.stringify({ 
-          email: formData.email,
-          id: response.data.id // Use id if available
-        }));
       }
       
+      // Dispatch login state change event
       window.dispatchEvent(new Event('loginStateChange'));
       
       setTimeout(() => {
@@ -173,7 +217,7 @@ const StudentLogin = () => {
     setResetErrors({});
     
     try {
-      const response = await axios.post(`${BASE_URL}/api/auth/forgot-password`, {
+      const response = await api.post('/api/auth/forgot-password', {
         email: resetEmail
       });
       
@@ -246,7 +290,7 @@ const StudentLogin = () => {
     setResetErrors({});
     
     try {
-      const response = await axios.post(`${BASE_URL}/api/auth/reset-password`, {
+      const response = await api.post('/api/auth/reset-password', {
         email: resetEmail,
         otp: resetOtp,
         password: newPassword
@@ -290,6 +334,17 @@ const StudentLogin = () => {
   
   const toggleConfirmResetPassword = () => {
     setShowConfirmResetPassword(!showConfirmResetPassword);
+  };
+  
+  // Handle session expired modal close
+  const handleSessionExpiredClose = () => {
+    setSessionExpired(false);
+    // Clear any remaining session data
+    localStorage.removeItem('token');
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('user');
+    localStorage.removeItem('referral_id');
+    navigate('/student-login');
   };
   
   // Get password requirements status
@@ -395,7 +450,7 @@ const StudentLogin = () => {
               </div>
               
               {errors.general && (
-                <div className="error-message">
+                <div className="notification notification-warning">
                   <FontAwesomeIcon icon={faExclamationTriangle} />
                   {errors.general}
                 </div>
@@ -672,6 +727,28 @@ const StudentLogin = () => {
           </div>
         </div>
       </div>
+      
+      {/* Session Expired Modal */}
+      {sessionExpired && (
+        <div className="session-expired-modal">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h3>Session Expired</h3>
+            </div>
+            <div className="modal-body">
+              <p>{sessionMessage}</p>
+            </div>
+            <div className="modal-footer">
+              <button 
+                className="auth-btn auth-btn-primary"
+                onClick={handleSessionExpiredClose}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

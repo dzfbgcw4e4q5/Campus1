@@ -1,5 +1,8 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import Header from './components/Header';
 import Home from './components/Home';
 import StudentLogin from './auth/Student_Login';
@@ -55,33 +58,99 @@ import PaymentHistory from './partner/components/PaymentHistory';
 import PartnerNotifications from './partner/components/PartnerNotifications';
 import PartnerLayout from './partner/components/PartnerLayout'; 
 import CollegeLayout from './collage/Components/CollegeLayout';
+import { BASE_URL } from "./config";
+
+// Create a dedicated axios instance for API calls
+const api = axios.create({
+  baseURL: BASE_URL,
+});
+
+// Request interceptor to add token to all requests
+api.interceptors.request.use(
+  config => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  error => Promise.reject(error)
+);
+
+// Response interceptor to handle session expiration
+api.interceptors.response.use(
+  response => {
+    console.log('API Response:', response.config.url, response.status);
+    return response;
+  },
+  error => {
+    console.error('API Error:', error.config?.url, error.response?.status);
+    
+    if (error.response && error.response.status === 401) {
+      const errorData = error.response.data;
+      
+      // Check if it's a session expiration error
+      if (errorData.code === 'SESSION_EXPIRED') {
+        console.log('Session expired detected');
+        
+        // Clear all auth data
+        localStorage.removeItem('token');
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('user');
+        localStorage.removeItem('referral_id');
+        
+        // Show session expired notification
+        const event = new CustomEvent('sessionExpired', {
+          detail: {
+            message: errorData.error || 'Your session has expired because you logged in from another device.'
+          }
+        });
+        window.dispatchEvent(event);
+        
+        // Prevent infinite loop
+        if (window.location.pathname !== '/student-login') {
+          // Redirect to login page
+          window.location.href = '/student-login';
+        }
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
 
 const PrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
 };
+
 const UserPrivateRoute = ({ children }) => {
   const isAuthenticated = !!localStorage.getItem('token');
   return isAuthenticated ? children : <Navigate to="/student-login" />;
 };
+
 // Protect superadmin routes with a separate admin token
 const AdminProtected = ({ children }) => {
   const isAdminAuthenticated = !!localStorage.getItem('adminToken');
   return isAdminAuthenticated ? children : <Navigate to="/superadmin/login" replace />;
 };
+
 // College auth protection uses localStorage flag "isLoggedIn"
 const CollegeProtected = ({ children }) => {
   const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollegeAuthenticated ? children : <Navigate to="/college/login" replace />;
 };
+
 const CollegeLoginRoute = () => {
   const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollegeAuthenticated ? <Navigate to="/college/dashboard" replace /> : <CollageLogin />;
 };
+
 const CollegeRegisterRoute = () => {
   const isCollegeAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
   return isCollegeAuthenticated ? <Navigate to="/college/dashboard" replace /> : <CollageRegister />;
 };
+
 // Partner auth protection
 const PartnerProtected = ({ children }) => {
   const token = localStorage.getItem('partnerToken');
@@ -93,10 +162,12 @@ const PartnerProtected = ({ children }) => {
   
   return children;
 };
+
 const PartnerLoginRoute = () => {
   const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
   return isPartnerAuthenticated ? <Navigate to="/partner/dashboard" replace /> : <PartnerLogin />;
 };
+
 const PartnerRegisterRoute = () => {
   const isPartnerAuthenticated = localStorage.getItem('partnerToken') === 'true';
   return isPartnerAuthenticated ? <Navigate to="/partner/dashboard" replace /> : <PartnerRegister />;
@@ -111,9 +182,110 @@ const UserLayout = () => {
   );
 };
 
-const App = () => {
+// Component that handles session management
+const SessionManager = ({ children }) => {
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState('');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Listen for session expired events
+    const handleSessionExpired = (event) => {
+      setSessionMessage(event.detail.message);
+      setSessionExpired(true);
+    };
+
+    window.addEventListener('sessionExpired', handleSessionExpired);
+
+    // Check session status on component mount
+    const checkSession = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const response = await api.get('/api/auth/check-session');
+          console.log('Session check successful:', response.data);
+        } catch (error) {
+          console.error('Session check failed:', error);
+          // The interceptor will handle the redirect
+        }
+      }
+    };
+
+    // Periodic session check every 1 minute
+    const intervalId = setInterval(checkSession,5000);
+
+    checkSession();
+
+    return () => {
+      window.removeEventListener('sessionExpired ', handleSessionExpired);
+      clearInterval(intervalId);
+    };
+  }, [navigate]);
+
+  const handleSessionExpiredClose = () => {
+    setSessionExpired(false);
+    navigate('/student-login');
+  };
+
   return (
-    <Router>
+    <>
+      {children}
+      {sessionExpired && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 9999
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            padding: '30px',
+            borderRadius: '8px',
+            maxWidth: '400px',
+            textAlign: 'center',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+          }}>
+            <FontAwesomeIcon 
+              icon={faExclamationTriangle} 
+              style={{ 
+                color: '#f44336', 
+                fontSize: '48px', 
+                marginBottom: '20px' 
+              }} 
+            />
+            <h3 style={{ marginBottom: '15px' }}>Session Expired</h3>
+            <p style={{ marginBottom: '20px', color: '#666' }}>{sessionMessage}</p>
+            <button 
+              onClick={handleSessionExpiredClose}
+              style={{
+                backgroundColor: '#4caf50',
+                color: 'white',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '16px'
+              }}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+// App content component
+const AppContent = () => {
+  return (
+    <SessionManager>
       <Routes>
         {/* Superadmin routes */}
         <Route path="/superadmin">
@@ -153,21 +325,22 @@ const App = () => {
         </Route>
 
         {/* College routes (login/register public; rest protected) */}
-      <Route path="/college">
-        <Route index element={<Navigate to="/college/login" replace />} />
-        <Route path="login" element={<CollegeLoginRoute />} />
-        <Route path="register" element={<CollegeRegisterRoute />} />
-        <Route element={<CollegeProtected><CollegeLayout /></CollegeProtected>}>
-          <Route path="dashboard" element={<CollageDashboard />} />
-          <Route path="notifications" element={<CollageNotifications />} />
-          <Route path="users" element={<CollageUsers />} />
-          <Route path="profile" element={<CollageProfile />} />
-          <Route path="contactus" element={<CollageContactus />} />
-          <Route path="programs" element={<CollagePrograms />} />
-          <Route path="exam-papers" element={<ExamPapers />} />
-          <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="/college">
+          <Route index element={<Navigate to="/college/login" replace />} />
+          <Route path="login" element={<CollegeLoginRoute />} />
+          <Route path="register" element={<CollegeRegisterRoute />} />
+          <Route element={<CollegeProtected><CollegeLayout /></CollegeProtected>}>
+            <Route path="dashboard" element={<CollageDashboard />} />
+            <Route path="notifications" element={<CollageNotifications />} />
+            <Route path="users" element={<CollageUsers />} />
+            <Route path="profile" element={<CollageProfile />} />
+            <Route path="contactus" element={<CollageContactus />} />
+            <Route path="programs" element={<CollagePrograms />} />
+            <Route path="exam-papers" element={<ExamPapers />} />
+            <Route index element={<Navigate to="dashboard" replace />} />
+          </Route>
         </Route>
-</Route>
+
         {/* User dashboard route */}
         <Route 
           path="/user/dashboard" 
@@ -230,7 +403,17 @@ const App = () => {
           />
         </Route>
       </Routes>
+    </SessionManager>
+  );
+};
+
+// Main App component
+const App = () => {
+  return (
+    <Router>
+      <AppContent />
     </Router>
   );
 };
+
 export default App;

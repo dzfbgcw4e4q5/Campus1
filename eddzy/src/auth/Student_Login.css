@@ -1,4 +1,26 @@
 /* Student_Login.css - Enhanced Mobile Responsiveness */
+/* Add to your Student_Login.css file */
+.notification {
+  padding: 12px 16px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+}
+
+.notification-warning {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeeba;
+}
+
+.notification-warning svg {
+  margin-right: 8px;
+}
+
+
+
 :root {
   --primary-color: #4361ee;
   --primary-dark: #3a56d4;
