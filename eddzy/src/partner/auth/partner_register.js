@@ -291,6 +291,10 @@ const PartnerRegister = () => {
     }
   };
 
+  useEffect(() => {
+    validateTab(activeTab);
+  }, [formData, activeTab]);
+
   const handleTabChange = (tab) => {
     if (tab === activeTab) return;
     if (!emailVerified) return; // Prevent tab change until email is verified
