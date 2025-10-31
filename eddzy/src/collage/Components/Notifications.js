@@ -31,10 +31,13 @@ const pickPhone = (row) => {
 };
 
 function Notifications() {
-  const [notifications, setNotifications] = useState([]);
+  const [receivedNotifications, setReceivedNotifications] = useState([]);
+  const [sentNotifications, setSentNotifications] = useState([]);
   const [tab, setTab] = useState("all");
   const [showSendForm, setShowSendForm] = useState(false);
   const [sendFrom, setSendFrom] = useState("");
+  const [sendFromId, setSendFromId] = useState("");
+  const [sendFromEmail, setSendFromEmail] = useState("");
   const [sendTo, setSendTo] = useState("");
   const [sendSubject, setSendSubject] = useState("");
   const [sendMessage, setSendMessage] = useState("");
@@ -47,10 +50,10 @@ function Notifications() {
   const [isSending, setIsSending] = useState(false);
   const [sendStatus, setSendStatus] = useState(null);
   const [loadingNotifications, setLoadingNotifications] = useState(true);
-  const [adminNotifications, setAdminNotifications] = useState([]);
-  const [superadminNotifications, setSuperadminNotifications] = useState([]);
-  const [userNotifications, setUserNotifications] = useState([]);
   const [notifSearch, setNotifSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const fileInputRef = React.useRef();
   const navigate = useNavigate();
 
@@ -63,29 +66,34 @@ function Notifications() {
     return () => document.head.removeChild(link);
   }, []);
 
-  // Add this useEffect to fetch admin profile and set sendFrom
-  useEffect(() => {
-    const loadAdminProfile = () => {
-      try {
-        const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
-        if (adminProfile) {
-          // Try multiple possible fields for the admin name
-          const adminName = adminProfile.name || 
-                           adminProfile.Name || 
-                           adminProfile.admin_name || 
-                           adminProfile.AdminName || 
-                           adminProfile.username || 
-                           adminProfile.Username || 
-                           'Admin';
-          setSendFrom(adminName);
-        }
-      } catch (error) {
-        console.error('Error loading admin profile:', error);
+// Add this useEffect to fetch admin profile and set sendFrom, sendFromId, sendFromEmail
+useEffect(() => {
+  const loadAdminProfile = () => {
+    try {
+      const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
+      if (adminProfile) {
+        // Try multiple possible field names for admin ID
+        const adminId = adminProfile.id || adminProfile.admin_id || adminProfile.AdminId || adminProfile.adminId;
+        // Try multiple possible field names for admin email
+        const adminEmail = adminProfile.email || adminProfile.Email || adminProfile.admin_email || adminProfile.AdminEmail;
+        // Try multiple possible field names for admin name
+        const adminName = adminProfile.name || adminProfile.Name || adminProfile.admin_name || adminProfile.AdminName || 
+                         adminProfile.username || adminProfile.Username || adminProfile.admin_username || adminProfile.AdminUsername || 'Admin';
+        
+        console.log('Loaded admin profile:', { adminId, adminEmail, adminName });
+        
+        setSendFrom(adminName);
+        setSendFromId(adminId);
+        setSendFromEmail(adminEmail);
+      } else {
+        console.log('No admin profile found in localStorage');
       }
-    };
-    
-    loadAdminProfile();
-  }, []);
+    } catch (error) {
+      console.error('Error loading admin profile:', error);
+    }
+  };
+  loadAdminProfile();
+}, []);
 
   // Fetch superadmin emails
   useEffect(() => {
@@ -109,11 +117,20 @@ function Notifications() {
   }, []);
 
   // Fetch all notification types and store separately
-  const fetchAllNotifications = async () => {
-    setLoadingNotifications(true);
+  const fetchAllNotifications = async (isLoadMore = false) => {
+    if (isLoadMore) {
+      if (!hasMore || isLoadingMore) return;
+      setIsLoadingMore(true);
+    } else {
+      setLoadingNotifications(true);
+      setReceivedNotifications([]);
+      setSentNotifications([]);
+      setPage(1);
+      setHasMore(true);
+    }
+    
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      // Get admin email from localStorage for student→admin notifications
       let adminEmail = "";
       try {
         const raw = localStorage.getItem("adminProfile");
@@ -122,92 +139,74 @@ function Notifications() {
           adminEmail = ap?.email || "";
         }
       } catch {}
-      
-      console.log('Fetching notifications for admin:', adminEmail);
-      
-      // Fetch all notification types in parallel
-      const [
-        adminRes,          // Admin-sent notifications
-        superadminRes,     // Superadmin notifications
-        userRes,           // User-sent notifications to admin
-      ] = await Promise.all([
-        fetch(`${baseUrl}/api/admin-notifications?all=1`),
-        fetch(`${baseUrl}/api/notifications`),
-        fetch(`${baseUrl}/api/admin-notifications/user?email=${encodeURIComponent(adminEmail)}`),
-      ]);
-      
-      const adminData = adminRes.ok ? await adminRes.json() : [];
-      const superadminData = superadminRes.ok ? await superadminRes.json() : [];
-      const userData = userRes.ok ? await userRes.json() : [];
 
-      console.log('Admin notifications:', adminData);
-      console.log('Superadmin notifications:', superadminData);
-      console.log('User notifications:', userData);
+      // Fetch admin notifications (received by this admin)
+      const adminInboxRes = await fetch(`${baseUrl}/api/admin-notifications/user?email=${encodeURIComponent(adminEmail)}`);
+      const adminInboxData = adminInboxRes.ok ? await adminInboxRes.json() : [];
 
-      // Process admin notifications (sent by admin)
-      setAdminNotifications(
-        adminData
-          .filter(n => n.status === 'sent')
-          .map(n => {
-            console.log('Admin notification read_status:', n.read_status);
-            return {
-              id: `admin-${n.id}`,
-              type: "Admin",
-              sender: n.sender,
-              subject: n.subject,
-              body: n.body || n.subject,
-              date: new Date(n.created_at).toLocaleString(),
-              totalRecipients: n.total_recipients,
-              failedCount: n.failed_count,
-              recipientType: n.recipient_type || 'student',
-              readStatus: n.read_status || 'unread'
-            };
-          })
-      );
+      // Fetch admin sent notifications (sent by this admin)
+      const adminSentRes = await fetch(`${baseUrl}/api/admin-notifications?all=1`);
+      const adminSentData = adminSentRes.ok ? await adminSentRes.json() : [];
+
+      // Map received notifications
+      const newReceivedNotifications = adminInboxData.map(n => ({
+        id: `admin-inbox-${n.id}`,
+        type: "AdminInbox",
+        sender: n.sender_name || n.sender || n.sender_email || "User",
+        senderEmail: n.sender_email,
+        senderType: n.sender_type,
+        subject: n.subject,
+        body: n.body,
+        date: new Date(n.created_at).toLocaleString(),
+        readStatus: n.read_status || 'unread',
+        recipientEmail: n.recipient_email,
+        recipientName: n.recipient_name
+      }));
+
+      // Map sent notifications
+      const newSentNotifications = adminSentData
+        .filter(n => n.status === 'sent' && (n.sender_email === adminEmail || n.sender_name === adminEmail))
+        .map(n => ({
+          id: `admin-sent-${n.id}`,
+          type: "AdminSent",
+          sender: n.sender_name || n.sender || n.sender_email || "Admin",
+          senderEmail: n.sender_email,
+          senderType: n.sender_type,
+          subject: n.subject,
+          body: n.body || n.subject,
+          date: new Date(n.created_at).toLocaleString(),
+          totalRecipients: n.total_recipients,
+          failedCount: n.failed_count,
+          recipientType: n.recipient_type || 'student',
+          readStatus: n.read_status || 'unread',
+          recipientEmail: n.recipient_email,
+          recipientName: n.recipient_name
+        }));
+
+      // For pagination, we'll simulate it for now
+      const pageSize = 20;
+      const startIndex = (page - 1) * pageSize;
+      const endIndex = startIndex + pageSize;
       
-      // Process superadmin notifications
-      setSuperadminNotifications(
-        superadminData.map(n => {
-          console.log('Superadmin notification read_status:', n.read_status);
-          return {
-            id: `superadmin-${n.id}`,
-            type: "Superadmin",
-            sender: "Superadmin",
-            subject: n.subject,
-            body: n.body,
-            date: new Date(n.created_at).toLocaleString(),
-            readStatus: n.read_status || 'unread'
-          };
-        })
-      );
-      
-      // Process user notifications (sent by users to admin)
-setUserNotifications(
-  userData.map(n => {
-    console.log('User notification:', n);
-    // Ensure ID is defined
-    if (!n.id) {
-      console.error('User notification missing ID:', n);
-      return null;
-    }
-    return {
-      id: `user-${n.id}`,
-      type: "User",
-      sender: n.sender || "User",
-      subject: n.subject,
-      body: n.body,
-      date: new Date(n.created_at).toLocaleString(),
-      readStatus: n.read_status || 'unread'
-    };
-  }).filter(Boolean) // Filter out any null entries
-);
+      if (isLoadMore) {
+        setReceivedNotifications(prev => [...prev, ...newReceivedNotifications.slice(startIndex, endIndex)]);
+        setSentNotifications(prev => [...prev, ...newSentNotifications.slice(startIndex, endIndex)]);
+        setPage(prev => prev + 1);
+        setHasMore(newReceivedNotifications.length > endIndex || newSentNotifications.length > endIndex);
+      } else {
+        setReceivedNotifications(newReceivedNotifications.slice(0, pageSize));
+        setSentNotifications(newSentNotifications.slice(0, pageSize));
+        setPage(2);
+        setHasMore(newReceivedNotifications.length > pageSize || newSentNotifications.length > pageSize);
+      }
     } catch (error) {
       console.error('Error fetching notifications:', error);
-      setAdminNotifications([]);
-      setSuperadminNotifications([]);
-      setUserNotifications([]);
+      setReceivedNotifications([]);
+      setSentNotifications([]);
+      setError('Failed to load notifications. Please try again.');
     } finally {
-      setLoadingNotifications(false);
+      if (isLoadMore) setIsLoadingMore(false);
+      else setLoadingNotifications(false);
     }
   };
 
@@ -302,45 +301,39 @@ setUserNotifications(
     loadUsers();
   }, [sendFrom]);
 
-  // Tab filtering (use notifSearch for filtering notifications)
-  // For "All" tab, exclude admin notifications (sent by admin)
-  const filteredAll = [
-    ...superadminNotifications,
-    ...userNotifications,
-  ].filter(n =>
-    (n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
-     n.body?.toLowerCase().includes(notifSearch.toLowerCase()) ||
-     n.sender?.toLowerCase().includes(notifSearch.toLowerCase()) ||
-     n.type?.toLowerCase().includes(notifSearch.toLowerCase()))
+  // Tab filtering
+  const filteredAll = receivedNotifications.filter(n =>
+    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+    n.body?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+    n.sender?.toLowerCase().includes(notifSearch.toLowerCase())
   ).sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  const filteredSuperadmin = superadminNotifications.filter(n =>
-    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
-    n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+  const filteredSuperadmin = receivedNotifications.filter(n =>
+    n.senderType === 'superadmin' && (
+      n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+      n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+    )
   );
-  const filteredAdmin = adminNotifications.filter(n =>
-    n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
-    n.body?.toLowerCase().includes(notifSearch.toLowerCase())
-  );
-  // User tab now shows notifications sent by users to admin
-  const filteredUser = userNotifications.filter(n =>
+
+  const filteredAdmin = sentNotifications.filter(n =>
     n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
     n.body?.toLowerCase().includes(notifSearch.toLowerCase())
   );
 
-  // Calculate unread counts for each tab
+  const filteredUser = receivedNotifications.filter(n =>
+    n.senderType === 'user' && (
+      n.subject?.toLowerCase().includes(notifSearch.toLowerCase()) ||
+      n.body?.toLowerCase().includes(notifSearch.toLowerCase())
+    )
+  );
+
+  // Calculate unread counts
   const unreadCounts = {
     all: filteredAll.filter(n => n.readStatus !== 'read').length,
     superadmin: filteredSuperadmin.filter(n => n.readStatus !== 'read').length,
     admin: filteredAdmin.filter(n => n.readStatus !== 'read').length,
     user: filteredUser.filter(n => n.readStatus !== 'read').length
   };
-
-  // Actions
-  const toggleStar = id => setNotifications(notifications.map(n => n.id === id ? { ...n, starred: !n.starred } : n));
-  const toggleFavorite = id => setNotifications(notifications.map(n => n.id === id ? { ...n, favorite: !n.favorite } : n));
-  const archive = id => setNotifications(notifications.map(n => n.id === id ? { ...n, archived: !n.archived } : n));
-  const remove = id => setNotifications(notifications.filter(n => n.id !== id));
 
 // Toggle notification read status - CONNECTED TO BACKEND
 const toggleReadStatus = async (id, currentStatus) => {
@@ -349,22 +342,25 @@ const toggleReadStatus = async (id, currentStatus) => {
   try {
     const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
     let endpoint;
-    
+    // Derive numeric id (strip any prefix like 'admin-inbox-' or 'admin_')
+    const numericIdMatch = String(id).match(/(\d+)$/);
+    const numericId = numericIdMatch ? numericIdMatch[1] : id;
+
     // Determine the appropriate endpoint based on the notification type
-    if (id.startsWith('admin-')) {
-      endpoint = `${baseUrl}/api/admin-notifications/${id}/read-status`;
-    } else if (id.startsWith('user-')) {
+    if (String(id).startsWith('admin-inbox-') || String(id).startsWith('admin-sent-')) {
+      endpoint = `${baseUrl}/api/admin-notifications/${numericId}/read-status`;
+    } else if (String(id).startsWith('user-') || String(id).startsWith('user_')) {
       // Use the dedicated user-notifications endpoint
-      endpoint = `${baseUrl}/api/user-notifications/${id}/read-status`;
-    } else if (id.startsWith('superadmin-')) {
-      endpoint = `${baseUrl}/api/superadmin-notifications/${id}/read-status`;
+      endpoint = `${baseUrl}/api/user-notifications/${numericId}/read-status`;
+    } else if (String(id).startsWith('superadmin-') || String(id).startsWith('superadmin_')) {
+      endpoint = `${baseUrl}/api/superadmin-notifications/${numericId}/read-status`;
     } else {
       console.error('Unknown notification type for ID:', id);
       alert('Unknown notification type');
       return;
     }
     
-    console.log(`Updating read status for ${id} to ${newStatus} via ${endpoint}`);
+    console.log(`Updating read status for ${id} (numeric ${numericId}) to ${newStatus} via ${endpoint}`);
     
     const response = await fetch(endpoint, {
       method: 'PUT',
@@ -380,17 +376,13 @@ const toggleReadStatus = async (id, currentStatus) => {
       const responseData = await response.json();
       console.log('Response data:', responseData);
       
-      // Update the appropriate state array based on the id prefix
-      if (id.startsWith('admin-')) {
-        setAdminNotifications(prev => 
+      // Update the appropriate state array based on the id prefix (use original id string for matching in state)
+      if (String(id).startsWith('admin-inbox-')) {
+        setReceivedNotifications(prev => 
           prev.map(n => n.id === id ? { ...n, readStatus: newStatus } : n)
         );
-      } else if (id.startsWith('user-')) {
-        setUserNotifications(prev => 
-          prev.map(n => n.id === id ? { ...n, readStatus: newStatus } : n)
-        );
-      } else if (id.startsWith('superadmin-')) {
-        setSuperadminNotifications(prev => 
+      } else if (String(id).startsWith('admin-sent-')) {
+        setSentNotifications(prev => 
           prev.map(n => n.id === id ? { ...n, readStatus: newStatus } : n)
         );
       }
@@ -399,9 +391,18 @@ const toggleReadStatus = async (id, currentStatus) => {
       // Re-fetch all notifications to ensure consistency with database
       fetchAllNotifications();
     } else {
-      const errorData = await response.json();
-      console.error('Failed to update read status:', errorData);
-      alert(`Failed to update read status: ${errorData.msg}`);
+      // Better error handling
+      const errorText = await response.text();
+      console.error('Failed to update read status:', response.status, errorText);
+      
+      try {
+        // Try to parse as JSON if possible
+        const errorData = JSON.parse(errorText);
+        alert(`Failed to update read status: ${errorData.msg || 'Unknown error'}`);
+      } catch (e) {
+        // If not JSON, show the raw response
+        alert(`Failed to update read status: Server returned ${response.status}: ${errorText.substring(0, 100)}...`);
+      }
     }
   } catch (error) {
     console.error('Error updating read status:', error);
@@ -471,133 +472,159 @@ const toggleReadStatus = async (id, currentStatus) => {
     }
   };
 
-  // Updated handleSend function with better error handling
-  const handleSend = async () => {
-    if (!sendFrom || !sendMessage) {
-      alert("Please fill in 'From' and 'Message' fields");
-      return;
-    }
-    
-    // Handle Superadmin selection
-    if (sendTo === "Superadmin" && superadminEmails.length === 0) {
-      alert("No superadmin emails available");
-      return;
-    }
-    
-    if (sendTo === "User" && selectedUsers.length === 0) {
-      alert("Please select at least one user");
-      return;
+// Updated handleSend function to include admin id/email in sender_id/sender_email
+const handleSend = async () => {
+  if (!sendFrom || !sendMessage) {
+    alert("Please fill in 'From' and 'Message' fields");
+    return;
+  }
+  
+  // Handle Superadmin selection
+  if (sendTo === "Superadmin" && superadminEmails.length === 0) {
+    alert("No superadmin emails available");
+    return;
+  }
+  
+  if (sendTo === "User" && selectedUsers.length === 0) {
+    alert("Please select at least one user");
+    return;
+  }
+
+  setIsSending(true);
+  setSendStatus(null);
+  
+  try {
+    let recipients = [];
+
+    if (sendTo === "User") {
+      // Get email addresses of selected users
+      recipients = selectedUsers.map(userId => {
+        const user = collegeUsers.find(u => u.id === userId);
+        return {
+          id: user.id,                 // <-- include recipient id
+          email: user.Email,
+          name: `${user.Fname} ${user.Lname}`,
+          type: 'user'                 // <-- include recipient type
+        };
+      });
+    } else if (sendTo === "Superadmin") {
+      // Send to ALL superadmins
+      recipients = superadminEmails.map(superadmin => ({
+        id: superadmin.id,           // <-- include superadmin id
+        email: superadmin.email,
+        name: superadmin.name || 'Superadmin',
+        type: 'superadmin'           // <-- include recipient type
+      }));
     }
 
-    setIsSending(true);
-    setSendStatus(null);
-    
-    try {
-      let recipients = [];
-
-      if (sendTo === "User") {
-        // Get email addresses of selected users
-        recipients = selectedUsers.map(userId => {
-          const user = collegeUsers.find(u => u.id === userId);
-          return {
-            email: user.Email,
-            name: `${user.Fname} ${user.Lname}`
-          };
-        });
-      } else if (sendTo === "Superadmin") {
-        // Send to ALL superadmins
-        recipients = superadminEmails.map(superadmin => ({
-          email: superadmin.email,
-          name: superadmin.name || 'Superadmin'
-        }));
+    // Filter out invalid emails
+    const validRecipients = recipients.filter(user => {
+      if (!user.email || user.email.trim() === '') {
+        console.log(`Empty email for user ${user.name}`);
+        return false;
       }
-
-      // Filter out invalid emails
-      const validRecipients = recipients.filter(user => {
-        if (!user.email || user.email.trim() === '') {
-          console.log(`Empty email for user ${user.name}`);
-          return false;
-        }
-        
-        const email = user.email.trim().toLowerCase();
-        
-        // Skip obviously invalid emails
-        if (email === '-' || email === 'null' || email === 'undefined' || email === 'na' || email === 'n/a') {
-          console.log(`Skipping invalid email: ${email}`);
-          return false;
-        }
-        
-        // Basic email validation
-        if (!email.includes('@')) {
-          console.log(`Skipping invalid email format: ${email}`);
-          return false;
-        }
-        
-        return true;
-      });
-
-      console.log('Valid recipients:', validRecipients);
-
-      if (validRecipients.length === 0) {
-        throw new Error(`No valid email addresses found for ${sendTo}. Please check user emails.`);
+      
+      const email = user.email.trim().toLowerCase();
+      
+      // Skip obviously invalid emails
+      if (email === '-' || email === 'null' || email === 'undefined' || email === 'na' || email === 'n/a') {
+        console.log(`Skipping invalid email: ${email}`);
+        return false;
       }
-
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
-      console.log('Sending to:', `${baseUrl}/api/send-user-notification`);
       
-      const response = await fetch(`${baseUrl}/api/send-user-notification`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          recipients: validRecipients,
-          subject: sendSubject,
-          message: sendMessage,
-          sender: sendFrom,
-          toType: sendTo === "Superadmin" ? 'superadmin' : 'student'
-        })
-      });
-
-      const responseData = await response.json();
-      
-      if (!response.ok) {
-        console.error('Server response error:', responseData);
-        throw new Error(responseData.msg || `Server error (${response.status})`);
+      // Basic email validation
+      if (!email.includes('@')) {
+        console.log(`Skipping invalid email format: ${email}`);
+        return false;
       }
-
-      setSendStatus({ 
-        success: true, 
-        message: `${responseData.msg} - Sent to ${validRecipients.length} recipients` 
-      });
-
-      // Reset form
-      setShowSendForm(false);
-      setSendSubject("");
-      setSendMessage("");
-      setIsPrivate(false);
-      setSelectedUsers([]);
-
-      // Refetch notifications to get the latest
-      fetchAllNotifications();
       
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      setSendStatus({
-        success: false,
-        message: error.message || 'Failed to send notification. Please check console for details.'
-      });
-    } finally {
-      setIsSending(false);
+      return true;
+    });
+
+    console.log('Valid recipients:', validRecipients);
+
+    if (validRecipients.length === 0) {
+      throw new Error(`No valid email addresses found for ${sendTo}. Please check user emails.`);
     }
-  };
 
+    const baseUrl = process.env.REACT_APP_API_BASE_URL || BASE_URL;
+    console.log('Sending to:', `${baseUrl}/api/send-user-notification`);
+    
+    // Prepare payload with sender_id and sender_email
+    const payload = {
+      recipients: validRecipients,
+      subject: sendSubject,
+      message: sendMessage,
+      sender: sendFrom,
+      sender_id: sendFromId,      // This should be the admin's ID
+      sender_email: sendFromEmail, // This should be the admin's email
+      sender_type: 'admin',       // Explicitly set sender_type to admin
+      toType: sendTo === "Superadmin" ? 'superadmin' : 'user'
+    };
+    
+    console.log('Sending payload:', payload);
+    console.log('Admin details from localStorage:', {
+      id: sendFromId,
+      email: sendFromEmail,
+      name: sendFrom
+    });
+    
+    const response = await fetch(`${baseUrl}/api/send-user-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const responseData = await response.json();
+    
+    if (!response.ok) {
+      console.error('Server response error:', responseData);
+      throw new Error(responseData.msg || `Server error (${response.status})`);
+    }
+
+    console.log('Server response:', responseData);
+    
+    setSendStatus({ 
+      success: true, 
+      message: `${responseData.msg} - Sent to ${validRecipients.length} recipients` 
+    });
+
+    // Reset form
+    setShowSendForm(false);
+    setSendSubject("");
+    setSendMessage("");
+    setIsPrivate(false);
+    setSelectedUsers([]);
+
+    // Refetch notifications to get the latest
+    fetchAllNotifications();
+    
+  } catch (error) {
+    console.error('Error sending notification:', error);
+    setSendStatus({
+      success: false,
+      message: error.message || 'Failed to send notification. Please check console for details.'
+    });
+  } finally {
+    setIsSending(false);
+  }
+};
   // Handle the plus button click to show send form
   const handlePlusClick = () => {
     // Switch to the "admin" tab (which will be renamed to "Sent")
     setTab("admin");
     // Show the send form
     setShowSendForm(true);
+  };
+
+  // Handle infinite scroll
+  const handleScroll = (e) => {
+    const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
+    if (scrollHeight - scrollTop <= clientHeight * 1.5) {
+      fetchAllNotifications(true);
+    }
   };
 
   return (
@@ -607,7 +634,12 @@ const toggleReadStatus = async (id, currentStatus) => {
         <header className="main-header">
           <h1 className="notif-heading">Notifications</h1>
           <div className="main-actions">
-            <button onClick={fetchAllNotifications} title="Refresh Notifications" disabled={loadingNotifications}>
+            <button 
+              onClick={fetchAllNotifications} 
+              title="Refresh Notifications" 
+              disabled={loadingNotifications}
+              className="refresh-btn"
+            >
               {loadingNotifications ? (
                 <i className="fa-solid fa-spinner fa-spin"></i>
               ) : (
@@ -657,17 +689,7 @@ const toggleReadStatus = async (id, currentStatus) => {
                 User
               </button>
             </div>
-            <div className="notif-list-header notif-heading-gap">
-              <div className="notif-list-search-plus">
-                <input
-                  className="notif-search"
-                  type="text"
-                  placeholder="Search notifications..."
-                  value={notifSearch}
-                  onChange={e => setNotifSearch(e.target.value)}
-                />
-              </div>
-            </div>
+
             {/* Compose form only in Admin tab (now renamed to Sent) */}
             {tab === "admin" && showSendForm && (
               <div className="notif-send-inline-container notif-send-form-better">
@@ -905,7 +927,7 @@ const toggleReadStatus = async (id, currentStatus) => {
                 </form>
               </div>
             )}
-            <ul className="notif-list gmail-style-list">
+            <ul className="notif-list gmail-style-list" onScroll={handleScroll}>
               {loadingNotifications ? (
                 <li className="notif-empty">
                   <div className="notif-send-loading">
@@ -930,16 +952,19 @@ const toggleReadStatus = async (id, currentStatus) => {
                   ).map(n => (
                     <li className={`notif-item gmail-style-item ${n.readStatus === 'read' ? 'read' : 'unread'}`} key={n.id}>
                       <div className="notif-gmail-avatar">
-                        {n.type === "Admin" && <i className="fa-solid fa-user-circle"></i>}
-                        {n.type === "Superadmin" && <i className="fa-solid fa-user-shield"></i>}
-                        {n.type === "User" && <i className="fa-solid fa-user-graduate"></i>}
+                        {n.type === "AdminInbox" && (
+                          n.senderType === 'superadmin' ? 
+                            <i className="fa-solid fa-user-shield"></i> : 
+                            <i className="fa-solid fa-user-graduate"></i>
+                        )}
+                        {n.type === "AdminSent" && <i className="fa-solid fa-paper-plane"></i>}
                       </div>
                       <div className="notif-gmail-content">
                         <div className="notif-gmail-header">
                           <span className="notif-gmail-title">
                             <strong>{n.sender}</strong>
                             <span className="notif-recipient" style={{ marginLeft: 8 }}>
-                              {n.type}
+                              {n.type === "AdminInbox" ? (n.senderType === 'superadmin' ? 'Superadmin' : 'User') : 'Sent'}
                               {n.totalRecipients && (
                                 <>
                                   <i className="fa-solid fa-arrow-right"></i> 
@@ -960,8 +985,8 @@ const toggleReadStatus = async (id, currentStatus) => {
                           )}
                         </div>
                       </div>
-                      {/* Only show mark as read button for non-admin notifications (sent tab) */}
-                      {tab !== "admin" && (
+                      {/* Only show mark as read button for received notifications (not sent) */}
+                      {n.type === "AdminInbox" && (
                         <div className="notif-actions">
                           <button 
                             className={`notif-read-btn ${n.readStatus === 'read' ? 'read' : 'unread'}`}
@@ -984,6 +1009,14 @@ const toggleReadStatus = async (id, currentStatus) => {
                     </li>
                   ))
                 )
+              )}
+              {isLoadingMore && (
+                <li className="notif-empty">
+                  <div className="notif-send-loading">
+                    <i className="fa-solid fa-spinner fa-spin"></i>
+                    <p>Loading more notifications...</p>
+                  </div>
+                </li>
               )}
             </ul>
           </div>

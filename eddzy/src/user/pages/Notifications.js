@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { BASE_URL } from "../../config";
 
 export default function Notifications() {
-  // State variables
+  // State variables (unchanged)
   const [items, setItems] = useState([]);
   const [sentItems, setSentItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,8 +26,9 @@ export default function Notifications() {
   const [markingAsUnread, setMarkingAsUnread] = useState(false);
   const [programAdmins, setProgramAdmins] = useState([]);
   const [selectedAdminEmails, setSelectedAdminEmails] = useState([]);
+  const [isSending, setIsSending] = useState(false);
 
-  // Fetch user details and enrolled programs on mount
+  // Fetch user details and enrolled programs on mount (unchanged)
   useEffect(() => {
     const fetchUserAndPrograms = async () => {
       try {
@@ -108,7 +109,7 @@ export default function Notifications() {
     fetchUserAndPrograms();
   }, []);
 
-  // If no colgAdmin, fallback to all admins (for non-college users)
+  // If no colgAdmin, fallback to all admins (for non-college users) (unchanged)
   useEffect(() => {
     if (!colgAdmin) {
       const fetchAdmins = async () => {
@@ -129,20 +130,36 @@ export default function Notifications() {
     }
   }, [colgAdmin]);
 
-  // Helper to get user email
+  // Helper to get user email (unchanged)
   function getUserEmail() {
-    if (user && user.email) return user.email.toLowerCase().trim();
+    let email = "";
+    
+    // Try to get from user state
+    if (user && user.email) {
+      email = user.email.toLowerCase().trim();
+      console.log("Got email from user state:", email);
+      return email;
+    }
+    
+    // Try to get from localStorage
     try {
       const raw = localStorage.getItem("user");
+      console.log("Raw user from localStorage:", raw);
       if (raw) {
         const u = JSON.parse(raw);
-        return (u?.email || u?.Email || u?.EmailId || "").toLowerCase().trim();
+        email = (u?.email || u?.Email || u?.EmailId || "").toLowerCase().trim();
+        console.log("Parsed email from localStorage:", email);
+        return email;
       }
-    } catch {}
+    } catch (e) {
+      console.error("Error parsing user from localStorage:", e);
+    }
+    
+    console.log("No email found");
     return "";
   }
 
-  // Fetch admin notifications for this user
+  // Fetch admin notifications for this user with debugging - MODIFIED
   useEffect(() => {
     const fetchNotifications = async () => {
       setLoading(true);
@@ -155,38 +172,43 @@ export default function Notifications() {
           return;
         }
 
-        // Fetch admin notifications for this user
-        const res = await fetch(`${BASE_URL}/api/admin-notifications/user?email=${encodeURIComponent(email)}`);
-
+        // Fetch inbox (received notifications from admin to user)
+        const url = `${BASE_URL}/api/user-notifications?email=${encodeURIComponent(email)}&type=received`;
+        const res = await fetch(url);
         if (!res.ok) {
-          throw new Error('Failed to fetch notifications');
+          setItems([]);
+          setLoading(false);
+          return;
         }
-
         const data = await res.json();
-        console.log("Fetched notifications:", data);
 
-        // Transform data to match component expectations
-        const transformedData = data.map(n => {
-          // Log each notification to see its structure
-          console.log("Processing notification:", n);
-          
-          return {
-            id: n.recipient_id, // Use the recipient_id for the UI
-            notificationId: n.id, // Use n.id (which is the notification id) for marking as read/unread
-            senderName: n.sender,
-            subject: n.subject,
-            body: n.body,
-            when: n.created_at,
-            isComposed: false,
-            status: n.status,
-            sentAt: n.sent_at,
-            read: n.read_status === 'read' // Use the backend read_status
-          };
-        });
+        // Filter to only show notifications from admins to users
+        const adminToUserNotifications = data.filter(n => 
+          (n.sender_type === 'admin' || n.sender_type === 'superadmin') && 
+          n.recipient_type === 'user'
+        );
 
-        console.log("Transformed notifications:", transformedData);
+        // Map backend columns to frontend
+        const transformedData = adminToUserNotifications.map(n => ({
+          id: n.id,
+          notificationId: n.id,
+          senderName: n.sender_name || n.sender || n.sender_email || "Admin",
+          senderEmail: n.sender_email,
+          senderType: n.sender_type,
+          subject: n.subject,
+          body: n.body,
+          when: n.created_at,
+          isComposed: false,
+          status: n.status,
+          sentAt: n.sent_at,
+          read: n.read_status === 'read',
+          recipientEmail: n.recipient_email,
+          recipientName: n.recipient_name,
+          recipientType: n.recipient_type
+        }));
+
         setItems(transformedData);
-        
+
         // Calculate unread count
         const unread = transformedData.filter(item => !item.read).length;
         setUnreadCount(unread);
@@ -201,7 +223,7 @@ export default function Notifications() {
     fetchNotifications();
   }, [user]);
 
-  // Function to fetch sent notifications
+  // Function to fetch sent notifications - MODIFIED
   const fetchSentNotifications = async () => {
     setSentLoading(true);
     try {
@@ -212,32 +234,42 @@ export default function Notifications() {
         return;
       }
 
-      // Fetch sent notifications for this user
-      const res = await fetch(`${BASE_URL}/api/sent-notifications?email=${encodeURIComponent(email)}`);
-
+      // Fetch sent notifications for this user (sender_email = user email)
+      const res = await fetch(`${BASE_URL}/api/user-notifications?email=${encodeURIComponent(email)}&type=sent`);
       if (!res.ok) {
-        throw new Error('Failed to fetch sent notifications');
+        setSentItems([]);
+        setSentLoading(false);
+        return;
       }
-
       const data = await res.json();
-      console.log("Fetched sent notifications:", data);
 
-      // Transform data to match component expectations
-      const transformedData = data.map(n => ({
+      // Filter to only show notifications from user to admin
+      const userToAdminNotifications = data.filter(n => 
+        n.sender_type === 'user' && 
+        (n.recipient_type === 'admin' || n.recipient_type === 'superadmin')
+      );
+
+      // Map backend columns to frontend
+      const transformedData = userToAdminNotifications.map(n => ({
         id: n.id,
         subject: n.subject,
         body: n.body,
         when: n.created_at,
-        totalRecipients: n.total_recipients,
-        sentCount: n.sent_count,
-        failedCount: n.failed_count
+        sentDate: n.sent_at || n.created_at,
+        totalRecipients: 1, // For user sent, usually 1 recipient
+        sentCount: n.status === 'sent' ? 1 : 0,
+        failedCount: n.status === 'failed' ? 1 : 0,
+        senderName: n.sender_name || n.sender,
+        senderEmail: n.sender_email,
+        senderType: n.sender_type,
+        recipientType: n.recipient_type,
+        recipientEmail: n.recipient_email,
+        recipientName: n.recipient_name
       }));
 
-      console.log("Transformed sent notifications:", transformedData);
       setSentItems(transformedData);
     } catch (e) {
       setSentItems([]);
-      console.error("Error loading sent notifications:", e);
     } finally {
       setSentLoading(false);
     }
@@ -248,149 +280,125 @@ export default function Notifications() {
     fetchSentNotifications();
   }, [user]);
 
-  // Function to mark notification as read
-  const markAsRead = async (id) => {
-    if (markingAsRead) return; // Prevent multiple clicks
+// Function to mark notification as read - UPDATED ENDPOINT
+const markAsRead = async (id) => {
+  if (markingAsRead) return; // Prevent multiple clicks
+  
+  setMarkingAsRead(true);
+  try {
+    console.log(`Marking notification ${id} as read`);
     
-    setMarkingAsRead(true);
-    try {
-      console.log(`Marking notification ${id} as read`);
-      
-      // Find the notification to get the notification_id
-      const notification = items.find(item => item.id === id);
-      if (!notification) {
-        throw new Error('Notification not found');
-      }
-      
-      // Check if notificationId is defined
-      if (!notification.notificationId) {
-        console.error('Notification ID is undefined:', notification);
-        throw new Error('Notification ID is undefined. Please refresh the page and try again.');
-      }
-      
-      console.log(`Using notificationId: ${notification.notificationId}`);
-      
-      const response = await fetch(`${BASE_URL}/api/admin-notifications/${notification.notificationId}/read`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-      
-      console.log('Response status:', response.status);
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Failed to mark as read:', errorData);
-        throw new Error(errorData.message || 'Failed to mark as read');
-      }
-      
-      const result = await response.json();
-      console.log('Mark as read result:', result);
-      
-      // Update the items array to mark as read
-      setItems(prevItems => {
-        const updatedItems = prevItems.map(item => 
-          item.id === id ? { ...item, read: true } : item
-        );
-        
-        // Recalculate unread count
-        const unread = updatedItems.filter(item => !item.read).length;
-        setUnreadCount(unread);
-        
-        return updatedItems;
-      });
-      
-      // Show success message
-      setSendStatus({ error: false, message: "Marked as read successfully" });
-      
-      // Clear success message after 3 seconds
-      setTimeout(() => setSendStatus(null), 3000);
-      
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-      setSendStatus({ error: true, message: error.message || "Failed to mark as read" });
-      
-      // Clear error message after 5 seconds
-      setTimeout(() => setSendStatus(null), 5000);
-    } finally {
-      setMarkingAsRead(false);
-    }
-  };
-
-  // Function to mark notification as unread
-  const markAsUnread = async (id) => {
-    if (markingAsUnread) return; // Prevent multiple clicks
+    // Use the correct endpoint for user notifications
+    const response = await fetch(`${BASE_URL}/api/user-notifications/${id}/read-status`, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ readStatus: 'read' })
+    });
     
-    setMarkingAsUnread(true);
-    try {
-      console.log(`Marking notification ${id} as unread`);
-      
-      // Find the notification to get the notification_id
-      const notification = items.find(item => item.id === id);
-      if (!notification) {
-        throw new Error('Notification not found');
-      }
-      
-      // Check if notificationId is defined
-      if (!notification.notificationId) {
-        console.error('Notification ID is undefined:', notification);
-        throw new Error('Notification ID is undefined. Please refresh the page and try again.');
-      }
-      
-      console.log(`Using notificationId: ${notification.notificationId}`);
-      
-      const response = await fetch(`${BASE_URL}/api/admin-notifications/${notification.notificationId}/unread`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-      
-      console.log('Response status:', response.status);
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Failed to mark as unread:', errorData);
-        throw new Error(errorData.message || 'Failed to mark as unread');
-      }
-      
-      const result = await response.json();
-      console.log('Mark as unread result:', result);
-      
-      // Update the items array to mark as unread
-      setItems(prevItems => {
-        const updatedItems = prevItems.map(item => 
-          item.id === id ? { ...item, read: false } : item
-        );
-        
-        // Recalculate unread count
-        const unread = updatedItems.filter(item => !item.read).length;
-        setUnreadCount(unread);
-        
-        return updatedItems;
-      });
-      
-      // Show success message
-      setSendStatus({ error: false, message: "Marked as unread successfully" });
-      
-      // Clear success message after 3 seconds
-      setTimeout(() => setSendStatus(null), 3000);
-      
-    } catch (error) {
-      console.error('Error marking notification as unread:', error);
-      setSendStatus({ error: true, message: error.message || "Failed to mark as unread" });
-      
-      // Clear error message after 5 seconds
-      setTimeout(() => setSendStatus(null), 5000);
-    } finally {
-      setMarkingAsUnread(false);
+    console.log('Response status:', response.status);
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Failed to mark as read:', errorData);
+      throw new Error(errorData.msg || 'Failed to mark as read');
     }
-  };
+    
+    const result = await response.json();
+    console.log('Mark as read result:', result);
+    
+    // Update the items array to mark as read
+    setItems(prevItems => {
+      const updatedItems = prevItems.map(item => 
+        item.id === id ? { ...item, read: true } : item
+      );
+      
+      // Recalculate unread count
+      const unread = updatedItems.filter(item => !item.read).length;
+      setUnreadCount(unread);
+      
+      return updatedItems;
+    });
+    
+    // Show success message
+    setSendStatus({ error: false, message: "Marked as read successfully" });
+    
+    // Clear success message after 3 seconds
+    setTimeout(() => setSendStatus(null), 3000);
+    
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    setSendStatus({ error: true, message: error.message || "Failed to mark as read" });
+    
+    // Clear error message after 5 seconds
+    setTimeout(() => setSendStatus(null), 5000);
+  } finally {
+    setMarkingAsRead(false);
+  }
+};
 
-  // Compose: send notification to selected admins
+// Function to mark notification as unread - UPDATED ENDPOINT
+const markAsUnread = async (id) => {
+  if (markingAsUnread) return; // Prevent multiple clicks
+  
+  setMarkingAsUnread(true);
+  try {
+    console.log(`Marking notification ${id} as unread`);
+    
+    // Use the correct endpoint for user notifications
+    const response = await fetch(`${BASE_URL}/api/user-notifications/${id}/read-status`, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ readStatus: 'unread' })
+    });
+    
+    console.log('Response status:', response.status);
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Failed to mark as unread:', errorData);
+      throw new Error(errorData.msg || 'Failed to mark as unread');
+    }
+    
+    const result = await response.json();
+    console.log('Mark as unread result:', result);
+    
+    // Update the items array to mark as unread
+    setItems(prevItems => {
+      const updatedItems = prevItems.map(item => 
+        item.id === id ? { ...item, read: false } : item
+      );
+      
+      // Recalculate unread count
+      const unread = updatedItems.filter(item => !item.read).length;
+      setUnreadCount(unread);
+      
+      return updatedItems;
+    });
+    
+    // Show success message
+    setSendStatus({ error: false, message: "Marked as unread successfully" });
+    
+    // Clear success message after 3 seconds
+    setTimeout(() => setSendStatus(null), 3000);
+    
+  } catch (error) {
+    console.error('Error marking notification as unread:', error);
+    setSendStatus({ error: true, message: error.message || "Failed to mark as unread" });
+    
+    // Clear error message after 5 seconds
+    setTimeout(() => setSendStatus(null), 5000);
+  } finally {
+    setMarkingAsUnread(false);
+  }
+};
+
+  // Compose: send notification to selected admins - MODIFIED TO INCLUDE USER INFO
   const canSend =
     (user?.username || senderName.trim()) &&
     subject.trim() &&
@@ -401,62 +409,77 @@ export default function Notifications() {
     );
 
   const handleSend = async () => {
-    if (!canSend) return;
-    setSendStatus(null);
-    try {
-      const userEmail = getUserEmail();
-      if (!userEmail) {
-        setSendStatus({ error: true, message: "User email not found. Please login." });
-        return;
-      }
-      // Prepare recipients array
-      const recipients = programAdmins
-        .filter(a => selectedAdminEmails.includes(a.adminEmail))
-        .map(a => ({
-          email: a.adminEmail,
-          name: a.adminName
-        }));
-      if (recipients.length === 0) {
-        setSendStatus({ error: true, message: "Please select at least one admin." });
-        return;
-      }
-      const payload = {
-        recipients,
-        subject: subject.trim(),
-        message: body.trim(),
-        sender: user?.username || senderName.trim() || userEmail,
-      };
-      const res = await fetch(`${BASE_URL}/api/send-user-notification`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.msg || "Failed to send notification");
-      }
-      setSenderName("");
-      setSubject("");
-      setBody("");
-      setSendStatus({ error: false, message: "Message sent successfully!" });
-      await fetchSentNotifications();
-      setActiveTab("sent");
-      setTimeout(() => setSendStatus(null), 3000);
-    } catch (e) {
-      setSendStatus({ error: true, message: e.message || "Failed to send notification" });
+  if (!canSend) return;
+  setSendStatus(null);
+  setIsSending(true);
+  
+  try {
+    const userEmail = getUserEmail();
+    if (!userEmail) {
+      setSendStatus({ error: true, message: "User email not found. Please login." });
+      return;
     }
+    
+    // Prepare recipients array
+    const recipients = programAdmins
+      .filter(a => selectedAdminEmails.includes(a.adminEmail))
+      .map(a => ({
+        id: a.id, // Admin ID if available
+        email: a.adminEmail,
+        name: a.adminName,
+        type: 'admin' // Explicitly set recipient type
+      }));
+      
+    if (recipients.length === 0) {
+      setSendStatus({ error: true, message: "Please select at least one admin." });
+      return;
+    }
+    
+    const payload = {
+      recipients,
+      subject: subject.trim(),
+      message: body.trim(),
+      sender: user?.username || senderName.trim() || userEmail,
+      sender_id: user?.id || null,
+      sender_email: userEmail,
+      toType: 'admin' // Explicitly set recipient type
+    };
+    
+    const res = await fetch(`${BASE_URL}/api/send-user-notification`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.msg || "Failed to send notification");
+    }
+    
+    setSenderName("");
+    setSubject("");
+    setBody("");
+    setSendStatus({ error: false, message: "Message sent successfully!" });
+    await fetchSentNotifications();
+    setActiveTab("sent");
+    setTimeout(() => setSendStatus(null), 3000);
+  } catch (e) {
+    setSendStatus({ error: true, message: e.message || "Failed to send notification" });
+  } finally {
+    setIsSending(false);
+  }
   };
 
-  // Derived inbox list
+  // Derived inbox list (unchanged)
   const inboxItems = useMemo(() => items, [items]);
   const list = inboxItems;
   const selected = useMemo(() => list.find((n) => n.id === selectedId) || null, [list, selectedId]);
   
-  // Derived sent list
+  // Derived sent list (unchanged)
   const sentList = useMemo(() => sentItems, [sentItems]);
   const selectedSent = useMemo(() => sentList.find((n) => n.id === selectedSentId) || null, [sentList, selectedSentId]);
 
-  // When switching tabs, reset selection
+  // When switching tabs, reset selection (unchanged)
   useEffect(() => {
     if (activeTab === "inbox") {
       setSelectedId(list[0]?.id ?? null);
@@ -473,7 +496,7 @@ export default function Notifications() {
       maxWidth: '1200px',
       margin: '0 auto',
       padding: '20px',
-      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif'",
+      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
     },
     header: {
       display: 'flex',
@@ -845,6 +868,12 @@ export default function Notifications() {
     },
     failedIcon: {
       backgroundColor: '#dc3545'
+    },
+    dateGroup: {
+      fontSize: '12px',
+      color: '#6c757d',
+      marginTop: '5px',
+      fontStyle: 'italic'
     }
   };
 
@@ -903,7 +932,7 @@ export default function Notifications() {
                     <div style={styles.emptyStateIcon}>
                       <i className="fas fa-inbox"></i>
                     </div>
-                    <p>No messages.</p>
+                    <p>No messages from admins.</p>
                   </div>
                 ) : (
                   list.map((n) => {
@@ -1063,7 +1092,7 @@ export default function Notifications() {
           </div>
         </div>
       ) : activeTab === "sent" ? (
-        // Two-pane layout for Sent
+        // Two-pane layout for Sent - updated for grouped notifications
         <div style={styles.card}>
           <div style={styles.cardHeader}>
             <h5 style={styles.cardTitle}>Sent Messages</h5>
@@ -1084,7 +1113,7 @@ export default function Notifications() {
                     <div style={styles.emptyStateIcon}>
                       <i className="fas fa-paper-plane"></i>
                     </div>
-                    <p>No sent messages.</p>
+                    <p>No sent messages to admins.</p>
                   </div>
                 ) : (
                   sentList.map((n) => {
@@ -1109,6 +1138,13 @@ export default function Notifications() {
                           <div style={styles.date}>{when}</div>
                         </div>
                         <div style={styles.snippet}>{n.body}</div>
+                        
+                        {/* Show sent date if different from created date */}
+                        {n.sentDate && (
+                          <div style={styles.dateGroup}>
+                            Sent on: {new Date(n.sentDate).toLocaleDateString()}
+                          </div>
+                        )}
                         
                         {/* Status indicator */}
                         <div style={styles.recipientStats}>
@@ -1155,6 +1191,16 @@ export default function Notifications() {
                       <p style={{margin: 0}}>{selectedSent.body}</p>
                     </div>
                     
+                    {/* Show sent date if different from created date */}
+                    {selectedSent.sentDate && (
+                      <div style={styles.detailMeta}>
+                        <div style={styles.metaLabel}>Sent Date</div>
+                        <div style={styles.metaValue}>
+                          {new Date(selectedSent.sentDate).toLocaleDateString()}
+                        </div>
+                      </div>
+                    )}
+                    
                     {/* Recipient stats */}
                     <div style={styles.recipientStats}>
                       <div style={styles.statItem}>
@@ -1167,6 +1213,14 @@ export default function Notifications() {
                           <span>{selectedSent.failedCount} failed</span>
                         </div>
                       )}
+                    </div>
+                    
+                    {/* Show recipient information */}
+                    <div style={styles.detailMeta}>
+                      <div style={styles.metaLabel}>Recipient</div>
+                      <div style={styles.metaValue}>
+                        {selectedSent.recipientName} ({selectedSent.recipientEmail})
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1189,6 +1243,17 @@ export default function Notifications() {
                 style={styles.formControl}
                 placeholder="Enter your name"
                 value={user?.username || ""}
+                disabled
+                readOnly
+              />
+            </div>
+            <div style={styles.formGroup}>
+              <label style={styles.formLabel}>Your Email</label>
+              <input
+                type="text"
+                style={styles.formControl}
+                placeholder="Your email"
+                value={getUserEmail() || ""}
                 disabled
                 readOnly
               />

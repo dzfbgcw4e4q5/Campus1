@@ -101,45 +101,81 @@ const PartnerNotifications = () => {
     navigate("/partner-login");
   };
 
-  const handleSend = async () => {
-    if (!subject.trim() || !content.trim()) {
-      alert('Please fill all fields');
-      return;
+const handleSend = async () => {
+  if (!subject.trim() || !content.trim()) {
+    alert('Please fill all fields');
+    return;
+  }
+
+  setSending(true);
+  try {
+    // Get partner data from localStorage
+    const partnerDataString = localStorage.getItem("partnerData");
+    if (!partnerDataString) {
+      throw new Error("Partner data not found. Please login again.");
+    }
+    const partnerData = JSON.parse(partnerDataString);
+    if (!partnerData || !partnerData.id || !partnerData.email || !partnerData.name) {
+      throw new Error("Partner data incomplete. Please login again.");
     }
 
-    setSending(true);
-    try {
-      const response = await fetch(`${BASE_URL}/api/partner-notifications/send-partner`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          sender_id: partnerId,
-          subject: subject.trim(),
-          body: content.trim(),
-        }),
-      });
+    // Fetch superadmin details
+    const superadminResponse = await fetch(`${BASE_URL}/api/superadmin-emails`);
+    if (!superadminResponse.ok) {
+      throw new Error("Failed to fetch superadmin details");
+    }
+    const superadminData = await superadminResponse.json();
+    if (!superadminData || superadminData.length === 0) {
+      throw new Error("No superadmin found");
+    }
+    const superadmin = superadminData[0]; // Use the first superadmin
 
-      if (response.ok) {
-        alert('Notification sent successfully');
-        setShowSendModal(false);
-        setSubject('');
-        setContent('');
-        // Refresh notifications if on sent tab
-        if (activeTab === 'sent') {
-          fetchNotifications();
-        }
-      } else {
-        alert('Failed to send notification');
+    // Prepare the request body
+    const requestBody = {
+      recipients: [{
+        id: superadmin.id,
+        email: superadmin.email,
+        name: superadmin.name,
+        type: 'superadmin'
+      }],
+      subject: subject.trim(),
+      message: content.trim(),
+      sender_id: partnerData.id,
+      sender_email: partnerData.email,
+      sender_name: partnerData.name,
+      sender_type: 'partner',
+      toType: 'superadmin'
+    };
+
+    // Send the notification using the correct endpoint
+    const response = await fetch(`${BASE_URL}/api/send-user-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (response.ok) {
+      alert('Notification sent successfully');
+      setShowSendModal(false);
+      setSubject('');
+      setContent('');
+      // Refresh notifications if on sent tab
+      if (activeTab === 'sent') {
+        fetchNotifications();
       }
-    } catch (err) {
-      console.error('Error sending notification:', err);
-      alert('Error sending notification');
-    } finally {
-      setSending(false);
+    } else {
+      const errorData = await response.json();
+      throw new Error(errorData.msg || 'Failed to send notification');
     }
-  };
+  } catch (err) {
+    console.error('Error sending notification:', err);
+    alert(`Error sending notification: ${err.message}`);
+  } finally {
+    setSending(false);
+  }
+};
 
   const toggleReadStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === 'read' ? 'unread' : 'read';

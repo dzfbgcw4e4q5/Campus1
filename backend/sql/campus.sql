@@ -22,44 +22,9 @@ CREATE TABLE IF NOT EXISTS `admin` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
-CREATE TABLE IF NOT EXISTS `admin_notifications` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `subject` varchar(255) NOT NULL,
-  `body` text NOT NULL,
-  `sender` varchar(255) NOT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `status` enum('sent','draft','received') DEFAULT 'sent',
-  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
-CREATE TABLE IF NOT EXISTS `admin_notification_recipients` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `notification_id` int NOT NULL,
-  `recipient_email` varchar(255) NOT NULL,
-  `recipient_name` varchar(255) DEFAULT NULL,
-  `status` enum('pending','sent','failed') DEFAULT 'pending',
-  `sent_at` timestamp NULL DEFAULT NULL,
-  `error_message` varchar(255) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `notification_id` (`notification_id`),
-  CONSTRAINT `admin_notification_recipients_ibfk_1` FOREIGN KEY (`notification_id`) REFERENCES `admin_notifications` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-
-CREATE TABLE IF NOT EXISTS `all_notifications` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `subject` varchar(255) NOT NULL,
-  `body` text NOT NULL,
-  `recipient_type` enum('university','partner') NOT NULL,
-  `recipient_id` int NOT NULL,
-  `recipient_email` varchar(255) NOT NULL,
-  `status` enum('sent','failed') DEFAULT 'sent',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
 CREATE TABLE IF NOT EXISTS `students` (
@@ -400,17 +365,6 @@ CREATE TABLE IF NOT EXISTS `materials` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
-CREATE TABLE IF NOT EXISTS `notifications` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `subject` varchar(255) NOT NULL,
-  `body` text NOT NULL,
-  `universities` json DEFAULT NULL,
-  `recipients` json DEFAULT NULL,
-  `status` enum('sent','draft') DEFAULT 'sent',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
 CREATE TABLE IF NOT EXISTS `order_details` (
@@ -646,29 +600,6 @@ CREATE TABLE IF NOT EXISTS `superadmin` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
-CREATE TABLE IF NOT EXISTS `user_notifications` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `recipient_email` varchar(255) NOT NULL,
-  `recipient_name` varchar(255) DEFAULT NULL,
-  `subject` varchar(255) NOT NULL,
-  `body` text NOT NULL,
-  `sender` varchar(255) NOT NULL,
-  `status` enum('sent','unread','read') DEFAULT 'unread',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-    CREATE TABLE IF NOT EXISTS `partner_notifications` (
-      `id` INT PRIMARY KEY AUTO_INCREMENT,
-      `sender_id` INT NOT NULL,
-      `subject` VARCHAR(255) NOT NULL,
-      `body` TEXT NOT NULL,
-      `recipients` JSON,
-      `status` ENUM('sent', 'draft') DEFAULT 'sent',
-      `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      `read_status` ENUM('read', 'unread') DEFAULT 'unread',
-      FOREIGN KEY (sender_id) REFERENCES partners(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
 CREATE TABLE IF NOT EXISTS `videos` (

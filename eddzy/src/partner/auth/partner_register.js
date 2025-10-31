@@ -120,6 +120,7 @@ const PartnerRegister = () => {
 
   // Define fields for each tab
   const tabFields = {
+      email: [],
     company: ['companyName', 'companyType', 'gst', 'aadhaar', 'pan', 'partnerReferenceNumber'],
     bank: ['bankName', 'accountNumber', 'ifsc', 'branch'],
     contact: ['email', 'password', 'confirmPassword', 'contactName', 'contactMobile', 'registeredOffice', 'branchOffice']

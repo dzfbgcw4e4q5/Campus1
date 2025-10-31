@@ -433,7 +433,6 @@ module.exports = (db) => {
   });
 
   // Modified registration endpoint
-// Update the admin registration endpoint to handle email_verified flag
 router.post('/admin/register', async (req, res) => {
   try {
     const { name, email, phone_no, colg_id, password, email_verified } = req.body;
@@ -2262,6 +2261,116 @@ router.put('/admin/photo/:id', requireAdminAuth, (req, res) => {
     } catch (error) {
       console.error('Unexpected error in admin reset password:', error);
       res.status(500).json({ error: 'Server error' });
+    }
+  });
+
+    // Modified registration endpoint
+  router.post('/register', async (req, res) => {
+    try {
+      const { username, email, password, mobileNumber, referralId } = req.body;
+      
+      console.log('Registration attempt:', { username, email, mobileNumber, referralId });
+      
+      if (!username || !email || !password || !mobileNumber) {
+        return res.status(400).json({ msg: 'All fields are required' });
+      }
+      
+      // First verify that the email was verified via OTP
+      db.query(
+        'SELECT * FROM student_otps WHERE email = ? AND expires_at > NOW()',
+        [email],
+        async (err, otpResults) => {
+          if (err) {
+            console.error('Database error checking OTP:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          if (otpResults.length === 0) {
+            return res.status(400).json({ msg: 'Email not verified. Please verify your email first.' });
+          }
+          
+          // Check if email already exists in students table
+          db.query('SELECT * FROM students WHERE email = ?', [email], async (err, results) => {
+            if (err) {
+              console.error('Database error:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            if (results.length > 0) {
+              return res.status(400).json({ msg: 'Email already exists' });
+            }
+            
+            // If referralId is provided, check the partner's status
+            if (referralId) {
+              db.query('SELECT status FROM partners WHERE referral_id = ?', [referralId], (err, partnerResults) => {
+                if (err) {
+                  console.error('Database error checking partner:', err);
+                  return res.status(500).json({ msg: 'Server error' });
+                }
+                
+                // If partner exists and status is not 'Active', return error
+                if (partnerResults.length > 0 && partnerResults[0].status !== 'Active') {
+                  return res.status(400).json({ msg: 'The referral ID is not active. Please use an active referral ID.' });
+                }
+                
+                // If partner doesn't exist, we can still proceed (referral ID is optional)
+                // But if the partner exists and is active, we proceed
+                proceedWithRegistration();
+              });
+            } else {
+              // No referral ID provided, proceed with registration
+              proceedWithRegistration();
+            }
+            
+            function proceedWithRegistration() {
+              // Hash password
+              bcrypt.genSalt(10, (err, salt) => {
+                if (err) {
+                  console.error('Error generating salt:', err);
+                  return res.status(500).json({ msg: 'Server error' });
+                }
+                
+                bcrypt.hash(password, salt, (err, hashedPassword) => {
+                  if (err) {
+                    console.error('Error hashing password:', err);
+                    return res.status(500).json({ msg: 'Server error' });
+                  }
+                  
+                  // Insert user into students table
+                  db.query(
+                    'INSERT INTO students (username, email, password, mobile_number, referral_id, is_verified) VALUES (?, ?, ?, ?, ?, 1)',
+                    [username, email, hashedPassword, mobileNumber, referralId],
+                    (err, result) => {
+                      if (err) {
+                        console.error('Database error during insert:', err);
+                        return res.status(500).json({ msg: 'Server error' });
+                      }
+                      
+                      console.log('User inserted successfully. Insert ID:', result.insertId);
+                      
+                      // Delete the OTP record after successful registration
+                      db.query('DELETE FROM student_otps WHERE email = ?', [email], (err) => {
+                        if (err) {
+                          console.error('Error deleting OTP record:', err);
+                          // Continue even if delete fails
+                        }
+                      });
+                      
+                      res.status(201).json({ 
+                        msg: 'Registration successful.',
+                        userId: result.insertId
+                      });
+                    }
+                  );
+                });
+              });
+            }
+          });
+        }
+      );
+    } catch (error) {
+      console.error('Unexpected error in registration:', error);
+      res.status(500).json({ msg: 'Server error' });
     }
   });
 

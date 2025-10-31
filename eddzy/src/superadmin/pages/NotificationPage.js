@@ -34,11 +34,14 @@ const NotificationPage = () => {
   const [partnerNotifications, setPartnerNotifications] = useState([]);
   const [loadingReceived, setLoadingReceived] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [togglingReadStatus, setTogglingReadStatus] = useState(null);
 
   useEffect(() => {
     fetchUniversities();
     fetchPartners();
     fetchAllNotifications();
+    fetchCurrentUser();
   }, [notificationType]);
 
   // Add this useEffect to monitor state changes
@@ -51,74 +54,114 @@ const NotificationPage = () => {
     console.log('Partner notifications updated:', partnerNotifications);
   }, [partnerNotifications]);
 
+  // Fetch current user (superadmin) details
+  const fetchCurrentUser = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/current-user`);
+      if (response.ok) {
+        const userData = await response.json();
+        setCurrentUser(userData);
+        console.log('Current user:', userData);
+      } else {
+        console.error('Failed to fetch current user');
+      }
+    } catch (err) {
+      console.error('Error fetching current user:', err);
+    }
+  };
+
   // Toggle admin notification read status
   const toggleAdminReadStatus = async (id, currentStatus) => {
-    const newStatus = currentStatus === 'read' ? 'unread' : 'read';
-    console.log(`Toggling notification ${id} from ${currentStatus} to ${newStatus}`);
-    
-    try {
-      const response = await fetch(`${BASE_URL}/api/admin-notifications/${id}/read-status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ readStatus: newStatus })
-      });
+  if (togglingReadStatus) return; // Prevent multiple clicks
+  
+  const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+  console.log(`Toggling admin notification ${id} from ${currentStatus} to ${newStatus}`);
+  
+  setTogglingReadStatus(id);
+  
+  try {
+    // extract numeric id if needed
+    const numericIdMatch = String(id).match(/(\d+)$/);
+    const numericId = numericIdMatch ? numericIdMatch[1] : id;
 
-      if (!response.ok) {
-        throw new Error('Failed to update read status');
-      }
+    // Use the correct endpoint for admin notifications received by superadmin
+    const response = await fetch(`${BASE_URL}/api/admin-received-superadmin-notifications/${numericId}/read-status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ readStatus: newStatus })
+    });
 
-      const data = await response.json();
-      console.log('Server response:', data);
-      
-      // Update the notification in the state
-      setReceivedNotifications(prev => 
-        prev.map(n => {
-          if (n.id === id) {
-            console.log(`Updating notification ${id} from ${n.read_status} to ${data.readStatus}`);
-            return { ...n, read_status: data.readStatus };
-          }
-          return n;
-        })
-      );
-    } catch (err) {
-      console.error('Error updating admin notification read status:', err);
-      setError(err.message);
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.msg || 'Failed to update read status');
     }
+
+    const data = await response.json();
+    console.log('Server response:', data);
+    
+    // Update the notification in the state (match by original id string)
+    setReceivedNotifications(prev => 
+      prev.map(n => {
+        if (n.id === id) {
+          console.log(`Updating notification ${id} from ${n.read_status} to ${data.readStatus}`);
+          return { ...n, read_status: data.readStatus };
+        }
+        return n;
+      })
+    );
+  } catch (err) {
+    console.error('Error updating admin notification read status:', err);
+    setError(err.message);
+  } finally {
+    setTogglingReadStatus(null);
+  }
   };
 
   // Toggle partner notification read status
   const togglePartnerReadStatus = async (id, currentStatus) => {
-    const newStatus = currentStatus === 'read' ? 'unread' : 'read';
-    console.log(`Toggling partner notification ${id} from ${currentStatus} to ${newStatus}`);
-    
-    try {
-      const response = await fetch(`${BASE_URL}/api/partner-notifications/${id}/read-status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ readStatus: newStatus })
-      });
+  if (togglingReadStatus) return; // Prevent multiple clicks
+  
+  const newStatus = currentStatus === 'read' ? 'unread' : 'read';
+  console.log(`Toggling partner notification ${id} from ${currentStatus} to ${newStatus}`);
+  
+  setTogglingReadStatus(id);
+  
+  try {
+    // extract numeric id if needed
+    const numericIdMatch = String(id).match(/(\d+)$/);
+    const numericId = numericIdMatch ? numericIdMatch[1] : id;
 
-      if (!response.ok) {
-        throw new Error('Failed to update read status');
-      }
+    // Use the correct endpoint for partner notifications received by superadmin
+    const response = await fetch(`${BASE_URL}/api/partner-received-superadmin-notifications/${numericId}/read-status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ readStatus: newStatus })
+    });
 
-      const data = await response.json();
-      console.log('Server response for partner notification:', data);
-      
-      // Update the notification in the state
-      setPartnerNotifications(prev => 
-        prev.map(n => {
-          if (n.id === id) {
-            console.log(`Updating partner notification ${id} from ${n.read_status} to ${data.readStatus}`);
-            return { ...n, read_status: data.readStatus };
-          }
-          return n;
-        })
-      );
-    } catch (err) {
-      console.error('Error updating partner notification read status:', err);
-      setError(err.message);
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.msg || 'Failed to update read status');
     }
+
+    const data = await response.json();
+    console.log('Server response for partner notification:', data);
+    
+    // Update the notification in the state (match by original id string)
+    setPartnerNotifications(prev => 
+      prev.map(n => {
+        if (n.id === id) {
+          console.log(`Updating partner notification ${id} from ${n.read_status} to ${data.readStatus}`);
+          return { ...n, read_status: data.readStatus };
+        }
+        return n;
+      })
+    );
+  } catch (err) {
+    console.error('Error updating partner notification read status:', err);
+    setError(err.message);
+  } finally {
+    setTogglingReadStatus(null);
+  }
   };
 
   // Fetch all notifications (sent + received + partner-to-superadmin)
@@ -147,13 +190,16 @@ const NotificationPage = () => {
       }
 
       // Fetch partner notifications (from partners to superadmin)
+      console.log("Fetching partner notifications from:", `${BASE_URL}/api/partner-notifications/superadmin`);
       const partnerResponse = await fetch(`${BASE_URL}/api/partner-notifications/superadmin`);
       let partnerData = [];
       if (partnerResponse.ok) {
-        partnerData = await partnerResponse.json();
-        console.log("Partner notifications:", partnerData);
+      partnerData = await partnerResponse.json();
+      console.log("Partner notifications received:", partnerData);
       } else {
-        console.log("No partner notifications found or endpoint not available");
+      console.error("Failed to fetch partner notifications. Status:", partnerResponse.status);
+      const errorText = await partnerResponse.text();
+      console.error("Error response:", errorText);
       }
 
       // Transform sent notifications to consistent format
@@ -166,7 +212,9 @@ const NotificationPage = () => {
         created_at: notification.created_at,
         universities: notification.universities,
         recipients: notification.recipients,
-        email: notification.email
+        email: notification.email,
+        sender_name: notification.sender_name,
+        sender_type: notification.sender_type
       })) : [];
 
       // Transform received notifications to consistent format
@@ -182,22 +230,30 @@ const NotificationPage = () => {
         date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
         total_recipients: notification.total_recipients,
         sent_count: notification.sent_count,
-        failed_count: notification.failed_count
+        failed_count: notification.failed_count,
+        sender_id: notification.sender_id,
+        sender_email: notification.sender_email,
+        sender_type: notification.sender_type
       })) : [];
 
       // Transform partner notifications to consistent format
-      const formattedPartnerNotifications = Array.isArray(partnerData) ? partnerData.map(notification => ({
-        id: notification.id,
-        type: 'partner-received',
-        sender: notification.sender_name,
-        sender_email: notification.sender_email,
-        subject: notification.subject,
-        body: notification.body,
-        status: 'received',
-        read_status: notification.read_status || 'unread',
-        created_at: notification.created_at,
-        date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
-      })) : [];
+    const formattedPartnerNotifications = Array.isArray(partnerData) ? partnerData.map(notification => {
+    console.log("Transforming partner notification:", notification);
+      return {
+       id: notification.id,
+       type: 'partner-received',
+       sender: notification.sender_name,
+       sender_email: notification.sender_email,
+       subject: notification.subject,
+       body: notification.body,
+       status: 'received',
+       read_status: notification.read_status || 'unread',
+       created_at: notification.created_at,
+       date: notification.created_at ? new Date(notification.created_at).toLocaleString() : new Date().toLocaleString(),
+       sender_id: notification.sender_id,
+       sender_type: notification.sender_type
+      };
+    }) : [];
 
       console.log("Formatted sent notifications:", formattedSentNotifications);
       console.log("Formatted received notifications:", formattedReceivedNotifications);
@@ -292,6 +348,10 @@ const NotificationPage = () => {
           universities: selectedUniversities.map((u) => u.value),
           subject,
           body,
+          sender_name: currentUser?.username || 'Superadmin',
+          sender_id: currentUser?.id,
+          sender_email: currentUser?.email,
+          sender_type: 'superadmin'
         };
 
         console.log("Sending university notification:", notificationData);
@@ -310,6 +370,10 @@ const NotificationPage = () => {
           partners: selectedPartners,
           subject,
           body,
+          sender_name: currentUser?.username || 'Superadmin',
+          sender_id: currentUser?.id,
+          sender_email: currentUser?.email,
+          sender_type: 'superadmin'
         };
 
         console.log("Sending partner notification:", notificationData);
@@ -374,10 +438,15 @@ const NotificationPage = () => {
           {/* Sender Information */}
           <div className="mb-2">
             <div className="d-flex align-items-center">
-              <i className="fas fa-user-circle me-2" style={{ color: "#6c757d" }}></i>
+              <i className="fas fa-user-shield me-2" style={{ color: "#6c757d" }}></i>
               <small style={{ color: "#6c757d", fontWeight: "500" }}>
-                From: {n.sender || "Admin"}
+                From: {n.sender_name || n.sender || "Admin"}
               </small>
+              {n.sender_email && (
+                <small style={{ color: "#6c757d", marginLeft: "8px" }}>
+                  ({n.sender_email})
+                </small>
+              )}
             </div>
           </div>
           
@@ -423,8 +492,11 @@ const NotificationPage = () => {
                 console.log('Button clicked for:', n.id, 'current status:', n.read_status);
                 toggleAdminReadStatus(n.id, n.read_status);
               }}
+              disabled={togglingReadStatus === n.id}
             >
-              {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
+              {togglingReadStatus === n.id ? (
+                <Spinner animation="border" size="sm" />
+              ) : n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
             </Button>
             <small style={{ color: "#5f6368", fontSize: "12px" }}>
               {n.date || (n.created_at ? new Date(n.created_at).toLocaleString() : 'Unknown date')}
@@ -437,6 +509,8 @@ const NotificationPage = () => {
 
   // Render partner-to-superadmin notifications
   const renderPartnerReceivedNotification = (n) => {
+  try {
+    console.log('Rendering partner notification:', n);
     return (
       <ListGroup.Item 
         key={`${n.id}-${n.read_status}`} 
@@ -465,7 +539,7 @@ const NotificationPage = () => {
             <div className="d-flex align-items-center">
               <i className="fas fa-user-circle me-2" style={{ color: "#6c757d" }}></i>
               <small style={{ color: "#6c757d", fontWeight: "500" }}>
-                From: {n.sender || "Partner"}
+                From: {n.sender || n.sender_name || "Partner"}
               </small>
               {n.sender_email && (
                 <small style={{ color: "#6c757d", marginLeft: "8px" }}>
@@ -498,8 +572,11 @@ const NotificationPage = () => {
                 console.log('Partner button clicked for:', n.id, 'current status:', n.read_status);
                 togglePartnerReadStatus(n.id, n.read_status);
               }}
+              disabled={togglingReadStatus === n.id}
             >
-              {n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
+              {togglingReadStatus === n.id ? (
+                <Spinner animation="border" size="sm" />
+              ) : n.read_status === 'read' ? 'Mark as Unread' : 'Mark as Read'}
             </Button>
             <small style={{ color: "#5f6368", fontSize: "12px" }}>
               {n.date || (n.created_at ? new Date(n.created_at).toLocaleString() : 'Unknown date')}
@@ -508,6 +585,14 @@ const NotificationPage = () => {
         </div>
       </ListGroup.Item>
     );
+  } catch (error) {
+    console.error('Error rendering partner notification:', error);
+    return (
+      <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
+        <div>Error rendering notification: {error.message}</div>
+      </ListGroup.Item>
+    );
+  }
   };
 
   const renderNotificationItem = (n) => {
@@ -578,6 +663,11 @@ const NotificationPage = () => {
               <Badge bg="primary" style={{ fontSize: "11px" }}>
                 University Notification
               </Badge>
+              {n.sender_name && (
+                <Badge bg="info" className="ms-2" style={{ fontSize: "11px" }}>
+                  Sent by: {n.sender_name}
+                </Badge>
+              )}
             </div>
             
             {/* Subject */}
@@ -663,6 +753,11 @@ const NotificationPage = () => {
               <Badge bg="success" style={{ fontSize: "11px" }}>
                 Partner Notification
               </Badge>
+              {n.sender_name && (
+                <Badge bg="info" className="ms-2" style={{ fontSize: "11px" }}>
+                  Sent by: {n.sender_name}
+                </Badge>
+              )}
             </div>
             
             {/* Subject */}
@@ -858,7 +953,7 @@ const NotificationPage = () => {
                 <option value="received">Received from Admins</option>
                 <option value="partner-received">Received from Partners</option>
                 <option value="university">Sent to Admins</option>
-                <option value="partner">Sent to Partner</option>
+                <option value="partner">Sent to Partners</option>
               </Form.Select>
             </div>
             
