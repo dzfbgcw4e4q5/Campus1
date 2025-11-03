@@ -373,11 +373,7 @@ const fetchPrograms = async () => {
   };
 
   const handleDetails = (program) => {
-    if (localStorage.getItem('token')) {
-      navigate("/program-details", { state: { program } });
-    } else {
-      navigate("/student-login");
-    }
+    navigate("/program-details", { state: { program } });
   };
 
   const handleViewMore = () => {

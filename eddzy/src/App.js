@@ -395,11 +395,7 @@ const AppContent = () => {
           />
           <Route
             path="/program-details"
-            element={
-              <PrivateRoute>
-                <ProgramDetails />
-              </PrivateRoute>
-            }
+            element={<ProgramDetails />}
           />
         </Route>
       </Routes>

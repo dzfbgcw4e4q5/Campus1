@@ -263,119 +263,102 @@ export default function ProgramDetails() {
 
   return (
     <div style={styles.container}>
-      {localStorage.getItem("token") ? (
-        <div style={styles.content}>
-          <main style={styles.mainContent}>
-            <nav style={styles.breadcrumb}>
-              <span 
-                style={styles.breadcrumbLink}
-                onClick={() => navigate(-1)}
-              >
-                ← Back to Programs
-              </span>
-            </nav>
-
-            <h1 style={styles.title}>{program.course_name}</h1>
-            <p style={styles.university}>{program.university_name}</p>
-
-            <img
-              src={program.course_image}
-              alt={program.course_name}
-              style={styles.heroImage}
-            />
-
-            <div style={styles.metaInfo}>
-              <div style={styles.metaItem}>
-                <span style={styles.metaLabel}>Course</span>
-                <span style={styles.metaValue}>{program.course || "N/A"}</span>
-              </div>
-              <div style={styles.metaItem}>
-                <span style={styles.metaLabel}>Specialization</span>
-                <span style={styles.metaValue}>{program.specialization || "N/A"}</span>
-              </div>
-              <div style={styles.metaItem}>
-                <span style={styles.metaLabel}>Mode</span>
-                <span style={styles.metaValue}>{program.mode_of_program || "N/A"}</span>
-              </div>
-              <div style={styles.metaItem}>
-                <span style={styles.metaLabel}>Schedule</span>
-                <span style={styles.metaValue}>{program.schedule_type || "N/A"}</span>
-              </div>
-            </div>
-
-            <div style={styles.descriptionCard}>
-              <h2 style={styles.descriptionTitle}>About This Program</h2>
-              <p style={styles.descriptionText}>
-                {program.description || "No description available for this program."}
-              </p>
-            </div>
-
-            <div style={styles.footer}>
-              <p>Thank you for your interest in this program</p>
-            </div>
-          </main>
-
-          <aside style={styles.sidebar}>
-            <div style={styles.enrollmentCard}>
-              <div style={styles.priceSection}>
-                <div style={styles.priceAmount}>
-                  ₹{program.price_amount || "N/A"}
-                </div>
-                <div style={styles.pricePeriod}>
-                  per {program.price_period || "N/A"}
-                </div>
-              </div>
-
-              <div style={styles.detailsList}>
-                <div style={styles.detailItem}>
-                  <span style={styles.detailLabel}>Duration:</span>
-                  <span style={styles.detailValue}>
-                    {program.duration_value || "N/A"} {program.duration_unit || ""}
-                  </span>
-                </div>
-                <div style={styles.detailItem}>
-                  <span style={styles.detailLabel}>Eligibility:</span>
-                  <span style={styles.detailValue}>{program.eligibility || "N/A"}</span>
-                </div>
-                <div style={styles.detailItem}>
-                  <span style={styles.detailLabel}>Deadline:</span>
-                  <span style={styles.detailValue}>{program.deadline || "N/A"}</span>
-                </div>
-              </div>
-
-              <button 
-                style={styles.enrollButton}
-                onClick={() => navigate("/enroll", { state: { program } })}
-                onMouseOver={(e) => {
-                  Object.assign(e.target.style, styles.enrollButtonHover);
-                }}
-                onMouseOut={(e) => {
-                  e.target.style.backgroundColor = styles.enrollButton.backgroundColor;
-                  e.target.style.transform = "none";
-                  e.target.style.boxShadow = styles.enrollButton.boxShadow;
-                }}
-              >
-                Enroll Now
-              </button>
-            </div>
-          </aside>
-        </div>
-      ) : (
-        <div style={styles.errorContainer}>
-          <div style={styles.errorCard}>
-            <h2 style={styles.errorTitle}>Authentication Required</h2>
-            <p style={styles.errorText}>Please log in to access this page.</p>
-            <button
-              style={styles.backButton}
-              onClick={() => navigate("/student-login")}
-              onMouseOver={(e) => (e.target.style.backgroundColor = styles.backButtonHover.backgroundColor)}
-              onMouseOut={(e) => (e.target.style.backgroundColor = styles.backButton.backgroundColor)}
+      <div style={styles.content}>
+        <main style={styles.mainContent}>
+          <nav style={styles.breadcrumb}>
+            <span
+              style={styles.breadcrumbLink}
+              onClick={() => navigate(-1)}
             >
-              Go to Login
+              ← Back to Programs
+            </span>
+          </nav>
+
+          <h1 style={styles.title}>{program.course_name}</h1>
+          <p style={styles.university}>{program.university_name}</p>
+
+          <img
+            src={program.course_image}
+            alt={program.course_name}
+            style={styles.heroImage}
+          />
+
+          <div style={styles.metaInfo}>
+            <div style={styles.metaItem}>
+              <span style={styles.metaLabel}>Course</span>
+              <span style={styles.metaValue}>{program.course || "N/A"}</span>
+            </div>
+            <div style={styles.metaItem}>
+              <span style={styles.metaLabel}>Specialization</span>
+              <span style={styles.metaValue}>{program.specialization || "N/A"}</span>
+            </div>
+            <div style={styles.metaItem}>
+              <span style={styles.metaLabel}>Mode</span>
+              <span style={styles.metaValue}>{program.mode_of_program || "N/A"}</span>
+            </div>
+            <div style={styles.metaItem}>
+              <span style={styles.metaLabel}>Schedule</span>
+              <span style={styles.metaValue}>{program.schedule_type || "N/A"}</span>
+            </div>
+          </div>
+
+          <div style={styles.descriptionCard}>
+            <h2 style={styles.descriptionTitle}>About This Program</h2>
+            <p style={styles.descriptionText}>
+              {program.description || "No description available for this program."}
+            </p>
+          </div>
+
+          <div style={styles.footer}>
+            <p>Thank you for your interest in this program</p>
+          </div>
+        </main>
+
+        <aside style={styles.sidebar}>
+          <div style={styles.enrollmentCard}>
+            <div style={styles.priceSection}>
+              <div style={styles.priceAmount}>
+                ₹{program.price_amount || "N/A"}
+              </div>
+              <div style={styles.pricePeriod}>
+                per {program.price_period || "N/A"}
+              </div>
+            </div>
+
+            <div style={styles.detailsList}>
+              <div style={styles.detailItem}>
+                <span style={styles.detailLabel}>Duration:</span>
+                <span style={styles.detailValue}>
+                  {program.duration_value || "N/A"} {program.duration_unit || ""}
+                </span>
+              </div>
+              <div style={styles.detailItem}>
+                <span style={styles.detailLabel}>Eligibility:</span>
+                <span style={styles.detailValue}>{program.eligibility || "N/A"}</span>
+              </div>
+              <div style={styles.detailItem}>
+                <span style={styles.detailLabel}>Deadline:</span>
+                <span style={styles.detailValue}>{program.deadline || "N/A"}</span>
+              </div>
+            </div>
+
+            <button
+              style={styles.enrollButton}
+              onClick={() => navigate("/enroll", { state: { program } })}
+              onMouseOver={(e) => {
+                Object.assign(e.target.style, styles.enrollButtonHover);
+              }}
+              onMouseOut={(e) => {
+                e.target.style.backgroundColor = styles.enrollButton.backgroundColor;
+                e.target.style.transform = "none";
+                e.target.style.boxShadow = styles.enrollButton.boxShadow;
+              }}
+            >
+              Enroll Now
             </button>
           </div>
-        </div>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }
