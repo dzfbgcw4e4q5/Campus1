@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from "react";
 import { 
   MdPayment, MdReceipt, MdDownload, MdPrint, MdHistory, 
@@ -8,6 +7,17 @@ import {
   MdPerson as MdProfile, MdEdit, MdSave, MdCancel
 } from "react-icons/md";
 import { BASE_URL } from "../../config";
+
+// Load jsPDF and html2canvas from CDN
+const loadScript = (src) => {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+};
 
 const Payment = () => {
   const [activeTab, setActiveTab] = useState("profile");
@@ -23,9 +33,24 @@ const Payment = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editProfileData, setEditProfileData] = useState({});
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [scriptsLoaded, setScriptsLoaded] = useState(false);
   
   // Profile picture state
   const [profilePicture, setProfilePicture] = useState(null);
+
+  // Load PDF generation libraries
+  useEffect(() => {
+    const loadLibraries = async () => {
+      try {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+        setScriptsLoaded(true);
+      } catch (error) {
+        console.error('Failed to load PDF libraries:', error);
+      }
+    };
+    loadLibraries();
+  }, []);
 
   // Track viewport width for responsive layout
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
@@ -249,9 +274,14 @@ const Payment = () => {
     }));
   };
 
-  const generateReceipt = async (payment) => {
+  const generateReceiptPDF = async (payment) => {
     try {
       setReceiptLoading(true);
+      
+      if (!scriptsLoaded) {
+        throw new Error('PDF libraries not loaded. Please try again.');
+      }
+      
       const token = localStorage.getItem("token");
       if (!token) {
         setError("Authentication required. Please login again.");
@@ -259,63 +289,229 @@ const Payment = () => {
       }
       
       const receiptId = payment.id || payment.order_id;
-      console.log("Generating receipt for ID:", receiptId);
+      console.log("Generating PDF receipt for ID:", receiptId);
       
-      const response = await fetch(`${BASE_URL}/api/receipt/${receiptId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      // Create enhanced receipt data
+      const enhancedReceipt = {
+        ...payment,
+        fname: profileData.fname || payment.fname || '',
+        lname: profileData.lname || payment.lname || '',
+        email: profileData.email || payment.email || '',
+        phone: profileData.phone || payment.phone || '',
+        address: profileData.address || payment.address || '',
+        city_id: profileData.city_id || payment.city_id || '',
+        state_id: profileData.state_id || payment.state_id || '',
+        country_id: profileData.country_id || payment.country_id || '',
+        pincode: profileData.pincode || payment.pincode || '',
+        course_name: payment.course_name || payment.program_title || 'N/A',
+        university_name: payment.university_name || 'N/A',
+        duration_value: payment.duration_value || 'N/A',
+        duration_unit: payment.duration_unit || '',
+        currency: payment.currency || studentInfo.program_currency || 'USD',
+        amount: payment.amount || payment.price_amount || payment.course_fees || 0,
+        status: payment.status || 'paid',
+        payment_method: payment.payment_method || 'Online Payment',
+        receipt_number: payment.receipt_number || `REC-${Date.now()}`,
+        created_at: payment.created_at || new Date().toISOString()
+      };
+      
+      // Create a temporary container for the receipt
+      const tempContainer = document.createElement('div');
+      tempContainer.style.position = 'absolute';
+      tempContainer.style.left = '-9999px';
+      tempContainer.style.top = '0';
+      tempContainer.style.width = '800px';
+      tempContainer.style.backgroundColor = 'white';
+      tempContainer.style.padding = '20px';
+      tempContainer.id = 'temp-receipt-container';
+      
+      // Generate receipt HTML
+      tempContainer.innerHTML = generateReceiptHTML(enhancedReceipt);
+      document.body.appendChild(tempContainer);
+      
+      // Wait for the content to render
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Use html2canvas to capture the receipt
+      const canvas = await window.html2canvas(tempContainer, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff'
       });
       
-      console.log("Receipt response status:", response.status);
+      // Remove the temporary container
+      document.body.removeChild(tempContainer);
       
-      if (!response.ok) {
-        let errorDetails = "Failed to generate receipt";
-        try {
-          const errorData = await response.json();
-          errorDetails = errorData.error || errorDetails;
-          if (errorData.details) {
-            errorDetails += `: ${errorData.details}`;
-          }
-        } catch (e) {
-          console.error("Error parsing error response:", e);
-        }
-        throw new Error(errorDetails);
+      // Create PDF
+      const { jsPDF } = window.jspdf;
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      
+      const imgWidth = 210; // A4 width in mm
+      const pageHeight = 295; // A4 height in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+      
+      // Add image to PDF
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+      
+      // Add new page if needed
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
       }
       
-      const contentType = response.headers.get('content-type');
-      console.log("Response content type:", contentType);
+      // Save the PDF
+      pdf.save(`receipt-${enhancedReceipt.receipt_number}.pdf`);
       
-      if (contentType && contentType.includes('application/pdf')) {
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `receipt-${payment.receipt_number || receiptId}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      } else {
-        const html = await response.text();
-        const blob = new Blob([html], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `receipt-${payment.receipt_number || receiptId}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
     } catch (err) {
-      console.error("Error generating receipt:", err);
-      setError(err.message || "Failed to generate receipt. Please try again.");
+      console.error("Error generating PDF receipt:", err);
+      setError(err.message || "Failed to generate PDF receipt. Please try again.");
+      
+      // Fallback to server PDF if available
+      try {
+        const receiptId = payment.id || payment.order_id;
+        const token = localStorage.getItem("token");
+        const response = await fetch(`${BASE_URL}/api/receipt/${receiptId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        
+        if (response.ok) {
+          const contentType = response.headers.get('content-type');
+          
+          if (contentType && contentType.includes('application/pdf')) {
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `receipt-${payment.receipt_number || receiptId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }
+        }
+      } catch (fallbackError) {
+        console.log("Server PDF also failed:", fallbackError);
+      }
     } finally {
       setReceiptLoading(false);
     }
+  };
+
+  // Function to generate HTML for the receipt
+  const generateReceiptHTML = (receipt) => {
+    return `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 800px; margin: 0 auto; background: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); overflow: hidden; position: relative;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg); font-size: 100px; color: rgba(0, 0, 0, 0.05); font-weight: 700; z-index: 0; pointer-events: none;">PAID</div>
+        <div style="background: linear-gradient(135deg, #1a56db, #2563eb); color: white; padding: 30px; text-align: center; position: relative;">
+          <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+            <div style="font-size: 36px; margin-right: 10px;">💳</div>
+            <div style="font-size: 28px; font-weight: 700; letter-spacing: 1px;">Campus1</div>
+          </div>
+          <div style="margin-top: 10px;">
+            <h1 style="margin: 0 0 5px 0; font-size: 24px; font-weight: 700; letter-spacing: 1px;">PAYMENT RECEIPT</h1>
+            <p style="margin: 0; font-size: 16px; opacity: 0.9;">Thank you for your payment</p>
+          </div>
+        </div>
+        
+        <div style="padding: 40px 30px; position: relative; z-index: 1;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 30px; flex-wrap: wrap;">
+            <div style="margin-bottom: 15px; width: 48%;">
+              <div style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">Receipt #:</div>
+              <div style="font-size: 16px; font-weight: 600; color: #1f2937;">${receipt.receipt_number}</div>
+            </div>
+            <div style="margin-bottom: 15px; width: 48%;">
+              <div style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">Date:</div>
+              <div style="font-size: 16px; font-weight: 600; color: #1f2937;">${new Date(receipt.created_at).toLocaleDateString()}</div>
+            </div>
+            <div style="margin-bottom: 15px; width: 48%;">
+              <div style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">Time:</div>
+              <div style="font-size: 16px; font-weight: 600; color: #1f2937;">${new Date(receipt.created_at).toLocaleTimeString()}</div>
+            </div>
+            <div style="margin-bottom: 15px; width: 48%;">
+              <div style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">Payment ID:</div>
+              <div style="font-size: 16px; font-weight: 600; color: #1f2937;">${receipt.razorpay_payment_id || 'N/A'}</div>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 30px; background: #f9fafb; border-radius: 8px; padding: 20px;">
+            <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
+              <div style="font-size: 20px; color: #2563eb; margin-right: 10px;">👤</div>
+              <div style="font-size: 18px; font-weight: 600; color: #1f2937;">Student Information</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Full Name:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.fname} ${receipt.lname}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Email:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.email}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Phone:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.phone || 'N/A'}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Address:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.address || 'N/A'}, ${receipt.city_id || 'N/A'}, ${receipt.state_id || 'N/A'}, ${receipt.country_id || 'N/A'} - ${receipt.pincode || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 30px; background: #f9fafb; border-radius: 8px; padding: 20px;">
+            <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
+              <div style="font-size: 20px; color: #2563eb; margin-right: 10px;">🎓</div>
+              <div style="font-size: 18px; font-weight: 600; color: #1f2937;">Program Details</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Program:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.course_name}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">University:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.university_name}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Duration:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.duration_value} ${receipt.duration_unit}</div>
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;">Program Fee:</div>
+                <div style="font-size: 14px; color: #1f2937;">${receipt.currency} ${receipt.amount}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="padding: 25px; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-radius: 8px; text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: 700; color: #0f9d58; margin-bottom: 15px;">${receipt.currency} ${receipt.amount}</div>
+            <div style="display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-bottom: 15px; background-color: #e6f4ea; color: #0f9d58;">${receipt.status.toUpperCase()}</div>
+            <div style="font-size: 14px; color: #4b5563; margin-bottom: 10px;">Payment Method: ${receipt.payment_method || 'Online Payment'}</div>
+            <div style="font-size: 14px; color: #6b7280; margin-bottom: 20px;">Transaction ID: ${receipt.razorpay_payment_id || 'N/A'}</div>
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100px; height: 100px; background-color: #f3f4f6; border-radius: 8px; margin: 0 auto;">
+              <div style="font-size: 48px; color: #9ca3af; margin-bottom: 5px;">📱</div>
+              <div style="font-size: 10px; color: #6b7280; text-align: center;">QR Code for Verification</div>
+            </div>
+          </div>
+          
+          <div style="text-align: center; padding: 20px; font-size: 12px; color: #6b7280; border-top: 1px solid #e5e7eb;">
+            <p style="margin-bottom: 5px;">This is a computer-generated receipt and does not require a signature.</p>
+            <p style="margin-bottom: 5px;">For any queries, please contact our support team.</p>
+            <p style="margin-bottom: 0;">© ${new Date().getFullYear()} Campus1 Educational Services. All rights reserved.</p>
+          </div>
+        </div>
+      </div>
+    `;
   };
 
   const viewReceipt = (payment) => {
@@ -329,13 +525,13 @@ const Payment = () => {
       city_id: profileData.city_id || payment.city_id || '',
       state_id: profileData.state_id || payment.state_id || '',
       country_id: profileData.country_id || payment.country_id || '',
-      pincode: profileData.pincode || profileData.pincode || '',
-      course_name: payment.course_name || payment.program_title || '',
-      university_name: payment.university_name || payment.university || '',
-      duration_value: payment.duration_value || profileData.duration_value || 'N/A',
-      duration_unit: payment.duration_unit || profileData.duration_unit || '',
-      currency: studentInfo.program_currency,
-      amount: payment.amount || payment.course_fees || 0,
+      pincode: profileData.pincode || payment.pincode || '',
+      course_name: payment.course_name || payment.program_title || 'N/A',
+      university_name: payment.university_name || 'N/A',
+      duration_value: payment.duration_value || 'N/A',
+      duration_unit: payment.duration_unit || '',
+      currency: payment.currency || studentInfo.program_currency || 'USD',
+      amount: payment.amount || payment.price_amount || payment.course_fees || 0,
       status: payment.status || 'paid',
       payment_method: payment.payment_method || 'Online Payment',
       receipt_number: payment.receipt_number || `REC-${Date.now()}`,
@@ -747,10 +943,19 @@ const Payment = () => {
                           </button>
                           <button 
                             style={styles.downloadButton}
-                            onClick={() => generateReceipt(payment)}
-                            disabled={receiptLoading}
+                            onClick={() => generateReceiptPDF(payment)}
+                            disabled={receiptLoading || !scriptsLoaded}
                           >
-                            <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>Download</span>
+                            {receiptLoading ? (
+                              <>
+                                <div style={styles.smallSpinner}></div>
+                                <span style={styles.buttonText}>Generating...</span>
+                              </>
+                            ) : (
+                              <>
+                                <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>Download PDF</span>
+                              </>
+                            )}
                           </button>
                         </div>
                       ) : (
@@ -961,6 +1166,22 @@ const Payment = () => {
               <button style={styles.receiptPrintButton} onClick={printReceipt}>
                 <MdPrint style={styles.buttonIcon} /> <span style={styles.buttonText}>Print Receipt</span>
               </button>
+              <button 
+                style={styles.receiptDownloadButton}
+                onClick={() => generateReceiptPDF(currentReceipt)}
+                disabled={receiptLoading || !scriptsLoaded}
+              >
+                {receiptLoading ? (
+                  <>
+                    <div style={styles.smallSpinner}></div>
+                    <span style={styles.buttonText}>Generating...</span>
+                  </>
+                ) : (
+                  <>
+                    <MdDownload style={styles.buttonIcon} /> <span style={styles.buttonText}>Download PDF</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -1161,7 +1382,7 @@ const styles = {
     padding: "8px 16px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "#cbd5e1",
+    border: "1px solid #cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1177,7 +1398,7 @@ const styles = {
     padding: "16px",
     backgroundColor: "#f8fafc",
     borderRadius: "8px",
-    border:  "#e2e8f0",
+    border: "1px solid #e2e8f0",
   },
   balanceHeader: {
     display: "flex",
@@ -1230,7 +1451,7 @@ const styles = {
   upcomingContainer: {},
   paymentsTable: {
     marginTop: "12px",
-    border: "#e2e8f0",
+    border: "1px solid #e2e8f0",
     borderRadius: "8px",
     overflowX: "auto",
     scrollbarWidth: "thin",
@@ -1241,7 +1462,7 @@ const styles = {
     padding: "8px 12px",
     backgroundColor: "#f8fafc",
     fontWeight: "600",
-    borderBottom: "#e2e8f0",
+    borderBottom: "1px solid #e2e8f0",
     color: "#334155",
     fontSize: "12px",
     minWidth: "600px",
@@ -1250,7 +1471,7 @@ const styles = {
     display: "grid",
     gridTemplateColumns: "1fr 2fr 1fr 1fr 1fr",
     padding: "8px 12px",
-    borderBottom: "#f1f5f9",
+    borderBottom: "1px solid #f1f5f9",
     minWidth: "600px",
   },
   tableCell: {
@@ -1299,7 +1520,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border: "#cbd5e1",
+    border: "1px solid #cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1352,8 +1573,8 @@ const styles = {
   loadingSpinner: {
     width: "32px",
     height: "32px",
-    border:  "#f3f4f6",
-    borderTop:  "#2563eb",
+    border: "3px solid #f3f4f6",
+    borderTop: "3px solid #2563eb",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
     marginBottom: "12px",
@@ -1363,7 +1584,7 @@ const styles = {
     textAlign: "center",
     backgroundColor: "#fef2f2",
     borderRadius: "8px",
-    border: "#fecaca",
+    border: "1px solid #fecaca",
   },
   errorTitle: {
     margin: "0 0 8px 0",
@@ -1412,7 +1633,7 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     padding: "12px 16px",
-    borderBottom: "#e2e8f0",
+    borderBottom: "1px solid #e2e8f0",
   },
   receiptModalTitle: {
     margin: 0,
@@ -1429,6 +1650,9 @@ const styles = {
   },
   receiptContainer: {
     padding: "16px",
+    background: "linear-gradient(to bottom, #ffffff, #f8fafc)",
+    position: "relative",
+    overflow: "hidden",
   },
   receiptHeader: {
     display: "flex",
@@ -1436,7 +1660,22 @@ const styles = {
     alignItems: "center",
     marginBottom: "16px",
     paddingBottom: "12px",
-    borderBottom: "#e2e8f0",
+    borderBottom: "1px solid #e2e8f0",
+    background: "linear-gradient(135deg, #1a56db, #2563eb)",
+    color: "white",
+    padding: "20px",
+    borderRadius: "8px",
+    position: "relative",
+  },
+  receiptHeaderafter: {
+    content: '""',
+    position: "absolute",
+    bottom: "-10px",
+    left: "0",
+    right: "0",
+    height: "20px",
+    background: "white",
+    borderRadius: "50% 50% 0 0 / 100% 100% 0 0",
   },
   receiptLogo: {
     display: "flex",
@@ -1445,13 +1684,13 @@ const styles = {
   },
   receiptLogoIcon: {
     fontSize: "24px",
-    color: "#2563eb",
+    color: "white",
     marginRight: "6px",
   },
   receiptLogoText: {
     fontSize: "18px",
     fontWeight: "700",
-    color: "#2563eb",
+    color: "white",
   },
   receiptTitle: {
     textAlign: "center",
@@ -1460,12 +1699,12 @@ const styles = {
     margin: "0 0 4px 0",
     fontSize: "18px",
     fontWeight: "700",
-    color: "#1f2937",
+    color: "white",
   },
   receiptTitleP: {
     margin: 0,
     fontSize: "12px",
-    color: "#6b7280",
+    color: "rgba(255, 255, 255, 0.9)",
   },
   receiptDetails: {
     display: "flex",
@@ -1497,6 +1736,8 @@ const styles = {
     display: "flex",
     alignItems: "center",
     marginBottom: "8px",
+    borderBottom: "1px solid #e5e7eb",
+    paddingBottom: "8px",
   },
   receiptSectionIcon: {
     fontSize: "16px",
@@ -1533,8 +1774,8 @@ const styles = {
   },
   receiptPaymentSection: {
     padding: "16px",
-    backgroundColor: "#f9fafb",
-    borderRadius: "6px",
+    background: "linear-gradient(135deg, #f0f9ff, #e0f2fe)",
+    borderRadius: "8px",
     textAlign: "center",
     marginBottom: "16px",
   },
@@ -1590,7 +1831,7 @@ const styles = {
     padding: "12px",
     fontSize: "10px",
     color: "#6b7280",
-    borderTop:  "#e2e8f0",
+    borderTop: "1px solid #e2e8f0",
   },
   footerText: {
     margin: "0 0 6px 0",
@@ -1600,7 +1841,7 @@ const styles = {
     justifyContent: "center",
     gap: "12px",
     padding: "12px 16px",
-    borderTop:  "#e2e8f0",
+    borderTop: "1px solid #e2e8f0",
   },
   receiptPrintButton: {
     display: "flex",
@@ -1608,7 +1849,19 @@ const styles = {
     padding: "8px 12px",
     backgroundColor: "#f3f4f6",
     color: "#4b5563",
-    border:  "#d1d5db",
+    border: "1px solid #d1d5db",
+    borderRadius: "6px",
+    fontWeight: "500",
+    cursor: "pointer",
+    fontSize: "12px",
+  },
+  receiptDownloadButton: {
+    display: "flex",
+    alignItems: "center",
+    padding: "8px 12px",
+    backgroundColor: "#2563eb",
+    color: "#fff",
+    border: "none",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1620,7 +1873,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border:  "#cbd5e1",
+    border: "1px solid #cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1645,7 +1898,7 @@ const styles = {
     padding: "6px 12px",
     backgroundColor: "#f1f5f9",
     color: "#334155",
-    border:  "#cbd5e1",
+    border: "1px solid #cbd5e1",
     borderRadius: "6px",
     fontWeight: "500",
     cursor: "pointer",
@@ -1671,14 +1924,14 @@ const styles = {
   },
   formInput: {
     padding: "8px 12px",
-    border:  "#d1d5db",
+    border: "1px solid #d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
   },
   formTextarea: {
     padding: "8px 12px",
-    border: "#d1d5db",
+    border: "1px solid #d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
@@ -1686,7 +1939,7 @@ const styles = {
   },
   formSelect: {
     padding: "8px 12px",
-    border:  "#d1d5db",
+    border: "1px solid #d1d5db",
     borderRadius: "6px",
     fontSize: "12px",
     color: "#1f2937",
@@ -1695,8 +1948,8 @@ const styles = {
   smallSpinner: {
     width: "14px",
     height: "14px",
-    border:  "#f3f4f6",
-    borderTop:  "#2563eb",
+    border: "2px solid #f3f4f6",
+    borderTop: "2px solid #2563eb",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
     marginRight: "6px",

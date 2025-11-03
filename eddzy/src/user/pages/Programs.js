@@ -25,6 +25,8 @@ const Programs = () => {
   const [selectedAbroadProgram, setSelectedAbroadProgram] = useState(null);
   // Modal states for abroad enrollment
   const [showAbroadEnroll, setShowAbroadEnroll] = useState(false);
+  // Add this state to track successful application
+  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   // Apply form state (copied and adapted from institue_apply.js)
   const [form, setForm] = useState({
     name: "",
@@ -168,39 +170,71 @@ const Programs = () => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setMsg("");
-    setApplyError("");
-    try {
-      const payload = {
-        institute_id: selectedInstitute?.id || null,
-        institute_title: selectedInstitute?.title || "",
-        ...form,
-      };
-      const res = await fetch(`${API_BASE}/institue-details`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
-      setMsg("Application submitted successfully!");
-      setForm({
-        name: "",
-        email: "",
-        phone: "",
-        current_company: "",
-        previous_company: "",
-        skills: "",
-        notice_period: "",
-      });
-    } catch (err) {
-      setApplyError(err.message || "Submission failed");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  // Modify the onSubmit function in the Apply Modal
+const onSubmit = async (e) => {
+  e.preventDefault();
+  setSubmitting(true);
+  setMsg("");
+  setApplyError("");
+  try {
+    const payload = {
+      institute_id: selectedInstitute?.id || null,
+      institute_title: selectedInstitute?.title || "",
+      ...form,
+    };
+    const res = await fetch(`${API_BASE}/institue-details`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+    setMsg("Application submitted successfully!");
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      current_company: "",
+      previous_company: "",
+      skills: "",
+      notice_period: "",
+    });
+    
+    // Close modal and redirect to Programs page after successful submission
+    setTimeout(() => {
+      setShowApply(false);
+      setApplicationSubmitted(true);
+      // Reset the success message after 5 seconds
+      setTimeout(() => setApplicationSubmitted(false), 5000);
+    }, 1500);
+  } catch (err) {
+    setApplyError(err.message || "Submission failed");
+  } finally {
+    setSubmitting(false);
+  }
+};
+
+// Add this notification component to the Programs component return
+{applicationSubmitted && (
+  <div style={{
+    position: 'fixed',
+    top: '20px',
+    right: '20px',
+    backgroundColor: '#10b981',
+    color: 'white',
+    padding: '12px 20px',
+    borderRadius: '8px',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+    zIndex: 2000,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px'
+  }}>
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" style={{width: '20px', height: '20px'}}>
+      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+    </svg>
+    Application submitted successfully! Redirecting to Programs...
+  </div>
+)}
   // Modal styles - improved for better view: larger width, height to 90vh, centered, with shadow
   const modalOverlay = {
     position: 'fixed',

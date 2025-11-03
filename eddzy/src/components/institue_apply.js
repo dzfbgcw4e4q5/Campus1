@@ -24,6 +24,7 @@ export default function InstitueApply() {
   const [error, setError] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState("");
+  const [showSuccess, setShowSuccess] = useState(false);
 
   // Check if userProfile is passed and use it
   useEffect(() => {
@@ -99,16 +100,26 @@ export default function InstitueApply() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+      
+      // Show success message
       setMsg("Application submitted successfully!");
+      setShowSuccess(true);
+      
+      // Reset form
       setForm({
-        name: "",
-        email: "",
-        phone: "",
+        name: userProfile?.name || "",
+        email: userProfile?.email || "",
+        phone: userProfile?.phone || "",
         current_company: "",
         previous_company: "",
         skills: "",
         notice_period: "",
       });
+      
+      // Redirect to institute page after 2 seconds
+      setTimeout(() => {
+        navigate('/institutes');
+      }, 2000);
     } catch (err) {
       setError(err.message || "Submission failed");
     } finally {
@@ -167,6 +178,46 @@ export default function InstitueApply() {
     alertOk: { marginTop: 12, color: "#065f46", background: "#ecfdf5", padding: 10, borderRadius: 8 },
     alertErr: { marginTop: 12, color: "#991b1b", background: "#fee2e2", padding: 10, borderRadius: 8 },
     loading: { padding: 20, textAlign: "center", color: "#6b7280" },
+    successOverlay: {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 1000,
+    },
+    successModal: {
+      backgroundColor: "white",
+      padding: "30px",
+      borderRadius: "12px",
+      textAlign: "center",
+      maxWidth: "400px",
+      width: "90%",
+    },
+    successIcon: {
+      fontSize: "48px",
+      color: "#10b981",
+      marginBottom: "16px",
+    },
+    successTitle: {
+      fontSize: "20px",
+      fontWeight: "bold",
+      marginBottom: "8px",
+    },
+    successMessage: {
+      fontSize: "16px",
+      color: "#6b7280",
+      marginBottom: "16px",
+    },
+    redirectMessage: {
+      fontSize: "14px",
+      color: "#9ca3af",
+      fontStyle: "italic",
+    },
   };
 
   return (
@@ -293,6 +344,22 @@ export default function InstitueApply() {
           {error && <div style={styles.alertErr}>{error}</div>}
         </form>
       </div>
+      
+      {/* Success Modal */}
+      {showSuccess && (
+        <div style={styles.successOverlay}>
+          <div style={styles.successModal}>
+            <div style={styles.successIcon}>✓</div>
+            <div style={styles.successTitle}>Application Submitted!</div>
+            <div style={styles.successMessage}>
+              Your application has been successfully submitted to {institute?.title || "the institute"}.
+            </div>
+            <div style={styles.redirectMessage}>
+              Redirecting to institutes page...
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

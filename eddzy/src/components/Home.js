@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Footer from './Footer';
 import Program from './Programs';
-import './Home.css'; // Import the mobile CSS
+import './Home.css'; // Import the CSS for animations
 
 // Centralized program constants used by Home.js and Program.js
 export const PROGRAMS = [
@@ -82,6 +82,7 @@ export default function Home() {
     };
   }, []);
 
+  // Banner Image Sliding
   useEffect(() => {
     const intervalMs = 3000;
     const fadeMs = 500;
@@ -103,11 +104,8 @@ export default function Home() {
         <img
           src={images[currentIndex]}
           alt={`Slide ${currentIndex + 1}`}
-          className="banner-image"
-          style={{
-            ...styles.bannerImage,
-            opacity: fade ? 1 : 0,
-          }}
+          className={`banner-image ${fade ? "fade-in" : "fade-out"}`}
+          style={styles.bannerImage}
         />
       </div>
 
@@ -141,28 +139,39 @@ export default function Home() {
         <h4 className="partners-heading" style={styles.partnersHeading}>
           We&apos;ve Partnered With Leading Indian Institutions And Corporations
         </h4>
-        <div className="partners-row" style={styles.partnersRow}>
-          {partnerLogos.map((src, i) => (
-            <img key={i} src={src} alt={`Partner ${i + 1}`} className="partner-logo" style={styles.partnerLogo} />
-          ))}
+        
+        {/* Auto Sliding Partner Logos */}
+        <div className="partners-slider" style={styles.partnersSlider}>
+          <div className="partners-track">
+            {partnerLogos.concat(partnerLogos).map((src, i) => (
+              <img
+                key={i}
+                src={src}
+                alt={`Partner ${i + 1}`}
+                className="partner-logo"
+                style={styles.partnerLogo}
+              />
+            ))}
+          </div>
         </div>
+        
         <h4 className="partners-heading" style={styles.partnersHeading}>
           We&apos;ve Partnered With Leading International Institutions And Corporations
         </h4>
       </section>
 
-      <Program />
+      <Program showFooter={false} />
 
-      <section className="companies-section">
-        <h2 className="companies-title">Our Clients</h2>
-        <div className="companies-logos">
-          <img src="/index/Google.png" alt="Google" className="company-logo" />
-          <img src="/index/infocepts.png" alt="Infocepts" className="company-logo" />
-          <img src="/index/wipro.png" alt="Wipro" className="company-logo" />
-          <img src="/index/Genpact.png" alt="Genpact" className="company-logo" />
-          <img src="/index/TechMahindra.png" alt="TechMahindra" className="company-logo" />
-          <img src="/index/Teleperformance.png" alt="Teleperformence" className="company-logo" />
-          <img src="/index/Sykes.png" alt="Sykes" className="company-logo" />
+      <section className="companies-section" style={styles.companiesSection}>
+        <h2 className="companies-title" style={styles.companiesTitle}>Our Clients</h2>
+        <div className="companies-logos" style={styles.companiesLogos}>
+          <img src="/index/Google.png" alt="Google" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/infocepts.png" alt="Infocepts" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/wipro.png" alt="Wipro" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/Genpact.png" alt="Genpact" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/TechMahindra.png" alt="TechMahindra" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/Teleperformance.png" alt="Teleperformance" className="company-logo" style={styles.companyLogo} />
+          <img src="/index/Sykes.png" alt="Sykes" className="company-logo" style={styles.companyLogo} />
         </div>
       </section>
 
@@ -192,7 +201,6 @@ const styles = {
     height: "100%",
     objectFit: "cover",
     display: "block",
-    transition: "opacity 0.5s ease-in-out",
   },
   statsWrapper: {
     background: "#fff",
@@ -233,19 +241,44 @@ const styles = {
     fontSize: "20px",
     fontWeight: 700,
   },
-  partnersRow: {
+  partnersSlider: {
     maxWidth: "1200px",
     margin: "0 auto",
-    display: "grid",
-    gridTemplateColumns: "repeat(6, 1fr)",
-    alignItems: "center",
-    justifyItems: "center",
-    gap: "24px",
+    overflow: "hidden",
+    position: "relative",
   },
   partnerLogo: {
     maxWidth: "160px",
     height: "auto",
     filter: "none",
     opacity: 1,
+  },
+  companiesSection: {
+    padding: "40px 0",
+    background: "#f8f9fa",
+  },
+  companiesTitle: {
+    textAlign: "center",
+    fontSize: "28px",
+    fontWeight: 700,
+    marginBottom: "30px",
+    color: "#333",
+  },
+  companiesLogos: {
+    maxWidth: "1200px",
+    margin: "0 auto",
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: "30px",
+  },
+  companyLogo: {
+    height: "60px",
+    width: "auto",
+    objectFit: "contain",
+    filter: "grayscale(100%)",
+    opacity: "0.7",
+    transition: "all 0.3s ease",
   },
 };

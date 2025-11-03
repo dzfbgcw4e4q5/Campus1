@@ -1,4 +1,3 @@
-
 /* Footer Styles */
 .f-footer {
   background: #1a1a1a;
@@ -120,13 +119,36 @@
   background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
 }
 
+/* Footer Bottom Layout */
 .f-footer-bottom {
   border-top: 1px solid #2d2d2d;
   padding-top: 1.5rem;
-  text-align: center;
+  display: flex;
+  justify-content: space-between; /* Left and right sides */
+  align-items: center;
+  flex-wrap: wrap; /* for mobile responsiveness */
+  text-align: left;
+  gap: 1rem;
 }
 
-.f-footer-bottom p {
+/* Left section (Designed by + logo) */
+.f-footer-left p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+.f-footer-logo-img {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+}
+
+/* Right section (Copyright) */
+.f-footer-right p {
   color: #9ca3af;
   font-size: 0.875rem;
   margin: 0;
@@ -152,5 +174,17 @@
 
   .f-footer-title {
     font-size: 1.125rem;
+  }
+   .f-footer-bottom {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .f-footer-left p {
+    justify-content: center;
+  }
+
+  .f-footer-right p {
+    margin-top: 0.5rem;
   }
 }

@@ -1,6 +1,6 @@
-CREATE DATABASE  IF NOT EXISTS `eddzy_db`;
+CREATE DATABASE  IF NOT EXISTS `eddzy_db-2`;
 
-USE `eddzy_db`;
+USE `eddzy_db_2`;
 
 CREATE TABLE IF NOT EXISTS `admin` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,

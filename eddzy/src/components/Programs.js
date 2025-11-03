@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { FaPhone, FaWhatsapp, FaSearch, FaChevronDown } from "react-icons/fa";
+import { FaPhone, FaWhatsapp, FaSearch, FaChevronDown, FaGraduationCap } from "react-icons/fa";
 import { BASE_URL } from "../config";
+import Footer from "../components/Footer";
 
 const handleFetchResponse = async (response) => {
   if (response.status === 404) {
@@ -24,6 +25,8 @@ export default function Programs() {
   const [selectedUniversity, setSelectedUniversity] = useState("");
   const [selectedCourse, setSelectedCourse] = useState("");
   const [selectedSpecialization, setSelectedSpecialization] = useState("");
+  const [selectedSpecTag, setSelectedSpecTag] = useState("");
+  const [visibleSpecCount, setVisibleSpecCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [filtersChanged, setFiltersChanged] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +37,8 @@ export default function Programs() {
   const [authInitialized, setAuthInitialized] = useState(false);
   const [noCollegesForPartner, setNoCollegesForPartner] = useState(false);
   const [filterOptionsError, setFilterOptionsError] = useState(false);
+  // NEW: Add hover state for program cards
+  const [hoveredIndex, setHoveredIndex] = useState(null);
   
   // Dropdown states
   const [universityDropdownOpen, setUniversityDropdownOpen] = useState(false);
@@ -59,6 +64,11 @@ export default function Programs() {
     return () => window.removeEventListener('resize', compute);
   }, []);
 
+  // Set visible specialization count based on mobile/desktop
+  useEffect(() => {
+    setVisibleSpecCount(isMobile ? 4 : 10); // Mobile: 2 rows x 2, Desktop: 2 rows x 5
+  }, [isMobile]);
+
   // Main effect to handle referral ID and token changes
   useEffect(() => {
     const updateAuthState = () => {
@@ -78,6 +88,7 @@ export default function Programs() {
         setSelectedUniversity('');
         setSelectedCourse('');
         setSelectedSpecialization('');
+        setSelectedSpecTag('');
         setFiltersChanged(true);
       }
       
@@ -133,6 +144,7 @@ export default function Programs() {
     setSelectedUniversity(universityParam);
     setSelectedCourse(courseParam);
     setSelectedSpecialization(specParam);
+    setSelectedSpecTag(specParam); // NEW: Sync tag with specialization
     setShowAllPrograms(showAllParam);
     setFiltersChanged(true);
   }, [location.search]);
@@ -363,6 +375,7 @@ const fetchPrograms = async () => {
       setSelectedCourse(value);
     } else if (name === "specialization") {
       setSelectedSpecialization(value);
+      setSelectedSpecTag(value); // NEW: Sync tag with specialization
     }
     
     setFiltersChanged(true);
@@ -372,8 +385,13 @@ const fetchPrograms = async () => {
     navigate("/enroll", { state: { program } });
   };
 
+  // Updated handleDetails function from second file - checks if user is logged in
   const handleDetails = (program) => {
-    navigate("/program-details", { state: { program } });
+    if (localStorage.getItem('token')) {
+      navigate("/program-details", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
   };
 
   const handleViewMore = () => {
@@ -382,6 +400,7 @@ const fetchPrograms = async () => {
     if (selectedUniversity) queryParams.append('university_name', selectedUniversity);
     if (selectedCourse) queryParams.append('course', selectedCourse);
     if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
+    if (selectedSpecTag) queryParams.append('specialization', selectedSpecTag); // NEW: Include tag
     queryParams.append('showAll', 'true');
     
     const queryString = queryParams.toString();
@@ -897,8 +916,8 @@ const fetchPrograms = async () => {
       fontSize: "16px",
       marginTop: "18px",
     },
-    degree: {
-      fontSize: "13px",
+    degree:   {   
+    fontSize: "13px",
       color: "#444",
       marginBottom: "10px",
     },
@@ -1006,9 +1025,73 @@ const fetchPrograms = async () => {
       marginTop: "8px",
       alignSelf: "center",
     },
+    // New styles for the specialization feature
+    specializationBar: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: isMobile ? '8px' : '12px',
+      maxWidth: '1200px',
+      margin: isMobile ? '0 auto 16px' : '0 auto 24px',
+      padding: isMobile ? '0 8px' : '0',
+    },
+    specializationButton: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      padding: isMobile ? '8px 12px' : '10px 16px',
+      backgroundColor: '#ffffff',
+      border: '1px solid #e0e0e0',
+      borderRadius: '20px',
+      cursor: 'pointer',
+      transition: 'all 0.3s ease',
+      fontSize: isMobile ? '12px' : '14px',
+      fontWeight: '600',
+      letterSpacing: '0.5px',
+      color: '#333',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+    },
+    viewAllSpecBtn: {
+      ...isMobile ? {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '8px 12px',
+        backgroundColor: '#f8f9fa',
+        border: '1px solid #dee2e6',
+        borderRadius: '20px',
+        cursor: 'pointer',
+        transition: 'all 0.3s ease',
+        fontSize: '12px',
+        fontWeight: '500',
+        color: '#6c757d',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+      } : {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '10px 16px',
+        backgroundColor: '#f8f9fa',
+        border: '1px solid #dee2e6',
+        borderRadius: '20px',
+        cursor: 'pointer',
+        transition: 'all 0.3s ease',
+        fontSize: '14px',
+        fontWeight: '500',
+        color: '#6c757d',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+      }
+    }
   };
 
-  const styles = isMobile ? mobileStyles : desktopStyles;
+  const styles = isMobile ? { ...mobileStyles, ...desktopStyles, ...mobileStyles } : desktopStyles;
+
+  // NEW: Styles applied when a card is hovered
+  const hoverStyles = {
+    transform: "translateY(-8px)",
+    boxShadow: "0 12px 30px rgba(0,0,0,0.14)",
+    cursor: "pointer",
+  };
 
   // Get the programs to display
   const programsToShow = showAllPrograms ? programs : programs.slice(0, 10);
@@ -1058,13 +1141,9 @@ const fetchPrograms = async () => {
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   style={styles.searchInput}
-                  // Prevent the dropdown from closing when clicking on the input
                   onMouseDown={(e) => e.stopPropagation()}
-                  // Keep the dropdown open when the input is focused
                   onFocus={(e) => e.stopPropagation()}
-                  // Prevent the dropdown from closing when typing
                   onKeyDown={(e) => e.stopPropagation()}
-                  // Prevent the dropdown from closing when the input is clicked
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>
@@ -1103,129 +1182,217 @@ const fetchPrograms = async () => {
     setSelectedUniversity('');
     setSelectedCourse('');
     setSelectedSpecialization('');
+    setSelectedSpecTag(''); // NEW
     setFiltersChanged(true);
   };
 
+  // Handle view all specializations - opens dropdown
+  const handleViewAllSpecs = () => {
+    setSpecializationDropdownOpen(true);
+  };
+
   return (
-    <section style={styles.programsSection}>
-      <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
-      
-      {error && filterOptionsError && (
-        <div style={{ color: "red", textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
-          {error}
+    <div className="programs-page">
+      <section style={styles.programsSection}>
+        <h2 style={styles.programsTitle}>OUR PROGRAMS</h2>
+        
+        {error && filterOptionsError && (
+          <div style={{ color: "red", textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
+            {error}
+          </div>
+        )}
+        
+        <div style={styles.filterBar}>
+          <CustomDropdown
+            label="University"
+            options={filteredUniversities}
+            value={selectedUniversity}
+            onChange={(value) => handleFilterChange("university", value)}
+            placeholder="All Universities"
+            searchPlaceholder="Search universities..."
+            isOpen={universityDropdownOpen}
+            setIsOpen={setUniversityDropdownOpen}
+            searchValue={universitySearch}
+            setSearchValue={setUniversitySearch}
+            className="university-dropdown"
+          />
+          
+          <CustomDropdown
+            label="Course"
+            options={filteredCourses}
+            value={selectedCourse}
+            onChange={(value) => handleFilterChange("course", value)}
+            placeholder="All Courses"
+            searchPlaceholder="Search courses..."
+            isOpen={courseDropdownOpen}
+            setIsOpen={setCourseDropdownOpen}
+            searchValue={courseSearch}
+            setSearchValue={setCourseSearch}
+            className="course-dropdown"
+          />
+          
+          <CustomDropdown
+            label="Specialization"
+            options={filteredSpecializations}
+            value={selectedSpecialization}
+            onChange={(value) => handleFilterChange("specialization", value)}
+            placeholder="All Specializations"
+            searchPlaceholder="Search specializations..."
+            isOpen={specializationDropdownOpen}
+            setIsOpen={setSpecializationDropdownOpen}
+            searchValue={specializationSearch}
+            setSearchValue={setSpecializationSearch}
+            className="specialization-dropdown"
+          />
+          
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
+            {(selectedUniversity || selectedCourse || selectedSpecialization) && (
+              <button style={styles.resetFiltersBtn} onClick={resetFilters}>Reset Filters</button>
+            )}
+          </div>
         </div>
-      )}
-      
-      <div style={styles.filterBar}>
-        <CustomDropdown
-          label="University"
-          options={filteredUniversities}
-          value={selectedUniversity}
-          onChange={(value) => handleFilterChange("university", value)}
-          placeholder="All Universities"
-          searchPlaceholder="Search universities..."
-          isOpen={universityDropdownOpen}
-          setIsOpen={setUniversityDropdownOpen}
-          searchValue={universitySearch}
-          setSearchValue={setUniversitySearch}
-          className="university-dropdown"
-        />
-        
-        <CustomDropdown
-          label="Course"
-          options={filteredCourses}
-          value={selectedCourse}
-          onChange={(value) => handleFilterChange("course", value)}
-          placeholder="All Courses"
-          searchPlaceholder="Search courses..."
-          isOpen={courseDropdownOpen}
-          setIsOpen={setCourseDropdownOpen}
-          searchValue={courseSearch}
-          setSearchValue={setCourseSearch}
-          className="course-dropdown"
-        />
-        
-        <CustomDropdown
-          label="Specialization"
-          options={filteredSpecializations}
-          value={selectedSpecialization}
-          onChange={(value) => handleFilterChange("specialization", value)}
-          placeholder="All Specializations"
-          searchPlaceholder="Search specializations..."
-          isOpen={specializationDropdownOpen}
-          setIsOpen={setSpecializationDropdownOpen}
-          searchValue={specializationSearch}
-          setSearchValue={setSpecializationSearch}
-          className="specialization-dropdown"
-        />
-        
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <button style={styles.searchBtn} onClick={() => setFiltersChanged(true)}>Search</button>
-          {(selectedUniversity || selectedCourse || selectedSpecialization) && (
-            <button style={styles.resetFiltersBtn} onClick={resetFilters}>Reset Filters</button>
+
+        {/* Updated Specialization Feature Section - Limited to 2 rows */}
+        <div style={styles.specializationBar}>
+          {/* "All" Button */}
+          <button
+            key="all"
+            style={{
+              ...styles.specializationButton,
+              backgroundColor: !selectedSpecTag ? "#18a57f" : "#ffffff",
+              color: !selectedSpecTag ? "#fff" : "#333",
+              borderColor: !selectedSpecTag ? "#18a57f" : "#e0e0e0",
+              transform: !selectedSpecTag ? "scale(1.05)" : "scale(1)",
+              boxShadow: !selectedSpecTag 
+                ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
+                : "0 1px 3px rgba(0,0,0,0.05)"
+            }}
+            onClick={() => {
+              setSelectedSpecTag("");
+              setSelectedSpecialization("");
+              setFiltersChanged(true);
+            }}
+            onMouseEnter={(e) => {
+              if (selectedSpecTag !== "") {
+                e.currentTarget.style.backgroundColor = "#f0f8f5";
+                e.currentTarget.style.borderColor = "#18a57f";
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (selectedSpecTag !== "") {
+                e.currentTarget.style.backgroundColor = "#ffffff";
+                e.currentTarget.style.borderColor = "#e0e0e0";
+              }
+            }}
+          >
+            <FaGraduationCap size={isMobile ? 14 : 16} />
+            <span>All Programs</span>
+          </button>
+
+          {specializations.length > 0 ? (
+            specializations.slice(0, visibleSpecCount).map((tag, index) => (
+              <button
+                key={index}
+                style={{
+                  ...styles.specializationButton,
+                  backgroundColor: selectedSpecTag === tag ? "#18a57f" : "#ffffff",
+                  color: selectedSpecTag === tag ? "#fff" : "#333",
+                  borderColor: selectedSpecTag === tag ? "#18a57f" : "#e0e0e0",
+                  transform: selectedSpecTag === tag ? "scale(1.05)" : "scale(1)",
+                  boxShadow: selectedSpecTag === tag 
+                    ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
+                    : "0 1px 3px rgba(0,0,0,0.05)"
+                }}
+                onClick={() => {
+                  const newValue = selectedSpecTag === tag ? "" : tag;
+                  setSelectedSpecTag(newValue);
+                  setSelectedSpecialization(newValue);
+                  setFiltersChanged(true);
+                }}
+                onMouseEnter={(e) => {
+                  if (selectedSpecTag !== tag) {
+                    e.currentTarget.style.backgroundColor = "#f0f8f5";
+                    e.currentTarget.style.borderColor = "#18a57f";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (selectedSpecTag !== tag) {
+                    e.currentTarget.style.backgroundColor = "#ffffff";
+                    e.currentTarget.style.borderColor = "#e0e0e0";
+                  }
+                }}
+              >
+                <FaGraduationCap size={isMobile ? 14 : 16} />
+                <span>{tag}</span>
+              </button>
+            ))
+          ) : (
+            <div style={{color: "#999", fontSize: "14px", padding: "0 8px"}}>
+              Loading specializations...
+            </div>
+          )}
+
+          {/* View All Specializations Button if more than visible count */}
+          {specializations.length > visibleSpecCount && (
+            <button
+              style={styles.viewAllSpecBtn}
+              onClick={handleViewAllSpecs}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "#e9ecef";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "#f8f9fa";
+              }}
+            >
+              <FaGraduationCap size={isMobile ? 14 : 16} />
+              <span>View All ({specializations.length})</span>
+            </button>
           )}
         </div>
-      </div>
-      
-      {loading ? (
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>
-      ) : (
-        <>
-          {noCollegesForPartner ? (
-            <div style={styles.noCollegesMessage}>
-              <h3>No colleges found</h3>
-              <p>No colleges are present under your partner. Please contact support for assistance.</p>
-            </div>
-          ) : programs.length === 0 ? (
-            <div style={styles.noProgramsMessage}>
-              <h3>No programs found</h3>
-              <p>
-                {studentReferralId 
-                  ? "No programs are available for your referral ID. This might be because there are no programs associated with your partner."
-                  : "No programs are currently available. Please check back later."
-                }
-              </p>
-            </div>
-          ) : (
-            <>
-              <div ref={programListRef} style={styles.programCardsContainer}>
-                {programsToShow.map((program, index) => (
-                  <div key={index} style={styles.courseCard}>
-                    <div style={styles.courseImage}>
-                      {program.course_image ? (
-                        <img
-                          src={program.course_image}
-                          alt={program.course_name}
-                          style={{ 
-                            width: "100%", 
-                            height: "100%", 
-                            objectFit: "contain", 
-                            borderRadius: "8px" 
-                          }}
-                        />
-                      ) : (
-                        <div style={{ 
-                          width: "100%", 
-                          height: "100%", 
-                          display: "flex", 
-                          alignItems: "center", 
-                          justifyContent: "center",
-                          backgroundColor: "#f9f9f9",
-                          borderRadius: "8px"
-                        }}>
-                          <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
-                        </div>
-                      )}
-                      <div style={styles.logoContainer}>
-                        {program.university_logo ? (
+        
+        {loading ? (
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>
+        ) : (
+          <>
+            {noCollegesForPartner ? (
+              <div style={styles.noCollegesMessage}>
+                <h3>No colleges found</h3>
+                <p>No colleges are present under your partner. Please contact support for assistance.</p>
+              </div>
+            ) : programs.length === 0 ? (
+              <div style={styles.noProgramsMessage}>
+                <h3>No programs found</h3>
+                <p>
+                  {studentReferralId 
+                    ? "No programs are available for your referral ID. This might be because there are no programs associated with your partner."
+                    : "No programs are currently available. Please check back later."
+                  }
+                </p>
+              </div>
+            ) : (
+              <>
+                <div ref={programListRef} style={styles.programCardsContainer}>
+                  {programsToShow.map((program, index) => (
+                    <div 
+                      key={index} 
+                      style={{ 
+                        ...styles.courseCard, 
+                        ...(hoveredIndex === index ? hoverStyles : {}) 
+                      }}
+                      onMouseEnter={() => setHoveredIndex(index)}
+                      onMouseLeave={() => setHoveredIndex(null)}
+                    >
+                      <div style={styles.courseImage}>
+                        {program.course_image ? (
                           <img
-                            src={program.university_logo}
-                            alt={`${program.university_name} Logo`}
-                            style={{
-                              width: isMobile ? "72px" : "62px",
-                              height: isMobile ? "72px" : "62px",
-                              borderRadius: "50%",
-                              objectFit: "contain",
+                            src={program.course_image}
+                            alt={program.course_name}
+                            style={{ 
+                              width: "100%", 
+                              height: "100%", 
+                              objectFit: "contain", 
+                              borderRadius: "8px" 
                             }}
                           />
                         ) : (
@@ -1235,60 +1402,106 @@ const fetchPrograms = async () => {
                             display: "flex", 
                             alignItems: "center", 
                             justifyContent: "center",
-                            textAlign: "center",
-                            backgroundColor: "#f0f0f0",
-                            borderRadius: "50%"
+                            backgroundColor: "#f9f9f9",
+                            borderRadius: "8px"
                           }}>
-                            <span style={{ color: "#999", fontSize: "12px", padding: "4px" }}>No Logo Available</span>
+                            <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
                           </div>
                         )}
+                        <div style={styles.logoContainer}>
+                          {program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? (
+                            <img
+                              src={program.university_logo}
+                              alt={`${program.university_name} Logo`}
+                              style={{
+                                width: isMobile ? "72px" : "62px",
+                                height: isMobile ? "72px" : "62px",
+                                borderRadius: "50%",
+                                objectFit: "contain",
+                              }}
+                              onError={(e) => {
+                                // If image fails to load, replace with placeholder
+                                e.target.style.display = 'none';
+                                e.target.nextSibling.style.display = 'flex';
+                              }}
+                            />
+                          ) : null}
+                          
+                          {/* Placeholder that's always rendered but hidden when logo exists */}
+                          <div style={{ 
+                            width: "100%", 
+                            height: "100%", 
+                            display: program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? 'none' : 'flex',
+                            alignItems: "center", 
+                            justifyContent: "center",
+                            backgroundColor: "#0074d9",
+                            borderRadius: "50%",
+                            color: "white",
+                            fontWeight: "bold",
+                            fontSize: isMobile ? "18px" : "16px",
+                            textTransform: "uppercase",
+                            boxShadow: "0 2px 8px rgba(0, 116, 217, 0.3)",
+                            position: "absolute",
+                            top: 0,
+                            left: 0
+                          }}>
+                            {program.university_name
+                              ? program.university_name
+                                  .split(' ')
+                                  .map(word => word[0])
+                                  .join('')
+                                  .slice(0, 2)
+                              : 'UN'}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={styles.universityName}>
+                        {program.university_name}
+                      </div>
+                      <h4 style={styles.courseTitle}>{program.course_name}</h4>
+                      <p style={styles.degree}>{program.course}</p>
+                      <div style={styles.courseMeta}>
+                        <span>📄 {program.duration_value} {program.duration_unit}</span>
+                        <span>👤 {program.schedule_type}</span>
+                        <span>💻 {program.mode_of_program}</span>
+                        <span>₹ {program.price_amount}/{program.price_period}</span>
+                      </div>
+                      <div style={styles.cardButtons}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+                          <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
+                          <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }}>
+                            <FaPhone color="#000" size={isMobile ? 24 : 22} style={{ transform: "scaleX(-1)" }} />
+                          </a>
+                        </div>
+                        <div style={{ width: isMobile ? "12px" : "8px" }} />
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+                          <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
+                          <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }}>
+                            <FaWhatsapp color="#25D366" size={isMobile ? 30 : 28} />
+                          </a>
+                        </div>
                       </div>
                     </div>
-                    <div style={styles.universityName}>
-                      {program.university_name}
-                    </div>
-                    <h4 style={styles.courseTitle}>{program.course_name}</h4>
-                    <p style={styles.degree}>{program.course}</p>
-                    <div style={styles.courseMeta}>
-                      <span>📄 {program.duration_value} {program.duration_unit}</span>
-                      <span>👤 {program.schedule_type}</span>
-                      <span>💻 {program.mode_of_program}</span>
-                      <span>₹ {program.price_amount}/{program.price_period}</span>
-                    </div>
-                    <div style={styles.cardButtons}>
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                        <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
-                        <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }}>
-                          <FaPhone color="#000" size={isMobile ? 24 : 22} style={{ transform: "scaleX(-1)" }} />
-                        </a>
-                      </div>
-                      <div style={{ width: isMobile ? "12px" : "8px" }} />
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                        <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
-                        <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }}>
-                          <FaWhatsapp color="#25D366" size={isMobile ? 30 : 28} />
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                 ))}
-              </div>
-
-              {/* View More Button */}
-              {programs.length > 10 && !showAllPrograms && (
-                <div style={styles.viewMoreContainer}>
-                  <button 
-                    style={styles.viewMoreBtn}
-                    onClick={handleViewMore}
-                  >
-                    View More Programs
-                  </button>
+                    ))}
                 </div>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </section>
+
+                {/* View More Button */}
+                {programs.length > 10 && !showAllPrograms && (
+                  <div style={styles.viewMoreContainer}>
+                    <button 
+                      style={styles.viewMoreBtn}
+                      onClick={handleViewMore}
+                    >
+                      View More Programs
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+      {location.pathname === '/programs' && <Footer />}
+    </div>
   );
 }

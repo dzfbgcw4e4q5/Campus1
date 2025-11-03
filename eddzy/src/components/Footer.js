@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Footer.css';
@@ -186,7 +185,12 @@ const Footer = () => {
         
         {/* Footer Bottom */}
         <div className="f-footer-bottom">
-          <p>&copy; 2025 EDTESC. All Rights Reserved.</p>
+              <div className="f-footer-left">
+                <p>Designed and Developed by CYE Technology PVT LTD <img src='/index/cye_logo.png' alt='logo.png' className="f-footer-logo-img"/></p>
+              </div>
+              <div className="f-footer-right">
+                <p>&copy; 2025 EDTESC. All Rights Reserved.</p>
+              </div>
         </div>
       </div>
     </footer>

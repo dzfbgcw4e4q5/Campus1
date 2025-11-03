@@ -382,8 +382,7 @@ module.exports = (db, authenticateToken) => {
     });
   });
   
-  // GET /api/payment-history
-
+// GET /api/payment-history
 router.get('/payment-history', authenticateToken, async (req, res) => {
   try {
     // Get user email from token
@@ -408,29 +407,92 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
         const enrollmentIds = enrollments.map(e => e.id);
         const enrollmentIdStr = enrollmentIds.join(',');
         
-        // Get payment history with currency and duration information
+        // Get payment history
         db.query(
           `SELECT od.*, 
-                  e.fname, e.lname, e.email, e.phone, 
-                  p.course_name, p.university_name, p.duration_value, p.duration_unit, p.price_amount, p.currency as program_currency
+                  e.fname, e.lname, e.email, e.phone, e.address, e.city_id, e.state_id, e.country_id, e.pincode,
+                  e.course_id as enrollment_course_id
            FROM order_details od
            LEFT JOIN enroll e ON JSON_EXTRACT(od.plan_details, '$.enroll_id') = e.id
-           LEFT JOIN programs p ON JSON_EXTRACT(od.plan_details, '$.course_id') = p.id
            WHERE JSON_EXTRACT(od.plan_details, '$.enroll_id') IN (${enrollmentIdStr})
            ORDER BY od.created_at DESC`,
-          (err, payments) => {
+          async (err, payments) => {
             if (err) {
               console.error('Error fetching payments:', err);
               return res.status(500).json({ error: 'Internal server error' });
             }
             
-            // Process payments to use currency from programs table
-            const processedPayments = payments.map(payment => ({
-              ...payment,
-              currency: payment.program_currency || payment.currency || 'USD'
+            // Process each payment to get program details
+            const processedPayments = await Promise.all(payments.map(async (payment) => {
+              // Try to get course_id from plan_details
+              let course_id = null;
+              
+              if (payment.plan_details) {
+                try {
+                  const planDetails = typeof payment.plan_details === 'string' 
+                    ? JSON.parse(payment.plan_details) 
+                    : payment.plan_details;
+                  course_id = planDetails.course_id;
+                } catch (e) {
+                  console.error('Error parsing plan_details:', e);
+                }
+              }
+              
+              // If no course_id in plan_details, use the enrollment_course_id
+              if (!course_id && payment.enrollment_course_id) {
+                course_id = payment.enrollment_course_id;
+              }
+              
+              // Default values
+              let programDetails = {
+                course_name: payment.program_title || 'N/A',
+                university_name: 'N/A',
+                duration_value: 'N/A',
+                duration_unit: '',
+                currency: payment.currency || 'USD',
+                price_amount: payment.amount || 0
+              };
+              
+              // If we have a course_id, fetch the program details
+              if (course_id) {
+                try {
+                  const programResults = await new Promise((resolve, reject) => {
+                    db.query(
+                      `SELECT course_name, university_name, duration_value, duration_unit, price_amount, currency 
+                       FROM programs 
+                       WHERE id = ?`,
+                      [course_id],
+                      (err, results) => {
+                        if (err) reject(err);
+                        else resolve(results);
+                      }
+                    );
+                  });
+                  
+                  if (programResults.length > 0) {
+                    const program = programResults[0];
+                    programDetails = {
+                      course_name: program.course_name || payment.program_title || 'N/A',
+                      university_name: program.university_name || 'N/A',
+                      duration_value: program.duration_value || 'N/A',
+                      duration_unit: program.duration_unit || '',
+                      currency: program.currency || payment.currency || 'USD',
+                      price_amount: payment.amount || program.price_amount || 0
+                    };
+                  }
+                } catch (err) {
+                  console.error('Error fetching program details:', err);
+                }
+              }
+              
+              // Return the payment with program details
+              return {
+                ...payment,
+                ...programDetails
+              };
             }));
             
-            // Get upcoming payments with currency and duration information
+            // Get upcoming payments
             db.query(
               `SELECT e.id, e.fname, e.lname, e.course_fees, 
                       p.course_name, p.university_name, p.duration_value, p.duration_unit, p.currency
@@ -460,7 +522,7 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
   }
 });
   
-  // GET /api/receipt/:orderId
+// GET /api/receipt/:orderId
 router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
   try {
     // Import pdfkit only when needed to avoid issues if it's not installed
@@ -474,14 +536,13 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
     
     const orderId = req.params.orderId;
     
-    // Get payment details with proper joins to fetch all required data
+    // First, get the payment details
     db.query(
       `SELECT od.*, 
               e.fname, e.lname, e.email, e.phone, e.address, e.city_id, e.state_id, e.country_id, e.pincode,
-              p.course_name, p.university_name, p.duration_value, p.duration_unit, p.price_amount, p.currency as program_currency
+              e.course_id as enrollment_course_id
        FROM order_details od
        LEFT JOIN enroll e ON JSON_EXTRACT(od.plan_details, '$.enroll_id') = e.id
-       LEFT JOIN programs p ON JSON_EXTRACT(od.plan_details, '$.course_id') = p.id
        WHERE od.id = ?`,
       [orderId],
       async (err, payments) => {
@@ -495,6 +556,67 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
         }
         
         const payment = payments[0];
+        
+        // Try to get course_id from plan_details
+        let course_id = null;
+        
+        if (payment.plan_details) {
+          try {
+            const planDetails = typeof payment.plan_details === 'string' 
+              ? JSON.parse(payment.plan_details) 
+              : payment.plan_details;
+            course_id = planDetails.course_id;
+          } catch (e) {
+            console.error('Error parsing plan_details:', e);
+          }
+        }
+        
+        // If no course_id in plan_details, use the enrollment_course_id
+        if (!course_id && payment.enrollment_course_id) {
+          course_id = payment.enrollment_course_id;
+        }
+        
+        // Default program details
+        let programDetails = {
+          course_name: payment.program_title || 'N/A',
+          university_name: 'N/A',
+          duration_value: 'N/A',
+          duration_unit: '',
+          currency: payment.currency || 'USD',
+          price_amount: payment.amount || 0
+        };
+        
+        // If we have a course_id, fetch the program details
+        if (course_id) {
+          try {
+            const programResults = await new Promise((resolve, reject) => {
+              db.query(
+                `SELECT course_name, university_name, duration_value, duration_unit, price_amount, currency 
+                 FROM programs 
+                 WHERE id = ?`,
+                [course_id],
+                (err, results) => {
+                  if (err) reject(err);
+                  else resolve(results);
+                }
+              );
+            });
+            
+            if (programResults.length > 0) {
+              const program = programResults[0];
+              programDetails = {
+                course_name: program.course_name || payment.program_title || 'N/A',
+                university_name: program.university_name || 'N/A',
+                duration_value: program.duration_value || 'N/A',
+                duration_unit: program.duration_unit || '',
+                currency: program.currency || payment.currency || 'USD',
+                price_amount: payment.amount || program.price_amount || 0
+              };
+            }
+          } catch (err) {
+            console.error('Error fetching program details:', err);
+          }
+        }
         
         // Generate receipt number if not exists
         if (!payment.receipt_number) {
@@ -529,9 +651,6 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
             }
           });
         }
-        
-        // Use currency from programs table if available, otherwise fall back to order_details
-        const currency = payment.program_currency || payment.currency || 'USD';
         
         // Create PDF
         const doc = new PDFDocument({
@@ -575,11 +694,11 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
            .text('Payment Receipt', { align: 'center' })
            .moveDown(1);
         
-        // Add receipt details
+        // Add receipt details - using payment timestamp instead of current date
         addSectionHeader('Receipt Details');
         addField('Receipt Number', payment.receipt_number);
-        addField('Date', new Date().toLocaleDateString());
-        addField('Time', new Date().toLocaleTimeString());
+        addField('Date', new Date(payment.created_at || payment.verified_at || Date.now()).toLocaleDateString());
+        addField('Time', new Date(payment.created_at || payment.verified_at || Date.now()).toLocaleTimeString());
         addField('Payment ID', payment.razorpay_payment_id);
         doc.moveDown(0.5);
         
@@ -593,17 +712,17 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
         
         // Add program details
         addSectionHeader('Program Details');
-        addField('Program', payment.course_name);
-        addField('University', payment.university_name);
-        addField('Duration', `${payment.duration_value || 'N/A'} ${payment.duration_unit || ''}`);
-        addField('Program Fee', `${currency} ${payment.amount || payment.price_amount || 0}`);
+        addField('Program', programDetails.course_name);
+        addField('University', programDetails.university_name);
+        addField('Duration', `${programDetails.duration_value} ${programDetails.duration_unit}`);
+        addField('Program Fee', `${programDetails.currency} ${programDetails.price_amount}`);
         doc.moveDown(0.5);
         
         // Add payment details
         addSectionHeader('Payment Details');
         doc.fontSize(16)
            .fillColor('#0f9d58')
-           .text(`Amount Paid: ${currency} ${payment.amount || payment.price_amount || 0}`, { align: 'center' })
+           .text(`Amount Paid: ${programDetails.currency} ${programDetails.price_amount}`, { align: 'center' })
            .fillColor('#000000')
            .moveDown(0.5);
         
@@ -619,7 +738,7 @@ router.get('/receipt/:orderId', authenticateToken, async (req, res) => {
         
         addField('Payment Method', payment.payment_method || 'Online Payment');
         addField('Transaction ID', payment.razorpay_payment_id || 'N/A');
-        addField('Payment Date', new Date(payment.created_at).toLocaleDateString());
+        addField('Payment Date', new Date(payment.created_at || payment.verified_at || Date.now()).toLocaleDateString());
         doc.moveDown(1);
         
         // Add footer
