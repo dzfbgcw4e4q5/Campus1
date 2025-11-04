@@ -319,74 +319,153 @@ router.put('/programs/:id', (req, res) => {
     const fields = req.body;
     const course_image = req.files ? req.files.course_image : null;
 
-    // Only allow known columns to be updated
-    const allowed = new Set([
-      'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
-      'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
-      'eligibility','language','deadline','description','status','total_seats','subjects'
-    ]);
+    // Prepare dupFields
+    const dupFields = {};
+    if (fields.contact_no) dupFields.contact_no = fields.contact_no;
+    if (fields.whatsapp_no) dupFields.whatsapp_no = fields.whatsapp_no;
+    if (fields.email) dupFields.email = fields.email;
 
-    let setClauses = [];
-    let params = [];
-
-    for (const key in fields) {
-      if (!allowed.has(key)) continue; // ignore unknown fields
-      if (fields[key] !== undefined) {
-        // Special handling for subjects - stringify if array
-        if (key === 'subjects' && Array.isArray(fields[key])) {
-          setClauses.push(`${key} = ?`);
-          params.push(JSON.stringify(fields[key]));
-        } else {
-          setClauses.push(`${key} = ?`);
-          params.push(fields[key]);
-        }
-      }
-    }
-
-    if (course_image) {
-      setClauses.push('course_image = ?');
-      params.push(course_image.data);
-    }
-
-    if (setClauses.length === 0) {
-      return res.status(400).json({ msg: 'No fields to update' });
-    }
-
-    const query = `
-      UPDATE programs 
-      SET ${setClauses.join(', ')}, updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `;
-    params.push(id);
-
-    console.log('Update query:', query); // Add logging for debugging
-    console.log('Update params:', params); // Add logging for debugging
-
-    db.query(query, params, (err) => {
-      if (err) {
-        console.error('Update program error:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      // Fetch the updated program to return it
-      db.query('SELECT * FROM programs WHERE id = ?', [id], (err, results) => {
+    // helper to proceed after determining sameCollegeId
+    const proceedDuplicateCheck = (sameCollegeId) => {
+      checkProgramDuplicates(dupFields, id, sameCollegeId || null, (err, conflicts) => {
         if (err) {
-          console.error('Fetch updated program error:', err);
+          console.error('Error checking duplicates before update:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
-        if (results.length === 0) return res.status(404).json({ msg: 'Program not found' });
-        
-        const program = results[0];
-        const programWithImages = {
-          ...program,
-          subjects: parseSubjects(program),
-          course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-          university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
-        };
-        
-        res.json(programWithImages);
+        if (conflicts) {
+          return res.status(409).json({ msg: 'Duplicate values found in programs', conflicts });
+        }
+
+        // Only allow known columns to be updated
+        const allowed = new Set([
+          'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
+          'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
+          'eligibility','language','deadline','description','status','total_seats','subjects'
+        ]);
+
+        let setClauses = [];
+        let params = [];
+
+        for (const key in fields) {
+          if (!allowed.has(key)) continue; // ignore unknown fields
+          if (fields[key] !== undefined) {
+            // Special handling for subjects - stringify if array
+            if (key === 'subjects' && Array.isArray(fields[key])) {
+              setClauses.push(`${key} = ?`);
+              params.push(JSON.stringify(fields[key]));
+            } else {
+              setClauses.push(`${key} = ?`);
+              params.push(fields[key]);
+            }
+          }
+        }
+
+        if (course_image) {
+          setClauses.push('course_image = ?');
+          params.push(course_image.data);
+        }
+
+        if (setClauses.length === 0) {
+          return res.status(400).json({ msg: 'No fields to update' });
+        }
+
+        const query = `
+          UPDATE programs 
+          SET ${setClauses.join(', ')}, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `;
+        params.push(id);
+
+        console.log('Update query:', query); // Add logging for debugging
+        console.log('Update params:', params); // Add logging for debugging
+
+        db.query(query, params, (err) => {
+          if (err) {
+            console.error('Update program error:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          // Fetch the updated program to return it and to sync related records
+          db.query('SELECT * FROM programs WHERE id = ?', [id], (err, results) => {
+            if (err) {
+              console.error('Fetch updated program error:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            if (results.length === 0) return res.status(404).json({ msg: 'Program not found' });
+            
+            const program = results[0];
+            const programWithImages = {
+              ...program,
+              subjects: parseSubjects(program),
+              course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+              university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
+            };
+
+            // If contact_no / whatsapp_no / email were provided in the update, sync across programs with same colg_id and update admin table
+            const syncCols = {};
+            if (fields.contact_no) syncCols.contact_no = fields.contact_no;
+            if (fields.whatsapp_no) syncCols.whatsapp_no = fields.whatsapp_no;
+            if (fields.email) syncCols.email = fields.email;
+
+            if (Object.keys(syncCols).length > 0 && program.colg_id) {
+              // Build SET clause
+              const setParts = [];
+              const setParams = [];
+              if (syncCols.contact_no) { setParts.push('contact_no = ?'); setParams.push(syncCols.contact_no); }
+              if (syncCols.whatsapp_no) { setParts.push('whatsapp_no = ?'); setParams.push(syncCols.whatsapp_no); }
+              if (syncCols.email) { setParts.push('email = ?'); setParams.push(syncCols.email); }
+
+              const updateProgramsSql = `UPDATE programs SET ${setParts.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE colg_id = ?`;
+              setParams.push(program.colg_id);
+
+              db.query(updateProgramsSql, setParams, (err, updateRes) => {
+                if (err) {
+                  console.error('Error syncing programs for colg_id:', err);
+                }
+              });
+
+              // Update admin table: map contact_no -> phone_no, email -> email
+              const adminSetParts = [];
+              const adminParams = [];
+              if (syncCols.contact_no) { adminSetParts.push('phone_no = ?'); adminParams.push(syncCols.contact_no); }
+              if (syncCols.email) { adminSetParts.push('email = ?'); adminParams.push(syncCols.email.toLowerCase()); }
+
+              if (adminSetParts.length > 0) {
+                const updateAdminSql = `UPDATE admin SET ${adminSetParts.join(', ')} WHERE colg_id = ?`;
+                adminParams.push(program.colg_id);
+                db.query(updateAdminSql, adminParams, (err, adminRes) => {
+                  if (err) {
+                    console.error('Error updating admin records for colg_id:', err);
+                  }
+                });
+              }
+            }
+
+            res.json(programWithImages);
+          });
+        });
       });
-    });
+    }; // end proceedDuplicateCheck
+
+    // Determine sameCollegeId: prefer provided colg_id in request body, otherwise fetch from DB
+    if (dupFields && Object.keys(dupFields).length > 0) {
+      if (fields.colg_id) {
+        proceedDuplicateCheck(fields.colg_id);
+      } else {
+        // fetch existing program colg_id
+        db.query('SELECT colg_id FROM programs WHERE id = ?', [id], (err, rows) => {
+          if (err) {
+            console.error('Error fetching program colg_id for duplicate check:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          const existingColgId = rows && rows[0] ? rows[0].colg_id : null;
+          proceedDuplicateCheck(existingColgId);
+        });
+      }
+    } else {
+      // no duplicate-sensitive fields, proceed directly with update logic by calling proceedDuplicateCheck(null)
+      proceedDuplicateCheck(null);
+    }
   } catch (e) {
     console.error('Unexpected error in PUT /programs/:id:', e);
     res.status(500).json({ msg: 'Server error' });
@@ -1014,6 +1093,70 @@ router.get('/programs/university-logo', (req, res) => {
   });
 });
 
+const checkProgramDuplicates = (fields = {}, excludeId = null, sameCollegeId = null, callback) => {
+  const conditions = [];
+  const params = [];
+
+  if (fields.contact_no) {
+    conditions.push('contact_no = ?');
+    params.push(fields.contact_no);
+  }
+  if (fields.whatsapp_no) {
+    conditions.push('whatsapp_no = ?');
+    params.push(fields.whatsapp_no);
+  }
+  if (fields.email) {
+    conditions.push('LOWER(email) = ?');
+    params.push(String(fields.email).toLowerCase());
+  }
+
+  if (conditions.length === 0) return callback(null, null);
+
+  let sql = `SELECT id, contact_no, whatsapp_no, email, colg_id FROM programs WHERE (${conditions.join(' OR ')})`;
+  if (excludeId) {
+    sql += ' AND id != ?';
+    params.push(excludeId);
+  }
+
+  db.query(sql, params, (err, results) => {
+    if (err) return callback(err);
+    if (!results || results.length === 0) return callback(null, null);
+
+    // find which fields conflict but IGNORE rows that belong to the same college (sameCollegeId)
+    const conflicts = [];
+    for (const row of results) {
+      // If sameCollegeId provided and matches this row's colg_id, skip as allowed duplicate
+      if (sameCollegeId != null && String(row.colg_id) === String(sameCollegeId)) {
+        continue;
+      }
+      if (fields.contact_no && row.contact_no === fields.contact_no) conflicts.push({ field: 'contact_no', id: row.id, colg_id: row.colg_id });
+      if (fields.whatsapp_no && row.whatsapp_no === fields.whatsapp_no) conflicts.push({ field: 'whatsapp_no', id: row.id, colg_id: row.colg_id });
+      if (fields.email && row.email && row.email.toLowerCase() === String(fields.email).toLowerCase()) conflicts.push({ field: 'email', id: row.id, colg_id: row.colg_id });
+    }
+    callback(null, conflicts.length ? conflicts : null);
+  });
+};
+
+// New endpoint: real-time uniqueness check (accepts optional colg_id)
+router.get('/programs/check-unique', (req, res) => {
+  const { contact_no, whatsapp_no, email, exclude_id, colg_id } = req.query;
+  const fields = {};
+  if (contact_no) fields.contact_no = contact_no;
+  if (whatsapp_no) fields.whatsapp_no = whatsapp_no;
+  if (email) fields.email = email;
+
+  // pass colg_id so backend can allow duplicates within same college
+  checkProgramDuplicates(fields, exclude_id || null, colg_id || null, (err, conflicts) => {
+    if (err) {
+      console.error('Error checking program duplicates:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    if (conflicts) {
+      return res.status(409).json({ exists: true, conflicts });
+    }
+    res.json({ exists: false });
+  });
+});
 
 
   return router;

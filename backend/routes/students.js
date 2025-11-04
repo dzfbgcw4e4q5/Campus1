@@ -576,6 +576,7 @@ module.exports = (db) => {
             
             const profileData = profileResults[0];
             console.log('Profile data retrieved successfully');
+            console.log("Fetched Profile Data", profileData)
             
             // Only try to get program details if course_id exists
             if (profileData.course_id) {
@@ -594,7 +595,15 @@ module.exports = (db) => {
                   // Return the profile data without program details
                   return res.json(profileData);
                 }
-                
+                if (profileData.dob) {
+                  const dob = new Date(profileData.dob);
+                  // Convert UTC to local date (YYYY-MM-DD)
+                  const localDob = new Date(dob.getTime() - dob.getTimezoneOffset() * 60000)
+                    .toISOString()
+                    .split('T')[0];
+                  profileData.dob = localDob;
+                }
+
                 // Programs table exists, try to get program details
                 const programSql = 'SELECT university_name, course_name, duration_value, duration_unit FROM programs WHERE id = ?';
                 db.query(programSql, [profileData.course_id], (programError, programResults) => {
@@ -659,6 +668,33 @@ module.exports = (db) => {
     }
   });
 
-  
+  router.get("/check-duplicate-phone/:phone/:userId", (req, res) => {
+  const { phone, userId } = req.params;
+  const sql = "SELECT id FROM enroll WHERE phone = ? AND id != ?";
+  const params = [phone, userId];
+
+  db.query(sql, params, (err, results) => {
+    if (err) {
+      console.error("Error checking phone:", err);
+      return res.status(500).json({ error: "Database error" });
+    }
+    res.json({ exists: results.length > 0 });
+  });
+});
+
+router.get("/check-duplicate-roll/:rollNo/:userId", (req, res) => {
+  const { rollNo, userId } = req.params;
+  const sql = "SELECT id FROM enroll WHERE roll_no = ? AND id != ?";
+  const params = [rollNo, userId];
+
+  db.query(sql, params, (err, results) => {
+    if (err) {
+      console.error("Error checking roll number:", err);
+      return res.status(500).json({ error: "Database error" });
+    }
+    res.json({ exists: results.length > 0 });
+  });
+});
+
   return router;
 };

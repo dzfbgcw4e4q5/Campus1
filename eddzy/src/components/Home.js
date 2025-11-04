@@ -160,7 +160,10 @@ export default function Home() {
         </h4>
       </section>
 
-      <Program showFooter={false} />
+      {/* Program section with no gap above */}
+      <div style={{ marginTop: 0, paddingTop: 0 }}>
+        <Program showFooter={false} />
+      </div>
 
       <section className="companies-section" style={styles.companiesSection}>
         <h2 className="companies-title" style={styles.companiesTitle}>Our Clients</h2>
@@ -277,8 +280,8 @@ const styles = {
     height: "60px",
     width: "auto",
     objectFit: "contain",
-    filter: "grayscale(100%)",
-    opacity: "0.7",
+    filter: "none", // Removed grayscale filter
+    opacity: 1,     // Changed opacity from 0.7 to 1
     transition: "all 0.3s ease",
   },
 };

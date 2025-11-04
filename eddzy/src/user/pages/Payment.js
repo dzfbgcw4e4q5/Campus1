@@ -199,7 +199,23 @@ const Payment = () => {
       
       const data = await response.json();
       console.log("Profile data received:", data);
-      setProfileData(data);
+
+      // Normalize date without timezone conversion
+      const normalizeDate = (dateStr) => {
+        if (!dateStr) return null;
+        // Simply take the date part without any timezone manipulation
+        return dateStr.split('T')[0];
+      };
+
+      // Clean up the data by normalizing dates
+      const cleanData = {
+        ...data,
+        dob: normalizeDate(data.dob),
+        created_time: normalizeDate(data.created_time),
+        modified_time: normalizeDate(data.modified_time),
+      };
+
+      setProfileData(cleanData);
     } catch (err) {
       console.error("Error fetching profile data:", err);
       setError(`Failed to load profile data: ${err.message}`);
@@ -207,23 +223,54 @@ const Payment = () => {
   };
 
   const handleEditClick = () => {
-    // Initialize edit data with current profile data
+    // Format date without timezone conversion
+    const normalizeDate = (dateStr) => {
+      if (!dateStr) return '';
+      // Remove time component and keep date as is
+      return dateStr.split('T')[0];
+    };
+    
     setEditProfileData({
-      phone: profileData.phone || '',
-      address: profileData.address || '',
-      city_id: profileData.city_id || '',
-      state_id: profileData.state_id || '',
-      country_id: profileData.country_id || '',
-      pincode: profileData.pincode || '',
-      dob: profileData.dob || '',
-      gender: profileData.gender || '',
-      nationality: profileData.nationality || '',
+      ...profileData,
+      dob: normalizeDate(profileData.dob)
     });
     setIsEditing(true);
   };
 
   const handleSaveClick = async () => {
     try {
+      // Only validate phone if it was changed
+      if (editProfileData.phone !== profileData.phone) {
+        // Validate phone number format
+        const phoneRegex = /^[6-9]\d{9}$/;
+        if (!phoneRegex.test(editProfileData.phone)) {
+          alert("Phone number should be 10 digits and start with 6-9");
+          return;
+        }
+
+        // Check if phone number exists in database
+        const checkPhoneResponse = await fetch(
+          `${BASE_URL}/api/check-duplicate-phone/${editProfileData.phone}/${profileData.id}`,
+          {
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+          }
+        );
+        const phoneData = await checkPhoneResponse.json();
+        if (phoneData.exists) {
+          alert("This phone number is already registered with another account");
+          return;
+        }
+      }
+
+      // Keep the date as is without timezone conversion
+      const formattedDob = editProfileData.dob ? 
+        editProfileData.dob.split('T')[0] : null;
+
+      const updateData = {
+        ...editProfileData,
+        dob: formattedDob
+      };
+
       setUpdateLoading(true);
       const token = localStorage.getItem("token");
       if (!token) {
@@ -240,7 +287,7 @@ const Payment = () => {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(editProfileData),
+        body: JSON.stringify(updateData),
       });
 
       console.log("Update profile response status:", response.status);
@@ -251,8 +298,12 @@ const Payment = () => {
         throw new Error(errorData.msg || errorData.error || "Failed to update profile");
       }
 
-      // Update the profile data with the new values
-      setProfileData(prev => ({ ...prev, ...editProfileData }));
+      // Update the profile data with the new values, maintaining the date format
+      setProfileData(prev => ({ 
+        ...prev, 
+        ...editProfileData,
+        dob: formattedDob
+      }));
       setIsEditing(false);
       alert("Profile updated successfully!");
     } catch (err) {
@@ -268,10 +319,19 @@ const Payment = () => {
   };
 
   const handleInputChange = (field, value) => {
-    setEditProfileData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    if (field === 'phone') {
+      // Only allow numbers and limit to 10 digits
+      const numberOnly = value.replace(/\D/g, '').slice(0, 10);
+      setEditProfileData(prev => ({
+        ...prev,
+        [field]: numberOnly
+      }));
+    } else {
+      setEditProfileData(prev => ({
+        ...prev,
+        [field]: value
+      }));
+    }
   };
 
   const generateReceiptPDF = async (payment) => {

@@ -113,6 +113,43 @@ const College = ({ setCollegesListForParent }) => {
     }
   };
 
+  // New helper: check uniqueness via backend
+  const checkUniqueField = async (field, value) => {
+    if (!value) return null;
+    try {
+      const url = new URL(`${BASE_URL}/api/programs/check-unique`);
+      url.searchParams.append(field, value);
+      if (formData.id) url.searchParams.append('exclude_id', formData.id);
+      if (formData.colg_id) url.searchParams.append('colg_id', formData.colg_id);
+      const res = await fetch(url.toString());
+      if (res.status === 409) {
+        const body = await res.json().catch(() => ({}));
+        // return details about conflicts
+        return body.conflicts || [{ field }];
+      }
+      if (!res.ok) return null;
+      const body = await res.json();
+      return body.exists ? [{ field }] : null;
+    } catch (e) {
+      console.error('Error checking uniqueness:', e);
+      return null;
+    }
+  };
+
+  // onBlur handlers for contact/whatsapp/email
+  const handleBlurUnique = async (e) => {
+    const { name, value } = e.target;
+    if (!value) return;
+    const conflicts = await checkUniqueField(name, value);
+    if (conflicts && conflicts.length) {
+      // set error for that field
+      setErrors(prev => ({ ...prev, [name]: `${name.replace('_',' ')} already exists in another program` }));
+    } else {
+      // clear error if any
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
   const validate = () => {
     // All fields are now required
     const req = [
@@ -161,12 +198,45 @@ const College = ({ setCollegesListForParent }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const data = new FormData();
-    Object.entries(formData).forEach(([k, v]) => {
-      if (v !== null && v !== undefined) data.append(k, v);
-    });
     try {
       setSubmitting(true);
+
+      // perform checks in parallel
+      const checks = await Promise.all([
+        checkUniqueField('contact_no', formData.contact_no),
+        checkUniqueField('whatsapp_no', formData.whatsapp_no),
+        checkUniqueField('email', formData.email)
+      ]);
+
+      const newErrors = { ...errors };
+      let hasConflict = false;
+
+      // checkUniqueField returns conflicts array (when conflict) or null/[] when ok
+      if (checks[0] && checks[0].length) {
+        newErrors.contact_no = 'Contact number already exists in another program';
+        hasConflict = true;
+      }
+      if (checks[1] && checks[1].length) {
+        newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
+        hasConflict = true;
+      }
+      if (checks[2] && checks[2].length) {
+        newErrors.email = 'Email already exists in another program';
+        hasConflict = true;
+      }
+
+      if (hasConflict) {
+        setErrors(newErrors);
+        setSubmitting(false);
+        // prevent submission
+        return;
+      }
+
+      const data = new FormData();
+      Object.entries(formData).forEach(([k, v]) => {
+        if (v !== null && v !== undefined) data.append(k, v);
+      });
+
       const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditing ? "PUT" : "POST";
       const response = await fetch(url, { method, body: data });
@@ -779,6 +849,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="contact_no"
                     value={formData.contact_no}
                     onChange={handleChange}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.contact_no}
                     required
                   />
@@ -797,6 +868,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="whatsapp_no"
                     value={formData.whatsapp_no}
                     onChange={handleChange}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.whatsapp_no}
                     required
                   />
@@ -815,6 +887,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.email}
                     required
                   />

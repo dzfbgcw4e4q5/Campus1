@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Badge } from "react-bootstrap";
 import { BASE_URL } from "../config";
 
 export default function JobsDetails() {
@@ -60,6 +61,8 @@ export default function JobsDetails() {
     sectionTitle: { fontSize: 18, fontWeight: 700, marginBottom: 12, color: "#111827" },
     text: { fontSize: 14, color: "#374151", lineHeight: 1.7 },
     list: { paddingLeft: 18, margin: 0 },
+    skillsContainer: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+    skillBadge: { fontSize: 12, padding: "4px 10px", borderRadius: 16, fontWeight: 600 },
     sidebar: { position: "sticky", top: "calc(var(--header-height, 85px) + 24px)", height: "fit-content" },
     asideCard: { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 16, padding: 24, boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)" },
     detailItem: { display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14 },
@@ -128,25 +131,30 @@ export default function JobsDetails() {
             </section>
           )}
 
-          {(viewJob.skills || viewJob.responsibilities) && (
+          {viewJob.skills && (
             <section style={styles.card}>
-              <div style={styles.sectionTitle}>Skills & Responsibilities</div>
-              {viewJob.skills && (
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Skills</div>
-                  <ul style={styles.list}>
-                    {String(viewJob.skills).split(',').map((s, i) => <li key={i} style={styles.text}>{s.trim()}</li>)}
-                  </ul>
-                </div>
-              )}
-              {viewJob.responsibilities && (
-                <div>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Responsibilities</div>
-                  <ul style={styles.list}>
-                    {String(viewJob.responsibilities).split('\n').map((s, i) => <li key={i} style={styles.text}>{s.trim()}</li>)}
-                  </ul>
-                </div>
-              )}
+              <div style={styles.sectionTitle}>Skills</div>
+              <div style={styles.skillsContainer}>
+                {String(viewJob.skills).split(',').map((skill, i) => (
+                  <Badge 
+                    key={i} 
+                    bg="warning" 
+                    text="dark" 
+                    style={styles.skillBadge}
+                  >
+                    {skill.trim()}
+                  </Badge>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {viewJob.responsibilities && (
+            <section style={styles.card}>
+              <div style={styles.sectionTitle}>Responsibilities</div>
+              <ul style={styles.list}>
+                {String(viewJob.responsibilities).split('\n').map((s, i) => <li key={i} style={styles.text}>{s.trim()}</li>)}
+              </ul>
             </section>
           )}
         </main>

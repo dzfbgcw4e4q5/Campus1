@@ -131,6 +131,7 @@ function Users() {
         const res = await fetch(`${baseUrl}/api/enroll`);
         if (!res.ok) return;
         const rows = await res.json();
+        console.log("Fetching User Details in College", rows)
         // Filter by admin's colg_id if available
         const filtered = Array.isArray(rows) && adminColgId != null
           ? rows.filter((r) => {
@@ -165,6 +166,21 @@ function Users() {
               s.username || s.user_name || s.UserName || s.student_name || s.StudentName || ''
             ).trim() || `ID ${s.id}`;
           
+
+          // --- Fix Date of Birth timezone issue ---
+let dobValue = s.Dob || s.dob || '';
+if (dobValue) {
+  try {
+    const d = new Date(dobValue);
+    // Convert to local date (ignore timezone offset)
+    const localDob = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .split('T')[0];
+    dobValue = localDob; // Assign fixed value
+  } catch (err) {
+    console.warn('Invalid DOB value:', dobValue, err);
+  }
+}
           // Handle status conversion
           let status = s.Status ?? s.status ?? 1;
           if (typeof status === 'string') {
@@ -195,7 +211,7 @@ function Users() {
             CountryId: s.CountryId || s.country_id || null,
             Pincode: s.Pincode || s.pincode || '',
             Gender: s.Gender || s.gender || '',
-            Dob: s.Dob || s.dob || '',
+            Dob: dobValue || '',
             Nationality: s.Nationality || s.nationality || '',
             Religion: s.Religion || s.religion || '',
             Cast: s.Cast || s.caste || '',
@@ -284,18 +300,48 @@ function Users() {
   };
 
   const handleEditClick = () => {
-    // Create a deep copy of the selected user object to avoid reference issues
-    const userCopy = JSON.parse(JSON.stringify(selectedUser));
-    setEditedUser(userCopy);
+    // Format date without timezone conversion
+    const normalizeDate = (dateStr) => {
+      if (!dateStr) return '';
+      // Remove any time component and handle timezone offset
+      const datePart = dateStr.split('T')[0];
+      const [year, month, day] = datePart.split('-');
+      return `${year}-${month}-${day}`;
+    };
+    
+    setEditedUser({
+      ...selectedUser,
+      Dob: normalizeDate(selectedUser.Dob)
+    });
     setEditMode(true);
   };
 
   const handleSaveClick = async () => {
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
-      
-      // Prepare the data for the API - we need to convert the field names to match the backend expectations
-      const updateData = { ...editedUser };
+      // Check if roll number is changed
+      if (editedUser.RollNo !== selectedUser.RollNo) {
+        // Check if new roll number exists
+        const checkRollResponse = await fetch(
+          `${BASE_URL}/api/check-duplicate-roll/${editedUser.RollNo}/${selectedUser.id}`
+        );
+        const rollData = await checkRollResponse.json();
+        if (rollData.exists) {
+          alert("This roll number is already assigned to another student");
+          return;
+        }
+      }
+
+      // Format DOB without timezone conversion
+      let formattedDob = null;
+      if (editedUser.Dob) {
+        // Keep the date as is without any timezone manipulation
+        formattedDob = editedUser.Dob;
+      }
+
+      const updateData = {
+        ...editedUser,
+        Dob: formattedDob
+      };
       
       // Remove non-editable fields from update data
       nonEditableFields.forEach(field => {
@@ -554,7 +600,7 @@ function Users() {
         delete updateData.Status;
       }
       
-      const response = await fetch(`${baseUrl}/api/enroll/${editedUser.id}`, {
+      const response = await fetch(`${BASE_URL}/api/enroll/${editedUser.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -730,18 +776,27 @@ function Users() {
     
     // For date fields
     if (type === "date") {
+      // Format display date without timezone conversion
+      const formatDisplayDate = (dateStr) => {
+        if (!dateStr) return '';
+        const [year, month, day] = dateStr.split('T')[0].split('-');
+        return `${year}-${month}-${day}`;
+      };
+
+      const displayValue = formatDisplayDate(value);
+      
       return (
         <div>
           <span className="user-details-label">{label}:</span>
           {editMode ? (
             <input
               type="date"
-              value={editedUser?.[field] || ''}
+              value={editedUser?.[field] ? formatDisplayDate(editedUser[field]) : ''}
               onChange={(e) => handleInputChange(field, e.target.value)}
               className="user-details-input"
             />
           ) : (
-            <span>{value}</span>
+            <span>{displayValue || ''}</span>
           )}
         </div>
       );

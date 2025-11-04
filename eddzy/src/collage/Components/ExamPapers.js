@@ -16,9 +16,12 @@ function ExamPapers() {
   const [selectedCourse, setSelectedCourse] = useState("");
   const [subjects, setSubjects] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState("");
+  const [specializations, setSpecializations] = useState([]);
+  const [selectedSpecialization, setSelectedSpecialization] = useState("");
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [adminProfile, setAdminProfile] = useState(null);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const [loadingSpecializations, setLoadingSpecializations] = useState(false);
   const navigate = useNavigate();
 
   // Check session and get admin profile
@@ -187,6 +190,49 @@ function ExamPapers() {
     fetchSubjects();
   }, [selectedCourse, adminProfile]);
 
+  // Fetch specializations when a course is selected
+  useEffect(() => {
+    if (!selectedCourse || !adminProfile) {
+      setSpecializations([]);
+      setSelectedSpecialization("");
+      return;
+    }
+    
+    const fetchSpecializations = async () => {
+      setLoadingSpecializations(true);
+      try {
+        const colgId = adminProfile?.colg_id;
+        
+        if (!colgId) {
+          console.error("College ID not available");
+          return;
+        }
+
+        const url = `${BASE_URL}/api/exam-papers/specializations/${selectedCourse}?colg_id=${colgId}`;
+        console.log("Fetching specializations from:", url);
+        
+        const response = await fetch(url);
+        console.log("Response status:", response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log("Specializations data:", data);
+          setSpecializations(data);
+        } else {
+          console.error('Failed to fetch specializations:', response.statusText);
+          setSpecializations([]);
+        }
+      } catch (err) {
+        console.error('Error fetching specializations:', err);
+        setSpecializations([]);
+      } finally {
+        setLoadingSpecializations(false);
+      }
+    };
+
+    fetchSpecializations();
+  }, [selectedCourse, adminProfile]);
+
   // Handle logout
   const handleLogout = () => {
     localStorage.removeItem("isLoggedIn");
@@ -252,7 +298,8 @@ function ExamPapers() {
           description: description || '',
           colg_id: colgId,
           course_id: selectedCourse,
-          subject: selectedSubject, // This is now included
+          subject: selectedSubject,
+          specialization: selectedSpecialization, // Use selectedSpecialization
           file_data: base64Data,
           file_name: file.name,
           file_mime: file.type
@@ -284,6 +331,7 @@ function ExamPapers() {
         setDescription("");
         setSelectedCourse("");
         setSelectedSubject("");
+        setSelectedSpecialization("");
         setShowUploadForm(false);
         
         // Refresh exam papers list
@@ -336,7 +384,6 @@ function ExamPapers() {
     }
   };
 
-
   // Toggle upload form
   const toggleUploadForm = () => {
     setShowUploadForm(!showUploadForm);
@@ -347,6 +394,7 @@ function ExamPapers() {
       setDescription("");
       setSelectedCourse("");
       setSelectedSubject("");
+      setSelectedSpecialization("");
     }
   };
 
@@ -478,6 +526,7 @@ function ExamPapers() {
                       onChange={(e) => {
                         setSelectedCourse(e.target.value);
                         setSelectedSubject(""); // Reset subject when course changes
+                        setSelectedSpecialization(""); // Reset specialization when course changes
                       }}
                       required
                     >
@@ -504,6 +553,25 @@ function ExamPapers() {
                       {subjects.map((subject, index) => (
                         <option key={index} value={subject}>
                           {subject}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="specialization">Specialization</label>
+                    <select
+                      id="specialization"
+                      value={selectedSpecialization}
+                      onChange={(e) => setSelectedSpecialization(e.target.value)}
+                      disabled={!selectedCourse || loadingSpecializations}
+                    >
+                      <option value="">
+                        {loadingSpecializations ? "Loading specializations..." : "Select a specialization"}
+                      </option>
+                      {specializations.map((spec, index) => (
+                        <option key={index} value={spec}>
+                          {spec}
                         </option>
                       ))}
                     </select>
@@ -570,6 +638,7 @@ function ExamPapers() {
                       <th>Title</th>
                       <th>Course</th>
                       <th>Subject</th>
+                      <th>Specialization</th>
                       <th>Description</th>
                       <th>File Name</th>
                       <th>Upload Date</th>
@@ -582,11 +651,11 @@ function ExamPapers() {
                         <td>{paper.title}</td>
                         <td>{getCourseNameById(paper.course_id)}</td>
                         <td>{paper.subject || 'N/A'}</td>
+                        <td>{paper.specialization || 'N/A'}</td>
                         <td>{paper.description || 'N/A'}</td>
                         <td>{paper.file_name}</td>
                         <td>{new Date(paper.created_at).toLocaleDateString()}</td>
                         <td>
-
                           <button 
                             onClick={() => handleDelete(paper.id)} 
                             className="delete-btn"

@@ -76,12 +76,44 @@ const Jobs = () => {
               ) : (
                 jobs.map((job) => (
                   <div key={job.id} className="job-card">
-                    <h3 className="job-title">{job.title}</h3>
-                    <div className="job-meta">
-                      <span>{job.location}</span>
-                      <span className="dot" />
-                      <span>{job.experience || ''}</span>
+                    <div className="job-header">
+                      <div className="job-title-container">
+                        <h3 className="job-title">{job.title}</h3>
+                        <div className="job-company">{job.company || 'Company Name'}</div>
+                      </div>
                     </div>
+                    
+                    <div className="job-info-container">
+                      <div className="job-info-row">
+                        <div className="job-info-item role-item">
+                          <div className="info-content">
+                            <div className="info-label">Role</div>
+                            <div className="info-value">{job.role || job.title}</div>
+                          </div>
+                        </div>
+                        <div className="job-info-item experience-item">
+                          <div className="info-content">
+                            <div className="info-label">Experience</div>
+                            <div className="info-value">{job.experience || 'Not specified'}</div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="job-info-row">
+                        <div className="job-info-item location-item">
+                          <div className="info-content">
+                            <div className="info-label">Location</div>
+                            <div className="info-value">{job.location}</div>
+                          </div>
+                        </div>
+                        
+                      </div>
+                    </div>
+                    
+                    <div className="job-description">
+                      <p>{job.description ? job.description.substring(0, 150) + (job.description.length > 150 ? '...' : '') : 'No description available'}</p>
+                    </div>
+                    
                     <div className="job-actions">
                       <button className="btn btn-details" type="button" onClick={() => navigate('/jobs/details', { state: { job } })}>Details</button>
                       <button className="btn btn-apply" type="button" onClick={() => handleApply(job)}>Apply Now</button>

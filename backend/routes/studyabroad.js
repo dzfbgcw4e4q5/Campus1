@@ -412,5 +412,71 @@ module.exports = (db) => {
     });
   });
 
+    // Check for duplicate contact number
+  router.get('/study-abroad/check-contact', (req, res) => {
+    const { contact_no, exclude_id } = req.query;
+    
+    if (!contact_no) {
+      return res.status(400).json({ msg: 'Contact number is required' });
+    }
+
+    let query = 'SELECT id, university_name, course_name FROM study_abroad WHERE contact_no = ?';
+    const params = [contact_no];
+
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
+
+    db.query(query, params, (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ exists: results.length > 0, programs: results });
+    });
+  });
+
+  // Check for duplicate WhatsApp number
+  router.get('/study-abroad/check-whatsapp', (req, res) => {
+    const { whatsapp_no, exclude_id } = req.query;
+    
+    if (!whatsapp_no) {
+      return res.status(400).json({ msg: 'WhatsApp number is required' });
+    }
+
+    let query = 'SELECT id, university_name, course_name FROM study_abroad WHERE whatsapp_no = ?';
+    const params = [whatsapp_no];
+
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
+
+    db.query(query, params, (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ exists: results.length > 0, programs: results });
+    });
+  });
+
+  // Check for duplicate email
+  router.get('/study-abroad/check-email', (req, res) => {
+    const { email, exclude_id } = req.query;
+    
+    if (!email) {
+      return res.status(400).json({ msg: 'Email is required' });
+    }
+
+    let query = 'SELECT id, university_name, course_name FROM study_abroad WHERE email = ?';
+    const params = [email];
+
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
+
+    db.query(query, params, (err, results) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.json({ exists: results.length > 0, programs: results });
+    });
+  });
+
   return router;
 };

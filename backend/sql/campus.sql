@@ -240,19 +240,20 @@ CREATE TABLE IF NOT EXISTS `enroll_drafts` (
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `exam_papers` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `colg_id` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `file_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `file_data` longblob,
-  `file_mime` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `json_content` text COLLATE utf8mb4_unicode_ci,
-  `content_type` enum('document','json') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'document',
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `course_id` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `colg_id` VARCHAR(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` TEXT COLLATE utf8mb4_unicode_ci,
+  `file_name` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `file_data` LONGBLOB,
+  `file_mime` VARCHAR(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `json_content` TEXT COLLATE utf8mb4_unicode_ci,
+  `content_type` ENUM('document', 'json') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'document',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `course_id` VARCHAR(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `subject` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `specialization` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -431,42 +432,66 @@ CREATE TABLE IF NOT EXISTS `referrals` (
 
 
 CREATE TABLE IF NOT EXISTS `partners` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `phone` varchar(20) DEFAULT NULL,
-  `address` varchar(255) DEFAULT NULL,
-  `city` varchar(100) DEFAULT NULL,
-  `state` varchar(100) DEFAULT NULL,
-  `country` varchar(100) DEFAULT NULL,
-  `zip_code` varchar(20) DEFAULT NULL,
-  `referral_id` varchar(255) NOT NULL,
-  `password` varchar(255) NOT NULL,
-  `company_name` varchar(255) DEFAULT NULL,
-  `company_type` varchar(100) DEFAULT NULL,
-  `gst` varchar(50) DEFAULT NULL,
-  `aadhaar` varchar(20) DEFAULT NULL,
-  `pan` varchar(20) DEFAULT NULL,
-  `company_pan` varchar(20) DEFAULT NULL,
-  `company_gst` varchar(50) DEFAULT NULL,
-  `bank_name` varchar(255) DEFAULT NULL,
-  `account_number` varchar(50) DEFAULT NULL,
-  `ifsc` varchar(20) DEFAULT NULL,
-  `branch` varchar(255) DEFAULT NULL,
-  `contact_person` varchar(255) DEFAULT NULL,
-  `contact_mobile` varchar(20) DEFAULT NULL,
-  `registered_office` text,
-  `branch_office` text,
-  `partner_reference_number` varchar(50) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `college_commissions` json DEFAULT NULL,
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `phone` VARCHAR(20) DEFAULT NULL,
+  `address` VARCHAR(255) DEFAULT NULL,
+  `referral_id` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NOT NULL,
+  `company_name` VARCHAR(255) DEFAULT NULL,
+  `company_type` VARCHAR(100) DEFAULT NULL,
+  `gst` VARCHAR(50) DEFAULT NULL,
+  `aadhaar` VARCHAR(20) DEFAULT NULL,
+  `pan` VARCHAR(20) DEFAULT NULL,
+  `company_pan` VARCHAR(20) DEFAULT NULL,
+  `company_gst` VARCHAR(50) DEFAULT NULL,
+  `bank_name` VARCHAR(255) DEFAULT NULL,
+  `account_number` VARCHAR(50) DEFAULT NULL,
+  `ifsc` VARCHAR(20) DEFAULT NULL,
+  `branch` VARCHAR(255) DEFAULT NULL,
+  `registered_office` TEXT,
+  `branch_office` TEXT,
+  `partner_reference_number` VARCHAR(50) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `college_commissions` JSON DEFAULT NULL,
   `status` ENUM('Active', 'Hold', 'Blocked') DEFAULT 'Active',
 
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`),
-  KEY `referral_id` (`referral_id`),
+  UNIQUE KEY `idx_referral_id_unique` (`referral_id`),
   CONSTRAINT `partners_ibfk_1` FOREIGN KEY (`referral_id`) REFERENCES `referrals` (`referral_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+CREATE TABLE IF NOT EXISTS `notifications` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  
+  -- Basic content
+  `subject` VARCHAR(255) NOT NULL,
+  `body` TEXT NOT NULL,
+  
+  -- Sender details
+  `sender_id` INT DEFAULT NULL,
+  `sender_email` VARCHAR(255) DEFAULT NULL,
+  `sender_name` VARCHAR(255) DEFAULT NULL,
+  `sender_type` ENUM('superadmin', 'admin', 'partner', 'user') DEFAULT NULL,
+  
+  -- Recipient details (individual records)
+  `recipient_id` INT DEFAULT NULL,
+  `recipient_email` VARCHAR(255) DEFAULT NULL,
+  `recipient_name` VARCHAR(255) DEFAULT NULL,
+  `recipient_type` ENUM('superadmin', 'admin', 'partner', 'user') DEFAULT NULL,
+  
+  -- Notification tracking
+  `status` ENUM('sent', 'draft', 'failed', 'pending') DEFAULT 'sent',
+  `read_status` ENUM('read', 'unread') DEFAULT 'unread',
+  `error_message` VARCHAR(255) DEFAULT NULL,
+  `sent_at` TIMESTAMP NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
 CREATE TABLE IF NOT EXISTS `password_resets` (

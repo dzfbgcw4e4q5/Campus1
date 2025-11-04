@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BASE_URL } from "../../config";
-import { MdDownload, MdPlayArrow, MdCheckCircle } from "react-icons/md";
+import { MdDownload, MdPlayArrow, MdCheckCircle, MdLock } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import "./Exam.css";
 
@@ -10,7 +10,74 @@ function ExamPapersList() {
   const [error, setError] = useState(null);
   const [userCourses, setUserCourses] = useState([]);
   const [collegeId, setCollegeId] = useState(null);
+  const [coursesMap, setCoursesMap] = useState(new Map());
+  const [loadingCourses, setLoadingCourses] = useState(false);
+  const [userSpecializations, setUserSpecializations] = useState(new Set());
   const navigate = useNavigate();
+
+  // Fetch course details by ID
+  const fetchCourseDetails = async (courseIds) => {
+    if (!courseIds || courseIds.length === 0) return;
+    
+    setLoadingCourses(true);
+    try {
+      const response = await fetch(`${BASE_URL}/api/exam-papers/courses/batch`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          courseIds: courseIds,
+          colg_id: collegeId 
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch course details');
+      }
+      
+      const coursesData = await response.json();
+      console.log("Fetched course details:", coursesData);
+      
+      // Update the courses map
+      const newCoursesMap = new Map(coursesMap);
+      coursesData.forEach(course => {
+        newCoursesMap.set(course.id, course);
+      });
+      setCoursesMap(newCoursesMap);
+    } catch (err) {
+      console.error('Error fetching course details:', err);
+    } finally {
+      setLoadingCourses(false);
+    }
+  };
+
+  // Extract user's specializations from completed courses
+  const extractUserSpecializations = (courses) => {
+    const specializations = new Set();
+    courses.forEach(course => {
+      if (course.course_completed === 1 && course.specialization) {
+        // Handle different formats of specialization data
+        if (Array.isArray(course.specialization)) {
+          course.specialization.forEach(spec => specializations.add(spec));
+        } else if (typeof course.specialization === 'string') {
+          try {
+            const parsed = JSON.parse(course.specialization);
+            if (Array.isArray(parsed)) {
+              parsed.forEach(spec => specializations.add(spec));
+            } else {
+              specializations.add(course.specialization);
+            }
+          } catch {
+            specializations.add(course.specialization);
+          }
+        } else {
+          specializations.add(course.specialization);
+        }
+      }
+    });
+    return specializations;
+  };
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -39,6 +106,18 @@ function ExamPapersList() {
         console.log("User courses data:", coursesData);
         setUserCourses(coursesData);
         
+        // Extract user's specializations from completed courses
+        const userSpecs = extractUserSpecializations(coursesData);
+        console.log("User's specializations:", userSpecs);
+        setUserSpecializations(userSpecs);
+        
+        // Create a map of course_id to course details for easy lookup
+        const courseMap = new Map();
+        coursesData.forEach(course => {
+          courseMap.set(course.course_id, course);
+        });
+        setCoursesMap(courseMap);
+        
         // Get college ID from the first course
         if (coursesData.length > 0) {
           const firstCourse = coursesData[0];
@@ -62,6 +141,18 @@ function ExamPapersList() {
           const examData = await examResponse.json();
           console.log("Exam papers data:", examData);
           setExamPapers(examData);
+          
+          // Extract unique course IDs from exam papers
+          const uniqueCourseIds = [...new Set(
+            examData
+              .filter(paper => paper.course_id)
+              .map(paper => paper.course_id)
+          )];
+          
+          // Fetch course details for these course IDs
+          if (uniqueCourseIds.length > 0) {
+            await fetchCourseDetails(uniqueCourseIds);
+          }
         } else {
           console.log("No courses found for the user");
           setError("No courses found for the user");
@@ -123,7 +214,30 @@ function ExamPapersList() {
     navigate(`/exam/take/${examId}`);
   };
 
-  // Filter exam papers based on user's courses and completion status
+  // Get course name by ID with fallback
+  const getCourseName = (courseId) => {
+    // First try to get from coursesMap (fetched from backend)
+    const course = coursesMap.get(courseId);
+    if (course) {
+      return course.name || 'Unknown Course';
+    }
+    
+    // Fallback to userCourses
+    const userCourse = userCourses.find(c => c.course_id === courseId);
+    if (userCourse) {
+      return userCourse.course_name || userCourse.name || 'Unknown Course';
+    }
+    
+    return 'Unknown Course';
+  };
+
+  // Check if user has access to this specialization
+  const hasSpecializationAccess = (specialization) => {
+    if (!specialization) return true; // If no specialization, allow access
+    return userSpecializations.has(specialization);
+  };
+
+  // Filter exam papers based on user's completed courses and specializations
   const filteredExamPapers = examPapers.filter(paper => {
     // Check if the course is completed
     const userCourse = userCourses.find(course => course.course_id === paper.course_id);
@@ -134,14 +248,31 @@ function ExamPapersList() {
       return false;
     }
     
-    // Check if the course_id matches
-    return userCourses.some(course => course.course_id === paper.course_id);
+    // Check if user has access to this specialization
+    if (!hasSpecializationAccess(paper.specialization)) {
+      return false;
+    }
+    
+    return true;
   });
+
+  // Group exams by course for better organization
+  const groupedExams = filteredExamPapers.reduce((groups, paper) => {
+    const courseName = getCourseName(paper.course_id);
+    if (!groups[courseName]) {
+      groups[courseName] = [];
+    }
+    groups[courseName].push(paper);
+    return groups;
+  }, {});
 
   // Debug logging
   console.log("User courses:", userCourses);
   console.log("Exam papers:", examPapers);
+  console.log("Courses map:", coursesMap);
+  console.log("User specializations:", userSpecializations);
   console.log("Filtered exam papers:", filteredExamPapers);
+  console.log("Grouped exams:", groupedExams);
 
   if (loading) {
     return <div className="loading">Loading exam papers...</div>;
@@ -150,65 +281,112 @@ function ExamPapersList() {
     return <div className="error">{error}</div>;
   }
   if (filteredExamPapers.length === 0) {
-    return <div className="no-exams">No exam papers available for your completed courses.</div>;
+    return (
+      <div className="no-exams">
+        <h4>No Exam Papers Available</h4>
+        <p>You don't have access to any exam papers yet. Complete courses with specializations to unlock related exams.</p>
+        {userSpecializations.size > 0 && (
+          <div className="user-specializations">
+            <h5>Your Specializations:</h5>
+            <div className="specialization-tags">
+              {Array.from(userSpecializations).map(spec => (
+                <span key={spec} className="specialization-tag">{spec}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
     <div className="exam-papers-container">
       <h3>Available Exam Papers</h3>
+      <p className="exam-subtitle">
+        Showing exams for your completed courses and specializations only.
+      </p>
+      
+      {loadingCourses && (
+        <div className="loading-courses">Loading course details...</div>
+      )}
+      
       <div className="exam-papers-list">
-        {filteredExamPapers.map((paper) => {
-          // Check if user has completed this course
-          const userCourse = userCourses.find(course => course.course_id === paper.course_id);
-          const courseCompleted = userCourse && userCourse.course_completed === 1;
-          
-          // Check if exam is taken from the paper object (now included in the response)
-          const examTaken = paper.is_taken;
-          
-          console.log(`Paper ${paper.id} is taken: ${examTaken}`);
-          
-          return (
-            <div key={paper.id} className={`exam-paper-item ${examTaken ? 'completed' : ''}`}>
-              <div className="exam-paper-info">
-                {/* Display subject name instead of title */}
-                <h4>{paper.subject || paper.title}</h4>
-                <p>{paper.description || 'No description available'}</p>
-                <div className="exam-meta">
-                  <span className="exam-type">{paper.content_type === 'json' ? 'MCQ Exam' : 'Document'}</span>
-                  <span className="exam-date">
-                    Uploaded: {new Date(paper.created_at).toLocaleDateString()}
-                  </span>
-                  {courseCompleted && (
-                    <span className="course-completed">Course Completed</span>
-                  )}
-                </div>
-              </div>
-              
-              {examTaken ? (
-                <div className="exam-completed-container">
-                  <div className="exam-completed-message">
-                    <MdCheckCircle className="completed-icon" />
-                    <div className="completed-text">
-                      <span className="completed-title">Exam Successfully Completed</span>
-                      <span className="completed-subtitle">Your results have been saved</span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="exam-paper-actions">
-                  {paper.content_type === 'json' && (
-                    <button 
-                      className="take-exam-btn"
-                      onClick={() => handleTakeExam(paper.id)}
-                    >
-                      <MdPlayArrow /> Take Exam
-                    </button>
-                  )}
-                </div>
-              )}
+        {Object.entries(groupedExams).map(([courseName, papers]) => (
+          <div key={courseName} className="course-group">
+            <div className="course-header">
+              <span className="exam-count">{papers.length} exam(s) available</span>
             </div>
-          );
-        })}
+            
+            <div className="course-exams">
+              {papers.map((paper) => {
+                // Check if exam is taken from the paper object
+                const examTaken = paper.is_taken;
+                const hasAccess = hasSpecializationAccess(paper.specialization);
+                
+                return (
+                  <div key={paper.id} className={`exam-paper-item ${examTaken ? 'completed' : ''} ${!hasAccess ? 'locked' : ''}`}>
+                    <div className="exam-paper-info">
+                      <h5>{paper.subject || paper.title}</h5>
+                      <p>{paper.description || 'No description available'}</p>
+                      
+                      <div className="exam-details">
+                        <div className="exam-meta">
+                          <span className="exam-type">
+                            {paper.content_type === 'json' ? 'MCQ Exam' : 'Document'}
+                          </span>
+                          <span className="exam-date">
+                            Uploaded: {new Date(paper.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                        
+                        <div className="exam-identifiers">
+                          {paper.specialization && (
+                            <span className={`exam-specialization ${hasAccess ? 'accessible' : 'restricted'}`}>
+                              <i className="fas fa-graduation-cap"></i>
+                              Specialization: {paper.specialization}
+                              {!hasAccess && <MdLock className="lock-icon" />}
+                            </span>
+                          )}
+                          
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {examTaken ? (
+                      <div className="exam-completed-container">
+                        <div className="exam-completed-message">
+                          <MdCheckCircle className="completed-icon" />
+                          <div className="completed-text">
+                            <span className="completed-title">Exam Completed</span>
+                            <span className="completed-subtitle">Results saved</span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="exam-paper-actions">
+                        {paper.content_type === 'json' && (
+                          hasAccess ? (
+                            <button 
+                              className="take-exam-btn"
+                              onClick={() => handleTakeExam(paper.id)}
+                            >
+                              <MdPlayArrow /> Take Exam
+                            </button>
+                          ) : (
+                            <div className="locked-exam">
+                              <MdLock className="lock-icon" />
+                              <span>Complete this specialization to unlock</span>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

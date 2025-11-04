@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BASE_URL } from "../../config";
 import { Tabs, Tab, Modal, Spinner, Card, Badge, Button, Row, Col } from "react-bootstrap";
-import { FaUser, FaBriefcase, FaEnvelope, FaPhone, FaEye, FaDownload, FaEdit, FaTrash, FaPlus, FaTimes } from "react-icons/fa";
-
+import { FaUser, FaBriefcase, FaEnvelope, FaPhone, FaEye, FaDownload, FaEdit, FaTrash, FaPlus, FaTimes, FaExternalLinkAlt, FaInfoCircle } from "react-icons/fa";
 const API_BASE = `${BASE_URL}/api`;
 
 const defaultJob = {
@@ -221,6 +220,42 @@ const UserDetailModal = ({ show, user, jobDetails, onClose }) => {
                 <div className="mb-4">
                   <h6 className="text-muted mb-2">Job Description</h6>
                   <p className="mb-0">{jobDetails?.description || "No description available"}</p>
+                </div>
+                
+                {/* Updated section for application URLs - showing as plain text links */}
+                <div className="mb-4">
+                  <h6 className="text-muted mb-2">Application Links</h6>
+                  <div className="d-flex flex-column gap-2">
+                    {jobDetails?.apply_url && (
+                      <div>
+                        <small className="text-muted me-2">Apply URL:</small>
+                        <a 
+                          href={jobDetails.apply_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary text-break"
+                        >
+                          {jobDetails.apply_url}
+                        </a>
+                      </div>
+                    )}
+                    {jobDetails?.details_url && (
+                      <div>
+                        <small className="text-muted me-2">Details URL:</small>
+                        <a 
+                          href={jobDetails.details_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-info text-break"
+                        >
+                          {jobDetails.details_url}
+                        </a>
+                      </div>
+                    )}
+                    {!jobDetails?.apply_url && !jobDetails?.details_url && (
+                      <span className="text-muted">No URLs available</span>
+                    )}
+                  </div>
                 </div>
                 
                 <div className="mb-4">

@@ -382,16 +382,16 @@ const fetchPrograms = async () => {
   };
 
   const handleApply = (program) => {
-    navigate("/enroll", { state: { program } });
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
   };
 
   // Updated handleDetails function from second file - checks if user is logged in
   const handleDetails = (program) => {
-    if (localStorage.getItem('token')) {
-      navigate("/program-details", { state: { program } });
-    } else {
-      navigate("/student-login");
-    }
+    navigate("/program-details", { state: { program } });
   };
 
   const handleViewMore = () => {

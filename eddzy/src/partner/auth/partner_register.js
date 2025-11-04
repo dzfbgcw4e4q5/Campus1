@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BASE_URL } from '../../config';
 
@@ -6,7 +6,7 @@ const PartnerRegister = () => {
   const [searchParams] = useSearchParams();
   const referralId = searchParams.get('referral');
   const navigate = useNavigate();
-  
+
   const [formData, setFormData] = useState({
     companyName: "",
     companyType: "",
@@ -34,24 +34,27 @@ const PartnerRegister = () => {
     country: "",
     zipCode: ""
   });
-  
+
   const [errors, setErrors] = useState({});
   const [activeTab, setActiveTab] = useState("email");
   const [isCompanyValid, setIsCompanyValid] = useState(false);
   const [isBankValid, setIsBankValid] = useState(false);
   const [isContactValid, setIsContactValid] = useState(false);
-  
+
   // Referral system states
   const [linkExpired, setLinkExpired] = useState(false);
   const [error, setError] = useState('');
   const [referralEmail, setReferralEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   // Email verification states
   const [emailVerified, setEmailVerified] = useState(false);
   const [showVerificationInput, setShowVerificationInput] = useState(false);
   const [userVerificationCode, setUserVerificationCode] = useState('');
   const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
+
+  // Debounce timer
+  const debounceRef = useRef(null);
 
   // Check referral link validity on component mount
   useEffect(() => {
@@ -61,13 +64,17 @@ const PartnerRegister = () => {
     } else {
       checkLinkValidity();
     }
+    // cleanup debounce on unmount
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [referralId]);
 
   const checkLinkValidity = async () => {
     try {
       const response = await fetch(`${BASE_URL}/api/partners/check-link?referralId=${referralId}`);
       const data = await response.json();
-      
+
       if (!data.success) {
         setLinkExpired(true);
         setError(data.message || 'This link has expired or is invalid');
@@ -87,40 +94,53 @@ const PartnerRegister = () => {
 
   // Function to check field uniqueness
   const checkFieldUniqueness = async (fieldName, value) => {
-    // Don't check for empty values or very short values
-    if (!value || value.trim() === '' || value.length < 3) return;
-    
+    if (!value || value.trim() === '' || value.length < 3) return true;
+
     try {
       const response = await fetch(`${BASE_URL}/api/partners/check-field-unique`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ field: fieldName, value })
       });
-      
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => null);
+        console.error('Uniqueness check failed', errBody);
+        return false;
+      }
+
       const data = await response.json();
       if (!data.unique) {
-        setErrors(prev => ({ 
-          ...prev, 
-          [fieldName]: `${fieldName === 'gst' ? 'GST Number' : 
-                        fieldName === 'pan' ? 'PAN Number' : 
-                        fieldName === 'aadhaar' ? 'Aadhaar Number' :
-                        fieldName === 'accountNumber' ? 'Bank Account Number' : 
-                        fieldName === 'contactMobile' ? 'Mobile Number' : 'Field'} is already registered` 
-        }));
+        const friendly =
+          fieldName === 'gst' ? 'GST Number' :
+          fieldName === 'pan' ? 'PAN Number' :
+          fieldName === 'aadhaar' ? 'Aadhaar Number' :
+          fieldName === 'accountNumber' ? 'Account Number' :
+          fieldName === 'contactMobile' ? 'Mobile Number' : 'Field';
+
+        setErrors(prev => ({ ...prev, [fieldName]: `${friendly} is already registered` }));
+        return false;
       } else {
-        // Clear the error if field is unique
         setErrors(prev => ({ ...prev, [fieldName]: null }));
+        return true;
       }
     } catch (err) {
       console.error('Error checking field uniqueness:', err);
+      setErrors(prev => ({ ...prev, [fieldName]: 'Unable to verify uniqueness right now' }));
+      return false;
     }
+  };
+
+  // New helper to validate company-level unique fields before moving to Bank tab
+  const checkCompanyUniqueFields = async () => {
+    const aadhaarOk = await checkFieldUniqueness('aadhaar', formData.aadhaar);
+    const panOk = await checkFieldUniqueness('pan', formData.pan);
+    return aadhaarOk && panOk;
   };
 
   // Define fields for each tab
   const tabFields = {
-      email: [],
+    email: [],
     company: ['companyName', 'companyType', 'gst', 'aadhaar', 'pan', 'partnerReferenceNumber'],
     bank: ['bankName', 'accountNumber', 'ifsc', 'branch'],
     contact: ['email', 'password', 'confirmPassword', 'contactName', 'contactMobile', 'registeredOffice', 'branchOffice']
@@ -129,22 +149,24 @@ const PartnerRegister = () => {
   const validateTab = useCallback((tab) => {
     const newErrors = {};
     let isValid = true;
-    
+
     if (tab === "company") {
       if (!formData.companyName) newErrors.companyName = "Company Name is required";
       if (!formData.companyType) newErrors.companyType = "Company Type is required";
-      // GST validation is now optional - only validate if a value is provided
       if (formData.gst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.gst)) newErrors.gst = "Invalid GST format";
+
       if (!formData.aadhaar) newErrors.aadhaar = "Aadhaar is required";
       else if (!/^\d{12}$/.test(formData.aadhaar)) newErrors.aadhaar = "Aadhaar must be 12 digits";
+
       if (!formData.pan) newErrors.pan = "PAN is required";
       else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) newErrors.pan = "Invalid PAN format";
-      
-      isValid = !Object.keys(newErrors).length && 
-                formData.companyName && formData.companyType && 
+
+      isValid = Object.keys(newErrors).length === 0 &&
+                formData.companyName && formData.companyType &&
                 formData.aadhaar && formData.pan;
+
       setIsCompanyValid(isValid);
-    } 
+    }
     else if (tab === "bank") {
       if (!formData.bankName) newErrors.bankName = "Bank Name is required";
       if (!formData.accountNumber) newErrors.accountNumber = "Account Number is required";
@@ -152,132 +174,98 @@ const PartnerRegister = () => {
       if (!formData.ifsc) newErrors.ifsc = "IFSC is required";
       else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) newErrors.ifsc = "Invalid IFSC format";
       if (!formData.branch) newErrors.branch = "Branch is required";
-      
-      isValid = !Object.keys(newErrors).length && 
-                formData.bankName && formData.accountNumber && 
+
+      isValid = Object.keys(newErrors).length === 0 &&
+                formData.bankName && formData.accountNumber &&
                 formData.ifsc && formData.branch;
+
       setIsBankValid(isValid);
-    } 
+    }
     else if (tab === "contact") {
       if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = "Valid Email is required";
-      
-      // Password validation with comprehensive checks
+
       if (!formData.password) {
         newErrors.password = "Password is required";
-      } else {
-        // Check minimum length
-        if (formData.password.length < 8) {
-          newErrors.password = "Password must be at least 8 characters";
-        } 
-        // Check for at least one uppercase letter
-        else if (!/[A-Z]/.test(formData.password)) {
-          newErrors.password = "Password must contain at least one uppercase letter";
-        } 
-        // Check for at least one special character
-        else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password)) {
-          newErrors.password = "Password must contain at least one special character";
-        }
+      } else if (formData.password.length < 8) {
+        newErrors.password = "Password must be at least 8 characters";
+      } else if (!/[A-Z]/.test(formData.password)) {
+        newErrors.password = "Password must contain at least one uppercase letter";
+      } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password)) {
+        newErrors.password = "Password must contain at least one special character";
       }
-      
+
       if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
-      
       if (!formData.contactName) newErrors.contactName = "Contact Name is required";
-      
-      // Phone number validation: exactly 10 digits
-      if (!formData.contactMobile) {
-        newErrors.contactMobile = "Contact Mobile is required";
-      } else if (!/^\d{10}$/.test(formData.contactMobile)) {
-        newErrors.contactMobile = "Mobile must be exactly 10 digits";
-      }
-      
+
+      if (!formData.contactMobile) newErrors.contactMobile = "Contact Mobile is required";
+      else if (!/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be exactly 10 digits";
+
       if (!formData.registeredOffice) newErrors.registeredOffice = "Registered Office is required";
       if (!formData.branchOffice) newErrors.branchOffice = "Branch Office is required";
-      
-      isValid = !Object.keys(newErrors).length && 
-                formData.email && formData.password && formData.confirmPassword && 
-                formData.contactName && formData.contactMobile && 
+
+      isValid = Object.keys(newErrors).length === 0 &&
+                formData.email && formData.password && formData.confirmPassword &&
+                formData.contactName && formData.contactMobile &&
                 formData.registeredOffice && formData.branchOffice;
-      
-      // Set isContactValid based on all validations
+
       setIsContactValid(isValid);
     }
-    
-    // Update errors state with new validation errors
-    // First, clear all errors for this tab
-    const clearedErrors = { ...errors };
-    tabFields[tab].forEach(field => {
-      delete clearedErrors[field];
-    });
-    
-    // Then add the new errors
-    setErrors({ ...clearedErrors, ...newErrors });
-    
-    return isValid;
-  }, [formData, errors, tabFields]);
 
-  // Function to validate all tabs and update all states
+    // Clear errors for this tab, then apply new ones
+    const cleared = { ...errors };
+    tabFields[tab].forEach(field => { delete cleared[field]; });
+    setErrors({ ...cleared, ...newErrors });
+
+    return isValid;
+  }, [formData, errors]);
+
+  // Validate current tab whenever formData or activeTab changes
+  useEffect(() => {
+    validateTab(activeTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData, activeTab]);
+
   const validateAllTabs = useCallback(() => {
     const companyValid = validateTab("company");
     const bankValid = validateTab("bank");
     const contactValid = validateTab("contact");
-    
-    // Update the states
+
     setIsCompanyValid(companyValid);
     setIsBankValid(bankValid);
     setIsContactValid(contactValid);
-    
+
     return companyValid && bankValid && contactValid;
   }, [validateTab]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
-    // Special handling for mobile number to only allow digits and limit to 10
+    setError('');
+
     if (name === 'contactMobile') {
-      // Only allow digits
-      const digitsOnly = value.replace(/\D/g, '');
-      // Limit to 10 digits
-      const limitedValue = digitsOnly.slice(0, 10);
-      
-      setFormData({ ...formData, [name]: limitedValue });
-      setErrors((prev) => ({ ...prev, [name]: null }));
-      
-      // Check uniqueness with debounce
-      if (window.uniquenessTimer) clearTimeout(window.uniquenessTimer);
-      
-      // Set new timer
-      window.uniquenessTimer = setTimeout(() => {
-        checkFieldUniqueness(name, limitedValue);
+      const digitsOnly = value.replace(/\D/g, '').slice(0, 10);
+      setFormData(prev => ({ ...prev, [name]: digitsOnly }));
+      setErrors(prev => ({ ...prev, [name]: null }));
+
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        checkFieldUniqueness(name, digitsOnly);
       }, 500);
-      
-      // Determine which tab this field belongs to and validate it
-      if (tabFields.contact.includes(name)) {
-        validateTab("contact");
-      }
-      
-      // If we are on the contact tab, validate all tabs to update the register button state
-      if (activeTab === "contact") {
-        validateAllTabs();
-      }
-      
+
+      if (tabFields.contact.includes(name)) validateTab("contact");
+      if (activeTab === "contact") validateAllTabs();
       return;
     }
-    
-    setFormData({ ...formData, [name]: value });
-    setErrors((prev) => ({ ...prev, [name]: null }));
-    
-    // Check uniqueness for specific fields with debounce
-    if (name === 'gst' || name === 'pan' || name === 'aadhaar' || name === 'accountNumber') {
-      // Clear previous timer
-      if (window.uniquenessTimer) clearTimeout(window.uniquenessTimer);
-      
-      // Set new timer
-      window.uniquenessTimer = setTimeout(() => {
+
+    setFormData(prev => ({ ...prev, [name]: value }));
+    setErrors(prev => ({ ...prev, [name]: null }));
+
+    if (['gst', 'pan', 'aadhaar', 'accountNumber'].includes(name)) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
         checkFieldUniqueness(name, value);
       }, 500);
     }
-    
-    // Determine which tab this field belongs to and validate it
+
     if (tabFields.company.includes(name)) {
       validateTab("company");
     } else if (tabFields.bank.includes(name)) {
@@ -285,80 +273,85 @@ const PartnerRegister = () => {
     } else if (tabFields.contact.includes(name)) {
       validateTab("contact");
     }
-    
-    // If we are on the contact tab, validate all tabs to update the register button state
-    if (activeTab === "contact") {
-      validateAllTabs();
-    }
+
+    if (activeTab === "contact") validateAllTabs();
   };
 
-  useEffect(() => {
-    validateTab(activeTab);
-  }, [formData, activeTab]);
-
-  const handleTabChange = (tab) => {
+  const handleTabChange = async (tab) => {
     if (tab === activeTab) return;
-    if (!emailVerified) return; // Prevent tab change until email is verified
-    
-    // Validate current tab before switching
+    if (!emailVerified) return;
+
     const currentTabValid = validateTab(activeTab);
-    
-    // Check if there are any errors in the current tab
     const hasErrors = tabFields[activeTab].some(field => errors[field]);
-    
-    if (tab === "bank" && (!currentTabValid || hasErrors)) {
-      return;
+
+    if (activeTab === "company" && (tab === "bank" || tab === "contact")) {
+      if (!currentTabValid || hasErrors) return;
+      const unique = await checkCompanyUniqueFields();
+      if (!unique) {
+        setError("Please resolve duplicate Aadhaar/PAN before switching tabs.");
+        return;
+      }
     }
-    if (tab === "contact" && (!currentTabValid || hasErrors)) {
-      return;
+
+    if (activeTab === "bank" && tab === "contact") {
+      if (!currentTabValid || hasErrors) return;
+      const accountOk = await checkFieldUniqueness('accountNumber', formData.accountNumber);
+      if (!accountOk) {
+        setError("Account number already linked with another partner.");
+        return;
+      }
     }
+
+    if (!currentTabValid || hasErrors) return;
     setActiveTab(tab);
-    
-    // Validate the tab we're switching to
     validateTab(tab);
-    
-    // If switching to contact tab, validate all tabs to update the register button state
-    if (tab === "contact") {
-      validateAllTabs();
-    }
+    if (tab === "contact") validateAllTabs();
   };
 
-  const handleNext = () => {
-    // Validate current tab
+  const handleNext = async () => {
     const currentTabValid = validateTab(activeTab);
-    
-    // Check if there are any errors in the current tab
     const hasErrors = tabFields[activeTab].some(field => errors[field]);
-    
-    if (currentTabValid && !hasErrors) {
-      if (activeTab === "company") setActiveTab("bank");
-      else if (activeTab === "bank") setActiveTab("contact");
+    if (!currentTabValid || hasErrors) return;
+
+    if (activeTab === "company") {
+      const unique = await checkCompanyUniqueFields();
+      if (!unique) {
+        setError("Please resolve duplicate Aadhaar/PAN before continuing.");
+        return;
+      }
+      setActiveTab("bank");
+    } else if (activeTab === "bank") {
+      const accountOk = await checkFieldUniqueness('accountNumber', formData.accountNumber);
+      if (!accountOk) {
+        setError("Account number already linked with another partner.");
+        return;
+      }
+      setActiveTab("contact");
     }
   };
 
   const sendVerificationEmail = async () => {
     if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      setErrors({ ...errors, email: "Valid Email is required" });
+      setErrors(prev => ({ ...prev, email: "Valid Email is required" }));
       return;
     }
 
     setEmailVerificationLoading(true);
+    setError('');
     try {
       const response = await fetch(`${BASE_URL}/api/partners/verify-email?referralId=${referralId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: formData.email })
       });
       const data = await response.json();
       if (data.success) {
         setShowVerificationInput(true);
-        setError(''); // Clear any previous errors
+        setError('');
       } else {
         setError(data.message || 'Failed to send verification email');
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred while sending verification email');
     } finally {
       setEmailVerificationLoading(false);
@@ -366,12 +359,11 @@ const PartnerRegister = () => {
   };
 
   const verifyEmailCode = async () => {
+    setError('');
     try {
       const response = await fetch(`${BASE_URL}/api/partners/verify-code`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: formData.email, code: userVerificationCode })
       });
       const data = await response.json();
@@ -379,41 +371,34 @@ const PartnerRegister = () => {
         setEmailVerified(true);
         setShowVerificationInput(false);
         setUserVerificationCode('');
-        setActiveTab("company"); // Move to company tab after verification
+        setActiveTab("company");
       } else {
         setError(data.message || 'Invalid verification code');
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred while verifying the code');
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Validate all tabs before submission
+    setError('');
+
     const allValid = validateAllTabs();
-    
-    // Check if there are any errors in any tab
     const companyErrors = tabFields.company.some(field => errors[field]);
     const bankErrors = tabFields.bank.some(field => errors[field]);
     const contactErrors = tabFields.contact.some(field => errors[field]);
-    
-    // If any tab is invalid or has errors, prevent submission
+
     if (!allValid || companyErrors || bankErrors || contactErrors) {
       setError("Please complete all required fields correctly before registering.");
       return;
     }
-    
-    setError('');
-    setLoading(true);
 
+    setLoading(true);
     try {
       const response = await fetch(`${BASE_URL}/api/partners/register`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: formData.contactName || formData.companyName,
           email: formData.email,
@@ -444,11 +429,10 @@ const PartnerRegister = () => {
       });
 
       const data = await response.json();
-      if (data.success) { 
+      if (data.success) {
         alert("Registration successful! Please login.");
         navigate("/partner/login");
       } else {
-        // Handle duplicate field errors specifically
         if (data.duplicateFields && data.duplicateFields.length > 0) {
           const newErrors = {};
           data.duplicateFields.forEach(field => {
@@ -464,24 +448,20 @@ const PartnerRegister = () => {
           setError(data.message || 'Registration failed');
         }
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Show link expired message if referral link is invalid
   if (linkExpired) {
     return (
       <div style={styles.page}>
         <div style={styles.card}>
           <h2 style={styles.title}>Link Expired</h2>
           <p style={styles.error}>{error}</p>
-          <button 
-            style={styles.button}
-            onClick={() => navigate('/')}
-          >
+          <button style={styles.button} onClick={() => navigate('/')}>
             Return to Home
           </button>
         </div>
@@ -494,7 +474,7 @@ const PartnerRegister = () => {
       <div style={styles.card}>
         <h2 style={styles.title}>📝 Partner Registration</h2>
         {error && <p style={styles.error}>{error}</p>}
-        
+
         {!emailVerified && (
           <div style={styles.verificationContainer}>
             <div style={styles.emailContainer}>
@@ -504,15 +484,13 @@ const PartnerRegister = () => {
                 placeholder="Email ID *"
                 value={formData.email}
                 style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc", backgroundColor: '#f0f0f0' }}
-                readOnly={true}
+                readOnly
               />
               {emailVerified && <span style={styles.verifiedBadge}>✓ Verified</span>}
               {errors.email && <p style={styles.error}>{errors.email}</p>}
             </div>
-            <p style={styles.infoText}>
-              This email is associated with your referral invitation
-            </p>
-            
+            <p style={styles.infoText}>This email is associated with your referral invitation</p>
+
             {!showVerificationInput ? (
               <button
                 type="button"
@@ -532,16 +510,12 @@ const PartnerRegister = () => {
                   onChange={(e) => setUserVerificationCode(e.target.value)}
                   style={styles.input}
                 />
-                <button
-                  type="button"
-                  style={styles.button}
-                  onClick={verifyEmailCode}
-                >
+                <button type="button" style={styles.button} onClick={verifyEmailCode}>
                   Verify Code
                 </button>
                 <button
                   type="button"
-                  style={{...styles.button, marginTop: '10px'}}
+                  style={{ ...styles.button, marginTop: '10px' }}
                   onClick={sendVerificationEmail}
                   disabled={emailVerificationLoading}
                 >
@@ -551,7 +525,7 @@ const PartnerRegister = () => {
             )}
           </div>
         )}
-        
+
         {emailVerified && (
           <>
             <div style={styles.tabContainer}>
@@ -576,7 +550,7 @@ const PartnerRegister = () => {
                 Contact Details
               </button>
             </div>
-            
+
             <form style={styles.form} onSubmit={handleSubmit}>
               {activeTab === "company" && (
                 <>
@@ -721,15 +695,13 @@ const PartnerRegister = () => {
                       placeholder="Email ID *"
                       value={formData.email}
                       style={{ ...styles.input, borderColor: errors.email ? "red" : "#ccc", backgroundColor: '#f0f0f0' }}
-                      readOnly={true}
+                      readOnly
                     />
                     <span style={styles.verifiedBadge}>✓ Verified</span>
                     {errors.email && <p style={styles.error}>{errors.email}</p>}
                   </div>
-                  
-                  <p style={styles.infoText}>
-                    This email is associated with your referral invitation
-                  </p>
+
+                  <p style={styles.infoText}>This email is associated with your referral invitation</p>
 
                   <input
                     type="text"
@@ -801,9 +773,9 @@ const PartnerRegister = () => {
                     <button type="button" style={styles.button} onClick={() => setActiveTab("bank")}>
                       Back
                     </button>
-                    <button 
-                      type="submit" 
-                      style={{...styles.button, ...(!isContactValid ? styles.disabledButton : {})}}
+                    <button
+                      type="submit"
+                      style={{ ...styles.button, ...(!isContactValid ? styles.disabledButton : {}) }}
                       disabled={!isContactValid || loading}
                     >
                       {loading ? 'Registering...' : 'Register'}
@@ -820,125 +792,23 @@ const PartnerRegister = () => {
 };
 
 const styles = {
-  page: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    minHeight: "100vh",
-    background: "#f5f5f5",
-    padding: "20px",
-  },
-  card: {
-    background: "#fff",
-    padding: "30px",
-    borderRadius: "10px",
-    width: "100%",
-    maxWidth: "600px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-    textAlign: "center",
-  },
-  title: {
-    marginBottom: "20px",
-    color: "#333",
-    fontSize: "24px",
-    fontWeight: "600",
-  },
-  tabContainer: {
-    display: "flex",
-    justifyContent: "space-between",
-    marginBottom: "20px",
-  },
-  tab: {
-    flex: 1,
-    padding: "10px",
-    border: "none",
-    borderRadius: "6px",
-    fontSize: "14px",
-    cursor: "pointer",
-    color: "#fff",
-    margin: "0 5px",
-    transition: "background 0.3s",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-  },
-  input: {
-    marginBottom: "15px",
-    padding: "12px",
-    border: "1px solid #ccc",
-    borderRadius: "6px",
-    fontSize: "16px",
-    transition: "border-color 0.3s",
-  },
-  textarea: {
-    marginBottom: "15px",
-    padding: "12px",
-    border: "1px solid #ccc",
-    borderRadius: "6px",
-    fontSize: "16px",
-    minHeight: "80px",
-    transition: "border-color 0.3s",
-  },
-  button: {
-    padding: "12px",
-    background: "#28a745",
-    color: "#fff",
-    border: "none",
-    borderRadius: "6px",
-    fontSize: "16px",
-    cursor: "pointer",
-    transition: "background 0.3s",
-    margin: "10px 5px",
-  },
-  disabledButton: {
-    background: "#cccccc",
-    cursor: "not-allowed",
-  },
-  verifyButton: {
-    padding: "12px",
-    background: "#007bff",
-    color: "#fff",
-    border: "none",
-    borderRadius: "6px",
-    fontSize: "16px",
-    cursor: "pointer",
-    transition: "background 0.3s",
-    marginTop: "5px",
-  },
-  buttonGroup: {
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  error: {
-    color: "red",
-    fontSize: "14px",
-    marginTop: "10px",
-    marginBottom: "10px",
-  },
-  infoText: {
-    color: "#007bff",
-    fontSize: "12px",
-    marginTop: "-10px",
-    marginBottom: "10px",
-  },
-  emailContainer: {
-    position: "relative",
-    marginBottom: "15px",
-  },
-  verifiedBadge: {
-    position: "absolute",
-    right: "10px",
-    top: "40px",
-    color: "#28a745",
-    fontWeight: "bold",
-  },
-  verificationContainer: {
-    backgroundColor: "#f8f9fa",
-    padding: "15px",
-    borderRadius: "6px",
-    marginBottom: "15px",
-  },
+  page: { display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#f5f5f5", padding: "20px" },
+  card: { background: "#fff", padding: "30px", borderRadius: "10px", width: "100%", maxWidth: "600px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", textAlign: "center" },
+  title: { marginBottom: "20px", color: "#333", fontSize: "24px", fontWeight: "600" },
+  tabContainer: { display: "flex", justifyContent: "space-between", marginBottom: "20px" },
+  tab: { flex: 1, padding: "10px", border: "none", borderRadius: "6px", fontSize: "14px", cursor: "pointer", color: "#fff", margin: "0 5px", transition: "background 0.3s" },
+  form: { display: "flex", flexDirection: "column" },
+  input: { marginBottom: "15px", padding: "12px", border: "1px solid #ccc", borderRadius: "6px", fontSize: "16px", transition: "border-color 0.3s" },
+  textarea: { marginBottom: "15px", padding: "12px", border: "1px solid #ccc", borderRadius: "6px", fontSize: "16px", minHeight: "80px", transition: "border-color 0.3s" },
+  button: { padding: "12px", background: "#28a745", color: "#fff", border: "none", borderRadius: "6px", fontSize: "16px", cursor: "pointer", transition: "background 0.3s", margin: "10px 5px" },
+  disabledButton: { background: "#cccccc", cursor: "not-allowed" },
+  verifyButton: { padding: "12px", background: "#007bff", color: "#fff", border: "none", borderRadius: "6px", fontSize: "16px", cursor: "pointer", transition: "background 0.3s", marginTop: "5px" },
+  buttonGroup: { display: "flex", justifyContent: "space-between" },
+  error: { color: "red", fontSize: "14px", marginTop: "10px", marginBottom: "10px" },
+  infoText: { color: "#007bff", fontSize: "12px", marginTop: "-10px", marginBottom: "10px" },
+  emailContainer: { position: "relative", marginBottom: "15px" },
+  verifiedBadge: { position: "absolute", right: "10px", top: "40px", color: "#28a745", fontWeight: "bold" },
+  verificationContainer: { backgroundColor: "#f8f9fa", padding: "15px", borderRadius: "6px", marginBottom: "15px" },
 };
 
 export default PartnerRegister;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -24,6 +24,60 @@ const validateEmail = (email) => {
   // Regular expression for email validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
+};
+
+// Check for duplicate contact number in database
+const checkDuplicateContact = async (contact_no, exclude_id = null) => {
+  if (!contact_no || !validatePhoneNumber(contact_no)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/study-abroad/check-contact?contact_no=${encodeURIComponent(contact_no)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate contact:', error);
+    return false;
+  }
+};
+
+// Check for duplicate WhatsApp number in database
+const checkDuplicateWhatsApp = async (whatsapp_no, exclude_id = null) => {
+  if (!whatsapp_no || !validatePhoneNumber(whatsapp_no)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/study-abroad/check-whatsapp?whatsapp_no=${encodeURIComponent(whatsapp_no)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate WhatsApp:', error);
+    return false;
+  }
+};
+
+// Check for duplicate email in database
+const checkDuplicateEmail = async (email, exclude_id = null) => {
+  if (!email || !validateEmail(email)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/study-abroad/check-email?email=${encodeURIComponent(email)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate email:', error);
+    return false;
+  }
 };
 
 const StudyAbroad = ({ setStudyAbroadListForParent }) => {
@@ -71,6 +125,62 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
   const [submitting, setSubmitting] = useState(false);
   const [programIdMode, setProgramIdMode] = useState('create');
 
+  // --- NEW: live validation helpers ---
+  const [touched, setTouched] = useState({});
+  const debounceTimers = useRef({});
+
+  useEffect(() => {
+    return () => {
+      // cleanup debounce timers on unmount
+      Object.values(debounceTimers.current).forEach(t => clearTimeout(t));
+    };
+  }, []);
+
+  // Validate single field (immediate + debounced async uniqueness checks)
+  const validateField = (name, value) => {
+    let msg = "";
+
+    // Required check for core fields (only use for targeted fields here)
+    if (!value || String(value).trim() === "") {
+      msg = "Required";
+    }
+
+    // Format checks
+    if (!msg) {
+      if (name === "email") {
+        if (!validateEmail(value)) msg = "Invalid email format";
+      } else if (name === "contact_no" || name === "whatsapp_no") {
+        const cleaned = String(value).replace(/\D/g, "");
+        if (cleaned.length !== 10) msg = "Phone must be exactly 10 digits";
+      }
+    }
+
+    // Apply immediate validation result
+    setErrors(prev => ({ ...prev, [name]: msg }));
+
+    // Debounced async uniqueness checks (only if immediate checks passed)
+    if (!msg && (name === "email" || name === "contact_no" || name === "whatsapp_no")) {
+      if (debounceTimers.current[name]) clearTimeout(debounceTimers.current[name]);
+      debounceTimers.current[name] = setTimeout(async () => {
+        try {
+          if (name === "email") {
+            const exists = await checkDuplicateEmail(value, formData.id);
+            setErrors(prev => ({ ...prev, email: exists ? "Email already exists in another program" : "" }));
+          } else if (name === "contact_no") {
+            const exists = await checkDuplicateContact(value, formData.id);
+            setErrors(prev => ({ ...prev, contact_no: exists ? "Contact number already exists in another program" : "" }));
+          } else if (name === "whatsapp_no") {
+            const exists = await checkDuplicateWhatsApp(value, formData.id);
+            setErrors(prev => ({ ...prev, whatsapp_no: exists ? "WhatsApp number already exists in another program" : "" }));
+          }
+        } catch (e) {
+          console.error("Async validation error:", e);
+        }
+      }, 600);
+    }
+  };
+  // --- end new live validation helpers ---
+
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
     if (!isAuthenticated) {
@@ -98,31 +208,39 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
+  // Replace handleChange with live validation trigger for specific fields
   const handleChange = (e) => {
     const { name, value, files } = e.target;
     if (files) {
       setField(name, files[0]);
     } else {
       setField(name, value);
+
+      // mark touched for this field
+      setTouched(prev => ({ ...prev, [name]: true }));
+
+      // Live-validate the three target fields immediately
+      if (name === "email" || name === "contact_no" || name === "whatsapp_no") {
+        validateField(name, value);
+      }
+    }
+  };
+
+  // New onBlur handler to validate fields when user leaves input
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    if (name === "email" || name === "contact_no" || name === "whatsapp_no") {
+      validateField(name, value);
     }
   };
 
   const handleProgramIdChange = (e) => {
     const selectedProgramId = e.target.value;
     setField('program_id', selectedProgramId);
-    
-    if (selectedProgramId && programIdMode === 'select') {
-      // Find the program with this program_id to auto-fill fields
-      const existingProgram = programs.find(p => p.program_id === selectedProgramId);
-      if (existingProgram) {
-        setField('university_name', existingProgram.university_name);
-        setField('email', existingProgram.email || '');
-        setField('university_logo_url', existingProgram.university_logo || null);
-      }
-    }
   };
 
-  const validate = () => {
+  const validate = async () => {
     // All fields are now required
     const req = [
       'university_name', 'course', 'course_name', 'program_id', 'specialization', 
@@ -141,15 +259,21 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     // Email validation
     if (formData.email && !validateEmail(formData.email)) {
       newErrors.email = 'Invalid email format';
+    } else if (formData.email && await checkDuplicateEmail(formData.email, formData.id)) {
+      newErrors.email = 'Email already exists in another program';
     }
     
     // Phone number validation
     if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
       newErrors.contact_no = 'Phone number must be exactly 10 digits';
+    } else if (formData.contact_no && await checkDuplicateContact(formData.contact_no, formData.id)) {
+      newErrors.contact_no = 'Contact number already exists in another program';
     }
     
     if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
       newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
+    } else if (formData.whatsapp_no && await checkDuplicateWhatsApp(formData.whatsapp_no, formData.id)) {
+      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
     }
     
     // Check for duplicate Program ID across different universities
@@ -171,7 +295,8 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    const isValid = await validate();
+    if (!isValid) return;
 
     const data = new FormData();
     Object.entries(formData).forEach(([k, v]) => {
@@ -436,7 +561,6 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     value={formData.university_name} 
                     onChange={handleChange} 
                     isInvalid={!!errors.university_name}
-                    disabled={programIdMode === 'select' && formData.program_id}
                     required
                   />
                   <Form.Control.Feedback type="invalid">{errors.university_name}</Form.Control.Feedback>
@@ -615,6 +739,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     name="contact_no" 
                     value={formData.contact_no} 
                     onChange={handleChange} 
+                    onBlur={handleBlur}                // <- added
                     isInvalid={!!errors.contact_no}
                     required
                   />
@@ -633,6 +758,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     name="whatsapp_no" 
                     value={formData.whatsapp_no} 
                     onChange={handleChange} 
+                    onBlur={handleBlur}                // <- added
                     isInvalid={!!errors.whatsapp_no}
                     required
                   />
@@ -651,8 +777,8 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     name="email" 
                     value={formData.email} 
                     onChange={handleChange} 
+                    onBlur={handleBlur}                // <- added
                     isInvalid={!!errors.email}
-                    disabled={programIdMode === 'select' && formData.program_id}
                     required
                   />
                   <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>

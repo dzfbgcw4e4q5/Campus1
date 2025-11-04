@@ -35,7 +35,7 @@
 /* ===== STATS SECTION ===== */
 .stats-wrapper {
   background: #fff;
-  padding: 24px 0 8px;
+  padding: 24px 0 0px; /* Reduced bottom padding to remove gap */
 }
 
 .stats-container {
@@ -78,7 +78,7 @@
   font-weight: 700;
 }
 
-/* ✅ Sliding logos */
+/* ✅ Sliding logos - Continuous Loop */
 .partners-slider {
   overflow: hidden;
   position: relative;
@@ -90,7 +90,8 @@
 .partners-track {
   display: flex;
   align-items: center;
-  animation: scroll 25s linear infinite;
+  animation: scroll 30s linear infinite;
+  width: fit-content;
 }
 
 .partner-logo {
@@ -105,6 +106,7 @@
   filter: grayscale(20%) brightness(1.1);
   opacity: 0.9;
   transition: transform 0.4s ease, filter 0.4s ease;
+  flex-shrink: 0; /* Prevents logos from shrinking */
 }
 
 .partner-logo:hover {
@@ -118,14 +120,16 @@
     transform: translateX(0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translateX(-33.33%); /* Changed to -33.33% since we're using 3 copies */
   }
 }
 
 /* ===== CLIENTS ===== */
 .companies-section {
   text-align: center;
-  padding: 40px 0;
+  padding: 20px 0; /* Reduced padding to remove gap */
+  background: #f8f9fa;
+  margin-top: 0; /* Added to remove gap */
 }
 
 .companies-title {
@@ -145,6 +149,8 @@
   width: 100px;
   height: 60px;
   object-fit: contain;
+  filter: none; /* Removed grayscale filter */
+  opacity: 1;    /* Changed opacity from 0.7 to 1 */
 }
 
 /* ===== MOBILE STYLES ===== */

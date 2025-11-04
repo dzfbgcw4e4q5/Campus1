@@ -77,10 +77,19 @@ const Footer = () => {
     navigate(path);
   };
 
-  const handleSocialClick = (platform) => {
-    console.log(`Opening ${platform}`);
-    // Social media navigation logic can be implemented here
+const handleSocialClick = (platform) => {
+  const links = {
+    facebook: "https://facebook.com",
+    twitter: "https://twitter.com",
+    instagram: "https://instagram.com/bhargav_577",
+    linkedin: "https://linkedin.com"
   };
+
+  if (links[platform]) {
+    window.open(links[platform], "_blank");
+  }
+};
+
 
   return (
     <footer className="f-footer">
