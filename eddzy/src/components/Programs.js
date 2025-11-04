@@ -1254,102 +1254,102 @@ const fetchPrograms = async () => {
         </div>
 
         {/* Updated Specialization Feature Section - Limited to 2 rows */}
-        <div style={styles.specializationBar}>
-          {/* "All" Button */}
-          <button
-            key="all"
-            style={{
-              ...styles.specializationButton,
-              backgroundColor: !selectedSpecTag ? "#18a57f" : "#ffffff",
-              color: !selectedSpecTag ? "#fff" : "#333",
-              borderColor: !selectedSpecTag ? "#18a57f" : "#e0e0e0",
-              transform: !selectedSpecTag ? "scale(1.05)" : "scale(1)",
-              boxShadow: !selectedSpecTag 
-                ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
-                : "0 1px 3px rgba(0,0,0,0.05)"
-            }}
-            onClick={() => {
-              setSelectedSpecTag("");
-              setSelectedSpecialization("");
-              setFiltersChanged(true);
-            }}
-            onMouseEnter={(e) => {
-              if (selectedSpecTag !== "") {
-                e.currentTarget.style.backgroundColor = "#f0f8f5";
-                e.currentTarget.style.borderColor = "#18a57f";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (selectedSpecTag !== "") {
-                e.currentTarget.style.backgroundColor = "#ffffff";
-                e.currentTarget.style.borderColor = "#e0e0e0";
-              }
-            }}
-          >
-            <FaGraduationCap size={isMobile ? 14 : 16} />
-            <span>All Programs</span>
-          </button>
 
-          {specializations.length > 0 ? (
-            specializations.slice(0, visibleSpecCount).map((tag, index) => (
-              <button
-                key={index}
-                style={{
-                  ...styles.specializationButton,
-                  backgroundColor: selectedSpecTag === tag ? "#18a57f" : "#ffffff",
-                  color: selectedSpecTag === tag ? "#fff" : "#333",
-                  borderColor: selectedSpecTag === tag ? "#18a57f" : "#e0e0e0",
-                  transform: selectedSpecTag === tag ? "scale(1.05)" : "scale(1)",
-                  boxShadow: selectedSpecTag === tag 
-                    ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
-                    : "0 1px 3px rgba(0,0,0,0.05)"
-                }}
-                onClick={() => {
-                  const newValue = selectedSpecTag === tag ? "" : tag;
-                  setSelectedSpecTag(newValue);
-                  setSelectedSpecialization(newValue);
-                  setFiltersChanged(true);
-                }}
-                onMouseEnter={(e) => {
-                  if (selectedSpecTag !== tag) {
-                    e.currentTarget.style.backgroundColor = "#f0f8f5";
-                    e.currentTarget.style.borderColor = "#18a57f";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (selectedSpecTag !== tag) {
-                    e.currentTarget.style.backgroundColor = "#ffffff";
-                    e.currentTarget.style.borderColor = "#e0e0e0";
-                  }
-                }}
-              >
-                <FaGraduationCap size={isMobile ? 14 : 16} />
-                <span>{tag}</span>
-              </button>
-            ))
-          ) : (
-            <div style={{color: "#999", fontSize: "14px", padding: "0 8px"}}>
-              Loading specializations...
-            </div>
-          )}
+      {/* Updated Course Feature Section - Limited to 2 rows */}
+      <div style={styles.specializationBar}>
+        {/* "All" Button */}
+        <button
+          key="all"
+          style={{
+            ...styles.specializationButton,
+            backgroundColor: !selectedCourse ? "#18a57f" : "#ffffff",
+            color: !selectedCourse ? "#fff" : "#333",
+            borderColor: !selectedCourse ? "#18a57f" : "#e0e0e0",
+            transform: !selectedCourse ? "scale(1.05)" : "scale(1)",
+            boxShadow: !selectedCourse 
+              ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
+              : "0 1px 3px rgba(0,0,0,0.05)"
+          }}
+          onClick={() => {
+            setSelectedCourse("");
+            setFiltersChanged(true);
+          }}
+          onMouseEnter={(e) => {
+            if (selectedCourse !== "") {
+              e.currentTarget.style.backgroundColor = "#f0f8f5";
+              e.currentTarget.style.borderColor = "#18a57f";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (selectedCourse !== "") {
+              e.currentTarget.style.backgroundColor = "#ffffff";
+              e.currentTarget.style.borderColor = "#e0e0e0";
+            }
+          }}
+        >
+          <FaGraduationCap size={isMobile ? 14 : 16} />
+          <span>All Courses</span>
+        </button>
 
-          {/* View All Specializations Button if more than visible count */}
-          {specializations.length > visibleSpecCount && (
+        {courses.length > 0 ? (
+          courses.slice(0, visibleSpecCount).map((tag, index) => (
             <button
-              style={styles.viewAllSpecBtn}
-              onClick={handleViewAllSpecs}
+              key={index}
+              style={{
+                ...styles.specializationButton,
+                backgroundColor: selectedCourse === tag ? "#18a57f" : "#ffffff",
+                color: selectedCourse === tag ? "#fff" : "#333",
+                borderColor: selectedCourse === tag ? "#18a57f" : "#e0e0e0",
+                transform: selectedCourse === tag ? "scale(1.05)" : "scale(1)",
+                boxShadow: selectedCourse === tag 
+                  ? "0 4px 12px rgba(24, 165, 127, 0.3)" 
+                  : "0 1px 3px rgba(0,0,0,0.05)"
+              }}
+              onClick={() => {
+                const newValue = selectedCourse === tag ? "" : tag;
+                setSelectedCourse(newValue);
+                setFiltersChanged(true);
+              }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "#e9ecef";
+                if (selectedCourse !== tag) {
+                  e.currentTarget.style.backgroundColor = "#f0f8f5";
+                  e.currentTarget.style.borderColor = "#18a57f";
+                }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "#f8f9fa";
+                if (selectedCourse !== tag) {
+                  e.currentTarget.style.backgroundColor = "#ffffff";
+                  e.currentTarget.style.borderColor = "#e0e0e0";
+                }
               }}
             >
               <FaGraduationCap size={isMobile ? 14 : 16} />
-              <span>View All ({specializations.length})</span>
+              <span>{tag}</span>
             </button>
-          )}
-        </div>
+          ))
+        ) : (
+          <div style={{color: "#999", fontSize: "14px", padding: "0 8px"}}>
+            Loading courses...
+          </div>
+        )}
+
+        {/* View All Courses Button if more than visible count */}
+        {courses.length > visibleSpecCount && (
+          <button
+            style={styles.viewAllSpecBtn}
+            onClick={() => setCourseDropdownOpen(true)}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "#e9ecef";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "#f8f9fa";
+            }}
+          >
+            <FaGraduationCap size={isMobile ? 14 : 16} />
+            <span>View All ({courses.length})</span>
+          </button>
+        )}
+      </div>
         
         {loading ? (
           <div style={{ maxWidth: 1200, margin: '0 auto', padding: 16, textAlign: 'center' }}>Loading programs...</div>

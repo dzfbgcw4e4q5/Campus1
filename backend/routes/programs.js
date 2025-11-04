@@ -1029,32 +1029,67 @@ router.get('/programs', (req, res) => {
         }
       });
       
-      // Second pass: process programs with logo fallback
-      const programs = results.map(program => {
-        const programData = {
-          ...program,
-          course_image: program.course_image && program.course_image.length > 0 ? 
-            `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-        };
-        
-        // Use the program's own logo if available, otherwise use the university logo from the map
-        if (program.university_logo && 
-            program.university_logo.length > 0 && 
-            program.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
-          programData.university_logo = `data:image/jpeg;base64,${program.university_logo.toString('base64')}`;
-        } else if (universityLogos[program.university_name]) {
-          programData.university_logo = universityLogos[program.university_name];
-        } else {
-          programData.university_logo = null;
-        }
-        
-        return programData;
-      });
+      // If we don't have logos for some universities, fetch them separately
+      const universitiesWithoutLogos = [...new Set(results
+        .filter(program => !universityLogos[program.university_name])
+        .map(program => program.university_name))];
       
-      res.json(programs);
+      if (universitiesWithoutLogos.length > 0) {
+        const logoQuery = `
+          SELECT DISTINCT university_name, university_logo 
+          FROM programs 
+          WHERE university_name IN (?) AND university_logo IS NOT NULL AND university_logo != ''
+        `;
+        
+        db.query(logoQuery, [universitiesWithoutLogos], (err, logoResults) => {
+          if (err) {
+            console.error('Error fetching university logos:', err);
+          } else {
+            logoResults.forEach(row => {
+              if (row.university_logo && 
+                  row.university_logo.length > 0 && 
+                  row.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
+                universityLogos[row.university_name] = `data:image/jpeg;base64,${row.university_logo.toString('base64')}`;
+              }
+            });
+          }
+          
+          // Process programs with logo fallback
+          processProgramsWithLogos(results, universityLogos, res);
+        });
+      } else {
+        // Process programs with existing logos
+        processProgramsWithLogos(results, universityLogos, res);
+      }
     });
   }
 });
+
+// Helper function to process programs with logo fallback
+function processProgramsWithLogos(results, universityLogos, res) {
+  const programs = results.map(program => {
+    const programData = {
+      ...program,
+      course_image: program.course_image && program.course_image.length > 0 ? 
+        `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+    };
+    
+    // Use the program's own logo if available, otherwise use the university logo from the map
+    if (program.university_logo && 
+        program.university_logo.length > 0 && 
+        program.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
+      programData.university_logo = `data:image/jpeg;base64,${program.university_logo.toString('base64')}`;
+    } else if (universityLogos[program.university_name]) {
+      programData.university_logo = universityLogos[program.university_name];
+    } else {
+      programData.university_logo = null;
+    }
+    
+    return programData;
+  });
+  
+  res.json(programs);
+}
 
 
 // Add this endpoint to get university logo by university name
