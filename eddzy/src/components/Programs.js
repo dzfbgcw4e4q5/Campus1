@@ -903,12 +903,12 @@ const fetchPrograms = async () => {
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+      gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", // Changed from 220px to 280px
       gap: "18px 12px",
       maxWidth: "1200px",
       margin: "0 auto",
       justifyContent: "start",
-      alignItems: "stretch", // Make all cards stretch to same height
+      alignItems: "stretch",
     },
     courseCard: {
       background: "#fff",
@@ -919,11 +919,11 @@ const fetchPrograms = async () => {
       padding: "15px",
       textAlign: "center",
       transition: "transform 0.2s ease",
-      maxWidth: "220px",
+      maxWidth: "280px", // Changed from 220px to 280px
       width: "auto",
       margin: "0 auto",
-      height: "100%", // Ensure cards take full height of grid cell
-      minHeight: "520px", // Set a minimum height for consistency
+      height: "100%",
+      minHeight: "520px",
     },
     courseImage: {
       position: "relative",
@@ -951,12 +951,12 @@ const fetchPrograms = async () => {
       marginLeft: "5px",
     },
     universityNameContainer: {
-      height: "80px", // Fixed height for university name container
+      height: "50px", // Fixed height for university name container
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      marginTop: "10px", // Add top margin to move the university name down
-      marginBottom: "8px",
+      marginTop: "15px", // Add top margin to move the university name down
+      marginBottom: "0",
       padding: "0 4px", // Add padding
     },
     universityName: {
