@@ -237,79 +237,7 @@ router.get('/debug/referral/:referral_id', (req, res) => {
     });
   });
 
-  // POST endpoint for creating a new program (with subjects)
-router.post('/programs', (req, res) => {
-  try {
-    const {
-      university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-      duration_value, duration_unit, schedule_type, mode_of_program, price_amount,
-      price_period, currency, eligibility, language, deadline, description, status = 'Active',
-      total_seats = 50, subjects
-    } = req.body;
 
-    const course_image = req.files ? req.files.course_image : null;
-    const university_logo = req.files ? req.files.university_logo : null;
-
-    if (!university_name || !course || !course_name || !contact_no || !whatsapp_no || !duration_value || !price_amount) {
-      return res.status(400).json({ msg: 'All required fields must be filled' });
-    }
-
-    // Parse subjects if provided
-    let parsedSubjects = [];
-    if (subjects) {
-      try {
-        parsedSubjects = typeof subjects === 'string' ? JSON.parse(subjects) : subjects;
-        if (!Array.isArray(parsedSubjects)) {
-          return res.status(400).json({ msg: 'Subjects must be an array' });
-        }
-      } catch (e) {
-        return res.status(400).json({ msg: 'Invalid subjects format' });
-      }
-    }
-
-    const query = `
-      INSERT INTO programs (
-        university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-        course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
-        price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats, subjects
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const params = [
-      university_name, course_name, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
-      course_image ? course_image.data : null, university_logo ? university_logo.data : null,
-      parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
-      eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats),
-      JSON.stringify(parsedSubjects) // Store subjects as JSON string
-    ];
-    
-    db.query(query, params, (err, result) => {
-      if (err) {
-        console.error('Insert program error:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      const insertedId = result.insertId;
-      db.query('SELECT * FROM programs WHERE id = ?', [insertedId], (err, results) => {
-        if (err) {
-          console.error('Fetch inserted program error:', err);
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        const program = results[0];
-        const programWithImages = {
-          ...program,
-          subjects: parseSubjects(program), // Parse subjects from DB
-          course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-          university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
-        };
-        res.status(201).json(programWithImages);
-      });
-    });
-  } catch (e) {
-    console.error('Unexpected error in POST /programs:', e);
-    res.status(500).json({ msg: 'Server error' });
-  }
-});
 
 router.put('/programs/:id', (req, res) => {
   try {
