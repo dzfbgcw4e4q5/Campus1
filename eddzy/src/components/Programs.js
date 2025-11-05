@@ -574,6 +574,7 @@ const fetchPrograms = async () => {
       maxWidth: "100%",
       margin: "0 auto",
       padding: "0 8px",
+      alignItems: "stretch", // Make all cards stretch to same height
     },
     courseCard: {
       background: "#fff",
@@ -587,6 +588,8 @@ const fetchPrograms = async () => {
       width: "100%",
       margin: "0 auto",
       border: "1px solid #e8e8e8",
+      height: "100%", // Ensure cards take full height of grid cell
+      minHeight: "560px", // Set a minimum height for consistency
     },
     courseImage: {
       position: "relative",
@@ -612,12 +615,69 @@ const fetchPrograms = async () => {
       zIndex: 2,
       border: "3px solid #f0f0f0",
     },
-
+    universityNameContainer: {
+      height: "44px", // Fixed height for university name container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: "10px", // Add top margin to move the university name down
+      marginBottom: "8px",
+      padding: "0 4px", // Add some padding to prevent text from touching edges
+    },
+    universityName: {
+      textAlign: "center",
+      fontWeight: "bold",
+      letterSpacing: "0.5px",
+      fontSize: "14px",
+      textTransform: "uppercase",
+      color: "#0074d9",
+      display: "-webkit-box",
+      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitBoxOrient: "vertical",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      margin: 0,
+      lineHeight: "1.2", // Consistent line height
+      width: "100%", // Ensure it takes full width
+    },
+    courseTitleContainer: {
+      height: "60px", // Fixed height for title container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: "8px",
+      padding: "0 4px", // Add padding
+    },
+    courseTitle: {
+      color: "#002147",
+      fontSize: "18px",
+      fontWeight: 600,
+      lineHeight: "1.3",
+      display: "-webkit-box",
+      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitBoxOrient: "vertical",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      margin: 0,
+    },
+    degreeContainer: {
+      height: "24px", // Fixed height for degree container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: "8px",
+    },
     degree: {
       fontSize: "14px",
       color: "#444",
-      marginBottom: "12px",
       fontWeight: 500,
+      margin: 0,
+    },
+    courseMetaContainer: {
+      flex: 1, // Allow this section to expand
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
     },
     courseMeta: {
       fontSize: "13px",
@@ -848,6 +908,7 @@ const fetchPrograms = async () => {
       maxWidth: "1200px",
       margin: "0 auto",
       justifyContent: "start",
+      alignItems: "stretch", // Make all cards stretch to same height
     },
     courseCard: {
       background: "#fff",
@@ -861,6 +922,8 @@ const fetchPrograms = async () => {
       maxWidth: "220px",
       width: "auto",
       margin: "0 auto",
+      height: "100%", // Ensure cards take full height of grid cell
+      minHeight: "520px", // Set a minimum height for consistency
     },
     courseImage: {
       position: "relative",
@@ -887,24 +950,68 @@ const fetchPrograms = async () => {
       marginTop: "68px",
       marginLeft: "5px",
     },
+    universityNameContainer: {
+      height: "80px", // Fixed height for university name container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: "10px", // Add top margin to move the university name down
+      marginBottom: "8px",
+      padding: "0 4px", // Add padding
+    },
     universityName: {
       textAlign: "center",
       fontWeight: "bold",
-      margin: "35px 0 0 0",
       letterSpacing: "1px",
       fontSize: "13px",
       textTransform: "uppercase",
       color: "#0074d9",
+      display: "-webkit-box",
+      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitBoxOrient: "vertical",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      margin: 0,
+      lineHeight: "1.2", // Consistent line height
+      width: "100%", // Ensure it takes full width
+    },
+    courseTitleContainer: {
+      height: "50px", // Fixed height for title container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: "8px",
+      padding: "0 4px", // Add padding
     },
     courseTitle: {
       color: "#002147",
       fontSize: "16px",
-      marginTop: "8px",
+      fontWeight: 600,
+      lineHeight: "1.3",
+      display: "-webkit-box",
+      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitBoxOrient: "vertical",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      margin: 0,
     },
-    degree:   {   
-    fontSize: "13px",
+    degreeContainer: {
+      height: "22px", // Fixed height for degree container
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: "8px",
+    },
+    degree: {   
+      fontSize: "13px",
       color: "#444",
-      marginBottom: "10px",
+      margin: 0,
+    },
+    courseMetaContainer: {
+      flex: 1, // Allow this section to expand
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
     },
     courseMeta: {
       fontSize: "12px",
@@ -1238,9 +1345,7 @@ const fetchPrograms = async () => {
           </div>
         </div>
 
-        {/* Updated Specialization Feature Section - Limited to 2 rows */}
-
-      {/* Updated Course Feature Section - Limited to 2 rows */}
+        {/* Updated Course Feature Section - Limited to 2 rows */}
       <div style={styles.specializationBar}>
         {/* "All" Button */}
         <button
@@ -1440,17 +1545,34 @@ const fetchPrograms = async () => {
                           </div>
                         </div>
                       </div>
-                      <div style={styles.universityName}>
-                        {program.university_name}
+                      
+                      {/* NEW: Fixed height container for university name with added top margin */}
+                      <div style={styles.universityNameContainer}>
+                        <div style={styles.universityName}>
+                          {program.university_name}
+                        </div>
                       </div>
-                      <h4 style={styles.courseTitle}>{program.course_name}</h4>
-                      <p style={styles.degree}>{program.course}</p>
-                      <div style={styles.courseMeta}>
-                        <span>📄 {program.duration_value} {program.duration_unit}</span>
-                        <span>👤 {program.schedule_type}</span>
-                        <span>💻 {program.mode_of_program}</span>
-                        <span>₹ {program.price_amount}/{program.price_period}</span>
+                      
+                      {/* NEW: Fixed height container for course title */}
+                      <div style={styles.courseTitleContainer}>
+                        <h4 style={styles.courseTitle}>{program.course_name}</h4>
                       </div>
+                      
+                      {/* NEW: Fixed height container for degree */}
+                      <div style={styles.degreeContainer}>
+                        <p style={styles.degree}>{program.course}</p>
+                      </div>
+                      
+                      {/* NEW: Wrap the meta info in a container that can expand */}
+                      <div style={styles.courseMetaContainer}>
+                        <div style={styles.courseMeta}>
+                          <span>📄 {program.duration_value} {program.duration_unit}</span>
+                          <span>👤 {program.schedule_type}</span>
+                          <span>💻 {program.mode_of_program}</span>
+                          <span>₹ {program.price_amount}/{program.price_period}</span>
+                        </div>
+                      </div>
+                      
                       <div style={styles.cardButtons}>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
                           <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
