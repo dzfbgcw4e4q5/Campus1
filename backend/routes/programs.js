@@ -314,10 +314,11 @@ router.post('/programs', (req, res) => {
 router.put('/programs/:id', (req, res) => {
   try {
     const { id } = req.params;
-    console.log('Updating program with ID:', id); // Add logging for debugging
+    console.log('Updating program with ID:', id);
     
     const fields = req.body;
     const course_image = req.files ? req.files.course_image : null;
+    const university_logo = req.files ? req.files.university_logo : null;
 
     // Prepare dupFields
     const dupFields = {};
@@ -360,9 +361,16 @@ router.put('/programs/:id', (req, res) => {
           }
         }
 
+        // Add course_image to update if provided
         if (course_image) {
           setClauses.push('course_image = ?');
           params.push(course_image.data);
+        }
+
+        // Add university_logo to update if provided
+        if (university_logo) {
+          setClauses.push('university_logo = ?');
+          params.push(university_logo.data);
         }
 
         if (setClauses.length === 0) {
@@ -376,8 +384,8 @@ router.put('/programs/:id', (req, res) => {
         `;
         params.push(id);
 
-        console.log('Update query:', query); // Add logging for debugging
-        console.log('Update params:', params); // Add logging for debugging
+        console.log('Update query:', query);
+        console.log('Update params:', params);
 
         db.query(query, params, (err) => {
           if (err) {
@@ -385,7 +393,7 @@ router.put('/programs/:id', (req, res) => {
             return res.status(500).json({ msg: 'Server error' });
           }
           
-          // Fetch the updated program to return it and to sync related records
+          // Fetch the updated program to return it
           db.query('SELECT * FROM programs WHERE id = ?', [id], (err, results) => {
             if (err) {
               console.error('Fetch updated program error:', err);
