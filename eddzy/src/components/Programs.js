@@ -612,22 +612,7 @@ const fetchPrograms = async () => {
       zIndex: 2,
       border: "3px solid #f0f0f0",
     },
-    universityName: {
-      textAlign: "center",
-      fontWeight: "bold",
-      margin: "40px 0 12px 0",
-      letterSpacing: "0.5px",
-      fontSize: "14px",
-      textTransform: "uppercase",
-      color: "#0074d9",
-    },
-    courseTitle: {
-      color: "#002147",
-      fontSize: "18px",
-      margin: "12px 0 8px 0",
-      fontWeight: 600,
-      lineHeight: "1.3",
-    },
+
     degree: {
       fontSize: "14px",
       color: "#444",
@@ -905,7 +890,7 @@ const fetchPrograms = async () => {
     universityName: {
       textAlign: "center",
       fontWeight: "bold",
-      margin: "18px 0 8px 0",
+      margin: "35px 0 0 0",
       letterSpacing: "1px",
       fontSize: "13px",
       textTransform: "uppercase",
@@ -914,7 +899,7 @@ const fetchPrograms = async () => {
     courseTitle: {
       color: "#002147",
       fontSize: "16px",
-      marginTop: "18px",
+      marginTop: "8px",
     },
     degree:   {   
     fontSize: "13px",
