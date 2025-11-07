@@ -360,7 +360,7 @@ const AddProgram = () => {
                                 {row.image_url ? (
                                   <img
                                     src={toAbsolute(row.image_url)}
-                                    alt={row.title}
+                                    alt="" // Removed title from alt attribute
                                     className="thumb rounded"
                                     style={{ width: "50px", height: "50px", objectFit: "cover" }}
                                   />
@@ -370,7 +370,9 @@ const AddProgram = () => {
                                   </div>
                                 )}
                               </td>
-                              <td className="align-middle">{row.title}</td>
+                              <td className="align-middle" style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "200px" }}>
+                                {row.title}
+                              </td>
                               <td className="text-center align-middle fw-medium">{row.duration_hours ?? "-"}</td>
                               <td className="align-middle">{row.schedule}</td>
                               <td className="text-center align-middle">{row.mode}</td>
@@ -432,12 +434,12 @@ const AddProgram = () => {
                           {users.map((user, idx) => (
                             <tr key={user.id}>
                               <td className="text-center fw-medium">{idx + 1}</td>
-                              <td>{user.name}</td>
-                              <td>{user.email}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.name}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.email}</td>
                               <td>{user.phone}</td>
-                              <td>{user.institute_title || "-"}</td>
-                              <td>{user.current_company || "-"}</td>
-                              <td>{user.skills || "-"}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.institute_title || "-"}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.current_company || "-"}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.skills || "-"}</td>
                               <td>{user.notice_period || "-"}</td>
                               <td className="text-center align-middle">
                                 <div className="d-flex gap-2 justify-content-center">

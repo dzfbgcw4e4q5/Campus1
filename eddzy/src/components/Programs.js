@@ -1186,7 +1186,7 @@ const fetchPrograms = async () => {
   };
 
   // Get the programs to display
-  const programsToShow = showAllPrograms ? programs : programs.slice(0, 10);
+  const programsToShow = showAllPrograms ? programs : programs.slice(0, 12);
 
   // Custom dropdown component with fixed search input
   const CustomDropdown = ({ 

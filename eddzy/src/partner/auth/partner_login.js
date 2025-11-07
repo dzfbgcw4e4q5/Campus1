@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { BASE_URL } from '../../config';
 
 const PartnerLogin = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,6 +20,64 @@ const PartnerLogin = () => {
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Auto-logout effect - runs on every route change and periodically
+  useEffect(() => {
+    const checkPartnerStatus = async () => {
+      const token = localStorage.getItem('partnerToken');
+      if (!token) return;
+
+      try {
+        // Use the dedicated status endpoint
+        const response = await fetch(`${BASE_URL}/api/partners/status`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Partner status response:', data); // For debugging
+          
+          if (data.success) {
+            // Check if partner is in Hold or Blocked status
+            if (data.status === 'Hold' || data.status === 'Blocked') {
+              console.log('Auto-logout: Partner status is', data.status);
+              handleLogout();
+            }
+          } else {
+            console.log('Status check failed:', data.message);
+            handleLogout();
+          }
+        } else {
+          console.log('Status check response not ok:', response.status);
+          handleLogout();
+        }
+      } catch (err) {
+        console.error('Error checking partner status:', err);
+        handleLogout();
+      }
+    };
+
+    // Check status immediately
+    checkPartnerStatus();
+    
+    // Set up interval to check status every 5 seconds
+    const intervalId = setInterval(checkPartnerStatus, 5000);
+    
+    // Clean up interval on component unmount
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [location.pathname]); // Re-run when route changes
+
+  const handleLogout = () => {
+    console.log('Logging out partner');
+    localStorage.removeItem('partnerToken');
+    localStorage.removeItem('partnerData');
+    localStorage.removeItem('isLoggedIn');
+    navigate('/partner/login');
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -37,6 +96,13 @@ const PartnerLogin = () => {
       const data = await response.json();
 
       if (data.success) {
+        // Check if partner is active before allowing login
+        if (data.partner.status === 'Hold' || data.partner.status === 'Blocked') {
+          setError(`Your account is ${data.partner.status}. Please contact support.`);
+          setLoading(false);
+          return;
+        }
+        
         // Store token and partner data in localStorage
         localStorage.setItem('partnerToken', data.token);
         localStorage.setItem('partnerData', JSON.stringify(data.partner));
@@ -56,42 +122,36 @@ const PartnerLogin = () => {
   };
 
   // Handle forgot password request
-// Update the handleForgotPassword function to handle the new error response
-const handleForgotPassword = async (e) => {
-  e.preventDefault();
-  setForgotError("");
-  setForgotSuccess("");
-  setForgotLoading(true);
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setForgotError("");
+    setForgotSuccess("");
+    setForgotLoading(true);
 
-  try {
-    const response = await fetch(`${BASE_URL}/api/partners/forgot-password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email: forgotEmail })
-    });
+    try {
+      const response = await fetch(`${BASE_URL}/api/partners/forgot-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: forgotEmail })
+      });
 
-    const data = await response.json();
+      const data = await response.json();
 
-    if (data.success) {
-      setForgotSuccess("Reset code sent to your email!");
-      setResetCodeSent(true);
-    } else {
-      // Check for specific error message about email not found
-      if (data.message === "Email not found in our database") {
-        setForgotError("This email is not registered in our system. Please check and try again.");
+      if (data.success) {
+        setForgotSuccess("Reset code sent to your email!");
+        setResetCodeSent(true);
       } else {
         setForgotError(data.message || "Failed to send reset code");
       }
+    } catch (err) {
+      console.error(err);
+      setForgotError("An error occurred. Please try again.");
+    } finally {
+      setForgotLoading(false);
     }
-  } catch (err) {
-    console.error(err);
-    setForgotError("An error occurred. Please try again.");
-  } finally {
-    setForgotLoading(false);
-  }
-};
+  };
 
   // Handle password reset
   const handleResetPassword = async (e) => {
@@ -335,7 +395,7 @@ const styles = {
     color: "#555",
   },
   link: {
-    color: "#2575fc",
+    color: "#2576fc",
     fontWeight: "bold",
     textDecoration: "none",
   },
@@ -360,7 +420,7 @@ const styles = {
   forgotPasswordLink: {
     background: "none",
     border: "none",
-    color: "#2575fc",
+    color: "#2576fc",
     cursor: "pointer",
     textDecoration: "underline",
     fontSize: "14px",

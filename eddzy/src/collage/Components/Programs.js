@@ -839,57 +839,65 @@ function Programs() {
     }
   };
 
-  const handleAddDocument = async () => {
-    if (!newDocument.title || !documentFile || !newDocument.semester || !newDocument.subject) {
-      setUploadError('Title, File, Semester, and Subject are required');
-      return;
-    }
+// Update the handleAddDocument function
+const handleAddDocument = async () => {
+  // Only require file for new documents, not for edits
+  if (!newDocument.title || (!editingDocument && !documentFile) || !newDocument.semester || !newDocument.subject) {
+    setUploadError('Title, File (for new documents), Semester, and Subject are required');
+    return;
+  }
+  
+  setUploading(true);
+  setUploadError('');
+  setSuccessMessage('');
+  
+  try {
+    const formData = new FormData();
+    formData.append('title', newDocument.title);
+    formData.append('description', newDocument.description || '');
+    formData.append('college_id', colgId);
+    formData.append('course', selectedCourse);
+    formData.append('specialization', selectedSpecialization);
+    formData.append('semester', newDocument.semester);
+    formData.append('subject', newDocument.subject);
     
-    setUploading(true);
-    setUploadError('');
-    setSuccessMessage('');
-    
-    try {
-      const formData = new FormData();
-      formData.append('title', newDocument.title);
-      formData.append('description', newDocument.description || '');
+    // Only append file if it's a new document or if a new file is provided during edit
+    if (!editingDocument || documentFile) {
       formData.append('file', documentFile);
-      formData.append('college_id', colgId);
-      formData.append('course', selectedCourse);
-      formData.append('specialization', selectedSpecialization);
-      formData.append('semester', newDocument.semester);
-      formData.append('subject', newDocument.subject);
-      
-      let url = `${API_BASE_URL}/api/content/documents`;
-      let method = 'POST';
-      
-      if (editingDocument) {
-        url = `${API_BASE_URL}/api/content/documents/${editingDocument.id}`;
-        method = 'PUT';
-      }
-      
-      const response = await fetch(url, {
-        method,
-        body: formData,
-      });
-      
-      if (response.ok) {
-        setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
-        setEditingDocument(null);
-        setNewDocument({ title: '', description: '', semester: '', subject: '' });
-        setDocumentFile(null);
-        setShowDocumentForm(false);
-        fetchContent();
-      } else {
-        const errorText = await response.text();
-        setUploadError(`Error saving document: ${errorText}`);
-      }
-    } catch (error) {
-      setUploadError(`Error saving document: ${error.message}`);
-    } finally {
-      setUploading(false);
     }
-  };
+    
+    let url = `${API_BASE_URL}/api/content/documents`;
+    let method = 'POST';
+    
+    if (editingDocument) {
+      url = `${API_BASE_URL}/api/content/documents/${editingDocument.id}`;
+      method = 'PUT';
+    }
+    
+    const response = await fetch(url, {
+      method,
+      body: formData,
+    });
+    
+    if (response.ok) {
+      setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
+      setEditingDocument(null);
+      setNewDocument({ title: '', description: '', semester: '', subject: '' });
+      setDocumentFile(null);
+      setShowDocumentForm(false);
+      fetchContent();
+    } else {
+      const errorText = await response.text();
+      setUploadError(`Error saving document: ${errorText}`);
+    }
+  } catch (error) {
+    setUploadError(`Error saving document: ${error.message}`);
+  } finally {
+    setUploading(false);
+  }
+};
+
+
 
   const handleDeleteDocument = async (id) => {
     if (!window.confirm('Are you sure you want to delete this document?')) return;
@@ -914,57 +922,63 @@ function Programs() {
     }
   };
 
-  const handleAddMaterial = async () => {
-    if (!newMaterial.title || !materialFile || !newMaterial.semester || !newMaterial.subject) {
-      setUploadError('Title, File, Semester, and Subject are required');
-      return;
-    }
+// Update the handleAddMaterial function
+const handleAddMaterial = async () => {
+  // Only require file for new materials, not for edits
+  if (!newMaterial.title || (!editingMaterial && !materialFile) || !newMaterial.semester || !newMaterial.subject) {
+    setUploadError('Title, File (for new materials), Semester, and Subject are required');
+    return;
+  }
+  
+  setUploading(true);
+  setUploadError('');
+  setSuccessMessage('');
+  
+  try {
+    const formData = new FormData();
+    formData.append('title', newMaterial.title);
+    formData.append('description', newMaterial.description || '');
+    formData.append('college_id', colgId);
+    formData.append('course', selectedCourse);
+    formData.append('specialization', selectedSpecialization);
+    formData.append('semester', newMaterial.semester);
+    formData.append('subject', newMaterial.subject);
     
-    setUploading(true);
-    setUploadError('');
-    setSuccessMessage('');
-    
-    try {
-      const formData = new FormData();
-      formData.append('title', newMaterial.title);
-      formData.append('description', newMaterial.description || '');
+    // Only append file if it's a new material or if a new file is provided during edit
+    if (!editingMaterial || materialFile) {
       formData.append('file', materialFile);
-      formData.append('college_id', colgId);
-      formData.append('course', selectedCourse);
-      formData.append('specialization', selectedSpecialization);
-      formData.append('semester', newMaterial.semester);
-      formData.append('subject', newMaterial.subject);
-      
-      let url = `${API_BASE_URL}/api/content/materials`;
-      let method = 'POST';
-      
-      if (editingMaterial) {
-        url = `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`;
-        method = 'PUT';
-      }
-      
-      const response = await fetch(url, {
-        method,
-        body: formData,
-      });
-      
-      if (response.ok) {
-        setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
-        setEditingMaterial(null);
-        setNewMaterial({ title: '', description: '', semester: '', subject: '' });
-        setMaterialFile(null);
-        setShowMaterialForm(false);
-        fetchContent();
-      } else {
-        const errorText = await response.text();
-        setUploadError(`Error saving material: ${errorText}`);
-      }
-    } catch (error) {
-      setUploadError(`Error saving material: ${error.message}`);
-    } finally {
-      setUploading(false);
     }
-  };
+    
+    let url = `${API_BASE_URL}/api/content/materials`;
+    let method = 'POST';
+    
+    if (editingMaterial) {
+      url = `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`;
+      method = 'PUT';
+    }
+    
+    const response = await fetch(url, {
+      method,
+      body: formData,
+    });
+    
+    if (response.ok) {
+      setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
+      setEditingMaterial(null);
+      setNewMaterial({ title: '', description: '', semester: '', subject: '' });
+      setMaterialFile(null);
+      setShowMaterialForm(false);
+      fetchContent();
+    } else {
+      const errorText = await response.text();
+      setUploadError(`Error saving material: ${errorText}`);
+    }
+  } catch (error) {
+    setUploadError(`Error saving material: ${error.message}`);
+  } finally {
+    setUploading(false);
+  }
+};
 
   const handleDeleteMaterial = async (id) => {
     if (!window.confirm('Are you sure you want to delete this material?')) return;

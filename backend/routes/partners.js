@@ -526,72 +526,81 @@ module.exports = (db) => {
   });
 
   // Login endpoint
-  router.post('/login', async (req, res) => {
-    const { email, password } = req.body;
-    
-    if (!email || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Email and password are required' 
-      });
-    }
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+  
+  if (!email || !password) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Email and password are required' 
+    });
+  }
 
-    try {
-      // Find partner by email
-      const sql = 'SELECT * FROM partners WHERE email = ? AND status="active"';
-      db.query(sql, [email], async (err, results) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ 
-            success: false, 
-            message: 'Database error' 
-          });
-        }
-
-        if (results.length === 0) {
-          return res.status(401).json({ 
-            success: false, 
-            message: 'Invalid email or password' 
-          });
-        }
-
-        const partner = results[0];
-        
-        // Compare password
-        const isMatch = await bcrypt.compare(password, partner.password);
-        if (!isMatch) {
-          return res.status(401).json({ 
-            success: false, 
-            message: 'Invalid email or password' 
-          });
-        }
-
-        // Create JWT token
-        const token = jwt.sign(
-          { id: partner.id, email: partner.email },
-          process.env.JWT_SECRET || 'your_jwt_secret',
-          { expiresIn: '24h' }
-        );
-
-        // Remove password from response by creating a new object without it
-        const partnerData = { ...partner };
-        delete partnerData.password;
-
-        res.json({
-          success: true,
-          message: 'Login successful',
-          token,
-          partner: partnerData
+  try {
+    // Find partner by email (without status filter to check status)
+    const sql = 'SELECT * FROM partners WHERE email = ?';
+    db.query(sql, [email], async (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ 
+          success: false, 
+          message: 'Database error' 
         });
+      }
+
+      if (results.length === 0) {
+        return res.status(401).json({ 
+          success: false, 
+          message: 'Invalid email or password' 
+        });
+      }
+
+      const partner = results[0];
+      
+      // Check if partner account is active
+      if (partner.status !== 'Active') {
+        return res.status(401).json({ 
+          success: false, 
+          message: `Your account is ${partner.status}. Please contact support.`,
+          errorType: 'account_inactive'
+        });
+      }
+      
+      // Compare password
+      const isMatch = await bcrypt.compare(password, partner.password);
+      if (!isMatch) {
+        return res.status(401).json({ 
+          success: false, 
+          message: 'Invalid email or password' 
+        });
+      }
+
+      // Create JWT token
+      const token = jwt.sign(
+        { id: partner.id, email: partner.email },
+        process.env.JWT_SECRET || 'your_jwt_secret',
+        { expiresIn: '24h' }
+      );
+
+      // Remove password from response by creating a new object without it
+      const partnerData = { ...partner };
+      delete partnerData.password;
+
+      res.json({
+        success: true,
+        message: 'Login successful',
+        token,
+        partner: partnerData
       });
-    } catch (error) {
-      console.error('Server error:', error);
-      res.status(500).json({ 
-        success: false, 
-        message: 'Server error' 
-      });
-    }
-  });
+    });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Server error' 
+    });
+  }
+});
 
   // Email verification endpoint
   router.post('/verify-email', async (req, res) => {
@@ -1014,56 +1023,58 @@ module.exports = (db) => {
   });
 
   // Get partner dashboard data (referral ID and commission)
-  router.get('/dashboard', verifyToken, (req, res) => {
-    const partnerId = req.user.id;
+// Get partner dashboard data (referral ID and commission)
+router.get('/dashboard', verifyToken, (req, res) => {
+  const partnerId = req.user.id;
+  
+  const sql = `
+    SELECT referral_id, college_commissions, status
+    FROM partners 
+    WHERE id = ?
+  `;
+  
+  db.query(sql, [partnerId], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
     
-    const sql = `
-      SELECT referral_id, college_commissions
-      FROM partners 
-      WHERE id = ?
-    `;
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
     
-    db.query(sql, [partnerId], (err, results) => {
-      if (err) {
-        console.error('Database error:', err);
-        return res.status(500).json({ success: false, message: 'Database error' });
-      }
-      
-      if (results.length === 0) {
-        return res.status(404).json({ success: false, message: 'Partner not found' });
-      }
-      
-      const partnerData = results[0];
-      let defaultCommission = 0;
-      
-      // Parse college commissions to get default commission
-      if (partnerData.college_commissions) {
-        try {
-          const collegeCommissions = typeof partnerData.college_commissions === 'string' 
-            ? JSON.parse(partnerData.college_commissions) 
-            : partnerData.college_commissions;
-          
-          // Find the first commission rate from the first college with ranges
-          if (Array.isArray(collegeCommissions) && collegeCommissions.length > 0) {
-            const firstCollege = collegeCommissions[0];
-            if (firstCollege.commissionRanges && Array.isArray(firstCollege.commissionRanges) && firstCollege.commissionRanges.length > 0) {
-              defaultCommission = firstCollege.commissionRanges[0].commission || 0;
-            }
+    const partnerData = results[0];
+    let defaultCommission = 0;
+    
+    // Parse college commissions to get default commission
+    if (partnerData.college_commissions) {
+      try {
+        const collegeCommissions = typeof partnerData.college_commissions === 'string' 
+          ? JSON.parse(partnerData.college_commissions) 
+          : partnerData.college_commissions;
+        
+        // Find the first commission rate from the first college with ranges
+        if (Array.isArray(collegeCommissions) && collegeCommissions.length > 0) {
+          const firstCollege = collegeCommissions[0];
+          if (firstCollege.commissionRanges && Array.isArray(firstCollege.commissionRanges) && firstCollege.commissionRanges.length > 0) {
+            defaultCommission = firstCollege.commissionRanges[0].commission || 0;
           }
-        } catch (e) {
-          console.error('Error parsing college commissions JSON:', e);
         }
+      } catch (e) {
+        console.error('Error parsing college commissions JSON:', e);
       }
-      
-      res.json({
-        success: true,
-        dashboard: {
-          partnerId: partnerData.referral_id,
-          commission: defaultCommission
-        }
-      });
+    }
+    
+    res.json({
+      success: true,
+      dashboard: {
+        partnerId: partnerData.referral_id,
+        commission: defaultCommission,
+        status: partnerData.status // Ensure status is included
+      }
     });
   });
+});
 
   // Change password endpoint
   router.post('/change-password', verifyToken, async (req, res) => {
@@ -1504,6 +1515,28 @@ router.post('/check-field-duplicate', verifyToken, (req, res) => {
       });
     });
   });
+
+  router.get('/status', verifyToken, (req, res) => {
+  const partnerId = req.user.id;
+  
+  const sql = 'SELECT status FROM partners WHERE id = ?';
+  
+  db.query(sql, [partnerId], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Partner not found' });
+    }
+    
+    res.json({
+      success: true,
+      status: results[0].status
+    });
+  });
+});
 
   // Generate temporary token for partner (admin only)
   router.post('/:id/temp-token', verifyToken, (req, res) => {

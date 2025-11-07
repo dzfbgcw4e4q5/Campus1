@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col, Container } from 'react-bootstrap';
+import React, { useState, useEffect,useRef } from 'react';
+import { Card, Button, Table, Spinner, Alert, Modal, Form, Tabs, Tab, FormControl, InputGroup, Dropdown, ListGroup, Badge, Row, Col, Container, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { FaEnvelope, FaCopy, FaExternalLinkAlt, FaEdit, FaPlus, FaTrash, FaSearch, FaEye, FaInfinity, FaCheck } from 'react-icons/fa';
 import { BASE_URL } from '../../config';
 
@@ -43,15 +43,6 @@ const Partners = () => {
   const [collegeSearch, setCollegeSearch] = useState('');
   const [filteredColleges, setFilteredColleges] = useState([]);
 
-  // Form validation state
-  const [formErrors, setFormErrors] = useState({});
-  const [checkingDuplicates, setCheckingDuplicates] = useState({});
-  const [duplicateErrors, setDuplicateErrors] = useState({});
-
-  // Add state for referral ID validation
-  const [referralIdValidating, setReferralIdValidating] = useState(false);
-  const [referralIdError, setReferralIdError] = useState('');
-
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
     transactionId: '',
@@ -76,166 +67,6 @@ const Partners = () => {
   // Function to get auth token
   const getAuthToken = () => {
     return localStorage.getItem('adminToken');
-  };
-
-  // Validation functions
-  const validateEmail = (email) => {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(email);
-  };
-
-  const validateAadhaar = (aadhaar) => {
-    const re = /^\d{12}$/;
-    return re.test(aadhaar);
-  };
-
-  const validatePAN = (pan) => {
-    const re = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-    return re.test(pan);
-  };
-
-  const validateMobile = (mobile) => {
-    const re = /^\d{10}$/;
-    return re.test(mobile);
-  };
-
-  const validateIFSC = (ifsc) => {
-    const re = /^[A-Z]{4}[0-9]{7}$/;
-    return re.test(ifsc);
-  };
-
-  const validateAccountNumber = (accountNumber) => {
-    // Account numbers are typically 9-18 digits
-    const re = /^\d{9,18}$/;
-    return re.test(accountNumber);
-  };
-
-  // Function to check if a field value is already taken
-  const checkFieldDuplicate = async (field, value) => {
-    if (!value || value === editingPartner[field]) return;
-    
-    setCheckingDuplicates(prev => ({ ...prev, [field]: true }));
-    
-    try {
-      const token = getAuthToken();
-      const response = await fetch(`${BASE_URL}/api/partners/check-field-duplicate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ 
-          field, 
-          value, 
-          excludeId: editingPartner.id 
-        })
-      });
-      
-      const data = await response.json();
-      
-      if (!data.unique) {
-        setDuplicateErrors(prev => ({
-          ...prev,
-          [field]: `${field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1')} is already registered with another partner`
-        }));
-      } else {
-        setDuplicateErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[field];
-          return newErrors;
-        });
-      }
-    } catch (err) {
-      console.error('Error checking duplicate:', err);
-    } finally {
-      setCheckingDuplicates(prev => ({ ...prev, [field]: false }));
-    }
-  };
-
-  // Add function to check referral ID uniqueness
-  const checkReferralIdUnique = async (referralId) => {
-    if (!referralId) {
-      setReferralIdError('');
-      return true;
-    }
-    
-    setReferralIdValidating(true);
-    try {
-      const token = getAuthToken();
-      const response = await fetch(`${BASE_URL}/api/partners/check-referral-id-unique`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ 
-          referralId, 
-          partnerId: editingPartner.id 
-        })
-      });
-      
-      const data = await response.json();
-      if (data.success) {
-        setReferralIdError(data.unique ? '' : data.message);
-        return data.unique;
-      }
-    } catch (err) {
-      console.error('Error checking referral ID:', err);
-    } finally {
-      setReferralIdValidating(false);
-    }
-    return false;
-  };
-
-  const validateForm = () => {
-    const errors = {};
-    
-    if (!editingPartner.name || editingPartner.name.trim() === '') {
-      errors.name = 'Name is required';
-    }
-    
-    if (!editingPartner.email || editingPartner.email.trim() === '') {
-      errors.email = 'Email is required';
-    } else if (!validateEmail(editingPartner.email)) {
-      errors.email = 'Please enter a valid email address';
-    }
-    
-    if (!editingPartner.phone || editingPartner.phone.trim() === '') {
-      errors.phone = 'Phone is required';
-    } else if (!validateMobile(editingPartner.phone)) {
-      errors.phone = 'Phone number must be exactly 10 digits';
-    }
-    
-    if (editingPartner.aadhaar && !validateAadhaar(editingPartner.aadhaar)) {
-      errors.aadhaar = 'Aadhaar must be exactly 12 digits';
-    }
-    
-    if (editingPartner.pan && !validatePAN(editingPartner.pan)) {
-      errors.pan = 'PAN must be in the format ABCDE1234F';
-    }
-    
-    if (editingPartner.ifsc && !validateIFSC(editingPartner.ifsc)) {
-      errors.ifsc = 'IFSC must be in the format ABCD0123456';
-    }
-    
-    if (editingPartner.account_number && !validateAccountNumber(editingPartner.account_number)) {
-      errors.account_number = 'Account number must be 9-18 digits';
-    }
-    
-    // Check for duplicate errors
-    Object.keys(duplicateErrors).forEach(field => {
-      if (duplicateErrors[field]) {
-        errors[field] = duplicateErrors[field];
-      }
-    });
-    
-    // Check for referral ID error
-    if (referralIdError) {
-      errors.referral_id = referralIdError;
-    }
-    
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
   };
 
   useEffect(() => {
@@ -457,11 +288,6 @@ const Partners = () => {
     setSelectedColleges(selectedIds);
     setCollegeRanges(ranges);
     
-    // Clear form errors when opening the modal
-    setFormErrors({});
-    setDuplicateErrors({});
-    setReferralIdError('');
-    
     setShowEditModal(true);
   };
 
@@ -536,124 +362,76 @@ const Partners = () => {
       ...editingPartner,
       [name]: value
     });
-    
-    // Clear error for this field when user starts typing
-    if (formErrors[name]) {
-      setFormErrors({
-        ...formErrors,
-        [name]: null
-      });
-    }
-    
-    // Clear duplicate error for this field when user starts typing
-    if (duplicateErrors[name]) {
-      setDuplicateErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
-    }
-    
-    // Clear referral ID error when user starts typing
-    if (name === 'referral_id' && referralIdError) {
-      setReferralIdError('');
-    }
-    
-    // Check for duplicates after user stops typing (debounced)
-    const timeoutId = setTimeout(() => {
-      if (['email', 'phone', 'aadhaar', 'gst', 'pan', 'account_number'].includes(name)) {
-        checkFieldDuplicate(name, value);
-      } else if (name === 'referral_id') {
-        checkReferralIdUnique(value);
-      }
-    }, 500);
-    
-    // Clear previous timeout
-    return () => clearTimeout(timeoutId);
   };
 
-  const updatePartner = async (e) => {
-    e.preventDefault();
+const updatePartner = async (e) => {
+  e.preventDefault();
+  setEditLoading(true);
+  
+  try {
+    const token = getAuthToken();
     
-    // Validate form before submission
-    if (!validateForm()) {
-      return;
-    }
-    
-    setEditLoading(true);
-    
-    try {
-      const token = getAuthToken();
-      
-      // Format the college commissions data
-      const formattedPartnerColleges = selectedColleges.map(collegeId => {
-        const college = colleges.find(c => c.id === collegeId);
-        return {
-          collegeId,
-          collegeName: college?.name || '',
-          commissionRanges: (collegeRanges[collegeId] || []).map(range => {
-            const [min, max] = range.range.split(':');
-            return {
-              min: parseInt(min) || 0,
-              max: max === '∞' ? null : parseInt(max) || null,
-              commission: parseFloat(range.commission) || 0
-            };
-          })
-        };
-      });
-      
-      // Prepare update data
-      const updateData = {
-        ...editingPartner,
-        college_commissions: formattedPartnerColleges
+    // Format the college commissions data
+    const formattedPartnerColleges = selectedColleges.map(collegeId => {
+      const college = colleges.find(c => c.id === collegeId);
+      return {
+        collegeId,
+        collegeName: college?.name || '',
+        commissionRanges: (collegeRanges[collegeId] || []).map(range => {
+          const [min, max] = range.range.split(':');
+          return {
+            min: parseInt(min) || 0,
+            max: max === '∞' ? null : parseInt(max) || null,
+            commission: parseFloat(range.commission) || 0
+          };
+        })
       };
+    });
+    
+    // Prepare update data
+    const updateData = {
+      ...editingPartner,
+      college_commissions: formattedPartnerColleges
+    };
+    
+    // Use the correct endpoint with partner ID
+    const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(updateData)
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      // Update the partners list with the new data
+      setPartners(partners.map(p => 
+        p.id === editingPartner.id ? { 
+          ...editingPartner, 
+          college_commissions: formattedPartnerColleges 
+        } : p
+      ));
       
-      // Use the correct endpoint with partner ID
-      const response = await fetch(`${BASE_URL}/api/partners/${editingPartner.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(updateData)
-      });
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update the partners list with the new data
-        setPartners(partners.map(p => 
-          p.id === editingPartner.id ? { 
-            ...editingPartner, 
-            college_commissions: formattedPartnerColleges 
-          } : p
-        ));
-        
-        // Show success message
-        alert('Partner updated successfully!');
-        setShowEditModal(false);
-      } else {
-        // Display more detailed error message
-        const errorMessage = data.message || 'Failed to update partner';
-        setError(errorMessage);
-        
-        // Handle duplicate fields error specifically
-        if (data.duplicateFields && data.duplicateFields.length > 0) {
-          const duplicateFieldsMessage = data.duplicateFields.join(', ');
-          alert(`Error: The following fields are already registered with another partner: ${duplicateFieldsMessage}`);
-        } else {
-          alert(`Error: ${errorMessage}`);
-        }
-      }
-    } catch (err) {
-      console.error('Update partner error:', err);
-      setError('An error occurred while updating partner');
-      alert('An unexpected error occurred. Please try again.');
-    } finally {
-      setEditLoading(false);
+      // Show success message
+      alert('Partner updated successfully!');
+      setShowEditModal(false);
+    } else {
+      // Display more detailed error message
+      const errorMessage = data.message || 'Failed to update partner';
+      setError(errorMessage);
+      alert(`Error: ${errorMessage}`);
     }
-  };
-
+  } catch (err) {
+    console.error('Update partner error:', err);
+    setError('An error occurred while updating partner');
+    alert('An unexpected error occurred. Please try again.');
+  } finally {
+    setEditLoading(false);
+  }
+};
   // Handle status change
   const handleStatusChange = async (partnerId, newStatus) => {
     setUpdatingStatus(prev => ({ ...prev, [partnerId]: true }));
@@ -1232,10 +1010,24 @@ const Partners = () => {
 
   // Chart components
   const PartnerLineChart = ({ labels, data }) => {
-    const width = 600;
+    const [containerWidth, setContainerWidth] = useState(600);
+    const containerRef = useRef(null);
+    
+    useEffect(() => {
+      const handleResize = () => {
+        if (containerRef.current) {
+          setContainerWidth(containerRef.current.offsetWidth);
+        }
+      };
+      
+      handleResize();
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }, []);
+    
     const height = 200;
     const m = { top: 20, right: 20, bottom: 30, left: 40 };
-    const w = width - m.left - m.right;
+    const w = containerWidth - m.left - m.right;
     const h = height - m.top - m.bottom;
     const maxY = Math.max(1, Math.max(...data.map(v => Number(v) || 0)));
     const x = (i) => (i / (labels.length - 1)) * w;
@@ -1243,8 +1035,8 @@ const Partners = () => {
     const yTicks = 4;
 
     return (
-      <div className="chart-content">
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
+      <div ref={containerRef} className="chart-content w-100">
+        <svg width="100%" height={height} viewBox={`0 0 ${containerWidth} ${height}`} className="svg">
           <g transform={`translate(${m.left},${m.top})`}>
             {[...Array(yTicks + 1)].map((_, i) => {
               const yy = (i / yTicks) * h;
@@ -1280,10 +1072,24 @@ const Partners = () => {
   };
 
   const PartnerBarChart = ({ labels, series }) => {
-    const width = 600;
+    const [containerWidth, setContainerWidth] = useState(600);
+    const containerRef = useRef(null);
+    
+    useEffect(() => {
+      const handleResize = () => {
+        if (containerRef.current) {
+          setContainerWidth(containerRef.current.offsetWidth);
+        }
+      };
+      
+      handleResize();
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }, []);
+    
     const height = 220;
     const marg = { top: 10, right: 20, bottom: 30, left: 40 };
-    const w = width - marg.left - marg.right;
+    const w = containerWidth - marg.left - marg.right;
     const h = height - marg.top - marg.bottom;
     const maxY = Math.max(1, Math.max(...series.flatMap(s => s.values.map(v => Number(v) || 0))));
     const groupWidth = w / labels.length;
@@ -1294,8 +1100,8 @@ const Partners = () => {
     const yTicks = 4;
 
     return (
-      <div className="chart-content">
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
+      <div ref={containerRef} className="chart-content w-100">
+        <svg width="100%" height={height} viewBox={`0 0 ${containerWidth} ${height}`} className="svg">
           <g transform={`translate(${marg.left},${marg.top})`}>
             {[...Array(yTicks + 1)].map((_, i) => {
               const yy = (i / yTicks) * h;
@@ -1357,6 +1163,52 @@ const Partners = () => {
 
   return (
     <Container fluid className="p-3 p-md-4">
+      <style jsx>{`
+        .table-responsive {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        
+        .text-truncate-custom {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          max-width: 200px;
+        }
+        
+        @media (max-width: 768px) {
+          .text-truncate-custom {
+            max-width: 120px;
+          }
+        }
+        
+        .chart-container {
+          width: 100%;
+          overflow-x: auto;
+        }
+        
+        .action-buttons {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.25rem;
+        }
+        
+        .action-buttons .btn {
+          font-size: 0.75rem;
+          padding: 0.25rem 0.5rem;
+        }
+        
+        .modal-dialog {
+          max-width: 95vw;
+        }
+        
+        @media (min-width: 992px) {
+          .modal-xl {
+            max-width: 90vw;
+          }
+        }
+      `}</style>
+      
       <Row className="mb-4">
         <Col>
           <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
@@ -1387,28 +1239,37 @@ const Partners = () => {
                 <Card>
                   <Card.Body className="p-0">
                     <div className="table-responsive">
-                      <Table striped bordered hover className="mb-0">
+                      <Table striped bordered hover className="mb-0 table-layout-fixed">
                         <thead>
                           <tr>
-                            <th>ID</th>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Phone</th>
-                            <th>Referral ID</th>
-                            <th>Status</th>
-                            <th>Registered At</th>
-                            <th>Actions</th>
+                            <th className="col-id">ID</th>
+                            <th className="col-name">Name</th>
+                            <th className="col-email">Email</th>
+                            <th className="col-phone">Phone</th>
+                            <th className="col-referral">Referral ID</th>
+                            <th className="col-status">Status</th>
+                            <th className="col-date">Registered At</th>
+                            <th className="col-actions">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
                           {partners.map((partner) => (
                             <tr key={partner.id}>
-                              <td>{partner.id}</td>
-                              <td>{partner.name}</td>
-                              <td>{partner.email}</td>
-                              <td>{partner.phone}</td>
-                              <td>{partner.referral_id}</td>
-                              <td>
+                              <td className="col-id">{partner.id}</td>
+                              <td className="col-name">{partner.name}</td>
+                              <td className="col-email">
+                                <OverlayTrigger
+                                  placement="top"
+                                  overlay={<Tooltip id={`email-tooltip-${partner.id}`}>{partner.email}</Tooltip>}
+                                >
+                                  <div className="text-truncate-custom" title={partner.email}>
+                                    {partner.email}
+                                  </div>
+                                </OverlayTrigger>
+                              </td>
+                              <td className="col-phone">{partner.phone}</td>
+                              <td className="col-referral">{partner.referral_id}</td>
+                              <td className="col-status">
                                 {updatingStatus[partner.id] ? (
                                   <Spinner animation="border" size="sm" />
                                 ) : (
@@ -1416,7 +1277,7 @@ const Partners = () => {
                                     size="sm"
                                     value={partner.status || 'Active'}
                                     onChange={(e) => handleStatusChange(partner.id, e.target.value)}
-                                    style={{ width: '100px' }}
+                                    className="status-select"
                                   >
                                     <option value="Active">Active</option>
                                     <option value="Hold">Hold</option>
@@ -1424,9 +1285,9 @@ const Partners = () => {
                                   </Form.Select>
                                 )}
                               </td>
-                              <td>{new Date(partner.created_at).toLocaleDateString()}</td>
-                              <td>
-                                <div className="d-flex gap-1 flex-wrap">
+                              <td className="col-date">{new Date(partner.created_at).toLocaleDateString()}</td>
+                              <td className="col-actions">
+                                <div className="action-buttons">
                                   <Button 
                                     variant="outline-info" 
                                     size="sm"
@@ -1462,41 +1323,41 @@ const Partners = () => {
               <Card className="shadow-sm">
                 <Card.Body className="p-0">
                   <div className="table-responsive">
-                    <Table striped bordered hover className="payment-table mb-0">
+                    <Table striped bordered hover className="payment-table mb-0 table-layout-fixed">
                       <thead className="table-light">
                         <tr>
-                          <th>Transaction ID</th>
-                          <th>Partner</th>
-                          <th>Partner Email</th>
-                          <th>Partner Ref ID</th>
-                          <th>Month</th>
-                          <th>Method</th>
-                          <th className="text-end">Total Amount</th>
-                          <th className="text-end">Paid Amount</th>
-                          <th>Status</th>
-                          <th>Date</th>
-                          <th>Actions</th>
+                          <th className="col-transaction">Transaction ID</th>
+                          <th className="col-partner">Partner</th>
+                          <th className="col-email">Partner Email</th>
+                          <th className="col-referral">Partner Ref ID</th>
+                          <th className="col-month">Month</th>
+                          <th className="col-method">Method</th>
+                          <th className="col-amount text-end">Total Amount</th>
+                          <th className="col-paid text-end">Paid Amount</th>
+                          <th className="col-status">Status</th>
+                          <th className="col-date">Date</th>
+                          <th className="col-actions">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {payments.map((payment) => (
                           <tr key={payment.id}>
-                            <td className="text-truncate" style={{ maxWidth: '120px' }}>{payment.transaction_id}</td>
-                            <td>{payment.partner_name || 'N/A'}</td>
-                            <td className="text-truncate" style={{ maxWidth: '180px' }}>{payment.partner_email || 'N/A'}</td>
-                            <td>{payment.partner_referral_id || 'N/A'}</td>
-                            <td>{payment.month}</td>
-                            <td>{payment.method}</td>
-                            <td className="text-end">₹{payment.amount}</td>
-                            <td className="text-end">₹{payment.paid_amount}</td>
-                            <td>
+                            <td className="col-transaction text-truncate-custom">{payment.transaction_id}</td>
+                            <td className="col-partner">{payment.partner_name || 'N/A'}</td>
+                            <td className="col-email text-truncate-custom">{payment.partner_email || 'N/A'}</td>
+                            <td className="col-referral">{payment.partner_referral_id || 'N/A'}</td>
+                            <td className="col-month">{payment.month}</td>
+                            <td className="col-method">{payment.method}</td>
+                            <td className="col-amount text-end">₹{payment.amount}</td>
+                            <td className="col-paid text-end">₹{payment.paid_amount}</td>
+                            <td className="col-status">
                               <span className={`badge ${payment.status === 'Completed' ? 'bg-success' : payment.status === 'Pending' ? 'bg-warning' : 'bg-danger'}`}>
                                 {payment.status}
                               </span>
                             </td>
-                            <td>{new Date(payment.date).toLocaleDateString()}</td>
-                            <td>
-                              <div className="d-flex gap-1">
+                            <td className="col-date">{new Date(payment.date).toLocaleDateString()}</td>
+                            <td className="col-actions">
+                              <div className="action-buttons">
                                 <Button 
                                   variant="outline-primary" 
                                   size="sm"
@@ -1629,11 +1490,7 @@ const Partners = () => {
                         value={editingPartner.name || ''}
                         onChange={handleInputChange}
                         required
-                        isInvalid={!!formErrors.name}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.name}
-                      </Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
@@ -1645,15 +1502,7 @@ const Partners = () => {
                         value={editingPartner.email || ''}
                         onChange={handleInputChange}
                         required
-                        isInvalid={!!formErrors.email || !!duplicateErrors.email}
-                        readOnly
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.email || duplicateErrors.email}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.email && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                 </Row>
@@ -1668,14 +1517,7 @@ const Partners = () => {
                         value={editingPartner.phone || ''}
                         onChange={handleInputChange}
                         required
-                        isInvalid={!!formErrors.phone || !!duplicateErrors.phone}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.phone || duplicateErrors.phone}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.phone && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                   <Col md={6}>
@@ -1687,20 +1529,14 @@ const Partners = () => {
                         value={editingPartner.referral_id || ''}
                         onChange={handleInputChange}
                         required
-                        isInvalid={!!formErrors.referral_id || !!duplicateErrors.referralId || !!referralIdError}
+                        readOnly
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.referral_id || duplicateErrors.referralId || referralIdError}
-                      </Form.Control.Feedback>
-                      {(checkingDuplicates.referralId || referralIdValidating) && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                 </Row>
                 
                 <Row className="mb-3">
-                  <Col md={12}>
+                  <Col md={6}>
                     <Form.Group className="mb-3">
                       <Form.Label>Address</Form.Label>
                       <Form.Control
@@ -1711,9 +1547,56 @@ const Partners = () => {
                       />
                     </Form.Group>
                   </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>City</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="city"
+                        value={editingPartner.city || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
                 </Row>
                 
                 <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>State</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="state"
+                        value={editingPartner.state || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Country</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="country"
+                        value={editingPartner.country || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Zip Code</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="zip_code"
+                        value={editingPartner.zip_code || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
                       <Form.Label>Status</Form.Label>
@@ -1745,17 +1628,7 @@ const Partners = () => {
                       />
                     </Form.Group>
                   </Col>
-                  <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Company Type</Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="company_type"
-                        value={editingPartner.company_type || ''}
-                        onChange={handleInputChange}
-                      />
-                    </Form.Group>
-                  </Col>
+
                 </Row>
                 
                 <Row className="mb-3">
@@ -1767,14 +1640,7 @@ const Partners = () => {
                         name="gst"
                         value={editingPartner.gst || ''}
                         onChange={handleInputChange}
-                        isInvalid={!!formErrors.gst || !!duplicateErrors.gst}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.gst || duplicateErrors.gst}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.gst && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                   <Col md={6}>
@@ -1785,14 +1651,7 @@ const Partners = () => {
                         name="aadhaar"
                         value={editingPartner.aadhaar || ''}
                         onChange={handleInputChange}
-                        isInvalid={!!formErrors.aadhaar || !!duplicateErrors.aadhaar}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.aadhaar || duplicateErrors.aadhaar}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.aadhaar && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                 </Row>
@@ -1806,21 +1665,42 @@ const Partners = () => {
                         name="pan"
                         value={editingPartner.pan || ''}
                         onChange={handleInputChange}
-                        isInvalid={!!formErrors.pan || !!duplicateErrors.pan}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.pan || duplicateErrors.pan}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.pan && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
+                    </Form.Group>
+                  </Col>
+
+                </Row>
+                
+
+              </Tab>
+              
+              {/* Contact Details Tab */}
+              <Tab eventKey="contact" title="Contact Details">
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Contact Person</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="contact_person"
+                        value={editingPartner.contact_person || ''}
+                        onChange={handleInputChange}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Contact Mobile</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="contact_mobile"
+                        value={editingPartner.contact_mobile || ''}
+                        onChange={handleInputChange}
+                      />
                     </Form.Group>
                   </Col>
                 </Row>
-              </Tab>
-              
-              {/* Contact Details Tab - Removed Contact Person and Contact Mobile */}
-              <Tab eventKey="contact" title="Office Details">
+                
                 <Row className="mb-3">
                   <Col md={6}>
                     <Form.Group className="mb-3">
@@ -1869,14 +1749,7 @@ const Partners = () => {
                         name="account_number"
                         value={editingPartner.account_number || ''}
                         onChange={handleInputChange}
-                        isInvalid={!!formErrors.account_number || !!duplicateErrors.account_number}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.account_number || duplicateErrors.account_number}
-                      </Form.Control.Feedback>
-                      {checkingDuplicates.account_number && (
-                        <Form.Text className="text-info ms-2">Checking...</Form.Text>
-                      )}
                     </Form.Group>
                   </Col>
                 </Row>
@@ -1890,11 +1763,7 @@ const Partners = () => {
                         name="ifsc"
                         value={editingPartner.ifsc || ''}
                         onChange={handleInputChange}
-                        isInvalid={!!formErrors.ifsc}
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formErrors.ifsc}
-                      </Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
@@ -2330,23 +2199,27 @@ const Partners = () => {
                   <div className="charts-spacing">
                     <div className="chart-panel">
                       <div className="chart-title">Student Growth</div>
-                      <PartnerLineChart 
-                        labels={computePartnerMetrics().months} 
-                        data={computePartnerMetrics().usersTrend} 
-                      />
+                      <div className="chart-container">
+                        <PartnerLineChart 
+                          labels={computePartnerMetrics().months} 
+                          data={computePartnerMetrics().usersTrend} 
+                        />
+                      </div>
                     </div>
                     <div className="chart-gap" />
                     <div className="chart-panel">
                       <div className="chart-title">Revenue & Commission</div>
-                      <PartnerBarChart 
-                        labels={computePartnerMetrics().months} 
-                        series={[
-                          { label: "Revenue", values: computePartnerMetrics().revenuePerMonth, color: "#86efac" },
-                          { label: "Total Commission", values: computePartnerMetrics().totalCommissionPerMonth, color: "#6366f1" },
-                          { label: "Paid Amount", values: computePartnerMetrics().paidPerMonth, color: "#22c55e" },
-                          { label: "Balance Amount", values: computePartnerMetrics().balancePerMonth, color: "#f59e42" }
-                        ]} 
-                      />
+                      <div className="chart-container">
+                        <PartnerBarChart 
+                          labels={computePartnerMetrics().months} 
+                          series={[
+                            { label: "Revenue", values: computePartnerMetrics().revenuePerMonth, color: "#86efac" },
+                            { label: "Total Commission", values: computePartnerMetrics().totalCommissionPerMonth, color: "#6366f1" },
+                            { label: "Paid Amount", values: computePartnerMetrics().paidPerMonth, color: "#22c55e" },
+                            { label: "Balance Amount", values: computePartnerMetrics().balancePerMonth, color: "#f59e42" }
+                          ]} 
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2439,6 +2312,22 @@ const Partners = () => {
                             <td>{viewingPartner?.address || 'N/A'}</td>
                           </tr>
                           <tr>
+                            <td><strong>City</strong></td>
+                            <td>{viewingPartner?.city || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>State</strong></td>
+                            <td>{viewingPartner?.state || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Country</strong></td>
+                            <td>{viewingPartner?.country || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Zip Code</strong></td>
+                            <td>{viewingPartner?.zip_code || 'N/A'}</td>
+                          </tr>
+                          <tr>
                             <td><strong>Referral ID</strong></td>
                             <td>{viewingPartner?.referral_id || 'N/A'}</td>
                           </tr>
@@ -2468,6 +2357,7 @@ const Partners = () => {
                             <td><strong>PAN</strong></td>
                             <td>{viewingPartner?.pan || 'N/A'}</td>
                           </tr>
+
                           <tr>
                             <td><strong>Bank Name</strong></td>
                             <td>{viewingPartner?.bank_name || 'N/A'}</td>
@@ -2485,6 +2375,14 @@ const Partners = () => {
                             <td>{viewingPartner?.branch || 'N/A'}</td>
                           </tr>
                           <tr>
+                            <td><strong>Contact Person</strong></td>
+                            <td>{viewingPartner?.contact_person || 'N/A'}</td>
+                          </tr>
+                          <tr>
+                            <td><strong>Contact Mobile</strong></td>
+                            <td>{viewingPartner?.contact_mobile || 'N/A'}</td>
+                          </tr>
+                          <tr>
                             <td><strong>Registered Office</strong></td>
                             <td>{viewingPartner?.registered_office || 'N/A'}</td>
                           </tr>
@@ -2492,6 +2390,7 @@ const Partners = () => {
                             <td><strong>Branch Office</strong></td>
                             <td>{viewingPartner?.branch_office || 'N/A'}</td>
                           </tr>
+
                           <tr>
                             <td><strong>Status</strong></td>
                             <td>{getStatusBadge(viewingPartner?.status)}</td>

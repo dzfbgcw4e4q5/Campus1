@@ -195,7 +195,14 @@ const handleSocialClick = (platform) => {
         {/* Footer Bottom */}
         <div className="f-footer-bottom">
               <div className="f-footer-left">
-                <p>Designed and Developed by CYE Technology PVT LTD <img src='/index/cye_logo.png' alt='logo.png' className="f-footer-logo-img"/></p>
+                <p>Designed and Developed by CYE Technology PVT LTD <img src='/index/cye_logo.png' alt='logo.png' className="f-footer-logo-img" 
+                style={{
+                      height: '40px',
+                      width: 'auto',
+                      marginLeft: '8px',
+                      verticalAlign: 'middle',
+                      filter: 'brightness(1.2)'
+                }}/></p>
               </div>
               <div className="f-footer-right">
                 <p>&copy; 2025 EDTESC. All Rights Reserved.</p>

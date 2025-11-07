@@ -247,45 +247,7 @@ const PaymentHistory = () => {
       </div>
 
       <div className="payments-footer">
-        <button
-          className="export-btn"
-          onClick={() => {
-            const headers = [
-              "Payment ID",
-              "Account Name",
-              "Partner Name",
-              "Partner Email",
-              "Month",
-              "Method",
-              "Amount",
-              "Status",
-              "Date",
-            ];
-            const rows = filtered.map((p) => [
-              p.id,
-              p.accountName,
-              p.partnerName,
-              p.partnerEmail,
-              p.month,
-              p.method,
-              p.amount,
-              p.status,
-              new Date(p.date).toISOString(),
-            ]);
-            const csv = [headers, ...rows]
-              .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
-              .join("\n");
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "payment-history.csv";
-            a.click();
-            URL.revokeObjectURL(url);
-          }}
-        >
-          ⬇️ Export CSV
-        </button>
+
       </div>
     </div>
   );

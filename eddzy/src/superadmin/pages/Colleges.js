@@ -9,10 +9,10 @@ import { BASE_URL } from "../../config";
 // Phone number validation function - exactly 10 digits
 const validatePhoneNumber = (phone) => {
   if (!phone) return false;
-  
+ 
   // Remove all non-digit characters
   const cleaned = phone.replace(/\D/g, '');
-  
+ 
   // Check if the cleaned number has exactly 10 digits
   return cleaned.length === 10;
 };
@@ -20,7 +20,7 @@ const validatePhoneNumber = (phone) => {
 // Email validation function
 const validateEmail = (email) => {
   if (!email) return false;
-  
+ 
   // Regular expression for email validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
@@ -43,7 +43,6 @@ const College = ({ setCollegesListForParent }) => {
     university_name: "",
     course: "",
     course_name: "",
-    education_level: "undergraduate",
     colg_id: "",
     specialization: "",
     contact_no: "",
@@ -91,11 +90,6 @@ const College = ({ setCollegesListForParent }) => {
     try {
       const response = await fetch(`${BASE_URL}/api/admin/programs`);
       const data = await response.json();
-      console.log('Fetched programs:', data);
-      // Log education levels to see what values we're getting
-      data.forEach(program => {
-        console.log(`Program ID: ${program.id}, Education Level: "${program.education_level}"`);
-      });
       setPrograms(data);
       if (setCollegesListForParent) {
         setCollegesListForParent(data);
@@ -159,44 +153,44 @@ const College = ({ setCollegesListForParent }) => {
   const validate = () => {
     // All fields are now required
     const req = [
-      'university_name', 'course', 'course_name', 'education_level', 'colg_id', 'specialization', 
-      'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit', 
-      'schedule_type', 'mode_of_program', 'price_amount', 'price_period', 
+      'university_name', 'course', 'course_name', 'colg_id', 'specialization',
+      'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit',
+      'schedule_type', 'mode_of_program', 'price_amount', 'price_period',
       'currency', 'eligibility', 'language', 'deadline', 'description', 'status'
     ];
-    
+   
     const newErrors = {};
-    req.forEach((k) => { 
-      if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required'; 
+    req.forEach((k) => {
+      if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required';
     });
-    
+   
     if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
-    
+   
     // Email validation
     if (formData.email && !validateEmail(formData.email)) {
       newErrors.email = 'Invalid email format';
     }
-    
+   
     // Phone number validation
     if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
       newErrors.contact_no = 'Phone number must be exactly 10 digits';
     }
-    
+   
     if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
       newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
     }
-    
+   
     // Check for duplicate College ID only when creating a new program
     if (!isEditing && formData.colg_id) {
-      const isDuplicate = programs.some(program => 
+      const isDuplicate = programs.some(program =>
         program.colg_id === formData.colg_id
       );
-      
+     
       if (isDuplicate) {
         newErrors.colg_id = 'College ID already exists';
       }
     }
-    
+   
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -263,28 +257,23 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const handleEdit = (program) => {
-    console.log('Editing program:', program);
-    console.log('Education level from DB:', program.education_level);
-    
-    // Create a new form data object with the program data
-    const updatedFormData = {
+    setFormData({
       id: program.id,
-      university_name: program.university_name || "",
-      course: program.course || "",
-      course_name: program.course_name || "",
-      education_level: program.education_level || "undergraduate", // Ensure we get the correct value
+      university_name: program.university_name,
+      course: program.course,
+      course_name: program.course_name,
       colg_id: program.colg_id || "",
       specialization: program.specialization || "",
-      contact_no: program.contact_no || "",
-      whatsapp_no: program.whatsapp_no || "",
+      contact_no: program.contact_no,
+      whatsapp_no: program.whatsapp_no,
       email: program.email || "",
-      duration_value: program.duration_value || "",
-      duration_unit: program.duration_unit || "months",
-      schedule_type: program.schedule_type || "weekdays",
-      mode_of_program: program.mode_of_program || "offline",
-      price_amount: program.price_amount || "",
-      price_period: program.price_period || "per_year",
-      currency: program.currency || "INR",
+      duration_value: program.duration_value,
+      duration_unit: program.duration_unit,
+      schedule_type: program.schedule_type,
+      mode_of_program: program.mode_of_program,
+      price_amount: program.price_amount,
+      price_period: program.price_period,
+      currency: program.currency,
       course_image: null,
       university_logo: null,
       course_image_url: program.course_image || null,
@@ -294,16 +283,9 @@ const College = ({ setCollegesListForParent }) => {
       deadline: program.deadline || "",
       description: program.description || "",
       status: program.status || "Active"
-    };
-    
-    console.log('Form data after setting:', updatedFormData);
-    
-    // Set the form data
-    setFormData(updatedFormData);
+    });
     setIsEditing(true);
     setColgIdMode(program.colg_id ? "select" : "create");
-    
-    // Open the modal after setting the form data
     setShowModal(true);
   };
 
@@ -501,14 +483,20 @@ const College = ({ setCollegesListForParent }) => {
     );
   }, [uniqueColleges, searchQuery]);
 
+  // FIXED: Modified uniqueCourses to show all courses when in Courses tab
   const uniqueCourses = useMemo(() => {
-    const list = programs.filter(p =>
-      (!selectedUniversity || p.university_name === selectedUniversity) &&
-      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
-    );
+    // When in Courses tab, show all courses without filtering by university/college
+    const list = activeTab === "courses"
+      ? programs
+      : programs.filter(p =>
+          (!selectedUniversity || p.university_name === selectedUniversity) &&
+          (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+        );
+   
     const map = new Map();
     list.forEach(p => {
-      const key = p.course;
+      // Create a unique key that includes university to prevent merging
+      const key = `${p.course}||${p.university_name}`;
       if (!map.has(key)) {
         map.set(key, {
           course: p.course,
@@ -525,8 +513,10 @@ const College = ({ setCollegesListForParent }) => {
       entry.specs.add(p.specialization || 'General');
       entry.specCount = entry.specs.size;
     });
-    return Array.from(map.values()).sort((a, b) => a.course.localeCompare(b.course));
-  }, [programs, selectedUniversity, selectedColgId]);
+   
+    return Array.from(map.values())
+      .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
+  }, [programs, selectedUniversity, selectedColgId, activeTab]);
 
   const uniqueCoursesFiltered = useMemo(() => {
     const q = searchQuery.toLowerCase();
@@ -582,37 +572,37 @@ const College = ({ setCollegesListForParent }) => {
 
   const renderPagination = (totalItems) => {
     const totalPages = Math.ceil(totalItems / itemsPerPage);
-    
+   
     if (totalPages <= 1) return null;
-    
+   
     return (
       <Pagination className="justify-content-center mt-3">
-        <Pagination.First 
-          onClick={() => setCurrentPage(1)} 
-          disabled={currentPage === 1} 
+        <Pagination.First
+          onClick={() => setCurrentPage(1)}
+          disabled={currentPage === 1}
         />
-        <Pagination.Prev 
-          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
-          disabled={currentPage === 1} 
+        <Pagination.Prev
+          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+          disabled={currentPage === 1}
         />
-        
+       
         {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-          <Pagination.Item 
-            key={page} 
-            active={page === currentPage} 
+          <Pagination.Item
+            key={page}
+            active={page === currentPage}
             onClick={() => setCurrentPage(page)}
           >
             {page}
           </Pagination.Item>
         ))}
-        
-        <Pagination.Next 
-          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
-          disabled={currentPage === totalPages} 
+       
+        <Pagination.Next
+          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+          disabled={currentPage === totalPages}
         />
-        <Pagination.Last 
-          onClick={() => setCurrentPage(totalPages)} 
-          disabled={currentPage === totalPages} 
+        <Pagination.Last
+          onClick={() => setCurrentPage(totalPages)}
+          disabled={currentPage === totalPages}
         />
       </Pagination>
     );
@@ -695,27 +685,9 @@ const College = ({ setCollegesListForParent }) => {
                 </Form.Group>
               </Col>
               <Col md={4}>
-                <Form.Group controlId="education_level">
-                  <Form.Label>Education Level <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="education_level"
-                    value={formData.education_level || "undergraduate"} // Default to "undergraduate" if empty
-                    onChange={handleChange}
-                    isInvalid={!!errors.education_level}
-                    required
-                  >
-                    <option value="">Select Education Level</option>
-                    <option value="undergraduate">Undergraduate</option>
-                    <option value="postgraduate">Postgraduate</option>
-                    <option value="diploma">Diploma</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.education_level}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
                 <Form.Group controlId="colg_id">
                   <Form.Label>College Id <span className="text-danger">*</span></Form.Label>
-                  
+                 
                   {/* Show radio buttons only when not editing */}
                   {!isEditing && (
                     <div className="mb-2">
@@ -741,7 +713,7 @@ const College = ({ setCollegesListForParent }) => {
                       />
                     </div>
                   )}
-                  
+                 
                   {/* Show College ID value when editing */}
                   {isEditing ? (
                     <Form.Control
@@ -781,7 +753,7 @@ const College = ({ setCollegesListForParent }) => {
                       )}
                     </>
                   )}
-                  
+                 
                   <Form.Control.Feedback type="invalid">{errors.colg_id}</Form.Control.Feedback>
                   {errors.colg_id === 'College ID already exists' && (
                     <div className="text-danger mt-1">
@@ -790,9 +762,7 @@ const College = ({ setCollegesListForParent }) => {
                   )}
                 </Form.Group>
               </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={12}>
+              <Col md={4}>
                 <Form.Group controlId="specialization">
                   <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
                   <Form.Control
@@ -887,7 +857,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="contact_no"
                     value={formData.contact_no}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.contact_no}
                     required
                   />
@@ -906,7 +876,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="whatsapp_no"
                     value={formData.whatsapp_no}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.whatsapp_no}
                     required
                   />
@@ -925,7 +895,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique}
+                    onBlur={handleBlurUnique} // <-- added
                     isInvalid={!!errors.email}
                     required
                   />

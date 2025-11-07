@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
@@ -212,12 +212,12 @@ const SessionManager = ({ children }) => {
     };
 
     // Periodic session check every 1 minute
-    const intervalId = setInterval(checkSession,5000);
+    const intervalId = setInterval(checkSession, 5000);
 
     checkSession();
 
     return () => {
-      window.removeEventListener('sessionExpired ', handleSessionExpired);
+      window.removeEventListener('sessionExpired', handleSessionExpired);
       clearInterval(intervalId);
     };
   }, [navigate]);
@@ -282,6 +282,70 @@ const SessionManager = ({ children }) => {
   );
 };
 
+// Partner Session Manager Component for Auto-Logout
+const PartnerSessionManager = ({ children }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const checkPartnerStatus = async () => {
+      const token = localStorage.getItem('partnerToken');
+      if (!token) return;
+
+      try {
+        const response = await fetch(`${BASE_URL}/api/partners/status`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Partner status response:', data);
+          
+          if (data.success) {
+            // Check if partner is in Hold or Blocked status
+            if (data.status === 'Hold' || data.status === 'Blocked') {
+              console.log('Auto-logout: Partner status is', data.status);
+              handlePartnerLogout();
+            }
+          } else {
+            console.log('Status check failed:', data.message);
+            handlePartnerLogout();
+          }
+        } else {
+          console.log('Status check response not ok:', response.status);
+          handlePartnerLogout();
+        }
+      } catch (err) {
+        console.error('Error checking partner status:', err);
+        handlePartnerLogout();
+      }
+    };
+
+    const handlePartnerLogout = () => {
+      console.log('Logging out partner');
+      localStorage.removeItem('partnerToken');
+      localStorage.removeItem('partnerData');
+      localStorage.removeItem('isLoggedIn');
+      navigate('/partner/login');
+    };
+
+    // Check status immediately
+    checkPartnerStatus();
+    
+    // Set up interval to check status every 5 seconds
+    const intervalId = setInterval(checkPartnerStatus, 5000);
+    
+    // Clean up interval on component unmount
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [navigate, location.pathname]);
+
+  return <>{children}</>;
+};
+
 // App content component
 const AppContent = () => {
   return (
@@ -315,12 +379,36 @@ const AppContent = () => {
           <Route path="register" element={<PartnerRegisterRoute />} />
           {/* Protected routes - require authentication */}
           <Route element={<PartnerProtected><PartnerLayout /></PartnerProtected>} >
-            <Route path="dashboard" element={<PartnerDashboard />} />
-            <Route path="administration" element={<AdministrationDetails />} />
-            <Route path="users" element={<PartnerUsers />} />
-            <Route path="payment-history" element={<PaymentHistory />} />
-            <Route path="contact" element={<Contact />} />
-            <Route path="notifications" element={<PartnerNotifications />} />
+            <Route path="dashboard" element={
+              <PartnerSessionManager>
+                <PartnerDashboard />
+              </PartnerSessionManager>
+            } />
+            <Route path="administration" element={
+              <PartnerSessionManager>
+                <AdministrationDetails />
+              </PartnerSessionManager>
+            } />
+            <Route path="users" element={
+              <PartnerSessionManager>
+                <PartnerUsers />
+              </PartnerSessionManager>
+            } />
+            <Route path="payment-history" element={
+              <PartnerSessionManager>
+                <PaymentHistory />
+              </PartnerSessionManager>
+            } />
+            <Route path="contact" element={
+              <PartnerSessionManager>
+                <Contact />
+              </PartnerSessionManager>
+            } />
+            <Route path="notifications" element={
+              <PartnerSessionManager>
+                <PartnerNotifications />
+              </PartnerSessionManager>
+            } />
           </Route>
         </Route>
 

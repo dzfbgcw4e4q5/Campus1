@@ -184,9 +184,9 @@ const Users = () => {
                     <td>{u.email}</td>
                     <td>{u.university || 'N/A'}</td>
                     <td>{u.course || 'N/A'}</td>
-                    <td>${Number(u.amount)?.toLocaleString() || '0'}</td>
+                    <td>₹{Number(u.amount)?.toLocaleString() || '0'}</td>
                     <td>{renderCommissionRate(u)}</td>
-                    <td>${Number(u.partnerAmount)?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0'}</td>
+                    <td>₹{Number(u.partnerAmount)?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0'}</td>
                     <td>{u.date_joined ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(u.date_joined)) : 'N/A'}</td>
                   </tr>
                 ))
@@ -195,9 +195,9 @@ const Users = () => {
             <tfoot>
               <tr>
                 <td colSpan={5}><strong>Total</strong></td>
-                <td><strong>${totals.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+                <td><strong>₹{totals.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 <td></td>
-                <td><strong>${totals.totalPartnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+                <td><strong>₹{totals.totalPartnerAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 <td></td>
               </tr>
             </tfoot>

@@ -474,12 +474,12 @@ const Payment = () => {
         <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg); font-size: 100px; color: rgba(0, 0, 0, 0.05); font-weight: 700; z-index: 0; pointer-events: none;">PAID</div>
         <div style="background: linear-gradient(135deg, #1a56db, #2563eb); color: white; padding: 30px; text-align: center; position: relative;">
           <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
-            <div style="font-size: 36px; margin-right: 10px;">💳</div>
+            <div style="font-size: 30px; margin-right: 10px;">💳</div>
             <div style="font-size: 28px; font-weight: 700; letter-spacing: 1px;">Campus1</div>
           </div>
           <div style="margin-top: 10px;">
-            <h1 style="margin: 0 0 5px 0; font-size: 24px; font-weight: 700; letter-spacing: 1px;">PAYMENT RECEIPT</h1>
-            <p style="margin: 0; font-size: 16px; opacity: 0.9;">Thank you for your payment</p>
+            <h1 style="margin: 0 0 5px 0; font-size: 22px; font-weight: 700; letter-spacing: 1px;">PAYMENT RECEIPT</h1>
+            <p style="margin: 0; font-size: 14px; opacity: 0.9;">Thank you for your payment</p>
           </div>
         </div>
         
@@ -554,19 +554,13 @@ const Payment = () => {
           </div>
           
           <div style="padding: 25px; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-radius: 8px; text-align: center; margin-bottom: 30px;">
-            <div style="font-size: 32px; font-weight: 700; color: #0f9d58; margin-bottom: 15px;">${receipt.currency} ${receipt.amount}</div>
-            <div style="display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-bottom: 15px; background-color: #e6f4ea; color: #0f9d58;">${receipt.status.toUpperCase()}</div>
+            <div style="font-size: 28px; font-weight: 700; color: #0f9d58; margin-bottom: 15px;">${receipt.currency} ${receipt.amount}</div>
+            <div style="display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 15px; background-color: #e6f4ea; color: #0f9d58;">${receipt.status.toUpperCase()}</div>
             <div style="font-size: 14px; color: #4b5563; margin-bottom: 10px;">Payment Method: ${receipt.payment_method || 'Online Payment'}</div>
-            <div style="font-size: 14px; color: #6b7280; margin-bottom: 20px;">Transaction ID: ${receipt.razorpay_payment_id || 'N/A'}</div>
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100px; height: 100px; background-color: #f3f4f6; border-radius: 8px; margin: 0 auto;">
-              <div style="font-size: 48px; color: #9ca3af; margin-bottom: 5px;">📱</div>
-              <div style="font-size: 10px; color: #6b7280; text-align: center;">QR Code for Verification</div>
-            </div>
           </div>
           
           <div style="text-align: center; padding: 20px; font-size: 12px; color: #6b7280; border-top: 1px solid #e5e7eb;">
             <p style="margin-bottom: 5px;">This is a computer-generated receipt and does not require a signature.</p>
-            <p style="margin-bottom: 5px;">For any queries, please contact our support team.</p>
             <p style="margin-bottom: 0;">© ${new Date().getFullYear()} Campus1 Educational Services. All rights reserved.</p>
           </div>
         </div>

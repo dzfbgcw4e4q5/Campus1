@@ -15,7 +15,6 @@ const fileUpload = require('express-fileupload');
 const path = require('path');
 const fs = require('fs');
 const dashboardRoutes = require('./routes/dashboard');
-const contentRouter = require('./routes/content');
 const contentRoutes = require('./routes/content');
 const jwt = require('jsonwebtoken');
 const examPapersRoutes = require('./routes/examPapers');
@@ -124,7 +123,6 @@ dbInit.query(createDbSql, (err) => {
       app.use('/api', paymentsRoutes(db, authenticateToken)); // Pass auth middleware
       app.use('/api', institueDetailsRoutes(db));
       app.use('/api', notificationsRoutes(db));
-      app.use('/api', contentRouter(db));
       app.use('/api/content', contentRoutes(db));
       app.use('/api/dashboard', dashboardRoutes(db));
       app.use('/api/exam-papers', examPapersRoutes(db));
