@@ -343,7 +343,7 @@ function Dashboard() {
                           </span>
                         </div>
                         <div className="notification-chevron">
-                          <i className="fa-solid fa-circle-chevron-right"></i>
+                          {/* <i className="fa-solid fa-circle-chevron-right"></i> */}
                         </div>
                       </li>
                     ))

@@ -25,6 +25,7 @@ function Programs() {
     filledSeats: "",
     subjects: [],
     applicationEndDate: "",
+    educationLevel: "Undergraduate", // New field
   });
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +49,7 @@ function Programs() {
     filledSeats: "",
     subjects: [],
     applicationEndDate: "",
+    educationLevel: "Undergraduate", // New field
   });
   const [editImageFile, setEditImageFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -55,7 +57,7 @@ function Programs() {
   const [newSubject, setNewSubject] = useState('');
   const [editNewSubject, setEditNewSubject] = useState('');
 
-  // Content management states
+  // Content management states (unchanged)
   const [showContentModal, setShowContentModal] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('');
@@ -66,7 +68,7 @@ function Programs() {
   const [uploadError, setUploadError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   
-  // Video states
+  // Video states (unchanged)
   const [videos, setVideos] = useState([]);
   const [newVideo, setNewVideo] = useState({ title: '', url: '', description: '', semester: '', subject: '' });
   const [showVideoForm, setShowVideoForm] = useState(false);
@@ -74,7 +76,7 @@ function Programs() {
   const [videoSearchTerm, setVideoSearchTerm] = useState('');
   const [videoSort, setVideoSort] = useState('newest');
   
-  // Document states
+  // Document states (unchanged)
   const [documents, setDocuments] = useState([]);
   const [newDocument, setNewDocument] = useState({ title: '', description: '', semester: '', subject: '' });
   const [documentFile, setDocumentFile] = useState(null);
@@ -83,7 +85,7 @@ function Programs() {
   const [documentSearchTerm, setDocumentSearchTerm] = useState('');
   const [documentSort, setDocumentSort] = useState('newest');
   
-  // Material states
+  // Material states (unchanged)
   const [materials, setMaterials] = useState([]);
   const [newMaterial, setNewMaterial] = useState({ title: '', description: '', semester: '', subject: '' });
   const [materialFile, setMaterialFile] = useState(null);
@@ -92,16 +94,16 @@ function Programs() {
   const [materialSearchTerm, setMaterialSearchTerm] = useState('');
   const [materialSort, setMaterialSort] = useState('newest');
   
-  // Preview states
+  // Preview states (unchanged)
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [showVideoPreview, setShowVideoPreview] = useState(false);
   
-  // Refs for auto-scroll
+  // Refs for auto-scroll (unchanged)
   const videoFormRef = useRef(null);
   const documentFormRef = useRef(null);
   const materialFormRef = useRef(null);
   
-  // State for current program subjects
+  // State for current program subjects (unchanged)
   const [currentProgramSubjects, setCurrentProgramSubjects] = useState([]);
   
   const navigate = useNavigate();
@@ -115,7 +117,7 @@ function Programs() {
     return () => document.head.removeChild(link);
   }, []);
 
-  // Get enrolled users count for a course
+  // Get enrolled users count for a course (unchanged)
   const getEnrolledUsersCount = async (courseId) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/enrollments/count?course_id=${courseId}`);
@@ -129,7 +131,7 @@ function Programs() {
     return 0;
   };
 
-  // Load programs from backend based on logged-in colg_id
+  // Load programs from backend based on logged-in colg_id (updated to include education_level)
   const loadPrograms = async () => {
     const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
     if (!adminProfile || !adminProfile.colg_id) {
@@ -189,6 +191,7 @@ function Programs() {
             university_name: p.university_name || '',
             subjects: p.subjects || [],
             deadline: p.deadline || null,
+            educationLevel: p.education_level || 'Undergraduate', // New field
           };
         })
       );
@@ -202,7 +205,7 @@ function Programs() {
     }
   };
 
-  // Load distinct courses for the college
+  // Load distinct courses for the college (unchanged)
   const loadCourses = async () => {
     const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
     if (!adminProfile || !adminProfile.colg_id) {
@@ -220,7 +223,7 @@ function Programs() {
     }
   };
 
-  // Load distinct specializations for the college
+  // Load distinct specializations for the college (unchanged)
   const loadSpecializations = async () => {
     const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
     if (!adminProfile || !adminProfile.colg_id) {
@@ -298,7 +301,7 @@ function Programs() {
     }
   };
 
-  // Subject management handlers
+  // Subject management handlers (unchanged)
   const handleAddSubject = () => {
     if (newSubject.trim() !== '') {
       setFormData({
@@ -342,7 +345,7 @@ function Programs() {
     setError("");
     
     // Validate mandatory fields
-    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
     const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
     
     if (missingFields.length > 0) {
@@ -366,6 +369,7 @@ function Programs() {
     formDataSend.append('total_seats', formData.totalSeats);
     formDataSend.append('subjects', JSON.stringify(formData.subjects));
     formDataSend.append('deadline', formData.applicationEndDate);
+    formDataSend.append('education_level', formData.educationLevel); // New field
     
     if (imageFile) {
       formDataSend.append('course_image', imageFile);
@@ -411,6 +415,7 @@ function Programs() {
         filledSeats: "",
         subjects: [],
         applicationEndDate: "",
+        educationLevel: "Undergraduate", // Reset to default
       });
       setImageFile(null);
     } catch (err) {
@@ -424,7 +429,7 @@ function Programs() {
     setError("");
     
     // Validate mandatory fields for edit
-    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats'];
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
     const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
     
     if (missingFields.length > 0) {
@@ -456,6 +461,7 @@ function Programs() {
     formDataSend.append('total_seats', editFormData.totalSeats);
     formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
     formDataSend.append('deadline', editFormData.applicationEndDate);
+    formDataSend.append('education_level', editFormData.educationLevel); // New field
     
     if (editImageFile) {
       formDataSend.append('course_image', editImageFile);
@@ -503,6 +509,7 @@ function Programs() {
         filledSeats: program.filledSeats,
         subjects: program.subjects || [],
         applicationEndDate: program.deadline || '',
+        educationLevel: program.educationLevel || 'Undergraduate', // New field
       });
       setEditImageFile(null);
       setShowEditModal(true);
@@ -567,7 +574,7 @@ function Programs() {
     return courseMatch && specializationMatch && searchMatch;
   });
 
-  // Content management functions
+  // Content management functions (unchanged)
   const fetchContent = useCallback(async () => {
     if (!selectedCourse || !selectedSpecialization || !colgId) return;
     
@@ -643,7 +650,7 @@ function Programs() {
     }
   }, [showContentModal, selectedCourse, selectedSpecialization, colgId, fetchContent]);
 
-  // Video Preview Modal Component
+  // Video Preview Modal Component (unchanged)
   const VideoPreviewModal = () => (
     <div className="modal-overlay">
       <div className="modal-container video-preview-modal" style={{ maxWidth: '90%', width: '800px' }}>
@@ -678,7 +685,7 @@ function Programs() {
     </div>
   );
 
-  // File preview handlers
+  // File preview handlers (unchanged)
   const handleDocumentPreview = (document) => {
     const previewUrl = `${API_BASE_URL}/api/content/documents/${document.id}/preview`;
     window.open(previewUrl, '_blank');
@@ -689,13 +696,13 @@ function Programs() {
     window.open(previewUrl, '_blank');
   };
 
-  // Video preview handler
+  // Video preview handler (unchanged)
   const handleVideoPreview = (video) => {
     setSelectedVideo(video);
     setShowVideoPreview(true);
   };
 
-  // Auto-scroll to edit form functions
+  // Auto-scroll to edit form functions (unchanged)
   const handleEditVideo = (video) => {
     setNewVideo({
       title: video.title,
@@ -1663,6 +1670,20 @@ function Programs() {
                       <small className="field-hint">Name of the program/course</small>
                     </div>
                     <div className="form-field">
+                      <label>Education Level <span className="required-field">*</span></label>
+                      <select
+                        name="educationLevel"
+                        value={formData.educationLevel}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        <option value="Undergraduate">Undergraduate</option>
+                        <option value="Postgraduate">Postgraduate</option>
+                        <option value="Diploma">Diploma</option>
+                      </select>
+                      <small className="field-hint">Academic level of the program</small>
+                    </div>
+                    <div className="form-field">
                       <label>Specialization <span className="required-field">*</span></label>
                       <input
                         type="text"
@@ -1917,6 +1938,9 @@ function Programs() {
                         <h3 className="program-title">{program.title}</h3>
                         <div className="program-details">
                           <span className="detail-item">
+                            <strong>Education Level:</strong> {program.educationLevel || 'Undergraduate'}
+                          </span>
+                          <span className="detail-item">
                             <strong>Specialization:</strong>
                             <span
                               className="clickable-specialization"
@@ -2062,6 +2086,19 @@ function Programs() {
                   onChange={handleEditInputChange}
                   required
                 />
+              </div>
+              <div className="form-group">
+                <label>Education Level</label>
+                <select
+                  name="educationLevel"
+                  value={editFormData.educationLevel}
+                  onChange={handleEditInputChange}
+                  required
+                >
+                  <option value="Undergraduate">Undergraduate</option>
+                  <option value="Postgraduate">Postgraduate</option>
+                  <option value="Diploma">Diploma</option>
+                </select>
               </div>
               <div className="form-group">
                 <label>Specialization</label>

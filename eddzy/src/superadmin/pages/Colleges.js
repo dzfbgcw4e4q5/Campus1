@@ -43,6 +43,7 @@ const College = ({ setCollegesListForParent }) => {
     university_name: "",
     course: "",
     course_name: "",
+    education_level: "undergraduate",
     colg_id: "",
     specialization: "",
     contact_no: "",
@@ -90,6 +91,11 @@ const College = ({ setCollegesListForParent }) => {
     try {
       const response = await fetch(`${BASE_URL}/api/admin/programs`);
       const data = await response.json();
+      console.log('Fetched programs:', data);
+      // Log education levels to see what values we're getting
+      data.forEach(program => {
+        console.log(`Program ID: ${program.id}, Education Level: "${program.education_level}"`);
+      });
       setPrograms(data);
       if (setCollegesListForParent) {
         setCollegesListForParent(data);
@@ -153,7 +159,7 @@ const College = ({ setCollegesListForParent }) => {
   const validate = () => {
     // All fields are now required
     const req = [
-      'university_name', 'course', 'course_name', 'colg_id', 'specialization', 
+      'university_name', 'course', 'course_name', 'education_level', 'colg_id', 'specialization', 
       'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit', 
       'schedule_type', 'mode_of_program', 'price_amount', 'price_period', 
       'currency', 'eligibility', 'language', 'deadline', 'description', 'status'
@@ -257,23 +263,28 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const handleEdit = (program) => {
-    setFormData({
+    console.log('Editing program:', program);
+    console.log('Education level from DB:', program.education_level);
+    
+    // Create a new form data object with the program data
+    const updatedFormData = {
       id: program.id,
-      university_name: program.university_name,
-      course: program.course,
-      course_name: program.course_name,
+      university_name: program.university_name || "",
+      course: program.course || "",
+      course_name: program.course_name || "",
+      education_level: program.education_level || "undergraduate", // Ensure we get the correct value
       colg_id: program.colg_id || "",
       specialization: program.specialization || "",
-      contact_no: program.contact_no,
-      whatsapp_no: program.whatsapp_no,
+      contact_no: program.contact_no || "",
+      whatsapp_no: program.whatsapp_no || "",
       email: program.email || "",
-      duration_value: program.duration_value,
-      duration_unit: program.duration_unit,
-      schedule_type: program.schedule_type,
-      mode_of_program: program.mode_of_program,
-      price_amount: program.price_amount,
-      price_period: program.price_period,
-      currency: program.currency,
+      duration_value: program.duration_value || "",
+      duration_unit: program.duration_unit || "months",
+      schedule_type: program.schedule_type || "weekdays",
+      mode_of_program: program.mode_of_program || "offline",
+      price_amount: program.price_amount || "",
+      price_period: program.price_period || "per_year",
+      currency: program.currency || "INR",
       course_image: null,
       university_logo: null,
       course_image_url: program.course_image || null,
@@ -283,9 +294,16 @@ const College = ({ setCollegesListForParent }) => {
       deadline: program.deadline || "",
       description: program.description || "",
       status: program.status || "Active"
-    });
+    };
+    
+    console.log('Form data after setting:', updatedFormData);
+    
+    // Set the form data
+    setFormData(updatedFormData);
     setIsEditing(true);
     setColgIdMode(program.colg_id ? "select" : "create");
+    
+    // Open the modal after setting the form data
     setShowModal(true);
   };
 
@@ -677,6 +695,24 @@ const College = ({ setCollegesListForParent }) => {
                 </Form.Group>
               </Col>
               <Col md={4}>
+                <Form.Group controlId="education_level">
+                  <Form.Label>Education Level <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="education_level"
+                    value={formData.education_level || "undergraduate"} // Default to "undergraduate" if empty
+                    onChange={handleChange}
+                    isInvalid={!!errors.education_level}
+                    required
+                  >
+                    <option value="">Select Education Level</option>
+                    <option value="undergraduate">Undergraduate</option>
+                    <option value="postgraduate">Postgraduate</option>
+                    <option value="diploma">Diploma</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{errors.education_level}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
                 <Form.Group controlId="colg_id">
                   <Form.Label>College Id <span className="text-danger">*</span></Form.Label>
                   
@@ -754,7 +790,9 @@ const College = ({ setCollegesListForParent }) => {
                   )}
                 </Form.Group>
               </Col>
-              <Col md={4}>
+            </Row>
+            <Row className="mb-4">
+              <Col md={12}>
                 <Form.Group controlId="specialization">
                   <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
                   <Form.Control
@@ -849,7 +887,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="contact_no"
                     value={formData.contact_no}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
+                    onBlur={handleBlurUnique}
                     isInvalid={!!errors.contact_no}
                     required
                   />
@@ -868,7 +906,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="whatsapp_no"
                     value={formData.whatsapp_no}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
+                    onBlur={handleBlurUnique}
                     isInvalid={!!errors.whatsapp_no}
                     required
                   />
@@ -887,7 +925,7 @@ const College = ({ setCollegesListForParent }) => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
+                    onBlur={handleBlurUnique}
                     isInvalid={!!errors.email}
                     required
                   />

@@ -99,63 +99,62 @@ module.exports = (db) => {
     }
   });
   
-  // Get programs summary data for a specific college
-  router.get('/programs-summary', (req, res) => {
-    console.log("Programs summary endpoint called");
-    
-    // Get college ID from query parameters
-    const colg_id = req.query.colg_id;
-    if (!colg_id) {
-      return res.status(400).json({ msg: 'College ID is required' });
-    }
-    
-    try {
-      // Get total programs count for this college
-      db.query('SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ?', [colg_id], (err, totalResult) => {
+router.get('/programs-summary', (req, res) => {
+  console.log("Programs summary endpoint called");
+  
+  // Get college ID from query parameters
+  const colg_id = req.query.colg_id;
+  if (!colg_id) {
+    return res.status(400).json({ msg: 'College ID is required' });
+  }
+  
+  try {
+    // Get total programs count for this college
+    db.query('SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ?', [colg_id], (err, totalResult) => {
+      if (err) {
+        console.error('Error fetching total programs:', err);
+        return res.status(500).json({ msg: 'Error fetching total programs' });
+      }
+      
+      // Get undergraduate programs count for this college
+      db.query('SELECT COUNT(*) as undergraduate FROM programs WHERE education_level = "Undergraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, undergradResult) => {
         if (err) {
-          console.error('Error fetching total programs:', err);
-          return res.status(500).json({ msg: 'Error fetching total programs' });
+          console.error('Error fetching undergraduate programs:', err);
+          return res.status(500).json({ msg: 'Error fetching undergraduate programs' });
         }
         
-        // Get undergraduate programs count for this college
-        db.query('SELECT COUNT(*) as undergraduate FROM programs WHERE course = "Undergraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, undergradResult) => {
+        // Get postgraduate programs count for this college
+        db.query('SELECT COUNT(*) as postgraduate FROM programs WHERE education_level = "Postgraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, postgradResult) => {
           if (err) {
-            console.error('Error fetching undergraduate programs:', err);
-            return res.status(500).json({ msg: 'Error fetching undergraduate programs' });
+            console.error('Error fetching postgraduate programs:', err);
+            return res.status(500).json({ msg: 'Error fetching postgraduate programs' });
           }
           
-          // Get postgraduate programs count for this college
-          db.query('SELECT COUNT(*) as postgraduate FROM programs WHERE course = "Postgraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, postgradResult) => {
+          // Get diploma programs count for this college
+          db.query('SELECT COUNT(*) as diploma FROM programs WHERE education_level = "Diploma" AND status = "Active" AND colg_id = ?', [colg_id], (err, diplomaResult) => {
             if (err) {
-              console.error('Error fetching postgraduate programs:', err);
-              return res.status(500).json({ msg: 'Error fetching postgraduate programs' });
+              console.error('Error fetching diploma programs:', err);
+              return res.status(500).json({ msg: 'Error fetching diploma programs' });
             }
             
-            // Get diploma programs count for this college
-            db.query('SELECT COUNT(*) as diploma FROM programs WHERE course = "Diploma" AND status = "Active" AND colg_id = ?', [colg_id], (err, diplomaResult) => {
-              if (err) {
-                console.error('Error fetching diploma programs:', err);
-                return res.status(500).json({ msg: 'Error fetching diploma programs' });
-              }
-              
-              // Combine results
-              const summary = [
-                { label: "Total Programs", value: totalResult[0].total },
-                { label: "Undergraduate", value: undergradResult[0].undergraduate },
-                { label: "Postgraduate", value: postgradResult[0].postgraduate },
-                { label: "Diploma", value: diplomaResult[0].diploma },
-              ];
-              
-              res.json(summary);
-            });
+            // Combine results
+            const summary = [
+              { label: "Total Programs", value: totalResult[0].total },
+              { label: "Undergraduate", value: undergradResult[0].undergraduate },
+              { label: "Postgraduate", value: postgradResult[0].postgraduate },
+              { label: "Diploma", value: diplomaResult[0].diploma },
+            ];
+            
+            res.json(summary);
           });
         });
       });
-    } catch (error) {
-      console.error('Unexpected error in programs-summary:', error);
-      res.status(500).json({ msg: 'Unexpected error' });
-    }
-  });
+    });
+  } catch (error) {
+    console.error('Unexpected error in programs-summary:', error);
+    res.status(500).json({ msg: 'Unexpected error' });
+  }
+});
 
   // Get notifications (static for now)
   router.get('/notifications', (req, res) => {

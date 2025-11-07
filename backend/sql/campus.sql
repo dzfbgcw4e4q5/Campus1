@@ -23,10 +23,6 @@ CREATE TABLE IF NOT EXISTS `admin` (
 
 
 
-
-
-
-
 CREATE TABLE IF NOT EXISTS `students` (
   `id` int NOT NULL AUTO_INCREMENT,
   `username` varchar(255) NOT NULL,
@@ -530,6 +526,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `university_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `course` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `course_name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `education_level` enum('undergraduate','postgraduate','diploma') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `colg_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `specialization` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contact_no` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -553,6 +550,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `total_seats` INT DEFAULT 50,
   `subjects` JSON DEFAULT NULL,
+
   PRIMARY KEY (`id`),
   KEY `idx_university_name` (`university_name`),
   KEY `idx_specialization` (`specialization`),

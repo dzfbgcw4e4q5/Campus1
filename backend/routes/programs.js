@@ -152,90 +152,94 @@ router.get('/debug/referral/:referral_id', (req, res) => {
   );
 });
 
-  // Admin endpoint to fetch all programs (including inactive ones)
-  router.get('/admin/programs', (req, res) => {
-    const { 
-      university_name, 
-      course, 
-      specialization, 
-      mode_of_program, 
-      schedule_type, 
-      duration_unit, 
-      price_period, 
-      eligibility, 
-      language, 
-      deadline, 
-      colg_id, 
-      email 
-    } = req.query;
-    
-    let query = 'SELECT * FROM programs';
-    const params = [];
-    let conditions = [];
-    
-    if (university_name) {
-      conditions.push('university_name LIKE ?');
-      params.push(`%${university_name}%`);
-    }
-    if (course) {
-      conditions.push('course = ?');
-      params.push(course);
-    }
-    if (specialization) {
-      conditions.push('specialization LIKE ?');
-      params.push(`%${specialization}%`);
-    }
-    if (mode_of_program) {
-      conditions.push('mode_of_program = ?');
-      params.push(mode_of_program);
-    }
-    if (schedule_type) {
-      conditions.push('schedule_type = ?');
-      params.push(schedule_type);
-    }
-    if (duration_unit) {
-      conditions.push('duration_unit = ?');
-      params.push(duration_unit);
-    }
-    if (price_period) {
-      conditions.push('price_period = ?');
-      params.push(price_period);
-    }
-    if (eligibility) {
-      conditions.push('eligibility LIKE ?');
-      params.push(`%${eligibility}%`);
-    }
-    if (language) {
-      conditions.push('language = ?');
-      params.push(language);
-    }
-    if (deadline) {
-      conditions.push('deadline = ?');
-      params.push(deadline);
-    }
-    if (colg_id) {
-      conditions.push('colg_id = ?');
-      params.push(colg_id);
-    }
-    if (email) {
-      conditions.push('email LIKE ?');
-      params.push(`%${email}%`);
-    }
-    
-    if (conditions.length > 0) {
-      query += ' WHERE ' + conditions.join(' AND ');
-    }
-    
-    db.query(query, params, (err, results) => {
-      if (err) return res.status(500).json({ msg: 'Server error' });
-      const programs = results.map(program => ({
-        ...program,
-        course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-        university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
-      }));
-      res.json(programs);
-    });
+router.get('/admin/programs', (req, res) => {
+  const { 
+    university_name, 
+    course, 
+    specialization, 
+    mode_of_program, 
+    schedule_type, 
+    duration_unit, 
+    price_period, 
+    eligibility, 
+    language, 
+    deadline, 
+    colg_id, 
+    email,
+    education_level
+  } = req.query;
+  
+  let query = 'SELECT * FROM programs';
+  const params = [];
+  let conditions = [];
+  
+  if (university_name) {
+    conditions.push('university_name LIKE ?');
+    params.push(`%${university_name}%`);
+  }
+  if (course) {
+    conditions.push('course = ?');
+    params.push(course);
+  }
+  if (specialization) {
+    conditions.push('specialization LIKE ?');
+    params.push(`%${specialization}%`);
+  }
+  if (mode_of_program) {
+    conditions.push('mode_of_program = ?');
+    params.push(mode_of_program);
+  }
+  if (schedule_type) {
+    conditions.push('schedule_type = ?');
+    params.push(schedule_type);
+  }
+  if (duration_unit) {
+    conditions.push('duration_unit = ?');
+    params.push(duration_unit);
+  }
+  if (price_period) {
+    conditions.push('price_period = ?');
+    params.push(price_period);
+  }
+  if (eligibility) {
+    conditions.push('eligibility LIKE ?');
+    params.push(`%${eligibility}%`);
+  }
+  if (language) {
+    conditions.push('language = ?');
+    params.push(language);
+  }
+  if (deadline) {
+    conditions.push('deadline = ?');
+    params.push(deadline);
+  }
+  if (colg_id) {
+    conditions.push('colg_id = ?');
+    params.push(colg_id);
+  }
+  if (email) {
+    conditions.push('email LIKE ?');
+    params.push(`%${email}%`);
+  }
+  if (education_level) {
+    conditions.push('education_level = ?');
+    params.push(education_level);
+  }
+  
+  if (conditions.length > 0) {
+    query += ' WHERE ' + conditions.join(' AND ');
+  }
+  
+  db.query(query, params, (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    const programs = results.map(program => ({
+      ...program,
+      course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+      university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
+    }));
+    res.json(programs);
   });
+});
 
 
 
@@ -246,7 +250,6 @@ router.put('/programs/:id', (req, res) => {
     
     const fields = req.body;
     const course_image = req.files ? req.files.course_image : null;
-    const university_logo = req.files ? req.files.university_logo : null;
 
     // Prepare dupFields
     const dupFields = {};
@@ -265,18 +268,17 @@ router.put('/programs/:id', (req, res) => {
           return res.status(409).json({ msg: 'Duplicate values found in programs', conflicts });
         }
 
-        // Only allow known columns to be updated
         const allowed = new Set([
           'university_name','course','course_name','colg_id','specialization','contact_no','whatsapp_no','email',
           'duration_value','duration_unit','schedule_type','mode_of_program','price_amount','price_period','currency',
-          'eligibility','language','deadline','description','status','total_seats','subjects'
+          'eligibility','language','deadline','description','status','total_seats','subjects','education_level'
         ]);
-
+        
         let setClauses = [];
         let params = [];
 
         for (const key in fields) {
-          if (!allowed.has(key)) continue; // ignore unknown fields
+          if (!allowed.has(key)) continue;
           if (fields[key] !== undefined) {
             // Special handling for subjects - stringify if array
             if (key === 'subjects' && Array.isArray(fields[key])) {
@@ -289,16 +291,9 @@ router.put('/programs/:id', (req, res) => {
           }
         }
 
-        // Add course_image to update if provided
         if (course_image) {
           setClauses.push('course_image = ?');
           params.push(course_image.data);
-        }
-
-        // Add university_logo to update if provided
-        if (university_logo) {
-          setClauses.push('university_logo = ?');
-          params.push(university_logo.data);
         }
 
         if (setClauses.length === 0) {
@@ -381,7 +376,7 @@ router.put('/programs/:id', (req, res) => {
           });
         });
       });
-    }; // end proceedDuplicateCheck
+    };
 
     // Determine sameCollegeId: prefer provided colg_id in request body, otherwise fetch from DB
     if (dupFields && Object.keys(dupFields).length > 0) {
@@ -399,7 +394,7 @@ router.put('/programs/:id', (req, res) => {
         });
       }
     } else {
-      // no duplicate-sensitive fields, proceed directly with update logic by calling proceedDuplicateCheck(null)
+      // no duplicate-sensitive fields, proceed directly with update logic
       proceedDuplicateCheck(null);
     }
   } catch (e) {
@@ -579,63 +574,79 @@ const parseSubjects = (program) => {
     }
   });
 
-  router.post('/programs', (req, res) => {
-    try {
-      const {
-        university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-        duration_value, duration_unit, schedule_type, mode_of_program, price_amount,
-        price_period, currency, eligibility, language, deadline, description, status = 'Active',
-        total_seats = 50 // Add total_seats with default value
-      } = req.body;
+router.post('/programs', (req, res) => {
+  try {
+    const {
+      university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
+      duration_value, duration_unit, schedule_type, mode_of_program, price_amount,
+      price_period, currency, eligibility, language, deadline, description, status = 'Active',
+      total_seats = 50, subjects, education_level = 'undergraduate'
+    } = req.body;
 
-      const course_image = req.files ? req.files.course_image : null;
-      const university_logo = req.files ? req.files.university_logo : null;
+    const course_image = req.files ? req.files.course_image : null;
+    const university_logo = req.files ? req.files.university_logo : null;
 
-      if (!university_name || !course || !course_name || !contact_no || !whatsapp_no || !duration_value || !price_amount) {
-        return res.status(400).json({ msg: 'All required fields must be filled' });
+    if (!university_name || !course || !course_name || !contact_no || !whatsapp_no || !duration_value || !price_amount) {
+      return res.status(400).json({ msg: 'All required fields must be filled' });
+    }
+
+    // Parse subjects if provided
+    let parsedSubjects = [];
+    if (subjects) {
+      try {
+        parsedSubjects = typeof subjects === 'string' ? JSON.parse(subjects) : subjects;
+        if (!Array.isArray(parsedSubjects)) {
+          return res.status(400).json({ msg: 'Subjects must be an array' });
+        }
+      } catch (e) {
+        return res.status(400).json({ msg: 'Invalid subjects format' });
       }
+    }
 
-      const query = `
-        INSERT INTO programs (
-          university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
-          course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
-          price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
+    const query = `
+      INSERT INTO programs (
+        university_name, course, course_name, colg_id, specialization, contact_no, whatsapp_no, email,
+        course_image, university_logo, duration_value, duration_unit, schedule_type, mode_of_program,
+        price_amount, price_period, currency, eligibility, language, deadline, description, status, total_seats, subjects, education_level
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
 
-      const params = [
-        university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
-        course_image ? course_image.data : null, university_logo ? university_logo.data : null,
-        parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
-        eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats)
-      ];
-      
-      db.query(query, params, (err, result) => {
+    const params = [
+      university_name, course, course_name, colg_id || null, specialization || null, contact_no, whatsapp_no, email || null,
+      course_image ? course_image.data : null, university_logo ? university_logo.data : null,
+      parseInt(duration_value), duration_unit, schedule_type, mode_of_program, parseFloat(price_amount), price_period, currency,
+      eligibility || null, language || null, deadline || null, description || null, status, parseInt(total_seats),
+      JSON.stringify(parsedSubjects),
+      education_level // Ensure education_level is properly included
+    ];
+    
+    db.query(query, params, (err, result) => {
+      if (err) {
+        console.error('Insert program error:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      const insertedId = result.insertId;
+      db.query('SELECT * FROM programs WHERE id = ?', [insertedId], (err, results) => {
         if (err) {
-          console.error('Insert program error:', err);
+          console.error('Fetch inserted program error:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
-        const insertedId = result.insertId;
-        db.query('SELECT * FROM programs WHERE id = ?', [insertedId], (err, results) => {
-          if (err) {
-            console.error('Fetch inserted program error:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
-          const program = results[0];
-          const programWithImages = {
-            ...program,
-            course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
-            university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
-          };
-          res.status(201).json(programWithImages);
-        });
+        const program = results[0];
+        const programWithImages = {
+          ...program,
+          subjects: parseSubjects(program),
+          course_image: program.course_image ? `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+          university_logo: program.university_logo ? `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null,
+        };
+        res.status(201).json(programWithImages);
       });
-    } catch (e) {
-      console.error('Unexpected error in POST /programs:', e);
-      res.status(500).json({ msg: 'Server error' });
-    }
-  });
+    });
+  } catch (e) {
+    console.error('Unexpected error in POST /programs:', e);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
 
 
   // Delete program
@@ -862,7 +873,8 @@ router.get('/programs', (req, res) => {
     deadline, 
     colg_id, 
     email,
-    referral_id 
+    referral_id,
+    education_level // Add education_level filter
   } = req.query;
   
   let query = 'SELECT * FROM programs';
@@ -940,6 +952,10 @@ router.get('/programs', (req, res) => {
     if (email) {
       conditions.push('email LIKE ?');
       params.push(`%${email}%`);
+    }
+    if (education_level) { // Add education_level filter
+      conditions.push('education_level = ?');
+      params.push(education_level);
     }
     
     if (conditions.length > 0) {
