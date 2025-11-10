@@ -441,11 +441,17 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     return unique.sort();
   }, [programs, formData.program_id]);
 
+  // Fixed search functionality for all tabs
   const uniqueUniversitiesFiltered = useMemo(() => {
     const unique = [];
     const seen = new Set();
     programs
-      .filter(p => !searchQuery || p.university_name.toLowerCase().includes(searchQuery.toLowerCase()))
+      .filter(p => 
+        !searchQuery || 
+        p.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.program_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.email?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
       .forEach(p => {
         const key = `${p.university_name}||${p.program_id}`;
         if (!seen.has(key)) {
@@ -463,7 +469,12 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
       .filter(p => 
         (!selectedUniversity || p.university_name === selectedUniversity) &&
         (!selectedProgramId || p.program_id === selectedProgramId) &&
-        (!searchQuery || p.course.toLowerCase().includes(searchQuery.toLowerCase()))
+        (!searchQuery || 
+          p.course.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.program_id?.toLowerCase().includes(searchQuery.toLowerCase())
+        )
       )
       .forEach(p => {
         const key = `${p.university_name}||${p.program_id}||${p.course}`;
@@ -489,7 +500,12 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         (!selectedUniversity || p.university_name === selectedUniversity) &&
         (!selectedProgramId || p.program_id === selectedProgramId) &&
         (!selectedCourse || p.course === selectedCourse) &&
-        (!searchQuery || (p.specialization || '').toLowerCase().includes(searchQuery.toLowerCase()))
+        (!searchQuery || 
+          (p.specialization || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.course.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.university_name.toLowerCase().includes(searchQuery.toLowerCase())
+        )
       )
       .forEach(p => {
         const name = p.specialization || 'General';
@@ -518,7 +534,9 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         p.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.course.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (p.specialization || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.course_name.toLowerCase().includes(searchQuery.toLowerCase())
+        p.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.program_id?.toLowerCase().includes(searchQuery.toLowerCase())
       )
     );
   }, [programs, selectedUniversity, selectedProgramId, selectedCourse, selectedSpecialization, searchQuery]);
@@ -957,7 +975,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
           <span className="input-group-text"><FaSearch /></span>
           <FormControl
             type="text"
-            placeholder="Search by university, course name, or email..."
+            placeholder="Search by university, course name, specialization, program ID, or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

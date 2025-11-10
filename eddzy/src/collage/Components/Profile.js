@@ -122,18 +122,62 @@ function Profile() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordStatus, setPasswordStatus] = useState(null);
 
+  // Password validation function
+  const validatePassword = (password) => {
+    const errors = [];
+    
+    // Check length
+    if (password.length < 8) {
+      errors.push("Password must be at least 8 characters long");
+    }
+    
+    // Check for at least one uppercase letter
+    if (!/[A-Z]/.test(password)) {
+      errors.push("Password must contain at least one uppercase letter");
+    }
+    
+    // Check for at least one lowercase letter
+    if (!/[a-z]/.test(password)) {
+      errors.push("Password must contain at least one lowercase letter");
+    }
+    
+    // Check for at least one special character
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      errors.push("Password must contain at least one special character");
+    }
+    
+    return errors;
+  };
+
   // Change password handler
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setPasswordStatus(null);
+    
+    // Basic validation
     if (!oldPassword || !newPassword || !confirmPassword) {
       setPasswordStatus({ error: true, msg: "All fields are required." });
       return;
     }
+    
+    // Check if new password is the same as old password
+    if (oldPassword === newPassword) {
+      setPasswordStatus({ error: true, msg: "New password must be different from current password." });
+      return;
+    }
+    
     if (newPassword !== confirmPassword) {
       setPasswordStatus({ error: true, msg: "New passwords do not match." });
       return;
     }
+    
+    // Validate password complexity
+    const passwordErrors = validatePassword(newPassword);
+    if (passwordErrors.length > 0) {
+      setPasswordStatus({ error: true, msg: passwordErrors.join(". ") });
+      return;
+    }
+    
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
       const res = await fetch(`${baseUrl}/api/auth/admin/change-password`, {
@@ -166,8 +210,6 @@ function Profile() {
       setPasswordStatus({ error: true, msg: "Server error. Please try again." });
     }
   };
-
-
 
   return (
     <div className="dashboard-root">
@@ -249,6 +291,9 @@ function Profile() {
                     onChange={e => setNewPassword(e.target.value)}
                     style={{ width: "100%", padding: 8, borderRadius: 4, border: "1px solid #ccc" }}
                   />
+                  <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
+                    Password must be at least 8 characters with one uppercase, one lowercase, and one special character.
+                  </div>
                 </div>
                 <div style={{ marginBottom: 10 }}>
                   <label style={{ fontWeight: 500 }}>Confirm New Password</label>

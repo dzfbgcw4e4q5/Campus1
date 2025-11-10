@@ -50,18 +50,58 @@ const Contact = () => {
     fetchContactData();
   }, []);
 
+  // Function to validate password strength
+  const validatePassword = (password) => {
+    const errors = [];
+    
+    // Check length
+    if (password.length < 8) {
+      errors.push("at least 8 characters");
+    }
+    
+    // Check for uppercase letter
+    if (!/[A-Z]/.test(password)) {
+      errors.push("at least one uppercase letter");
+    }
+    
+    // Check for lowercase letter
+    if (!/[a-z]/.test(password)) {
+      errors.push("at least one lowercase letter");
+    }
+    
+    // Check for number
+    if (!/[0-9]/.test(password)) {
+      errors.push("at least one number");
+    }
+    
+    // Check for special character
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      errors.push("at least one special character");
+    }
+    
+    return errors;
+  };
+
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     setPasswordError('');
     setPasswordSuccess('');
+    
+    // Check if current password and new password are the same
+    if (passwordData.currentPassword === passwordData.newPassword) {
+      setPasswordError("New password must be different from current password");
+      return;
+    }
     
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setPasswordError("New passwords don't match");
       return;
     }
     
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError("Password must be at least 6 characters");
+    // Validate password strength
+    const passwordValidationErrors = validatePassword(passwordData.newPassword);
+    if (passwordValidationErrors.length > 0) {
+      setPasswordError(`Password must contain ${passwordValidationErrors.join(', ')}`);
       return;
     }
     
@@ -229,6 +269,16 @@ const Contact = () => {
                     onChange={handlePasswordInputChange}
                     required
                   />
+                  <div className="password-requirements">
+                    Password must contain:
+                    <ul>
+                      <li>At least 8 characters</li>
+                      <li>At least one uppercase letter</li>
+                      <li>At least one lowercase letter</li>
+                      <li>At least one number</li>
+                      <li>At least one special character</li>
+                    </ul>
+                  </div>
                 </div>
                 
                 <div className="password-form-group">

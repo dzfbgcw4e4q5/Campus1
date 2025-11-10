@@ -926,10 +926,11 @@ router.post('/send-user-notification', async (req, res) => {
 
       // 1. Get institute details for selected universities (we treat these as admin recipients)
       const instituteSql = `
-        SELECT DISTINCT email, university_name, id, id AS program_id, university_logo 
-        FROM programs 
-        WHERE university_name IN (?) AND email IS NOT NULL AND email != ''
-      `;
+  SELECT DISTINCT email, university_name, MIN(id) as id, university_logo 
+  FROM programs 
+  WHERE university_name IN (?) AND email IS NOT NULL AND email != ''
+  GROUP BY email, university_name, university_logo
+`;
       
       const institutes = await new Promise((resolve, reject) => {
         db.query(instituteSql, [universities], (err, results) => {

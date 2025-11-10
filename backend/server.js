@@ -66,10 +66,15 @@ dbInit.query(createDbSql, (err) => {
     // Initialize Express app
     const app = express();
 
+    // ✅ Root route to verify backend is running
+    app.get('/', (req, res) => {
+      res.send('Your backend is running successfully!');
+    });
+
     // Configure middleware
     app.use(express.json({ limit: '10mb' }));
     app.use(cors({
-      origin: ['http://localhost:3000', 'http://localhost:3001'],
+      origin: ['http://localhost:3000', 'http://localhost:3001','https://campus1.in','http://campus1.in'],
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization']

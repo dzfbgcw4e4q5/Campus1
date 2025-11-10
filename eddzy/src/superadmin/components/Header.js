@@ -141,13 +141,21 @@ export default function Header({ toggleSidebar }) {
       return;
     }
     
+    // Check if current password and new password are the same
+    if (passwordData.currentPassword === passwordData.newPassword) {
+      setPasswordError('New password must be different from current password');
+      return;
+    }
+    
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setPasswordError('New passwords do not match');
       return;
     }
     
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters');
+    // Enhanced password validation
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(passwordData.newPassword)) {
+      setPasswordError('Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character');
       return;
     }
     
@@ -329,7 +337,7 @@ export default function Header({ toggleSidebar }) {
                       />
                     </div>
                     <div className="form-text text-muted mt-1">
-                      Password must be at least 6 characters long
+                      Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character
                     </div>
                   </div>
                   <div className="mb-4">

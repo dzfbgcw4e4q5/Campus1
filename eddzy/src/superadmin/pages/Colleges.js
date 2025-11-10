@@ -453,16 +453,22 @@ const College = ({ setCollegesListForParent }) => {
     return unique.sort();
   }, [programs, formData.colg_id]);
 
-  const filteredPrograms = programs.filter(program =>
-    (!selectedUniversity || program.university_name === selectedUniversity) &&
-    (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
-    (!selectedCourse || program.course === selectedCourse) &&
-    (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
-    (program.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      program.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      String(program.email || '').toLowerCase().includes(searchQuery.toLowerCase()))
-  );
-
+  // normalize search once for all filters and guard against nulls
+  const filteredPrograms = useMemo(() => {
+    const q = String(searchQuery || '').trim().toLowerCase();
+    return programs.filter(program =>
+      (!selectedUniversity || program.university_name === selectedUniversity) &&
+      (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
+      (!selectedCourse || program.course === selectedCourse) &&
+      (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
+      (
+        String(program.university_name || '').toLowerCase().includes(q) ||
+        String(program.course_name || '').toLowerCase().includes(q) ||
+        String(program.email || '').toLowerCase().includes(q)
+      )
+    );
+  }, [programs, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
+ 
   const uniqueColleges = useMemo(() => {
     const map = new Map();
     programs.forEach(p => {
@@ -473,16 +479,16 @@ const College = ({ setCollegesListForParent }) => {
     });
     return Array.from(map.values());
   }, [programs]);
-
+ 
   const uniqueCollegesFiltered = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = String(searchQuery || '').trim().toLowerCase();
     return uniqueColleges.filter(c =>
-      c.university_name.toLowerCase().includes(q) ||
+      String(c.university_name || '').toLowerCase().includes(q) ||
       String(c.colg_id || '').toLowerCase().includes(q) ||
-      String(c.program.email || '').toLowerCase().includes(q)
+      String(c.program && c.program.email || '').toLowerCase().includes(q)
     );
   }, [uniqueColleges, searchQuery]);
-
+ 
   // FIXED: Modified uniqueCourses to show all courses when in Courses tab
   const uniqueCourses = useMemo(() => {
     // When in Courses tab, show all courses without filtering by university/college
@@ -492,17 +498,18 @@ const College = ({ setCollegesListForParent }) => {
           (!selectedUniversity || p.university_name === selectedUniversity) &&
           (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
         );
-   
+    
     const map = new Map();
     list.forEach(p => {
-      // Create a unique key that includes university to prevent merging
-      const key = `${p.course}||${p.university_name}`;
+      // Create a unique key that includes university and college id to prevent merging and ensure stable React keys
+      const key = `${p.course}||${p.university_name}||${p.colg_id || ''}`;
       if (!map.has(key)) {
         map.set(key, {
           course: p.course,
           course_name: p.course_name,
           university_name: p.university_name,
           colg_id: p.colg_id,
+          key,
           specCount: 0,
           specs: new Set(),
           programCount: 0
@@ -513,49 +520,49 @@ const College = ({ setCollegesListForParent }) => {
       entry.specs.add(p.specialization || 'General');
       entry.specCount = entry.specs.size;
     });
-   
+    
     return Array.from(map.values())
       .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
   }, [programs, selectedUniversity, selectedColgId, activeTab]);
-
+ 
   const uniqueCoursesFiltered = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = String(searchQuery || '').trim().toLowerCase();
     return uniqueCourses.filter(c =>
-      c.course.toLowerCase().includes(q) ||
-      c.course_name.toLowerCase().includes(q) ||
-      c.university_name.toLowerCase().includes(q) ||
+      String(c.course || '').toLowerCase().includes(q) ||
+      String(c.course_name || '').toLowerCase().includes(q) ||
+      String(c.university_name || '').toLowerCase().includes(q) ||
       String(c.colg_id || '').toLowerCase().includes(q)
     );
   }, [uniqueCourses, searchQuery]);
-
+ 
   const specializationsForSelected = useMemo(() => {
-    const list = programs.filter(p =>
-      (!selectedUniversity || p.university_name === selectedUniversity) &&
-      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
-      (!selectedCourse || p.course === selectedCourse)
-    );
-    const map = new Map();
-    list.forEach(p => {
-      const name = p.specialization || '';
-      const uni = p.university_name;
-      const colg = p.colg_id || '';
-      const key = `${uni}||${colg}||${name}`;
-      if (!map.has(key)) {
-        map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
-      }
-      map.get(key).count += 1;
-    });
-    return Array.from(map.values()).sort((a, b) => {
-      const u = String(a.university_name).localeCompare(String(b.university_name));
-      if (u !== 0) return u;
-      const c = String(a.colg_id).localeCompare(String(b.colg_id));
-      if (c !== 0) return c;
-      return String(a.name).localeCompare(String(b.name));
-    });
-  }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
-
+     const list = programs.filter(p =>
+       (!selectedUniversity || p.university_name === selectedUniversity) &&
+       (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
+       (!selectedCourse || p.course === selectedCourse)
+     );
+     const map = new Map();
+     list.forEach(p => {
+       const name = p.specialization || '';
+       const uni = p.university_name;
+       const colg = p.colg_id || '';
+       const key = `${uni}||${colg}||${name}`;
+       if (!map.has(key)) {
+         map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
+       }
+       map.get(key).count += 1;
+     });
+     return Array.from(map.values()).sort((a, b) => {
+       const u = String(a.university_name).localeCompare(String(b.university_name));
+       if (u !== 0) return u;
+       const c = String(a.colg_id).localeCompare(String(b.colg_id));
+       if (c !== 0) return c;
+       return String(a.name).localeCompare(String(b.name));
+     });
+   }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
+ 
   const specializationsFiltered = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = String(searchQuery || '').trim().toLowerCase();
     return specializationsForSelected.filter(s =>
       String(s.name || '').toLowerCase().includes(q) ||
       String(s.university_name || '').toLowerCase().includes(q) ||
@@ -625,7 +632,7 @@ const College = ({ setCollegesListForParent }) => {
       <Modal
         show={showModal}
         onHide={reset}
-        size="xl"
+        size="lg"
         scrollable
         centered
       >
@@ -1193,7 +1200,7 @@ const College = ({ setCollegesListForParent }) => {
               </thead>
               <tbody>
                 {getCurrentPageData(uniqueCoursesFiltered).map((cours) => (
-                  <tr key={cours.course}>
+                  <tr key={cours.key || `${cours.course}||${cours.university_name}||${cours.colg_id || ''}`}>
                     <td>{cours.course}</td>
                     <td>{cours.course_name}</td>
                     <td>{cours.university_name}</td>
