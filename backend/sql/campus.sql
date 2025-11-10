@@ -526,7 +526,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `university_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `course` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `course_name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `education_level` enum('undergraduate','postgraduate','diploma') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `education_level` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Undergraduate',
   `colg_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `specialization` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contact_no` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -548,8 +548,8 @@ CREATE TABLE IF NOT EXISTS `programs` (
   `status` enum('Active','On Hold') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Active',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `total_seats` INT DEFAULT 50,
-  `subjects` JSON DEFAULT NULL,
+  `total_seats` int DEFAULT 50,
+  `subjects` json DEFAULT NULL,
 
   PRIMARY KEY (`id`),
   KEY `idx_university_name` (`university_name`),
@@ -565,6 +565,7 @@ CREATE TABLE IF NOT EXISTS `programs` (
   KEY `idx_email` (`email`),
   FULLTEXT KEY `ftx_names` (`university_name`,`course_name`,`specialization`,`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 
 CREATE TABLE IF NOT EXISTS `student_otps` (
