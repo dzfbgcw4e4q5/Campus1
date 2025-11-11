@@ -250,6 +250,11 @@ router.put('/programs/:id', (req, res) => {
     
     const fields = req.body;
     const course_image = req.files ? req.files.course_image : null;
+    const university_logo = req.files ? req.files.university_logo : null;
+
+    // Check if we should keep existing images
+    const keepCourseImage = fields.keep_course_image === 'true';
+    const keepUniversityLogo = fields.keep_university_logo === 'true';
 
     // Prepare dupFields
     const dupFields = {};
@@ -280,6 +285,9 @@ router.put('/programs/:id', (req, res) => {
         for (const key in fields) {
           if (!allowed.has(key)) continue;
           if (fields[key] !== undefined) {
+            // Skip the keep_* flags as they're not database fields
+            if (key.startsWith('keep_')) continue;
+            
             // Special handling for subjects - stringify if array
             if (key === 'subjects' && Array.isArray(fields[key])) {
               setClauses.push(`${key} = ?`);
@@ -291,9 +299,21 @@ router.put('/programs/:id', (req, res) => {
           }
         }
 
+        // Only update image if a new one is provided
         if (course_image) {
           setClauses.push('course_image = ?');
           params.push(course_image.data);
+        } else if (!keepCourseImage) {
+          // Only set to NULL if explicitly requested
+          setClauses.push('course_image = NULL');
+        }
+
+        if (university_logo) {
+          setClauses.push('university_logo = ?');
+          params.push(university_logo.data);
+        } else if (!keepUniversityLogo) {
+          // Only set to NULL if explicitly requested
+          setClauses.push('university_logo = NULL');
         }
 
         if (setClauses.length === 0) {
@@ -344,7 +364,7 @@ router.put('/programs/:id', (req, res) => {
               const setParams = [];
               if (syncCols.contact_no) { setParts.push('contact_no = ?'); setParams.push(syncCols.contact_no); }
               if (syncCols.whatsapp_no) { setParts.push('whatsapp_no = ?'); setParams.push(syncCols.whatsapp_no); }
-              if (syncCols.email) { setParts.push('email = ?'); setParams.push(syncCols.email); }
+              if (syncCols.email) { setParts.push('email = ?'); setParams.push(syncCols.email.toLowerCase()); }
 
               const updateProgramsSql = `UPDATE programs SET ${setParts.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE colg_id = ?`;
               setParams.push(program.colg_id);
@@ -402,6 +422,7 @@ router.put('/programs/:id', (req, res) => {
     res.status(500).json({ msg: 'Server error' });
   }
 });
+
 const parseSubjects = (program) => {
   if (program.subjects) {
     // If it's already an array, return it

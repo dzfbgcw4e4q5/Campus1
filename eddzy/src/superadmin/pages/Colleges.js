@@ -196,65 +196,83 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-    try {
-      setSubmitting(true);
+  e.preventDefault();
+  if (!validate()) return;
+  try {
+    setSubmitting(true);
 
-      // perform checks in parallel
-      const checks = await Promise.all([
-        checkUniqueField('contact_no', formData.contact_no),
-        checkUniqueField('whatsapp_no', formData.whatsapp_no),
-        checkUniqueField('email', formData.email)
-      ]);
+    // perform checks in parallel
+    const checks = await Promise.all([
+      checkUniqueField('contact_no', formData.contact_no),
+      checkUniqueField('whatsapp_no', formData.whatsapp_no),
+      checkUniqueField('email', formData.email)
+    ]);
 
-      const newErrors = { ...errors };
-      let hasConflict = false;
+    const newErrors = { ...errors };
+    let hasConflict = false;
 
-      // checkUniqueField returns conflicts array (when conflict) or null/[] when ok
-      if (checks[0] && checks[0].length) {
-        newErrors.contact_no = 'Contact number already exists in another program';
-        hasConflict = true;
-      }
-      if (checks[1] && checks[1].length) {
-        newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
-        hasConflict = true;
-      }
-      if (checks[2] && checks[2].length) {
-        newErrors.email = 'Email already exists in another program';
-        hasConflict = true;
-      }
-
-      if (hasConflict) {
-        setErrors(newErrors);
-        setSubmitting(false);
-        // prevent submission
-        return;
-      }
-
-      const data = new FormData();
-      Object.entries(formData).forEach(([k, v]) => {
-        if (v !== null && v !== undefined) data.append(k, v);
-      });
-
-      const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
-      const method = isEditing ? "PUT" : "POST";
-      const response = await fetch(url, { method, body: data });
-      if (response.ok) {
-        alert(`${isEditing ? "Updated" : "Uploaded"} successfully!`);
-        reset();
-        fetchPrograms();
-      } else {
-        const err = await response.json().catch(() => ({ msg: 'Failed' }));
-        alert(err.msg || 'Failed to process request.');
-      }
-    } catch (error) {
-      console.error("Error processing request:", error);
-      alert("An error occurred.");
-    } finally {
-      setSubmitting(false);
+    // checkUniqueField returns conflicts array (when conflict) or null/[] when ok
+    if (checks[0] && checks[0].length) {
+      newErrors.contact_no = 'Contact number already exists in another program';
+      hasConflict = true;
     }
-  };
+    if (checks[1] && checks[1].length) {
+      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
+      hasConflict = true;
+    }
+    if (checks[2] && checks[2].length) {
+      newErrors.email = 'Email already exists in another program';
+      hasConflict = true;
+    }
+
+    if (hasConflict) {
+      setErrors(newErrors);
+      setSubmitting(false);
+      // prevent submission
+      return;
+    }
+
+    const data = new FormData();
+    Object.entries(formData).forEach(([k, v]) => {
+      // Skip null/undefined values and file URL placeholders
+      if (v !== null && v !== undefined && 
+          k !== 'course_image_url' && k !== 'university_logo_url') {
+        data.append(k, v);
+      }
+    });
+
+    // Special handling for images when editing:
+    // If editing and no new image is selected, we need to preserve the existing image
+    if (isEditing) {
+      if (!formData.course_image && formData.course_image_url) {
+        // Include a flag to indicate we're keeping the existing image
+        data.append('keep_course_image', 'true');
+      }
+      if (!formData.university_logo && formData.university_logo_url) {
+        // Include a flag to indicate we're keeping the existing logo
+        data.append('keep_university_logo', 'true');
+      }
+    }
+
+    const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
+    const method = isEditing ? "PUT" : "POST";
+    const response = await fetch(url, { method, body: data });
+    if (response.ok) {
+      alert(`${isEditing ? "Updated" : "Uploaded"} successfully!`);
+      reset();
+      fetchPrograms();
+    } else {
+      const err = await response.json().catch(() => ({ msg: 'Failed' }));
+      alert(err.msg || 'Failed to process request.');
+    }
+  } catch (error) {
+    console.error("Error processing request:", error);
+    alert("An error occurred.");
+  } finally {
+    setSubmitting(false);
+  }
+};
+
 
   const handleEdit = (program) => {
     setFormData({
