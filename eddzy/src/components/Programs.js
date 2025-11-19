@@ -409,6 +409,45 @@ const fetchPrograms = async () => {
     navigate(url);
   };
 
+  const handleUniversityClick = (universityName) => {
+    const cleanName = universityName.trim();
+    console.log('Clicked university:', cleanName);
+    
+    const universityMap = {
+      'DPU - Dr. DY Patil Vidyapeeth': '/university/dpu',
+      'Dr. DY Patil Vidyapeeth': '/university/dpu',
+      'DPU': '/university/dpu',
+      'Dr DY Patil': '/university/dpu',
+      'Dr. DY Patil University': '/university/dpu',
+      'Amity University': '/university/amity',
+      'Amity': '/university/amity',
+      'Chandigarh University': '/university/chandigarh',
+      'Chandigarh': '/university/chandigarh',
+      'GLA University': '/university/gla',
+      'GLA': '/university/gla'
+    };
+    
+    const universityPath = universityMap[cleanName];
+    console.log('University path:', universityPath);
+    console.log('Name length:', cleanName.length, 'Char codes:', [...cleanName].map(c => c.charCodeAt(0)));
+    
+    if (universityPath) {
+      console.log('Navigating to:', `${universityPath}?tab=programs`);
+      navigate(`${universityPath}?tab=programs`);
+    } else {
+      console.log('Not found. Trying fallback...');
+      if (cleanName.includes('DPU') || cleanName.includes('Patil')) {
+        navigate('/university/dpu?tab=programs');
+      } else if (cleanName.includes('Amity')) {
+        navigate('/university/amity?tab=programs');
+      } else if (cleanName.includes('Chandigarh')) {
+        navigate('/university/chandigarh?tab=programs');
+      } else if (cleanName.includes('GLA')) {
+        navigate('/university/gla?tab=programs');
+      }
+    }
+  };
+
   // Filter options based on search terms
   const filteredUniversities = universities.filter(uni => 
     uni.toLowerCase().includes(universitySearch.toLowerCase())
@@ -1468,8 +1507,10 @@ const fetchPrograms = async () => {
                       key={index} 
                       style={{ 
                         ...styles.courseCard, 
-                        ...(hoveredIndex === index ? hoverStyles : {}) 
+                        ...(hoveredIndex === index ? hoverStyles : {}),
+                        cursor: 'pointer'
                       }}
+                      onClick={() => handleUniversityClick(program.university_name)}
                       onMouseEnter={() => setHoveredIndex(index)}
                       onMouseLeave={() => setHoveredIndex(null)}
                     >
@@ -1498,7 +1539,7 @@ const fetchPrograms = async () => {
                             <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
                           </div>
                         )}
-                        <div style={styles.logoContainer}>
+                        <div style={{...styles.logoContainer, cursor: 'pointer'}} onClick={() => handleUniversityClick(program.university_name)}>
                           {program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? (
                             <img
                               src={program.university_logo}
@@ -1508,7 +1549,11 @@ const fetchPrograms = async () => {
                                 height: isMobile ? "72px" : "62px",
                                 borderRadius: "50%",
                                 objectFit: "contain",
+                                cursor: 'pointer',
+                                transition: 'transform 0.3s ease',
                               }}
+                              onMouseEnter={(e) => e.target.style.transform = 'scale(1.1)'}
+                              onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
                               onError={(e) => {
                                 // If image fails to load, replace with placeholder
                                 e.target.style.display = 'none';
@@ -1518,23 +1563,36 @@ const fetchPrograms = async () => {
                           ) : null}
                           
                           {/* Placeholder that's always rendered but hidden when logo exists */}
-                          <div style={{ 
-                            width: "100%", 
-                            height: "100%", 
-                            display: program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? 'none' : 'flex',
-                            alignItems: "center", 
-                            justifyContent: "center",
-                            backgroundColor: "#0074d9",
-                            borderRadius: "50%",
-                            color: "white",
-                            fontWeight: "bold",
-                            fontSize: isMobile ? "18px" : "16px",
-                            textTransform: "uppercase",
-                            boxShadow: "0 2px 8px rgba(0, 116, 217, 0.3)",
-                            position: "absolute",
-                            top: 0,
-                            left: 0
-                          }}>
+                          <div 
+                            style={{ 
+                              width: "100%", 
+                              height: "100%", 
+                              display: program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? 'none' : 'flex',
+                              alignItems: "center", 
+                              justifyContent: "center",
+                              backgroundColor: "#0074d9",
+                              borderRadius: "50%",
+                              color: "white",
+                              fontWeight: "bold",
+                              fontSize: isMobile ? "18px" : "16px",
+                              textTransform: "uppercase",
+                              boxShadow: "0 2px 8px rgba(0, 116, 217, 0.3)",
+                              position: "absolute",
+                              top: 0,
+                              left: 0,
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease'
+                            }}
+                            onClick={() => handleUniversityClick(program.university_name)}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'scale(1.1)';
+                              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 116, 217, 0.5)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'scale(1)';
+                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 116, 217, 0.3)';
+                            }}
+                          >
                             {program.university_name
                               ? program.university_name
                                   .split(' ')
@@ -1548,7 +1606,12 @@ const fetchPrograms = async () => {
                       
                       {/* NEW: Fixed height container for university name with added top margin */}
                       <div style={styles.universityNameContainer}>
-                        <div style={styles.universityName}>
+                        <div 
+                          style={{...styles.universityName, cursor: 'pointer', transition: 'color 0.3s ease'}}
+                          onClick={() => handleUniversityClick(program.university_name)}
+                          onMouseEnter={(e) => e.target.style.color = '#20ad96'}
+                          onMouseLeave={(e) => e.target.style.color = '#333'}
+                        >
                           {program.university_name}
                         </div>
                       </div>
@@ -1575,15 +1638,15 @@ const fetchPrograms = async () => {
                       
                       <div style={styles.cardButtons}>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                          <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
-                          <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }}>
+                          <button style={styles.applyBtn} onClick={(e) => { e.stopPropagation(); handleApply(program); }}>Apply</button>
+                          <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }} onClick={(e) => e.stopPropagation()}>
                             <FaPhone color="#000" size={isMobile ? 24 : 22} style={{ transform: "scaleX(-1)" }} />
                           </a>
                         </div>
                         <div style={{ width: isMobile ? "12px" : "8px" }} />
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                          <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
-                          <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }}>
+                          <button style={styles.detailsBtn} onClick={(e) => { e.stopPropagation(); handleDetails(program); }}>Details</button>
+                          <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }} onClick={(e) => e.stopPropagation()}>
                             <FaWhatsapp color="#25D366" size={isMobile ? 30 : 28} />
                           </a>
                         </div>

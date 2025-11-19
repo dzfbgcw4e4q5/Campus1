@@ -58,6 +58,10 @@ import PaymentHistory from './partner/components/PaymentHistory';
 import PartnerNotifications from './partner/components/PartnerNotifications';
 import PartnerLayout from './partner/components/PartnerLayout'; 
 import CollegeLayout from './collage/Components/CollegeLayout';
+import DPU_Info from './components/UniversityInfo/DPU_Info';
+import Amity_Info from './components/UniversityInfo/Amity_Info';
+import Chandigarh_Info from './components/UniversityInfo/Chandigarh_Info';
+import GLA_Info from './components/UniversityInfo/GLA_Info';
 import { BASE_URL } from "./config";
 
 // Create a dedicated axios instance for API calls
@@ -485,6 +489,10 @@ const AppContent = () => {
             path="/program-details"
             element={<ProgramDetails />}
           />
+          <Route path="/university/dpu" element={<DPU_Info />} />
+          <Route path="/university/amity" element={<Amity_Info />} />
+          <Route path="/university/chandigarh" element={<Chandigarh_Info />} />
+          <Route path="/university/gla" element={<GLA_Info />} />
         </Route>
       </Routes>
     </SessionManager>

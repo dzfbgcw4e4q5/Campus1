@@ -189,7 +189,7 @@ function Programs() {
             currency: p.currency || '₹',
             price_period: p.price_period || 'total',
             university_name: p.university_name || '',
-            subjects: p.subjects || [],
+            subjects: p.subjects ? (Array.isArray(p.subjects) ? p.subjects : JSON.parse(p.subjects)) : [],
             deadline: p.deadline || null,
             educationLevel: p.education_level || 'Undergraduate', // New field
           };
@@ -1102,14 +1102,14 @@ const handleAddMaterial = async () => {
                     
                     <div className="form-group">
                       <label>Subject</label>
-                      <select 
-                        className="form-control" 
+                      <select
+                        className="form-control"
                         value={newVideo.subject}
                         onChange={(e) => setNewVideo({...newVideo, subject: e.target.value})}
                       >
                         <option value="">Select a subject</option>
                         {currentProgramSubjects.map((subject, idx) => (
-                          <option key={idx} value={subject}>{subject}</option>
+                          <option key={idx} value={subject.code || subject}>{subject.name || subject}</option>
                         ))}
                       </select>
                     </div>
@@ -1277,14 +1277,14 @@ const handleAddMaterial = async () => {
                     
                     <div className="form-group">
                       <label>Subject</label>
-                      <select 
-                        className="form-control" 
+                      <select
+                        className="form-control"
                         value={newDocument.subject}
                         onChange={(e) => setNewDocument({...newDocument, subject: e.target.value})}
                       >
                         <option value="">Select a subject</option>
                         {currentProgramSubjects.map((subject, idx) => (
-                          <option key={idx} value={subject}>{subject}</option>
+                          <option key={idx} value={subject.code || subject}>{subject.name || subject}</option>
                         ))}
                       </select>
                     </div>
@@ -1473,14 +1473,14 @@ const handleAddMaterial = async () => {
                     
                     <div className="form-group">
                       <label>Subject</label>
-                      <select 
-                        className="form-control" 
+                      <select
+                        className="form-control"
                         value={newMaterial.subject}
                         onChange={(e) => setNewMaterial({...newMaterial, subject: e.target.value})}
                       >
                         <option value="">Select a subject</option>
                         {currentProgramSubjects.map((subject, idx) => (
-                          <option key={idx} value={subject}>{subject}</option>
+                          <option key={idx} value={subject.code || subject}>{subject.name || subject}</option>
                         ))}
                       </select>
                     </div>
@@ -1635,14 +1635,14 @@ const handleAddMaterial = async () => {
             <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="filter-select">
               <option value="All">Course</option>
               {courses.map(course => (
-                <option key={course} value={course}>{course}</option>
+                <option key={course.code || course} value={course.code || course}>{course.name || course}</option>
               ))}
             </select>
             <div className="filter-select-container">
               <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
                 <option value="All">Specialization</option>
                 {specializations.map(spec => (
-                  <option key={spec} value={spec}>{spec}</option>
+                  <option key={spec.code || spec} value={spec.code || spec}>{spec.name || spec}</option>
                 ))}
               </select>
               {specializationFilter !== "All" && (
@@ -1679,7 +1679,7 @@ const handleAddMaterial = async () => {
                   <h3 className="section-heading">Course Details</h3>
                   <div className="form-row">
                     <div className="form-field">
-                      <label>Program Title <span className="required-field">*</span></label>
+                      <label>Course <span className="required-field">*</span></label>
                       <input
                         type="text"
                         name="title"
@@ -1985,7 +1985,7 @@ const handleAddMaterial = async () => {
                             <strong>Subjects:</strong>
                             <div className="subject-tags">
                               {program.subjects.slice(0, 3).map((subject, idx) => (
-                                <span key={idx} className="subject-tag">{subject}</span>
+                                <span key={idx} className="subject-tag">{subject.name || subject}</span>
                               ))}
                               {program.subjects.length > 3 && (
                                 <span className="subject-more">+{program.subjects.length - 3} more</span>
@@ -2099,7 +2099,7 @@ const handleAddMaterial = async () => {
             {error && <p className="error-message">{error}</p>}
             <form className="modal-form" onSubmit={handleEditSubmit}>
               <div className="form-group">
-                <label>Program Title</label>
+                <label>Course</label>
                 <input
                   type="text"
                   name="title"

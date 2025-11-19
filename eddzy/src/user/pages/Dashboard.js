@@ -600,7 +600,10 @@ useEffect(() => {
         ...(isMobile && sidebarOpen ? styles.sidebarMobileOpen : {})
       }}>
         <div style={styles.logoWrap}>
-          <div style={styles.logoCircle}>
+          <div 
+            style={{...styles.logoCircle, cursor: 'pointer'}}
+            onClick={() => navigate('/')}
+          >
             <img src="\Campus1.png" alt="Campus1 logo" style={styles.logoImg} />
           </div>
         </div>

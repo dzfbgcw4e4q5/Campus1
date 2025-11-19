@@ -503,46 +503,47 @@ const parseSubjects = (program) => {
   
   // Fetch unique courses (only active programs)
   router.get('/programs/courses', (req, res) => {
-    const { university, specialization, referral_id } = req.query;
-    
+    // Accept either `university` or `university_name` (frontend may use either)
+    const { university, university_name, specialization, referral_id } = req.query;
+    const selectedUniversity = (university_name || university || '').trim();
+
     let query = 'SELECT DISTINCT course FROM programs WHERE status = "Active"';
     const params = [];
-    
+
     // Only handle referral_id if it exists and is not empty
     if (referral_id && referral_id.trim() !== '') {
       getCollegeIdsForReferral(referral_id, (err, collegeIds) => {
         if (err) {
           return res.status(500).json({ msg: 'Server error' });
         }
-        
+
         if (collegeIds.length > 0) {
           query += ' AND colg_id IN (?)';
           params.push(collegeIds);
         } else {
+          // If referral_id provided but no college ids found, return no results
           query += ' AND 1=0';
         }
-        
+
         applyOtherFilters();
       });
     } else {
       applyOtherFilters();
     }
-    
+
     function applyOtherFilters() {
-      if (university) {
+      if (selectedUniversity) {
         query += ' AND university_name = ?';
-        params.push(university);
+        params.push(selectedUniversity);
       }
-      
+
       if (specialization) {
         query += ' AND specialization = ?';
         params.push(specialization);
       }
-      
+
       db.query(query, params, (err, results) => {
-        if (err) {
-          return res.status(500).json({ msg: 'Server error' });
-        }
+        if (err) return res.status(500).json({ msg: 'Server error' });
         res.json(results.map(row => row.course));
       });
     }
@@ -550,46 +551,43 @@ const parseSubjects = (program) => {
 
   // Fetch unique specializations (only active programs)
   router.get('/programs/specializations', (req, res) => {
-    const { university, course, referral_id } = req.query;
-    
+    // Accept either `university` or `university_name` from frontend
+    const { university, university_name, course, referral_id } = req.query;
+    const selectedUniversity = (university_name || university || '').trim();
+
     let query = 'SELECT DISTINCT specialization FROM programs WHERE status = "Active" AND specialization IS NOT NULL';
     const params = [];
-    
-    // Only handle referral_id if it exists and is not empty
+
+    // referral_id filtering (if provided)
     if (referral_id && referral_id.trim() !== '') {
       getCollegeIdsForReferral(referral_id, (err, collegeIds) => {
-        if (err) {
-          return res.status(500).json({ msg: 'Server error' });
-        }
-        
+        if (err) return res.status(500).json({ msg: 'Server error' });
+
         if (collegeIds.length > 0) {
           query += ' AND colg_id IN (?)';
           params.push(collegeIds);
         } else {
           query += ' AND 1=0';
         }
-        
         applyOtherFilters();
       });
     } else {
       applyOtherFilters();
     }
-    
+
     function applyOtherFilters() {
-      if (university) {
+      if (selectedUniversity) {
         query += ' AND university_name = ?';
-        params.push(university);
+        params.push(selectedUniversity);
       }
-      
+
       if (course) {
         query += ' AND course = ?';
         params.push(course);
       }
-      
+
       db.query(query, params, (err, results) => {
-        if (err) {
-          return res.status(500).json({ msg: 'Server error' });
-        }
+        if (err) return res.status(500).json({ msg: 'Server error' });
         res.json(results.map(row => row.specialization));
       });
     }
