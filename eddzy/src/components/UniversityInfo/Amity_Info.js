@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaChevronDown, FaUsers, FaLightbulb, FaGlobe, FaTrophy } from 'react-icons/fa';
 import Footer from '../Footer';
 import './Amity_Info.css';
 
 export default function Amity_Info() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState(location.search.includes('tab=') ? new URLSearchParams(location.search).get('tab') : 'programs');
+  const [expandedProgram, setExpandedProgram] = useState(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -113,144 +114,117 @@ export default function Amity_Info() {
     navigate('/programs?university_name=Amity University');
   };
 
+  const toggleProgram = (idx) => {
+    setExpandedProgram(expandedProgram === idx ? null : idx);
+  };
+
   return (
-    <div className="university-info-page">
-      <div className="uni-header">
-        <div className="uni-cover-image" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
-          <button className="back-btn" onClick={() => navigate('/programs')}>
-            <FaArrowLeft /> Back
-          </button>
-        </div>
-
-        <div className="uni-header-content">
-          <div className="uni-logo-section">
-            <img src={universityData.logo} alt={universityData.name} className="uni-logo" />
-          </div>
-
-          <div className="uni-title-section">
-            <h1 className="uni-name">{universityData.name}</h1>
-            <p className="uni-location">
-              <FaMapMarkerAlt /> {universityData.location}
-            </p>
-            <div className="uni-rating">
-              <FaStar className="star-icon" />
-              <span>{universityData.ranking}</span>
+    <div className="amity-info-page">
+      <div className="amity-header">
+        <div className="header-overlay"></div>
+        <div className="header-content">
+          <img src={universityData.logo} alt={universityData.name} className="header-logo" />
+          <div className="header-text">
+            <h1>{universityData.name}</h1>
+            <p className="header-tagline">Building Future Leaders & Innovators</p>
+            <div className="header-badge">
+              <FaTrophy /> {universityData.ranking}
             </div>
-            <p className="uni-established">Established: {universityData.established}</p>
-          </div>
-
-          <div className="uni-contact-section">
-            <a href={`tel:${universityData.phone}`} className="contact-btn phone-btn">
-              <FaPhone /> Call
-            </a>
-            <a href={`mailto:${universityData.email}`} className="contact-btn email-btn">
-              <FaEnvelope /> Email
-            </a>
-            <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
-              <FaGraduationCap /> Explore Programs
-            </button>
           </div>
         </div>
       </div>
 
-      <div className="uni-stats-section">
-        <div className="stats-container">
-          {universityData.stats.map((stat, idx) => (
-            <div key={idx} className="stat-card">
-              <h3>{stat.number}</h3>
-              <p>{stat.label}</p>
-            </div>
-          ))}
+      <div className="amity-quick-info">
+        <div className="info-box">
+          <FaMapMarkerAlt />
+          <div>
+            <p className="label">Location</p>
+            <p className="value">{universityData.location}</p>
+          </div>
+        </div>
+        <div className="info-box">
+          <FaBook />
+          <div>
+            <p className="label">Established</p>
+            <p className="value">{universityData.established}</p>
+          </div>
+        </div>
+        <div className="info-box">
+          <FaPhone />
+          <div>
+            <p className="label">Contact</p>
+            <a href={`tel:${universityData.phone}`} className="value">{universityData.phone}</a>
+          </div>
+        </div>
+        <div className="info-box">
+          <FaEnvelope />
+          <div>
+            <p className="label">Email</p>
+            <a href={`mailto:${universityData.email}`} className="value">Email Us</a>
+          </div>
         </div>
       </div>
 
-      <div className="uni-tabs">
-        <button
-          className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
-          onClick={() => setActiveTab('about')}
-        >
-          About
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'programs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('programs')}
-        >
-          Programs
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
-          onClick={() => setActiveTab('facilities')}
-        >
-          Facilities
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`}
-          onClick={() => setActiveTab('achievements')}
-        >
-          Achievements
-        </button>
+      <div className="amity-stats-carousel">
+        {universityData.stats.map((stat, idx) => (
+          <div key={idx} className="stat-item">
+            <div className="stat-number">{stat.number}</div>
+            <div className="stat-label">{stat.label}</div>
+          </div>
+        ))}
       </div>
 
-      <div className="uni-content">
-        {activeTab === 'about' && (
-          <div className="tab-content about-tab">
-            <div className="about-section">
-              <h2>About {universityData.name}</h2>
-              <p>{universityData.about}</p>
-
-              <h3>Vision</h3>
-              <p>{universityData.vision}</p>
-
-              <h3>Mission</h3>
-              <p>{universityData.mission}</p>
-
-              <h3>Key Highlights</h3>
-              <div className="highlights-grid">
-                {universityData.keyHighlights.map((highlight, idx) => (
-                  <div key={idx} className="highlight-card">
-                    <FaAward className="highlight-icon" />
-                    <p>{highlight}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
+      <div className="amity-content">
         {activeTab === 'programs' && (
-          <div className="tab-content programs-tab">
-            <h2>Academic Programs</h2>
-            <div className="programs-grid">
+          <div className="section-programs">
+            <div className="section-title">
+              <h2>Academic Programs</h2>
+              <p>Discover our comprehensive range of undergraduate and postgraduate programs</p>
+            </div>
+            <div className="programs-accordion">
               {universityData.programs.map((program, idx) => (
-                <div key={idx} className="program-card">
-                  <div className="program-header">
-                    <FaBook className="program-icon" />
-                    <h4>{program.name}</h4>
-                  </div>
-                  <p className="program-duration">Duration: {program.duration}</p>
-                  <div className="program-fields">
-                    {program.fields.map((field, fieldIdx) => (
-                      <span key={fieldIdx} className="field-tag">{field}</span>
-                    ))}
-                  </div>
+                <div key={idx} className={`accordion-item ${expandedProgram === idx ? 'expanded' : ''}`}>
+                  <button 
+                    className="accordion-header"
+                    onClick={() => toggleProgram(idx)}
+                  >
+                    <div className="accordion-title">
+                      <FaBook className="accordion-icon" />
+                      <div>
+                        <h4>{program.name}</h4>
+                        <span className="duration-badge">{program.duration}</span>
+                      </div>
+                    </div>
+                    <FaChevronDown className="chevron-icon" />
+                  </button>
+                  {expandedProgram === idx && (
+                    <div className="accordion-content">
+                      <div className="fields-list">
+                        <strong>Specializations:</strong>
+                        <div className="fields-tags">
+                          {program.fields.map((field, fIdx) => (
+                            <span key={fIdx} className="field-tag">{field}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
-            </div>
-            <div className="explore-programs-section">
-              <button className="explore-btn-large" onClick={handleExplorePrograms}>
-                Explore All Programs <FaArrowLeft style={{ marginLeft: '8px' }} />
-              </button>
             </div>
           </div>
         )}
 
         {activeTab === 'facilities' && (
-          <div className="tab-content facilities-tab">
-            <h2>Campus Facilities</h2>
+          <div className="section-facilities">
+            <div className="section-title">
+              <h2>Campus Facilities</h2>
+              <p>World-class infrastructure and amenities for holistic student development</p>
+            </div>
             <div className="facilities-grid">
               {universityData.facilities.map((facility, idx) => (
-                <div key={idx} className="facility-card">
-                  <div className="facility-icon">{facility.icon}</div>
+                <div key={idx} className="facility-item">
+                  <div className="facility-icon-box">{facility.icon}</div>
                   <h4>{facility.title}</h4>
                   <p>{facility.description}</p>
                 </div>
@@ -259,26 +233,60 @@ export default function Amity_Info() {
           </div>
         )}
 
-        {activeTab === 'achievements' && (
-          <div className="tab-content achievements-tab">
-            <h2>Achievements & Recognition</h2>
-            <div className="achievements-list">
-              {universityData.achievements.map((achievement, idx) => (
-                <div key={idx} className="achievement-item">
-                  <FaStar className="achievement-star" />
-                  <span>{achievement}</span>
-                </div>
-              ))}
+        {activeTab === 'about' && (
+          <div className="section-about">
+            <div className="section-title">
+              <h2>About {universityData.name}</h2>
+              <p>Excellence in Education, Innovation, and Character Building</p>
+            </div>
+            <div className="about-grid">
+              <div className="about-card">
+                <FaLightbulb className="about-icon" />
+                <h3>Our Vision</h3>
+                <p>{universityData.vision}</p>
+              </div>
+              <div className="about-card">
+                <FaUsers className="about-icon" />
+                <h3>Our Mission</h3>
+                <p>{universityData.mission}</p>
+              </div>
+              <div className="about-card">
+                <FaGlobe className="about-icon" />
+                <h3>About Us</h3>
+                <p>{universityData.about}</p>
+              </div>
+            </div>
+            <div className="highlights-section">
+              <h3>Key Highlights</h3>
+              <div className="highlights-list">
+                {universityData.keyHighlights.map((highlight, idx) => (
+                  <div key={idx} className="highlight-item">
+                    <span className="highlight-check">✓</span>
+                    <p>{highlight}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="achievements-section">
+              <h3>Achievements & Recognition</h3>
+              <div className="achievements-grid">
+                {universityData.achievements.map((achievement, idx) => (
+                  <div key={idx} className="achievement-badge">
+                    <FaStar />
+                    <p>{achievement}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      <div className="uni-cta-section">
-        <h2>Ready to join {universityData.name}?</h2>
-        <p>Explore our programs and start your academic journey with us.</p>
-        <button className="cta-btn" onClick={handleExplorePrograms}>
-          View Programs <FaGraduationCap style={{ marginLeft: '8px' }} />
+      <div className="amity-cta">
+        <h2>Ready to Begin Your Journey?</h2>
+        <p>Join thousands of students pursuing excellence at Amity University</p>
+        <button className="cta-button" onClick={handleExplorePrograms}>
+          Explore All Programs
         </button>
       </div>
 

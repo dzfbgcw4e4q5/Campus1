@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaChevronRight, FaClock, FaUsers } from 'react-icons/fa';
 import Footer from '../Footer';
 import './DPU_Info.css';
 
 export default function DPU_Info() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState('about');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'programs');
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [location.search]);
+    setSearchParams({ tab: activeTab });
+  }, [activeTab, setSearchParams]);
 
   const universityData = {
     name: 'Dr. DY Patil Vidyapeeth',
@@ -40,6 +36,45 @@ export default function DPU_Info() {
       'International Collaborations',
       'State-of-the-art Infrastructure',
       'Strong Industry Partnerships'
+    ],
+    specializations: [
+      { name: 'Marketing Management', icon: '📊' },
+      { name: 'Human Resource Management', icon: '👥' },
+      { name: 'Finance Management', icon: '💰' },
+      { name: 'IT and Systems Management', icon: '💻' },
+      { name: 'International Business Management', icon: '🌐' }
+    ],
+    features: [
+      { title: 'Duration', subtitle: '3 Years', description: 'Total 6 semesters' },
+      { title: 'Commitment', subtitle: '8-10 hours/week', description: 'Recommended hours for the course' },
+      { title: 'Teaching Model', subtitle: 'Online + Recorded', description: 'Recorded content along with live sessions' },
+      { title: 'Flexi-payment plans', subtitle: 'No Cost EMIs', description: 'A world-class degree now made available for all' }
+    ],
+    whyChooseUs: [
+      '10000+ successful placements',
+      '200+ top multinational recruitment partners',
+      'Job internship support',
+      'Free access to 5000 e-books',
+      'Free access to 500+ technical courses',
+      'Free English, communication skills and interview preparation training',
+      'Professional resume preparation support',
+      'Free support on profile creation in job boards',
+      '24/7 student customer support',
+      'Free Career guidance support with industry experts'
+    ],
+    companies: [
+      'https://www.eddzy.com/uploads/Capgemini-logo.png',
+      'https://www.eddzy.com/uploads/Cognizant-logo.png',
+      'https://www.eddzy.com/uploads/apollo-logo.png',
+      'https://www.eddzy.com/uploads/randstand-logo.png',
+      'https://www.eddzy.com/uploads/rise-logo.png',
+      'https://www.eddzy.com/uploads/tat-logo.png',
+      'https://www.eddzy.com/uploads/amazon-logo.png',
+      'https://www.eddzy.com/uploads/accenture-logo.png',
+      'https://www.eddzy.com/uploads/amdocs-logo.png',
+      'https://www.eddzy.com/uploads/airtel-logo.png',
+      'https://www.eddzy.com/uploads/avro-logo.png',
+      'https://www.eddzy.com/uploads/bsnl-logo.png'
     ],
     programs: [
       { name: 'Bachelor of Engineering (B.E.)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'] },
@@ -115,138 +150,181 @@ export default function DPU_Info() {
 
   return (
     <div className="university-info-page">
-      <div className="uni-header">
-        <div className="uni-cover-image" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
-          <button className="back-btn" onClick={() => navigate('/programs')}>
-            <FaArrowLeft /> Back
-          </button>
+      <div className="dpu-header">
+        <div className="dpu-cover-image" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
+          <div className="dpu-cover-overlay"></div>
         </div>
-        
-        <div className="uni-header-content">
-          <div className="uni-logo-section">
-            <img src={universityData.logo} alt={universityData.name} className="uni-logo" />
-          </div>
-          
-          <div className="uni-title-section">
-            <h1 className="uni-name">{universityData.name}</h1>
-            <p className="uni-location">
-              <FaMapMarkerAlt /> {universityData.location}
-            </p>
-            <div className="uni-rating">
-              <FaStar className="star-icon" />
-              <span>{universityData.ranking}</span>
-            </div>
-            <p className="uni-established">Established: {universityData.established}</p>
-          </div>
 
-          <div className="uni-contact-section">
-            <a href={`tel:${universityData.phone}`} className="contact-btn phone-btn">
-              <FaPhone /> Call
-            </a>
-            <a href={`mailto:${universityData.email}`} className="contact-btn email-btn">
-              <FaEnvelope /> Email
-            </a>
-            <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
-              <FaGraduationCap /> Explore Programs
-            </button>
-          </div>
+        <button className="dpu-back-btn" onClick={() => navigate('/programs')}>
+          <FaArrowLeft /> Back to Universities
+        </button>
+
+
+      </div>
+
+      <div className="banner-section">
+        <div className="banner-content">
+          <h2>GROW WITH COMFORT LEARNING</h2>
+          <p>Pursue UGC & AICTE Approved Online Degree Programme</p>
+          <ul className="banner-highlight">
+            <li>Customized Curriculum</li>
+            <li>100% Placement Assistance</li>
+          </ul>
         </div>
       </div>
 
       <div className="uni-stats-section">
         <div className="stats-container">
-          {universityData.stats.map((stat, idx) => (
-            <div key={idx} className="stat-card">
-              <h3>{stat.number}</h3>
-              <p>{stat.label}</p>
-            </div>
-          ))}
+          <div className="stat-card">
+            <h3>40+</h3>
+            <p>Years of Academic Excellence</p>
+          </div>
+          <div className="stat-card">
+            <h3>A++</h3>
+            <p>Grade Accreditation by NAAC</p>
+          </div>
+          <div className="stat-card">
+            <h3>#45</h3>
+            <p>Ranked in Top Universities</p>
+          </div>
+          <div className="stat-card">
+            <h3>100K+</h3>
+            <p>Strong Alumni Network</p>
+          </div>
         </div>
       </div>
 
-      <div className="uni-tabs">
-        <button 
-          className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
-          onClick={() => setActiveTab('about')}
-        >
-          About
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'programs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('programs')}
-        >
-          Programs
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
-          onClick={() => setActiveTab('facilities')}
-        >
-          Facilities
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`}
-          onClick={() => setActiveTab('achievements')}
-        >
-          Achievements
-        </button>
+      <div className="specializations-section">
+        <div className="specializations-container">
+          <div className="section-header">
+            <h2>Specializations</h2>
+            <p className="section-subtitle">Choose from our diverse range of specializations</p>
+          </div>
+          <div className="specializations-grid">
+            {universityData.specializations.map((spec, idx) => (
+              <div key={idx} className="specialization-card">
+                <div style={{ fontSize: '40px' }}>{spec.icon}</div>
+                <h4>{spec.name}</h4>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="features-section">
+        <div className="features-container">
+          <div className="section-header">
+            <h2>Programme Features</h2>
+            <p className="section-subtitle">Everything you need to know about our programs</p>
+          </div>
+          <div className="features-grid">
+            {universityData.features.map((feature, idx) => (
+              <div key={idx} className="feature-card">
+                <div style={{ fontSize: '32px', color: '#667eea' }}>📋</div>
+                <h4>{feature.title}</h4>
+                <p style={{ fontSize: '18px', fontWeight: '700', color: '#667eea', margin: '8px 0' }}>{feature.subtitle}</p>
+                <p>{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="why-choose-section">
+        <div className="why-choose-container">
+          <div className="section-header">
+            <h2>Why to Choose DPU</h2>
+            <p className="section-subtitle">Reasons to join our community</p>
+          </div>
+          <div className="why-choose-list">
+            {universityData.whyChooseUs.map((reason, idx) => (
+              <div key={idx} className="why-choose-item">
+                <p>{reason}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="companies-section">
+        <div className="companies-container">
+          <div className="section-header">
+            <h2>Our Students are Working With</h2>
+            <p className="section-subtitle">Leading companies and organizations worldwide</p>
+          </div>
+          <div className="companies-grid">
+            {universityData.companies.map((company, idx) => (
+              <div key={idx} className="company-logo">
+                <img src={company} alt="company" onError={(e) => e.target.style.display = 'none'} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="tabs-section">
+        <div className="tabs-container">
+          <button 
+            className={`tab-btn ${activeTab === 'programs' ? 'active' : ''}`}
+            onClick={() => setActiveTab('programs')}
+          >
+            <FaBook /> Programs
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
+            onClick={() => setActiveTab('facilities')}
+          >
+            <FaUsers /> Facilities
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
+            onClick={() => setActiveTab('about')}
+          >
+            <FaAward /> About
+          </button>
+        </div>
       </div>
 
       <div className="uni-content">
-        {activeTab === 'about' && (
-          <div className="tab-content about-tab">
-            <div className="about-section">
-              <h2>About {universityData.name}</h2>
-              <p>{universityData.about}</p>
-              
-              <h3>Vision</h3>
-              <p>{universityData.vision}</p>
-              
-              <h3>Mission</h3>
-              <p>{universityData.mission}</p>
-              
-              <h3>Key Highlights</h3>
-              <div className="highlights-grid">
-                {universityData.keyHighlights.map((highlight, idx) => (
-                  <div key={idx} className="highlight-card">
-                    <FaAward className="highlight-icon" />
-                    <p>{highlight}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {activeTab === 'programs' && (
           <div className="tab-content programs-tab">
-            <h2>Academic Programs</h2>
-            <div className="programs-grid">
+            <div className="section-header">
+              <h2>Academic Programs</h2>
+              <p className="section-subtitle">Explore our diverse range of undergraduate and postgraduate programs</p>
+            </div>
+            <div className="dpu-hex-programs">
               {universityData.programs.map((program, idx) => (
-                <div key={idx} className="program-card">
-                  <div className="program-header">
-                    <FaBook className="program-icon" />
+                <div key={idx} className="hex-program-card">
+                  <div className="hex-content">
+                    <div className="hex-icon">
+                      {idx % 4 === 0 ? '🎓' : idx % 4 === 1 ? '📚' : idx % 4 === 2 ? '🔬' : '⚖️'}
+                    </div>
                     <h4>{program.name}</h4>
+                    <div className="hex-duration">
+                      <FaClock size={14} /> {program.duration}
+                    </div>
+                    <div className="hex-fields">
+                      {program.fields.slice(0, 2).map((field, fieldIdx) => (
+                        <span key={fieldIdx} className="hex-tag">{field}</span>
+                      ))}
+                    </div>
+                    <button className="hex-btn">
+                      Explore <FaChevronRight size={12} />
+                    </button>
                   </div>
-                  <p className="program-duration">Duration: {program.duration}</p>
-                  <div className="program-fields">
-                    {program.fields.map((field, fieldIdx) => (
-                      <span key={fieldIdx} className="field-tag">{field}</span>
-                    ))}
-                  </div>
+                  <div className="hex-bg"></div>
                 </div>
               ))}
-            </div>
-            <div className="explore-programs-section">
-              <button className="explore-btn-large" onClick={handleExplorePrograms}>
-                Explore All Programs <FaArrowLeft style={{ marginLeft: '8px' }} />
-              </button>
             </div>
           </div>
         )}
 
         {activeTab === 'facilities' && (
           <div className="tab-content facilities-tab">
-            <h2>Campus Facilities</h2>
+            <div className="section-header">
+              <h2>Campus Facilities</h2>
+              <p className="section-subtitle">State-of-the-art infrastructure and amenities for student success</p>
+            </div>
             <div className="facilities-grid">
               {universityData.facilities.map((facility, idx) => (
                 <div key={idx} className="facility-card">
@@ -259,27 +337,56 @@ export default function DPU_Info() {
           </div>
         )}
 
-        {activeTab === 'achievements' && (
-          <div className="tab-content achievements-tab">
-            <h2>Achievements & Recognition</h2>
-            <div className="achievements-list">
-              {universityData.achievements.map((achievement, idx) => (
-                <div key={idx} className="achievement-item">
-                  <FaStar className="achievement-star" />
-                  <span>{achievement}</span>
+        {activeTab === 'about' && (
+          <div className="tab-content about-tab">
+            <div className="section-header">
+              <h2>About {universityData.name}</h2>
+              <p className="section-subtitle">Shaping future leaders and innovators</p>
+            </div>
+            <div className="about-content">
+              <div className="about-description">
+                <h3>Our Story</h3>
+                <p>{universityData.about}</p>
+                <h3>Vision</h3>
+                <p>{universityData.vision}</p>
+                <h3>Mission</h3>
+                <p>{universityData.mission}</p>
+              </div>
+              <div className="highlights-section">
+                <h3>Key Highlights</h3>
+                <div className="highlights-grid">
+                  {universityData.keyHighlights.map((highlight, idx) => (
+                    <div key={idx} className="highlight-card">
+                      <FaStar className="highlight-icon" />
+                      <p>{highlight}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+              <div className="achievements-section">
+                <h3>Achievements</h3>
+                <div className="achievements-list">
+                  {universityData.achievements.map((achievement, idx) => (
+                    <div key={idx} className="achievement-item">
+                      <FaAward className="achievement-icon" />
+                      <span>{achievement}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       <div className="uni-cta-section">
-        <h2>Ready to join {universityData.name}?</h2>
-        <p>Explore our programs and start your academic journey with us.</p>
-        <button className="cta-btn" onClick={handleExplorePrograms}>
-          View Programs <FaGraduationCap style={{ marginLeft: '8px' }} />
-        </button>
+        <div className="cta-content">
+          <h2>Ready to start your journey?</h2>
+          <p>Join thousands of students pursuing their dreams at {universityData.name}</p>
+          <button className="cta-btn" onClick={handleExplorePrograms}>
+            <FaGraduationCap /> Explore All Programs
+          </button>
+        </div>
       </div>
 
       <Footer />

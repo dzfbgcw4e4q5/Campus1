@@ -62,6 +62,12 @@ import DPU_Info from './components/UniversityInfo/DPU_Info';
 import Amity_Info from './components/UniversityInfo/Amity_Info';
 import Chandigarh_Info from './components/UniversityInfo/Chandigarh_Info';
 import GLA_Info from './components/UniversityInfo/GLA_Info';
+import LPUInfo from './components/UniversityInfo/LPU_Info';
+import MIT from './components/UniversityInfo/MIT';
+import Manipal from './components/UniversityInfo/Manipal';
+import Jain_Info from './components/UniversityInfo/Jain_Info';
+import Symbiosis_Info from './components/UniversityInfo/Symbiosis_Info';
+import Upes from './components/UniversityInfo/Upes';
 import { BASE_URL } from "./config";
 
 // Create a dedicated axios instance for API calls
@@ -493,6 +499,12 @@ const AppContent = () => {
           <Route path="/university/amity" element={<Amity_Info />} />
           <Route path="/university/chandigarh" element={<Chandigarh_Info />} />
           <Route path="/university/gla" element={<GLA_Info />} />
+          <Route path="/university/lfu" element={<LPUInfo />} />
+          <Route path="/university/mit" element={<MIT />} />
+          <Route path="/university/manipal" element={<Manipal />} />
+          <Route path="/university/jain" element={<Jain_Info />} />
+          <Route path="/university/symbiosis" element={<Symbiosis_Info />} />
+          <Route path="/university/upes" element={<Upes />} />
         </Route>
       </Routes>
     </SessionManager>

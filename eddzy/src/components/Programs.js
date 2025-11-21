@@ -424,7 +424,20 @@ const fetchPrograms = async () => {
       'Chandigarh University': '/university/chandigarh',
       'Chandigarh': '/university/chandigarh',
       'GLA University': '/university/gla',
-      'GLA': '/university/gla'
+      'GLA': '/university/gla',
+      'Lovely Professional University': '/university/lfu',
+      'LPU': '/university/lfu',
+      'MIT World Peace University': '/university/mit',
+      'MIT': '/university/mit',
+      'MIT-WPU': '/university/mit',
+      'Manipal University': '/university/manipal',
+      'Manipal': '/university/manipal',
+      'Jain University': '/university/jain',
+      'Jain': '/university/jain',
+      'Symbiosis University': '/university/symbiosis',
+      'Symbiosis': '/university/symbiosis',
+      'University of Petroleum and Energy Studies': '/university/upes',
+      'UPES': '/university/upes'
     };
     
     const universityPath = universityMap[cleanName];
@@ -444,6 +457,18 @@ const fetchPrograms = async () => {
         navigate('/university/chandigarh?tab=programs');
       } else if (cleanName.includes('GLA')) {
         navigate('/university/gla?tab=programs');
+      } else if (cleanName.includes('Lovely') || cleanName.includes('LPU')) {
+        navigate('/university/lfu?tab=programs');
+      } else if (cleanName.includes('MIT') || cleanName.includes('World Peace')) {
+        navigate('/university/mit?tab=programs');
+      } else if (cleanName.includes('Manipal')) {
+        navigate('/university/manipal?tab=programs');
+      } else if (cleanName.includes('Jain')) {
+        navigate('/university/jain?tab=programs');
+      } else if (cleanName.includes('Symbiosis')) {
+        navigate('/university/symbiosis?tab=programs');
+      } else if (cleanName.includes('UPES') || cleanName.includes('Petroleum') || cleanName.includes('Energy')) {
+        navigate('/university/upes?tab=programs');
       }
     }
   };

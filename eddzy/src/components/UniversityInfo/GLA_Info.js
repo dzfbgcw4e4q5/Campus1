@@ -1,57 +1,125 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
 import Footer from '../Footer';
 import './GLA_Info.css';
 
 export default function GLA_Info() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState('about');
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [location.search]);
 
   const universityData = {
     name: 'GLA University',
     shortName: 'GLA',
     established: '2010',
-    ranking: '#101-150 in India (NIRF 2024)',
+    ranking: 'NIRF Overall Rank #150 | QS South Asia #244 | Times Higher Ed All India Rank #44',
     location: 'Mathura, Uttar Pradesh, India',
+    address: '17km Stone, NH-19, Mathura-Delhi Road, P.O. Chaumuhan, Mathura-281406 (U.P.), India',
     website: 'www.gla.ac.in',
-    phone: '+91-5662-250900',
-    email: 'info@gla.ac.in',
+    phone: '+91-5662-250900, +91-5662-250909, +91-5662-241489',
+    email: 'glauniversity@gla.ac.in',
+    admissionHelpline: '9027068068',
     logo: 'https://www.gla.ac.in/images/logo.png',
-    coverImage: 'https://www.gla.ac.in/images/campus.jpg',
-    about: 'GLA University is a premier institution of higher learning located in Mathura, Uttar Pradesh. Established in 2010, GLA has rapidly emerged as a center of excellence in education, research, and innovation. The university is committed to providing quality education that prepares students for the challenges of the 21st century.',
-    vision: 'To be a globally recognized university that nurtures talent, fosters innovation, and contributes to societal development through quality education and research.',
-    mission: 'To provide holistic education that empowers students with knowledge, skills, and values to become responsible global citizens and leaders in their respective fields.',
-    keyHighlights: [
-      'UGC Recognized University',
-      'NAAC Accredited with A+ Grade',
-      'State-of-the-art Campus Spread Over 110 Acres',
-      'Industry-Academia Partnerships',
-      'Research and Innovation Hub',
-      'Entrepreneurship Development Center',
-      'International Collaborations',
-      'Strong Placement Record'
+    coverImage: 'https://www.gla.ac.in/Uploads/banner/123hbanner_campus-1dcopy.webp',
+    
+    // Real data from website
+    about: 'GLA University is a premier institution of higher learning located in Mathura, Uttar Pradesh. Established in 2010 by Sri Jagannath Prasad Ganeshi Lal Bajaj Charitable Trust Samiti, GLA has rapidly emerged as a center of excellence in education, research, and innovation. The university is committed to providing quality education that prepares students for global challenges.',
+    
+    vision: 'We envision ourselves as a pace-setting university of Academic Excellence focused on education, research, and development in established and emerging professions.',
+    
+    mission: 'To impart quality professional education, conduct commendable research, and provide credible consultancy and extension services per current and emerging socio-economic needs. To be student-centric, promoting overall growth and development of intellect and personality of our students.',
+    
+    qualityPolicy: 'To provide an empowering learning experience in established and emerging professions and capacity-building for leadership, entrepreneurship, and innovation.',
+    
+    keyStats: [
+      { value: '86%', label: 'Overall Placement in Past 5 Years' },
+      { value: '46,000+', label: 'Alumni Settled Across the Globe' },
+      { value: '850+', label: 'Faculty Members from Global Institutions' },
+      { value: '26,000+', label: 'Students Enrolled in Different Courses' }
     ],
+    
+    placementStats: [
+      { value: '3000+', label: 'Placement Offers - Previous Batch' },
+      { value: '60 LPA', label: 'Highest CTC (Microsoft)' },
+      { value: '500+', label: 'Global Recruiters from Diverse Domains' },
+      { value: '6.3 LPA', label: 'Overall Average CTC' }
+    ],
+    
+    accreditations: [
+      { name: 'UGC 12B Status', description: 'Among top private universities in India', icon: '✓' },
+      { name: 'NAAC A+ Grade', description: 'High standard Infrastructure, Learning Resources, Research, Innovation', icon: '✓' },
+      { name: 'NIRF Ranking', description: 'Top 150 University | Top 48 Pharmacy | Top 125 Management', icon: '✓' },
+      { name: 'Times Higher Ed 2024', description: 'All India Rank 44 | Worldwide Rank Band 1001-1200', icon: '✓' },
+      { name: 'QS World Rankings', description: 'South Asia Rank #244 | Asia Rank #781-790', icon: '✓' },
+      { name: 'ARIIA Award', description: 'Band Excellent Award for innovation in learning', icon: '✓' },
+      { name: 'IACBE Accreditation', description: 'Specialized accreditation for business education', icon: '✓' },
+      { name: 'NPTEL Local Chapter', description: 'Ranked among top 100 institutions', icon: '✓' }
+    ],
+    
+    highlights: [
+      { icon: '🎓', title: 'UGC 12B Status', desc: 'Among top private universities in India' },
+      { icon: '⭐', title: 'NAAC A+ Grade', desc: 'Highest accreditation for institutional quality' },
+      { icon: '🏗️', title: '110-Acre Campus', desc: 'State-of-the-art infrastructure and facilities' },
+      { icon: '🔬', title: 'Research Hub', desc: 'Solar Energy Research Centre I & II' },
+      { icon: '🤝', title: 'Industry Partners', desc: 'Collaborations with Microsoft, Intel, NEC' },
+      { icon: '🌍', title: 'Global Alumni', desc: '46,000+ alumni across the world' },
+      { icon: '💼', title: '86% Placement', desc: '86% overall placement in past 5 years' },
+      { icon: '📈', title: 'Strong Faculty', desc: '850+ faculty from global institutions' }
+    ],
+    
+    keyHighlights: [
+      'UGC 12B Recognized Private University',
+      'NAAC Accredited with A+ Grade',
+      '110-Acre Campus with World-Class Infrastructure',
+      'Research & Innovation Centers',
+      'Strategic Industry Partnerships with 500+ Companies',
+      '86% Placement Rate & 60 LPA Highest CTC',
+      '26,000+ Students Enrolled Across Multiple Programs',
+      'International Collaborations & Global Network',
+      '45+ Academic Programs from Graduate to Doctorate',
+      'ARIIA Band Excellent Award for Innovation',
+      'Member of Confederation of Indian Private Universities',
+      'Active Entrepreneurship & Innovation Ecosystem'
+    ],
+
     programs: [
-      { name: 'Bachelor of Technology (B.Tech)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil', 'Electrical', 'Information Technology'] },
-      { name: 'Master of Technology (M.Tech)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'] },
-      { name: 'Master of Business Administration (MBA)', duration: '2 Years', fields: ['General', 'Finance', 'Marketing', 'HR', 'Operations'] },
-      { name: 'Bachelor of Business Administration (BBA)', duration: '3 Years', fields: ['General', 'International Business'] },
-      { name: 'Bachelor of Computer Applications (BCA)', duration: '3 Years', fields: ['General'] },
-      { name: 'Master of Computer Applications (MCA)', duration: '2 Years', fields: ['General'] },
-      { name: 'Bachelor of Pharmacy (B.Pharm)', duration: '4 Years', fields: ['Pharmacy'] },
-      { name: 'Bachelor of Laws (LLB)', duration: '3/5 Years', fields: ['General'] },
-      { name: 'Bachelor of Science (B.Sc)', duration: '3 Years', fields: ['Agriculture', 'Biotechnology', 'Forensic Science'] },
-      { name: 'Master of Science (M.Sc)', duration: '2 Years', fields: ['Biotechnology', 'Microbiology', 'Chemistry'] }
+      // B.Tech Programs
+      { name: 'B.Tech Computer Science & Engineering', duration: '4 Years', fields: ['CSE', 'CSE-AI/ML', 'CSE-Data Analytics'], type: 'B.Tech' },
+      { name: 'B.Tech Electronics & Communication Engineering', duration: '4 Years', fields: ['ECE', 'ECE-VLSI', 'ECE (Minor in CS)'], type: 'B.Tech' },
+      { name: 'B.Tech Mechanical Engineering', duration: '4 Years', fields: ['ME', 'Automobile', 'Mechatronics', 'Smart Manufacturing'], type: 'B.Tech' },
+      { name: 'B.Tech Civil Engineering', duration: '4 Years', fields: ['CE', 'CE-Lateral Entry'], type: 'B.Tech' },
+      { name: 'B.Tech Electrical & Electronics Engineering', duration: '4 Years', fields: ['EEE', 'EV Technology'], type: 'B.Tech' },
+      { name: 'B.Tech Biotechnology', duration: '4 Years', fields: ['Biotech', 'Biotech-Lateral Entry'], type: 'B.Tech' },
+      
+      // MBA/BBA Programs
+      { name: 'MBA (Master of Business Administration)', duration: '2 Years', fields: ['General MBA', 'Finance', 'Marketing', 'HR', 'Operations'], type: 'Postgraduate' },
+      { name: 'BBA (Bachelor of Business Administration)', duration: '3 Years', fields: ['General BBA', 'Family Business'], type: 'Graduate' },
+      
+      // BCA/MCA Programs
+      { name: 'BCA (Bachelor of Computer Applications)', duration: '3 Years', fields: ['BCA', 'BCA-Data Science', 'BCA-Digital Marketing'], type: 'Graduate' },
+      { name: 'MCA (Master of Computer Applications)', duration: '2 Years', fields: ['MCA', 'MCA-Data Science'], type: 'Postgraduate' },
+      
+      // Science Programs
+      { name: 'B.Sc Physics', duration: '3 Years', fields: ['Physics', 'Physics (Honours/Research)'], type: 'Graduate' },
+      { name: 'B.Sc Chemistry', duration: '3 Years', fields: ['Chemistry', 'Chemistry (Honours/Research)'], type: 'Graduate' },
+      { name: 'B.Sc Mathematics', duration: '3 Years', fields: ['Mathematics', 'Data Science'], type: 'Graduate' },
+      { name: 'B.Sc Biotechnology', duration: '3 Years', fields: ['Biotech', 'Biotech (Honours/Research)'], type: 'Graduate' },
+      { name: 'B.Sc Agriculture (Honours)', duration: '4 Years', fields: ['Agriculture'], type: 'Graduate' },
+      
+      // Commerce & Arts Programs
+      { name: 'B.Com (Bachelor of Commerce)', duration: '3 Years', fields: ['Commerce', 'Commerce (Honours/Research)', 'Global Accounting'], type: 'Graduate' },
+      { name: 'B.A English', duration: '3 Years', fields: ['English', 'English (Honours/Research)'], type: 'Graduate' },
+      { name: 'B.A Economics', duration: '3 Years', fields: ['Economics', 'Economics (Honours/Research)'], type: 'Graduate' },
+      
+      // Professional Programs
+      { name: 'B.Pharm (Bachelor of Pharmacy)', duration: '4 Years', fields: ['Pharmacy', 'Pharmacy-Lateral Entry'], type: 'Graduate' },
+      { name: 'B.A LLB (Honours)', duration: '5 Years', fields: ['Law'], type: 'Graduate' },
+      { name: 'BBA LLB (Honours)', duration: '5 Years', fields: ['Law & Business'], type: 'Graduate' },
+      { name: 'B.Ed (Bachelor of Education)', duration: '1 Year', fields: ['Education'], type: 'Graduate' },
+      
+      // Postgraduate Programs
+      { name: 'M.Tech (Master of Technology)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'], type: 'Postgraduate' },
+      { name: 'M.Sc Programs', duration: '2 Years', fields: ['Biotechnology', 'Chemistry', 'Microbiology'], type: 'Postgraduate' },
+      { name: 'PhD Programs', duration: '3-5 Years', fields: ['Engineering', 'Science', 'Management'], type: 'Doctoral' }
     ],
     facilities: [
       {
@@ -96,14 +164,23 @@ export default function GLA_Info() {
       }
     ],
     achievements: [
-      'NAAC A+ Accreditation',
-      'Recognized by UGC',
-      'Ranked in NIRF 2024',
-      '95%+ Placement Rate',
-      'Industry Partnerships with 500+ Companies',
-      'Research Publications in Reputed Journals',
-      'Winner of National Innovation Awards',
-      'Active Entrepreneurship Ecosystem'
+      'NAAC A+ Accreditation - Highest Grade for Institutional Quality',
+      'UGC 12B Status - Among Top Private Universities in India',
+      'NIRF Rankings: Overall #150 | Pharmacy #48 | Management #125',
+      'Times Higher Education 2024: All India Rank #44 | Worldwide Rank Band 1001-1200',
+      'QS World Rankings: South Asia #244 | Asia Rank #781-790',
+      'ARIIA Band Excellent Award - Innovation in Learning Excellence',
+      '86% Overall Placement Rate in Past 5 Years',
+      '500+ Global Recruiters from Diverse Domains',
+      'Industry Partnerships: Microsoft, Intel, NEC',
+      'Solar Energy Research Centre I & II',
+      '46,000+ Alumni Settled Across the Globe',
+      '850+ Faculty Members from Global Institutions',
+      'Ranked #1 in UP (Dainik Jagaran 2020)',
+      'Ranked #2 in UP & #7 in India (Times B-School 2021)',
+      'Member of Confederation of Indian Private Universities (CIPU)',
+      'IACBE Specialized Accreditation for Business Education',
+      'NPTEL Active Local Chapter - Among Top 100 Institutions'
     ],
     stats: [
       { number: '15+', label: 'Years of Excellence' },
@@ -125,36 +202,6 @@ export default function GLA_Info() {
             <FaArrowLeft /> Back
           </button>
         </div>
-
-        <div className="uni-header-content">
-          <div className="uni-logo-section">
-            <img src={universityData.logo} alt={universityData.name} className="uni-logo" />
-          </div>
-
-          <div className="uni-title-section">
-            <h1 className="uni-name">{universityData.name}</h1>
-            <p className="uni-location">
-              <FaMapMarkerAlt /> {universityData.location}
-            </p>
-            <div className="uni-rating">
-              <FaStar className="star-icon" />
-              <span>{universityData.ranking}</span>
-            </div>
-            <p className="uni-established">Established: {universityData.established}</p>
-          </div>
-
-          <div className="uni-contact-section">
-            <a href={`tel:${universityData.phone}`} className="contact-btn phone-btn">
-              <FaPhone /> Call
-            </a>
-            <a href={`mailto:${universityData.email}`} className="contact-btn email-btn">
-              <FaEnvelope /> Email
-            </a>
-            <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
-              <FaGraduationCap /> Explore Programs
-            </button>
-          </div>
-        </div>
       </div>
 
       <div className="uni-stats-section">
@@ -168,114 +215,25 @@ export default function GLA_Info() {
         </div>
       </div>
 
-      <div className="uni-tabs">
-        <button
-          className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
-          onClick={() => setActiveTab('about')}
-        >
-          About
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'programs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('programs')}
-        >
-          Programs
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
-          onClick={() => setActiveTab('facilities')}
-        >
-          Facilities
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`}
-          onClick={() => setActiveTab('achievements')}
-        >
-          Achievements
-        </button>
-      </div>
+      <div className="about-section">
+        <h2>About {universityData.name}</h2>
+        <p>{universityData.about}</p>
 
-      <div className="uni-content">
-        {activeTab === 'about' && (
-          <div className="tab-content about-tab">
-            <div className="about-section">
-              <h2>About {universityData.name}</h2>
-              <p>{universityData.about}</p>
+        <h3>Vision</h3>
+        <p>{universityData.vision}</p>
 
-              <h3>Vision</h3>
-              <p>{universityData.vision}</p>
+        <h3>Mission</h3>
+        <p>{universityData.mission}</p>
 
-              <h3>Mission</h3>
-              <p>{universityData.mission}</p>
-
-              <h3>Key Highlights</h3>
-              <div className="highlights-grid">
-                {universityData.keyHighlights.map((highlight, idx) => (
-                  <div key={idx} className="highlight-card">
-                    <FaAward className="highlight-icon" />
-                    <p>{highlight}</p>
-                  </div>
-                ))}
-              </div>
+        <h3>Key Highlights</h3>
+        <div className="highlights-grid">
+          {universityData.keyHighlights.map((highlight, idx) => (
+            <div key={idx} className="highlight-card">
+              <FaAward className="highlight-icon" />
+              <p>{highlight}</p>
             </div>
-          </div>
-        )}
-
-        {activeTab === 'programs' && (
-          <div className="tab-content programs-tab">
-            <h2>Academic Programs</h2>
-            <div className="programs-grid">
-              {universityData.programs.map((program, idx) => (
-                <div key={idx} className="program-card">
-                  <div className="program-header">
-                    <FaBook className="program-icon" />
-                    <h4>{program.name}</h4>
-                  </div>
-                  <p className="program-duration">Duration: {program.duration}</p>
-                  <div className="program-fields">
-                    {program.fields.map((field, fieldIdx) => (
-                      <span key={fieldIdx} className="field-tag">{field}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="explore-programs-section">
-              <button className="explore-btn-large" onClick={handleExplorePrograms}>
-                Explore All Programs <FaArrowLeft style={{ marginLeft: '8px' }} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'facilities' && (
-          <div className="tab-content facilities-tab">
-            <h2>Campus Facilities</h2>
-            <div className="facilities-grid">
-              {universityData.facilities.map((facility, idx) => (
-                <div key={idx} className="facility-card">
-                  <div className="facility-icon">{facility.icon}</div>
-                  <h4>{facility.title}</h4>
-                  <p>{facility.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'achievements' && (
-          <div className="tab-content achievements-tab">
-            <h2>Achievements & Recognition</h2>
-            <div className="achievements-list">
-              {universityData.achievements.map((achievement, idx) => (
-                <div key={idx} className="achievement-item">
-                  <FaStar className="achievement-star" />
-                  <span>{achievement}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
       <div className="uni-cta-section">
