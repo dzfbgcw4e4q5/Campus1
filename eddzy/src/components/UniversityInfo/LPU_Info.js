@@ -26,7 +26,7 @@ export default function LPUInfo() {
     website: 'www.lpu.in',
     phone: '+91-1824-404404',
     email: 'admissions@lpu.co.in',
-    logo: 'https://www.lpu.in/images/logo.png',
+    logo: 'https://institute.careerguide.com/wp-content/uploads/2023/09/lovely-1024x359.png',
     coverImage: 'https://www.lpu.in/images/campus.jpg',
     about: 'Lovely Professional University (LPU) is a private university established in 2005. It is one of the largest universities in India, known for its excellence in education, research, and innovation across various disciplines. LPU offers a wide range of undergraduate, postgraduate, and doctoral programs.',
     vision: 'To be a premier academic institution committed to providing quality education and fostering innovation, research, and entrepreneurship for the holistic development of students.',

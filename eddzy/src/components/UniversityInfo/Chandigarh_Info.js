@@ -24,7 +24,7 @@ export default function Chandigarh_Info() {
     phone: '+91-160-3051003',
     email: 'admissions@cuchd.in',
     logo: 'https://www.cuchd.in/img/logo.png',
-    coverImage: 'https://www.cuchd.in/img/campus.jpg',
+    coverImage: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQ1MBqi7xmdCf_AhfHOH36zNjPyPrjihww1Q&s',
     about: 'Chandigarh University is a leading private university in India, established in 2012. It is recognized for its commitment to academic excellence, innovation, and holistic development. The university offers a wide range of programs in engineering, management, law, pharmacy, and more.',
     vision: 'To be a globally recognized university that nurtures innovation, entrepreneurship, and sustainable development through quality education and research.',
     mission: 'To provide transformative education that empowers students to become leaders, innovators, and responsible global citizens.',
@@ -117,7 +117,8 @@ export default function Chandigarh_Info() {
   return (
     <div className="chandigarh-innovation-page">
       {/* Innovation Header - Completely Different */}
-      <div className="innovation-header">
+      <div className="innovation-header" style={{ backgroundImage: `url(${universityData.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)' }}></div>
         <div className="header-main">
           <div className="brand-section">
             <div className="brand-visual">
@@ -125,8 +126,8 @@ export default function Chandigarh_Info() {
               <div className="brand-icon">🚀</div>
             </div>
             <div className="brand-content">
+              <img src="https://mycareersview.com/afile/mcv15851_ChandigarhUniversity(CU).jpg" alt="Chandigarh University Logo" style={{ width: '80px', height: '80px', marginRight: '20px' }} />
               <h1 className="brand-title">Chandigarh University</h1>
-              <p className="brand-tagline">Where Innovation Meets Education</p>
               <div className="brand-metrics">
                 <span className="metric">12+ Years</span>
                 <span className="metric">50,000+ Students</span>

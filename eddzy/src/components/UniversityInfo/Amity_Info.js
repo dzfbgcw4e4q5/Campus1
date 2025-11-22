@@ -27,8 +27,8 @@ export default function Amity_Info() {
     website: 'www.amity.edu',
     phone: '+91-120-2445252',
     email: 'admissions@amity.edu',
-    logo: 'https://www.amity.edu/assets/images/amity-logo.png',
-    coverImage: 'https://www.amity.edu/assets/images/campus.jpg',
+    logo: 'https://upload.wikimedia.org/wikipedia/en/f/ff/Amity_University_logo.png',
+    coverImage: 'https://connect-assets.prosple.com/cdn/ff/MGVNBUfub_eh7cimER8b13AMZweTrL3QRLngRa1GAOo/1650711808/public/2022-04/banner-amity-university-1786x642-2022%20.jpg',
     about: 'Amity University is a private research university established in 2005. It is known for its world-class education, research, and innovation, offering a wide range of undergraduate, postgraduate, and doctoral programs across various disciplines.',
     vision: 'To be a world-class university that nurtures talent, fosters innovation, and creates leaders who can make a positive impact on society.',
     mission: 'To provide quality education that empowers students with knowledge, skills, and values to excel in their chosen fields and contribute to the betterment of society.',
@@ -120,8 +120,8 @@ export default function Amity_Info() {
 
   return (
     <div className="amity-info-page">
-      <div className="amity-header">
-        <div className="header-overlay"></div>
+      <div className="amity-header" style={{ backgroundImage: `url(${universityData.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)' }}></div>
         <div className="header-content">
           <img src={universityData.logo} alt={universityData.name} className="header-logo" />
           <div className="header-text">

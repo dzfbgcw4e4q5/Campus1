@@ -64,6 +64,7 @@ body {
   padding: var(--spacing-3xl) var(--spacing-xl);
   position: relative;
   overflow: hidden;
+  height: 400px;
 }
 
 .innovation-header::before {
@@ -105,14 +106,14 @@ body {
 }
 
 .header-main {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--spacing-3xl);
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   position: relative;
   z-index: 2;
   max-width: 1200px;
   margin: 0 auto;
+  height: 100%;
 }
 
 .brand-section {
@@ -170,6 +171,10 @@ body {
   50% { transform: translate(-50%, -50%) translateY(-5px); }
 }
 
+.brand-content {
+  text-align: center;
+}
+
 .brand-content h1 {
   font-size: clamp(32px, 5vw, 48px);
   font-weight: 800;
@@ -180,6 +185,8 @@ body {
   background-clip: text;
   text-shadow: 0 0 30px rgba(96, 165, 250, 0.5);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  text-align: center;
+  white-space: nowrap;
 }
 
 .brand-tagline {

@@ -22,7 +22,7 @@
 /* Story Hero Section */
 .story-hero {
   position: relative;
-  height: 100vh;
+  height: 70vh;
   background: linear-gradient(135deg, var(--warm-orange) 0%, var(--warm-red) 50%, var(--warm-brown) 100%);
   overflow: hidden;
 }
@@ -44,7 +44,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(45deg, rgba(234, 88, 12, 0.9), rgba(220, 38, 38, 0.8));
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;

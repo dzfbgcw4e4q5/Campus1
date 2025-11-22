@@ -26,7 +26,7 @@ export default function Jain_Info() {
     website: 'www.jainuniversity.ac.in',
     phone: '+91-80-2757 7200',
     email: 'admissions@jainuniversity.ac.in',
-    logo: 'https://www.jainuniversity.ac.in/images/logo.png',
+    logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEsJn8ActFqXe5E2aYpaSi0kTFGC-cOd3KNQ&s',
     coverImage: 'https://www.jainuniversity.ac.in/images/campus.jpg',
     about: 'Jain University is a deemed-to-be university established in 1990. It is recognized for its innovative teaching methods, research initiatives, and commitment to holistic development of students.',
     vision: 'To be a world-class university that fosters innovation, entrepreneurship, and social responsibility.',

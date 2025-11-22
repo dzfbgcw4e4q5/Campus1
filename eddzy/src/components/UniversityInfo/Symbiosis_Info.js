@@ -27,7 +27,7 @@ export default function Symbiosis_Info() {
     phone: '+91-20-25671905',
     email: 'info@symbiosis.ac.in',
     logo: 'https://www.symbiosis.ac.in/images/logo.png',
-    coverImage: 'https://www.symbiosis.ac.in/images/campus.jpg',
+    coverImage: 'https://studyriserr.com/images/cover/171295019925727_SIU_NEW.jpg',
     story: 'From humble beginnings in 1971, Symbiosis has grown into a beacon of holistic education, nurturing generations of leaders who make a difference in the world.',
     timeline: [
       {
@@ -205,7 +205,7 @@ export default function Symbiosis_Info() {
   return (
     <div className="university-info-page">
       {/* Hero Section with Story */}
-      <div className="story-hero">
+      <div className="story-hero" style={{ backgroundImage: `url(${universityData.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="story-overlay">
           <div className="story-content">
             <div className="story-header">
@@ -217,9 +217,6 @@ export default function Symbiosis_Info() {
             <div className="story-actions">
               <button className="story-cta" onClick={() => setActiveSection(0)}>
                 Start the Journey
-              </button>
-              <button className="back-btn" onClick={() => navigate('/programs')}>
-                <FaArrowLeft /> Back
               </button>
             </div>
           </div>

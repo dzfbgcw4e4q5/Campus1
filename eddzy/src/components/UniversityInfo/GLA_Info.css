@@ -1,6 +1,7 @@
 .university-info-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #e8f5e8 0%, #e3f2fd 100%);
+  padding-top: 85px;
 }
 
 .uni-header {
@@ -16,9 +17,22 @@
   background-position: center;
   position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: center;
   padding: 20px;
+}
+
+.cover-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 48px;
+  font-weight: 700;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  margin: 0;
+  z-index: 1;
 }
 
 .back-btn {
@@ -561,6 +575,10 @@
 
   .uni-cover-image {
     height: 200px;
+  }
+
+  .cover-text {
+    font-size: 28px;
   }
 
   .stats-container {

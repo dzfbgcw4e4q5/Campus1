@@ -19,7 +19,7 @@ export default function GLA_Info() {
     email: 'glauniversity@gla.ac.in',
     admissionHelpline: '9027068068',
     logo: 'https://www.gla.ac.in/images/logo.png',
-    coverImage: 'https://www.gla.ac.in/Uploads/banner/123hbanner_campus-1dcopy.webp',
+    coverImage: 'https://glauniversity.in:8085/Static/images/h-about.jpg',
     
     // Real data from website
     about: 'GLA University is a premier institution of higher learning located in Mathura, Uttar Pradesh. Established in 2010 by Sri Jagannath Prasad Ganeshi Lal Bajaj Charitable Trust Samiti, GLA has rapidly emerged as a center of excellence in education, research, and innovation. The university is committed to providing quality education that prepares students for global challenges.',
@@ -198,9 +198,7 @@ export default function GLA_Info() {
     <div className="university-info-page">
       <div className="uni-header">
         <div className="uni-cover-image" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
-          <button className="back-btn" onClick={() => navigate('/programs')}>
-            <FaArrowLeft /> Back
-          </button>
+          <h1 className="cover-text">GLA University</h1>
         </div>
       </div>
 

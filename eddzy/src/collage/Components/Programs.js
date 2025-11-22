@@ -52,6 +52,8 @@ function Programs() {
     educationLevel: "Undergraduate", // New field
   });
   const [editImageFile, setEditImageFile] = useState(null);
+  const [showCustomSpecialization, setShowCustomSpecialization] = useState(false);
+  const [showEditCustomSpecialization, setShowEditCustomSpecialization] = useState(false);
   const [loading, setLoading] = useState(false);
   const [deletingProgramId, setDeletingProgramId] = useState(null);
   const [newSubject, setNewSubject] = useState('');
@@ -196,10 +198,20 @@ function Programs() {
         })
       );
       
-      setProgramList(programsWithEnrollments);
+      // Filter programs to only show those with total seats and fees
+      const filteredPrograms = programsWithEnrollments.filter(p => p.totalSeats > 0 && p.fees > 0);
+
+      setProgramList(filteredPrograms);
       if (programsWithEnrollments.length > 0) {
         setUniversityName(programsWithEnrollments[0].university_name);
       }
+
+      // Update courses and specializations based on filtered programs
+      const uniqueCourses = [...new Set(filteredPrograms.map(p => p.course).filter(c => c && c.trim() !== ''))];
+      const uniqueSpecializations = [...new Set(filteredPrograms.map(p => p.specialization).filter(s => s && s.trim() !== ''))];
+
+      setCourses(uniqueCourses);
+      setSpecializations(uniqueSpecializations);
     } catch (e) {
       setError('Failed to load programs: ' + e.message);
     }
@@ -243,8 +255,6 @@ function Programs() {
 
   useEffect(() => {
     loadPrograms();
-    loadCourses();
-    loadSpecializations();
   }, []);
 
   const handleInputChange = (e) => {
@@ -400,8 +410,6 @@ function Programs() {
       throw new Error(data.msg || 'Operation failed');
     }
     loadPrograms();
-    loadCourses();
-    loadSpecializations();
     setShowForm(false);
     setFormData({
       id: null,
@@ -420,6 +428,7 @@ function Programs() {
       educationLevel: "Undergraduate",
     });
     setImageFile(null);
+    setShowCustomSpecialization(false);
   } catch (err) {
     setError(err.message);
   }
@@ -486,8 +495,6 @@ function Programs() {
     
     // After successful update, refresh the programs list
     await loadPrograms();
-    loadCourses();
-    loadSpecializations();
     setShowEditModal(false);
     setLoading(false);
   } catch (err) {
@@ -518,6 +525,7 @@ const handleEditClick = (program) => {
       educationLevel: program.educationLevel || 'Undergraduate',
     });
     setEditImageFile(null); // Reset to null, will only be set when a new file is selected
+    setShowEditCustomSpecialization(!specializations.includes(program.specialization));
     setShowEditModal(true);
   }
 };
@@ -526,6 +534,7 @@ const handleEditClick = (program) => {
   const handleCloseModal = () => {
     setShowEditModal(false);
     setEditImageFile(null);
+    setShowEditCustomSpecialization(false);
     setError("");
   };
 
@@ -1632,29 +1641,34 @@ const handleAddMaterial = async () => {
         <div className="programs-container">
           {error && <p className="error-message">{error}</p>}
           <div className="filter-bar">
-            <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="filter-select">
-              <option value="All">Course</option>
-              {courses.map(course => (
-                <option key={course.code || course} value={course.code || course}>{course.name || course}</option>
-              ))}
-            </select>
+            <div className="filter-select-container">
+              <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="filter-select">
+                <option value="All">Course</option>
+                {courses.map(course => (
+                  <option key={course} value={course}>{course}</option>
+                ))}
+              </select>
+            </div>
             <div className="filter-select-container">
               <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
                 <option value="All">Specialization</option>
                 {specializations.map(spec => (
-                  <option key={spec.code || spec} value={spec.code || spec}>{spec.name || spec}</option>
+                  <option key={spec} value={spec}>{spec}</option>
                 ))}
               </select>
-              {specializationFilter !== "All" && (
-                <button
-                  className="clear-filter-btn"
-                  onClick={() => setSpecializationFilter("All")}
-                  title="Clear specialization filter"
-                >
-                  <FaTimes />
-                </button>
-              )}
             </div>
+            {(courseFilter !== "All" || specializationFilter !== "All") && (
+              <button
+                className="clear-filter-btn"
+                onClick={() => {
+                  setCourseFilter("All");
+                  setSpecializationFilter("All");
+                }}
+                title="Clear all filters"
+              >
+                <FaTimes /> Clear Filters
+              </button>
+            )}
             <button 
               onClick={() => setShowForm(!showForm)} 
               className="add-program-btn"
@@ -1706,14 +1720,34 @@ const handleAddMaterial = async () => {
                     </div>
                     <div className="form-field">
                       <label>Specialization <span className="required-field">*</span></label>
-                      <input
-                        type="text"
+                      <select
                         name="specialization"
-                        value={formData.specialization}
-                        onChange={handleInputChange}
-                        placeholder="Specialization (e.g., Data Science, Management)"
+                        value={showCustomSpecialization ? 'Other' : formData.specialization}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === 'Other') {
+                            setShowCustomSpecialization(true);
+                            setFormData({...formData, specialization: ''});
+                          } else {
+                            setShowCustomSpecialization(false);
+                            setFormData({...formData, specialization: value});
+                          }
+                        }}
                         required
-                      />
+                      >
+                        <option value="">Select Specialization</option>
+                        {specializations.map(spec => <option key={spec} value={spec}>{spec}</option>)}
+                        <option value="Other">Other (Add New)</option>
+                      </select>
+                      {showCustomSpecialization && (
+                        <input
+                          type="text"
+                          value={formData.specialization}
+                          onChange={(e) => setFormData({...formData, specialization: e.target.value})}
+                          placeholder="Enter new specialization"
+                          required
+                        />
+                      )}
                       <small className="field-hint">Specific field or focus area</small>
                     </div>
                     <div className="form-field full-width">
@@ -2019,7 +2053,7 @@ const handleAddMaterial = async () => {
                         disabled={isHeld}
                         title="View Users"
                       >
-                        <FaUsers />
+                        <FaEye />
                       </button>
                       <button
                         className={`action-btn content-btn${isHeld ? " btn-disabled" : ""}`}
@@ -2123,13 +2157,34 @@ const handleAddMaterial = async () => {
               </div>
               <div className="form-group">
                 <label>Specialization</label>
-                <input
-                  type="text"
+                <select
                   name="specialization"
-                  value={editFormData.specialization}
-                  onChange={handleEditInputChange}
+                  value={showEditCustomSpecialization ? 'Other' : editFormData.specialization}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === 'Other') {
+                      setShowEditCustomSpecialization(true);
+                      setEditFormData({...editFormData, specialization: ''});
+                    } else {
+                      setShowEditCustomSpecialization(false);
+                      setEditFormData({...editFormData, specialization: value});
+                    }
+                  }}
                   required
-                />
+                >
+                  <option value="">Select Specialization</option>
+                  {specializations.map(spec => <option key={spec} value={spec}>{spec}</option>)}
+                  <option value="Other">Other (Add New)</option>
+                </select>
+                {showEditCustomSpecialization && (
+                  <input
+                    type="text"
+                    value={editFormData.specialization}
+                    onChange={(e) => setEditFormData({...editFormData, specialization: e.target.value})}
+                    placeholder="Enter new specialization"
+                    required
+                  />
+                )}
               </div>
               <div className="form-group">
                 <label>Description</label>

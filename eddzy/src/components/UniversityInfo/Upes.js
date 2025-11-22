@@ -28,7 +28,7 @@ export default function UPES_Info() {
     phone: '+91-135-2101000',
     email: 'admissions@upes.ac.in',
     logo: 'https://www.upes.ac.in/wp-content/themes/upes/images/logo.png',
-    coverImage: 'https://www.upes.ac.in/wp-content/uploads/2023/01/campus.jpg',
+    coverImage: 'https://www.collegeinfoindia.com/wp-content/uploads/2022/10/UPES.jpg',
     about: 'University of Petroleum and Energy Studies (UPES) is India\'s first energy university and Asia\'s first and only university dedicated to the energy sector. Established in 2003, UPES offers specialized programs in oil & gas, power, infrastructure, transportation, and renewable energy sectors.',
     vision: 'To be the leading energy university in Asia, fostering innovation and excellence in energy education and research.',
     mission: 'To develop industry-ready professionals through specialized education, cutting-edge research, and strong industry partnerships in the energy and allied sectors.',
@@ -128,184 +128,142 @@ export default function UPES_Info() {
 
   return (
     <div className="university-info-page">
-      <div className="uni-header">
-        <button className="back-btn" onClick={() => navigate('/programs')}>
-          <FaArrowLeft /> Back
-        </button>
-
-        <div className="uni-hero-image-container">
-          <img src={universityData.coverImage} alt={universityData.name} className="uni-hero-image" />
-          <div className="uni-hero-overlay">
-            <div className="uni-hero-content">
-              <div className="uni-title-section">
-                <h1 className="uni-name">{universityData.name}</h1>
-                <p className="uni-location">
-                  <FaMapMarkerAlt /> {universityData.location}
-                </p>
-                <div className="uni-meta-info">
-                  <div className="uni-rating">
-                    <FaStar className="star-icon" />
-                    <span>{universityData.ranking}</span>
-                  </div>
-                  <p className="uni-established">Established: {universityData.established}</p>
+      {/* Hero Section */}
+      <div className="upes-hero-section">
+        <div className="upes-hero-bg" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
+          <div className="upes-hero-overlay">
+            <div className="upes-hero-content">
+              <div className="upes-title-block">
+                <h1 className="upes-main-title">{universityData.name}</h1>
+                <div className="upes-subtitle-line">
+                  <span className="upes-location">{universityData.location}</span>
+                  <span className="upes-divider">•</span>
+                  <span className="upes-established">Established {universityData.established}</span>
                 </div>
+              </div>
+              <div className="upes-energy-tag">
+                <span>India's First Energy University</span>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="uni-header-actions">
-          <div className="uni-contact-section">
-            <a href={`tel:${universityData.phone}`} className="contact-btn phone-btn">
-              <FaPhone /> Call
-            </a>
-            <a href={`mailto:${universityData.email}`} className="contact-btn email-btn">
-              <FaEnvelope /> Email
-            </a>
-            <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
-              <FaGraduationCap /> Explore Programs
+      {/* Energy Focus Section */}
+      <div className="upes-energy-focus">
+        <div className="upes-container">
+          <h2 className="upes-section-title">Energy & Technology Excellence</h2>
+          <div className="upes-focus-grid">
+            <div className="upes-focus-card">
+              <div className="upes-card-icon">
+                <FaFlask />
+              </div>
+              <h3>Research & Innovation</h3>
+              <p>Leading research in energy sectors with cutting-edge facilities and global collaborations.</p>
+            </div>
+            <div className="upes-focus-card">
+              <div className="upes-card-icon">
+                <FaGraduationCap />
+              </div>
+              <h3>Industry-Aligned Programs</h3>
+              <p>Specialized curriculum designed with industry partners for real-world applications.</p>
+            </div>
+            <div className="upes-focus-card">
+              <div className="upes-card-icon">
+                <FaGlobe />
+              </div>
+              <h3>Global Partnerships</h3>
+              <p>International collaborations with leading energy companies and academic institutions.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Programs Showcase */}
+      <div className="upes-programs-section">
+        <div className="upes-container">
+          <h2 className="upes-section-title">Academic Programs</h2>
+          <div className="upes-programs-showcase">
+            {universityData.programs.slice(0, 6).map((program, idx) => (
+              <div key={idx} className="upes-program-item">
+                <div className="upes-program-header">
+                  <FaBook className="upes-program-icon" />
+                  <h4>{program.name}</h4>
+                </div>
+                <p className="upes-program-duration">{program.duration}</p>
+                <div className="upes-program-fields">
+                  {program.fields.slice(0, 3).map((field, fieldIdx) => (
+                    <span key={fieldIdx} className="upes-field-badge">{field}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="upes-explore-more">
+            <button className="upes-explore-btn" onClick={handleExplorePrograms}>
+              Explore All Programs <FaArrowLeft style={{ marginLeft: '8px', transform: 'rotate(180deg)' }} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="uni-stats-section">
-        <div className="stats-container">
-          {universityData.stats.map((stat, idx) => (
-            <div key={idx} className="stat-card">
-              <h3>{stat.number}</h3>
-              <p>{stat.label}</p>
-            </div>
-          ))}
+      {/* Campus Life */}
+      <div className="upes-campus-section">
+        <div className="upes-container">
+          <h2 className="upes-section-title">Campus Facilities</h2>
+          <div className="upes-facilities-mosaic">
+            {universityData.facilities.slice(0, 8).map((facility, idx) => {
+              const IconComponent = facility.icon;
+              return (
+                <div key={idx} className="upes-facility-tile">
+                  <div className="upes-tile-icon">
+                    <IconComponent />
+                  </div>
+                  <h4>{facility.title}</h4>
+                  <p>{facility.description}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="uni-tabs">
-        <button
-          className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
-          onClick={() => setActiveTab('about')}
-        >
-          About
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'programs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('programs')}
-        >
-          Programs
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
-          onClick={() => setActiveTab('facilities')}
-        >
-          Facilities
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`}
-          onClick={() => setActiveTab('achievements')}
-        >
-          Achievements
-        </button>
-      </div>
-
-      <div className="uni-content">
-        {activeTab === 'about' && (
-          <div className="tab-content about-tab">
-            <div className="about-section">
-              <h2>About {universityData.name}</h2>
-              <p>{universityData.about}</p>
-
-              <h3>Vision</h3>
-              <p>{universityData.vision}</p>
-
-              <h3>Mission</h3>
-              <p>{universityData.mission}</p>
-
-              <h3>Key Highlights</h3>
-              <div className="highlights-grid">
-                {universityData.keyHighlights.map((highlight, idx) => (
-                  <div key={idx} className="highlight-card">
-                    <FaAward className="highlight-icon" />
-                    <p>{highlight}</p>
-                  </div>
-                ))}
+      {/* Achievements Timeline */}
+      <div className="upes-achievements-section">
+        <div className="upes-container">
+          <h2 className="upes-section-title">Key Achievements</h2>
+          <div className="upes-achievements-timeline">
+            {universityData.achievements.slice(0, 6).map((achievement, idx) => (
+              <div key={idx} className="upes-timeline-item">
+                <div className="upes-timeline-marker">
+                  <FaStar />
+                </div>
+                <div className="upes-timeline-content">
+                  <p>{achievement}</p>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
-        )}
-
-        {activeTab === 'programs' && (
-          <div className="tab-content programs-tab">
-            <h2>Academic Programs</h2>
-            <div className="programs-grid">
-              {universityData.programs.map((program, idx) => (
-                <div key={idx} className="program-card">
-                  <div className="program-header">
-                    <FaBook className="program-icon" />
-                    <h4>{program.name}</h4>
-                  </div>
-                  <p className="program-duration">Duration: {program.duration}</p>
-                  <div className="program-fields">
-                    {program.fields.map((field, fieldIdx) => (
-                      <span key={fieldIdx} className="field-tag">{field}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="explore-programs-section">
-              <button className="explore-btn-large" onClick={handleExplorePrograms}>
-                Explore All Programs <FaArrowLeft style={{ marginLeft: '8px' }} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'facilities' && (
-          <div className="tab-content facilities-tab">
-            <h2>Campus Facilities</h2>
-            <div className="facilities-grid">
-              {universityData.facilities.map((facility, idx) => {
-                const IconComponent = facility.icon;
-                return (
-                  <div 
-                    key={idx} 
-                    className="facility-card"
-                    onMouseEnter={() => setHoveredCard(idx)}
-                    onMouseLeave={() => setHoveredCard(null)}
-                  >
-                    <div className="facility-icon-wrapper">
-                      <IconComponent className="facility-icon" />
-                    </div>
-                    <h4>{facility.title}</h4>
-                    <p>{facility.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'achievements' && (
-          <div className="tab-content achievements-tab">
-            <h2>Achievements & Recognition</h2>
-            <div className="achievements-list">
-              {universityData.achievements.map((achievement, idx) => (
-                <div key={idx} className="achievement-item">
-                  <FaStar className="achievement-star" />
-                  <span>{achievement}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
-      <div className="uni-cta-section">
-        <h2>Ready to join {universityData.name}?</h2>
-        <p>Explore our specialized energy and technology programs and start your career in the energy sector.</p>
-        <button className="cta-btn" onClick={handleExplorePrograms}>
-          View Programs <FaGraduationCap style={{ marginLeft: '8px' }} />
-        </button>
+      {/* Contact CTA */}
+      <div className="upes-contact-section">
+        <div className="upes-container">
+          <h2>Ready to Power Your Future?</h2>
+          <p>Join India's leading energy university and be part of the energy revolution.</p>
+          <div className="upes-contact-actions">
+            <a href={`tel:${universityData.phone}`} className="upes-contact-btn upes-phone-btn">
+              <FaPhone /> Call Now
+            </a>
+            <a href={`mailto:${universityData.email}`} className="upes-contact-btn upes-email-btn">
+              <FaEnvelope /> Email Us
+            </a>
+            <button className="upes-contact-btn upes-programs-btn" onClick={handleExplorePrograms}>
+              <FaGraduationCap /> View Programs
+            </button>
+          </div>
+        </div>
       </div>
 
       <Footer />

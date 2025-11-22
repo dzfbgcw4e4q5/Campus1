@@ -6,29 +6,64 @@ import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPaus
 import "../css/CoursesPage.css";
 import { BASE_URL } from "../../config";
 
+const emptyCollegeForm = {
+  university_name: "",
+  colg_id: "",
+  contact_no: "",
+  whatsapp_no: "",
+  email: "",
+  status: "Active",
+  university_logo: null,
+  university_logo_url: null
+};
+
+const emptyProgramForm = {
+  id: null,
+  university_name: "",
+  colg_id: "",
+  contact_no: "",
+  whatsapp_no: "",
+  email: "",
+  course: "",
+  course_name: "",
+  specialization: "",
+  eligibility: "",
+  language: "ENGLISH",
+  duration_value: "",
+  duration_unit: "months",
+  schedule_type: "weekdays",
+  mode_of_program: "offline",
+  price_amount: "",
+  price_period: "per_year",
+  currency: "INR",
+  course_image: null,
+  course_image_url: null,
+  university_logo_url: null,
+  deadline: "",
+  description: "",
+  status: "Active",
+  total_seats: "",
+  subjects: ""
+};
+
 // Phone number validation function - exactly 10 digits
 const validatePhoneNumber = (phone) => {
   if (!phone) return false;
- 
-  // Remove all non-digit characters
   const cleaned = phone.replace(/\D/g, '');
- 
-  // Check if the cleaned number has exactly 10 digits
   return cleaned.length === 10;
 };
 
 // Email validation function
 const validateEmail = (email) => {
   if (!email) return false;
- 
-  // Regular expression for email validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 };
 
 const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
+  const [showCollegeModal, setShowCollegeModal] = useState(false);
+  const [showProgramModal, setShowProgramModal] = useState(false);
   const [activeTab, setActiveTab] = useState("colleges");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
@@ -37,41 +72,15 @@ const College = ({ setCollegesListForParent }) => {
   const [selectedSpecialization, setSelectedSpecialization] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-
-  const emptyForm = {
-    id: null,
-    university_name: "",
-    course: "",
-    course_name: "",
-    colg_id: "",
-    specialization: "",
-    contact_no: "",
-    whatsapp_no: "",
-    email: "",
-    duration_value: "",
-    duration_unit: "months",
-    schedule_type: "weekdays",
-    mode_of_program: "offline",
-    price_amount: "",
-    price_period: "per_year",
-    currency: "INR",
-    course_image: null,
-    university_logo: null,
-    course_image_url: null,
-    university_logo_url: null,
-    eligibility: "",
-    language: "ENGLISH",
-    deadline: "",
-    description: "",
-    status: "Active"
-  };
-
-  const [formData, setFormData] = useState(emptyForm);
+  const [isEditingCollege, setIsEditingCollege] = useState(false);
+  const [isEditingProgram, setIsEditingProgram] = useState(false);
+  const [collegeFormData, setCollegeFormData] = useState(emptyCollegeForm);
+  const [programFormData, setProgramFormData] = useState(emptyProgramForm);
+  const [collegeErrors, setCollegeErrors] = useState({});
+  const [programErrors, setProgramErrors] = useState({});
+  const [submittingCollege, setSubmittingCollege] = useState(false);
+  const [submittingProgram, setSubmittingProgram] = useState(false);
   const [programs, setPrograms] = useState([]);
-  const [isEditing, setIsEditing] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [submitting, setSubmitting] = useState(false);
-  const [colgIdMode, setColgIdMode] = useState('create');
 
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
@@ -88,7 +97,14 @@ const College = ({ setCollegesListForParent }) => {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/admin/programs`);
+      const response = await fetch(`${BASE_URL}/api/admin/programs`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch programs');
+      }
       const data = await response.json();
       setPrograms(data);
       if (setCollegesListForParent) {
@@ -96,195 +112,300 @@ const College = ({ setCollegesListForParent }) => {
       }
     } catch (error) {
       console.error("Error fetching programs:", error);
+      alert("Failed to load programs. Please try again.");
     }
   };
 
-  const setField = (name, value) => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
-  };
-
-  const handleChange = (e) => {
+  const handleCollegeChange = (e) => {
     const { name, value, files } = e.target;
     if (files) {
-      setField(name, files[0]);
+      setCollegeFormData((prev) => ({ ...prev, [name]: files[0] }));
     } else {
-      setField(name, value);
+      setCollegeFormData((prev) => ({ ...prev, [name]: value }));
     }
+    if (collegeErrors[name]) setCollegeErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  // New helper: check uniqueness via backend
-  const checkUniqueField = async (field, value) => {
-    if (!value) return null;
-    try {
-      const url = new URL(`${BASE_URL}/api/programs/check-unique`);
-      url.searchParams.append(field, value);
-      if (formData.id) url.searchParams.append('exclude_id', formData.id);
-      if (formData.colg_id) url.searchParams.append('colg_id', formData.colg_id);
-      const res = await fetch(url.toString());
-      if (res.status === 409) {
-        const body = await res.json().catch(() => ({}));
-        // return details about conflicts
-        return body.conflicts || [{ field }];
+  const handleProgramChange = (e) => {
+    const { name, value, files } = e.target;
+    if (files) {
+      setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
+    } else {
+      setProgramFormData((prev) => ({ ...prev, [name]: value }));
+    }
+    if (programErrors[name]) setProgramErrors((prev) => ({ ...prev, [name]: '' }));
+  };
+
+  const handleProgramCollegeSelect = (e) => {
+    const colgId = e.target.value;
+    setProgramFormData((prev) => ({ ...prev, colg_id: colgId }));
+    if (colgId) {
+      const rep = collegeMap.get(colgId);
+      if (rep) {
+        setProgramFormData((prev) => ({
+          ...prev,
+          colg_id: colgId,
+          university_name: rep.university_name,
+          contact_no: rep.contact_no || '',
+          whatsapp_no: rep.whatsapp_no || '',
+          email: rep.email || '',
+        }));
       }
-      if (!res.ok) return null;
-      const body = await res.json();
-      return body.exists ? [{ field }] : null;
-    } catch (e) {
-      console.error('Error checking uniqueness:', e);
-      return null;
+    } else {
+      setProgramFormData((prev) => ({
+        ...prev,
+        university_name: '',
+        contact_no: '',
+        whatsapp_no: '',
+        email: '',
+      }));
     }
+    if (programErrors.colg_id) setProgramErrors((prev) => ({ ...prev, colg_id: '' }));
   };
 
-  // onBlur handlers for contact/whatsapp/email
-  const handleBlurUnique = async (e) => {
+  const handleBlurUnique = (e, currentFormData, setErrorsFunc) => {
     const { name, value } = e.target;
     if (!value) return;
-    const conflicts = await checkUniqueField(name, value);
-    if (conflicts && conflicts.length) {
-      // set error for that field
-      setErrors(prev => ({ ...prev, [name]: `${name.replace('_',' ')} already exists in another program` }));
+    const currentId = currentFormData.id;
+    const currentColgId = currentFormData.colg_id;
+    const conflicting = programs.filter((p) =>
+      p[name] === value && p.id !== currentId && (currentColgId ? p.colg_id !== currentColgId : true)
+    ).length > 0;
+    if (conflicting) {
+      const fieldName = name.replace('_no', ' Number').replace('_', ' ');
+      setErrorsFunc((prev) => ({ ...prev, [name]: `${fieldName} already exists in another college` }));
     } else {
-      // clear error if any
-      setErrors(prev => ({ ...prev, [name]: '' }));
+      setErrorsFunc((prev) => ({ ...prev, [name]: '' }));
     }
   };
 
-  const validate = () => {
-    // All fields are now required
-    const req = [
-      'university_name', 'course', 'course_name', 'colg_id', 'specialization',
-      'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit',
-      'schedule_type', 'mode_of_program', 'price_amount', 'price_period',
-      'currency', 'eligibility', 'language', 'deadline', 'description', 'status'
-    ];
-   
+  const handleCollegeBlurUnique = (e) => handleBlurUnique(e, collegeFormData, setCollegeErrors);
+  const handleProgramBlurUnique = (e) => handleBlurUnique(e, programFormData, setProgramErrors);
+
+  const validateCollege = () => {
+    const req = ['university_name', 'colg_id', 'contact_no', 'whatsapp_no', 'email', 'status'];
     const newErrors = {};
     req.forEach((k) => {
-      if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required';
+      let val = collegeFormData[k];
+      if (typeof val === 'string') val = val.trim();
+      if (!val || val === '') newErrors[k] = 'Required';
     });
-   
-    if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
-   
-    // Email validation
-    if (formData.email && !validateEmail(formData.email)) {
-      newErrors.email = 'Invalid email format';
-    }
-   
-    // Phone number validation
-    if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
+    if (collegeFormData.contact_no && !validatePhoneNumber(collegeFormData.contact_no)) {
       newErrors.contact_no = 'Phone number must be exactly 10 digits';
     }
-   
-    if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
+    if (collegeFormData.whatsapp_no && !validatePhoneNumber(collegeFormData.whatsapp_no)) {
       newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
     }
-   
-    // Check for duplicate College ID only when creating a new program
-    if (!isEditing && formData.colg_id) {
-      const isDuplicate = programs.some(program =>
-        program.colg_id === formData.colg_id
-      );
-     
+    if (collegeFormData.email && !validateEmail(collegeFormData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+    if (!isEditingCollege && collegeFormData.colg_id) {
+      const isDuplicate = programs.some((program) => program.colg_id === collegeFormData.colg_id);
       if (isDuplicate) {
         newErrors.colg_id = 'College ID already exists';
       }
     }
-   
-    setErrors(newErrors);
+    setCollegeErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (!validate()) return;
-  try {
-    setSubmitting(true);
-
-    // perform checks in parallel
-    const checks = await Promise.all([
-      checkUniqueField('contact_no', formData.contact_no),
-      checkUniqueField('whatsapp_no', formData.whatsapp_no),
-      checkUniqueField('email', formData.email)
-    ]);
-
-    const newErrors = { ...errors };
+  const checkCollegeConflicts = () => {
+    const newErrors = { ...collegeErrors };
     let hasConflict = false;
-
-    // checkUniqueField returns conflicts array (when conflict) or null/[] when ok
-    if (checks[0] && checks[0].length) {
-      newErrors.contact_no = 'Contact number already exists in another program';
-      hasConflict = true;
-    }
-    if (checks[1] && checks[1].length) {
-      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
-      hasConflict = true;
-    }
-    if (checks[2] && checks[2].length) {
-      newErrors.email = 'Email already exists in another program';
-      hasConflict = true;
-    }
-
-    if (hasConflict) {
-      setErrors(newErrors);
-      setSubmitting(false);
-      // prevent submission
-      return;
-    }
-
-    const data = new FormData();
-    Object.entries(formData).forEach(([k, v]) => {
-      // Skip null/undefined values and file URL placeholders
-      if (v !== null && v !== undefined && 
-          k !== 'course_image_url' && k !== 'university_logo_url') {
-        data.append(k, v);
+    ['contact_no', 'whatsapp_no', 'email'].forEach((field) => {
+      const value = collegeFormData[field];
+      if (value) {
+        const conflicting = programs.filter((p) =>
+          p[field] === value && p.colg_id !== collegeFormData.colg_id
+        ).length > 0;
+        if (conflicting) {
+          const fieldName = field.replace('_no', ' Number').replace('_', ' ');
+          newErrors[field] = `${fieldName} already exists in another college`;
+          hasConflict = true;
+        }
       }
     });
-
-    // Special handling for images when editing:
-    // If editing and no new image is selected, we need to preserve the existing image
-    if (isEditing) {
-      if (!formData.course_image && formData.course_image_url) {
-        // Include a flag to indicate we're keeping the existing image
-        data.append('keep_course_image', 'true');
-      }
-      if (!formData.university_logo && formData.university_logo_url) {
-        // Include a flag to indicate we're keeping the existing logo
-        data.append('keep_university_logo', 'true');
-      }
+    if (hasConflict) {
+      setCollegeErrors(newErrors);
+      return false;
     }
+    return true;
+  };
 
-    const url = isEditing ? `${BASE_URL}/api/programs/${formData.id}` : `${BASE_URL}/api/programs`;
-    const method = isEditing ? "PUT" : "POST";
-    const response = await fetch(url, { method, body: data });
-    if (response.ok) {
-      alert(`${isEditing ? "Updated" : "Uploaded"} successfully!`);
-      reset();
-      fetchPrograms();
-    } else {
-      const err = await response.json().catch(() => ({ msg: 'Failed' }));
-      alert(err.msg || 'Failed to process request.');
+  const handleCollegeSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateCollege()) return;
+    if (!checkCollegeConflicts()) return;
+    setSubmittingCollege(true);
+    try {
+      const data = new FormData();
+      Object.entries(collegeFormData).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && k !== 'university_logo_url') {
+          data.append(k, v);
+        }
+      });
+
+      const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
+      const method = isEditingCollege ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
+        body: data,
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+
+      if (response.ok) {
+        alert(`${isEditingCollege ? "Updated" : "Added"} college successfully!`);
+        resetCollege();
+        fetchPrograms();
+      } else {
+        const err = await response.json().catch(() => ({ msg: 'Failed' }));
+        alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
+      }
+    } catch (error) {
+      console.error("Error processing request:", error);
+      alert("An error occurred.");
+    } finally {
+      setSubmittingCollege(false);
     }
-  } catch (error) {
-    console.error("Error processing request:", error);
-    alert("An error occurred.");
-  } finally {
-    setSubmitting(false);
-  }
-};
+  };
 
+  const validateProgram = () => {
+    const req = [
+      'colg_id', 'course', 'course_name', 'specialization', 'eligibility', 'language',
+      'duration_value', 'duration_unit', 'schedule_type', 'mode_of_program',
+      'price_amount', 'price_period', 'currency', 'deadline', 'description',
+      'status', 'total_seats', 'subjects'
+    ];
+    const newErrors = {};
+    req.forEach((k) => {
+      let val = programFormData[k];
+      if (typeof val === 'string') val = val.trim();
+      if (!val || val === '') newErrors[k] = 'Required';
+    });
+    if (programFormData.price_amount && Number(programFormData.price_amount) <= 0) {
+      newErrors.price_amount = 'Must be > 0';
+    }
+    if (programFormData.duration_value && Number(programFormData.duration_value) <= 0) {
+      newErrors.duration_value = 'Must be > 0';
+    }
+    if (programFormData.total_seats && Number(programFormData.total_seats) < 0) {
+      newErrors.total_seats = 'Must be >= 0';
+    }
+    if (programFormData.email && !validateEmail(programFormData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+    if (programFormData.contact_no && !validatePhoneNumber(programFormData.contact_no)) {
+      newErrors.contact_no = 'Phone number must be exactly 10 digits';
+    }
+    if (programFormData.whatsapp_no && !validatePhoneNumber(programFormData.whatsapp_no)) {
+      newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
+    }
+    setProgramErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-  const handleEdit = (program) => {
-    setFormData({
+  const checkProgramConflicts = () => {
+    const newErrors = { ...programErrors };
+    let hasConflict = false;
+    ['contact_no', 'whatsapp_no', 'email'].forEach((field) => {
+      const value = programFormData[field];
+      if (value) {
+        const conflicting = programs.filter((p) =>
+          p[field] === value && p.id !== programFormData.id && p.colg_id !== programFormData.colg_id
+        ).length > 0;
+        if (conflicting) {
+          const fieldName = field.replace('_no', ' Number').replace('_', ' ');
+          newErrors[field] = `${fieldName} already exists in another college`;
+          hasConflict = true;
+        }
+      }
+    });
+    if (hasConflict) {
+      setProgramErrors(newErrors);
+      return false;
+    }
+    return true;
+  };
+
+  const handleProgramSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateProgram()) return;
+    if (!checkProgramConflicts()) return;
+    setSubmittingProgram(true);
+    try {
+      const data = new FormData();
+      Object.entries(programFormData).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url') {
+          data.append(k, v);
+        }
+      });
+      if (isEditingProgram) {
+        if (!programFormData.course_image && programFormData.course_image_url) {
+          data.append('keep_course_image', 'true');
+        }
+        if (programFormData.university_logo_url) {
+          data.append('keep_university_logo', 'true');
+        }
+      }
+
+      const url = isEditingProgram ? `${BASE_URL}/api/programs/${programFormData.id}` : `${BASE_URL}/api/programs`;
+      const method = isEditingProgram ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
+        body: data,
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+
+      if (response.ok) {
+        alert(`${isEditingProgram ? "Updated" : "Added"} program successfully!`);
+        resetProgram();
+        fetchPrograms();
+      } else {
+        const err = await response.json().catch(() => ({ msg: 'Failed' }));
+        alert(err.msg || 'Failed to process request.');
+      }
+    } catch (error) {
+      console.error("Error processing request:", error);
+      alert("An error occurred.");
+    } finally {
+      setSubmittingProgram(false);
+    }
+  };
+
+  const handleEditCollege = (program) => {
+    setCollegeFormData({
+      university_name: program.university_name,
+      colg_id: program.colg_id,
+      contact_no: program.contact_no,
+      whatsapp_no: program.whatsapp_no,
+      email: program.email,
+      status: program.status,
+      university_logo: null,
+      university_logo_url: program.university_logo
+    });
+    setIsEditingCollege(true);
+    setShowCollegeModal(true);
+  };
+
+  const handleEditProgram = (program) => {
+    setProgramFormData({
       id: program.id,
       university_name: program.university_name,
-      course: program.course,
-      course_name: program.course_name,
-      colg_id: program.colg_id || "",
-      specialization: program.specialization || "",
+      colg_id: program.colg_id,
       contact_no: program.contact_no,
       whatsapp_no: program.whatsapp_no,
       email: program.email || "",
+      course: program.course,
+      course_name: program.course_name,
+      specialization: program.specialization || "",
+      eligibility: program.eligibility || "",
+      language: program.language || "ENGLISH",
       duration_value: program.duration_value,
       duration_unit: program.duration_unit,
       schedule_type: program.schedule_type,
@@ -293,142 +414,29 @@ const College = ({ setCollegesListForParent }) => {
       price_period: program.price_period,
       currency: program.currency,
       course_image: null,
-      university_logo: null,
-      course_image_url: program.course_image || null,
-      university_logo_url: program.university_logo || null,
-      eligibility: program.eligibility || "",
-      language: program.language || "ENGLISH",
+      course_image_url: program.course_image,
       deadline: program.deadline || "",
       description: program.description || "",
-      status: program.status || "Active"
+      status: program.status || "Active",
+      total_seats: program.total_seats || "",
+      subjects: Array.isArray(program.subjects) ? program.subjects.join(', ') : program.subjects || ""
     });
-    setIsEditing(true);
-    setColgIdMode(program.colg_id ? "select" : "create");
-    setShowModal(true);
+    setIsEditingProgram(true);
+    setShowProgramModal(true);
   };
 
-  const handleStatusToggle = async (programId, currentStatus) => {
-    const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
-    try {
-      const response = await fetch(`${BASE_URL}/api/programs/${programId}/status`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (response.ok) {
-        setPrograms(programs.map(program =>
-          program.id === programId ? { ...program, status: newStatus } : program
-        ));
-        alert(`Status updated to ${newStatus}`);
-      } else {
-        let errorMsg = "Failed to update status: Server error";
-        try {
-          const error = await response.json();
-          errorMsg = error.msg || errorMsg;
-        } catch {
-          // If response is not JSON or has no msg, keep default errorMsg
-        }
-        alert(errorMsg);
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
-      alert("An error occurred while updating status.");
-    }
+  const resetCollege = () => {
+    setCollegeFormData(emptyCollegeForm);
+    setCollegeErrors({});
+    setIsEditingCollege(false);
+    setShowCollegeModal(false);
   };
 
-  const handleHoldCollege = async (colgId, universityName) => {
-    if (!colgId) {
-      alert("College ID is required");
-      return;
-    }
-
-    if (!window.confirm(`Are you sure you want to hold all courses for ${universityName} (${colgId})? This will make all courses from this college invisible to users.`)) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        },
-        body: JSON.stringify({ status: "On Hold" }),
-      });
-
-      if (response.ok) {
-        // Update the local state to reflect the change
-        setPrograms(programs.map(program =>
-          program.colg_id === colgId ? { ...program, status: "On Hold" } : program
-        ));
-        alert(`All courses for ${universityName} have been placed on hold`);
-      } else {
-        let errorMsg = "Failed to hold college courses";
-        try {
-          const error = await response.json();
-          errorMsg = error.msg || errorMsg;
-        } catch {
-          // If response is not JSON or has no msg, keep default errorMsg
-        }
-        alert(errorMsg);
-      }
-    } catch (error) {
-      console.error("Error holding college courses:", error);
-      alert("An error occurred while holding college courses.");
-    }
-  };
-
-  const handleUnholdCollege = async (colgId, universityName) => {
-    if (!colgId) {
-      alert("College ID is required");
-      return;
-    }
-
-    if (!window.confirm(`Are you sure you want to activate all courses for ${universityName} (${colgId})? This will make all courses from this college visible to users.`)) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        },
-        body: JSON.stringify({ status: "Active" }),
-      });
-
-      if (response.ok) {
-        // Update the local state to reflect the change
-        setPrograms(programs.map(program =>
-          program.colg_id === colgId ? { ...program, status: "Active" } : program
-        ));
-        alert(`All courses for ${universityName} have been activated`);
-      } else {
-        let errorMsg = "Failed to activate college courses";
-        try {
-          const error = await response.json();
-          errorMsg = error.msg || errorMsg;
-        } catch {
-          // If response is not JSON or has no msg, keep default errorMsg
-        }
-        alert(errorMsg);
-      }
-    } catch (error) {
-      console.error("Error activating college courses:", error);
-      alert("An error occurred while activating college courses.");
-    }
-  };
-
-  const reset = () => {
-    setFormData(emptyForm);
-    setErrors({});
-    setIsEditing(false);
-    setShowModal(false);
-    setColgIdMode('create');
+  const resetProgram = () => {
+    setProgramFormData(emptyProgramForm);
+    setProgramErrors({});
+    setIsEditingProgram(false);
+    setShowProgramModal(false);
   };
 
   const handleViewCourses = (universityName, colgId) => {
@@ -454,27 +462,10 @@ const College = ({ setCollegesListForParent }) => {
     setActiveTab("programs");
   };
 
-  const courseImgPreview = useMemo(() => {
-    if (formData.course_image instanceof File) return URL.createObjectURL(formData.course_image);
-    return formData.course_image_url || null;
-  }, [formData.course_image, formData.course_image_url]);
-
-  const logoPreview = useMemo(() => {
-    if (formData.university_logo instanceof File) return URL.createObjectURL(formData.university_logo);
-    return formData.university_logo_url || null;
-  }, [formData.university_logo, formData.university_logo_url]);
-
-  const existingCollegeIds = useMemo(() => {
-    const ids = programs.map(p => p.colg_id).filter(Boolean);
-    const unique = Array.from(new Set(ids));
-    if (formData.colg_id && !unique.includes(formData.colg_id)) unique.push(formData.colg_id);
-    return unique.sort();
-  }, [programs, formData.colg_id]);
-
-  // normalize search once for all filters and guard against nulls
   const filteredPrograms = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
-    return programs.filter(program =>
+    return programs.filter((program) =>
+      program.course && program.course.trim() !== '' &&
       (!selectedUniversity || program.university_name === selectedUniversity) &&
       (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
       (!selectedCourse || program.course === selectedCourse) &&
@@ -486,40 +477,57 @@ const College = ({ setCollegesListForParent }) => {
       )
     );
   }, [programs, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
- 
+
   const uniqueColleges = useMemo(() => {
     const map = new Map();
-    programs.forEach(p => {
+    programs.forEach((p) => {
       const key = `${p.university_name}||${p.colg_id || ''}`;
       if (!map.has(key)) {
-        map.set(key, { key, university_name: p.university_name, colg_id: p.colg_id || '', program: p });
+        map.set(key, {
+          key,
+          university_name: p.university_name,
+          colg_id: p.colg_id || '',
+          program: p
+        });
       }
     });
     return Array.from(map.values());
   }, [programs]);
- 
+
   const uniqueCollegesFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
-    return uniqueColleges.filter(c =>
+    return uniqueColleges.filter((c) =>
       String(c.university_name || '').toLowerCase().includes(q) ||
       String(c.colg_id || '').toLowerCase().includes(q) ||
       String(c.program && c.program.email || '').toLowerCase().includes(q)
     );
   }, [uniqueColleges, searchQuery]);
- 
-  // FIXED: Modified uniqueCourses to show all courses when in Courses tab
-  const uniqueCourses = useMemo(() => {
-    // When in Courses tab, show all courses without filtering by university/college
-    const list = activeTab === "courses"
-      ? programs
-      : programs.filter(p =>
-          (!selectedUniversity || p.university_name === selectedUniversity) &&
-          (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
-        );
-    
+
+  const collegeMap = useMemo(() => {
     const map = new Map();
-    list.forEach(p => {
-      // Create a unique key that includes university and college id to prevent merging and ensure stable React keys
+    uniqueColleges.forEach((c) => {
+      if (c.colg_id) map.set(c.colg_id, c.program);
+    });
+    return map;
+  }, [uniqueColleges]);
+
+  const existingCollegeIds = useMemo(() => {
+    const ids = programs.map((p) => p.colg_id).filter(Boolean);
+    const unique = Array.from(new Set(ids));
+    if (programFormData.colg_id && !unique.includes(programFormData.colg_id)) unique.push(programFormData.colg_id);
+    return unique.sort();
+  }, [programs, programFormData.colg_id]);
+
+  const uniqueCourses = useMemo(() => {
+const list = activeTab === "courses" ?
+  programs.filter((p) => p.course && p.course.trim() !== '') :
+  programs.filter((p) =>
+    (!selectedUniversity || p.university_name === selectedUniversity) &&
+    (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&  // <-- Fixed
+    p.course && p.course.trim() !== ''
+  );
+    const map = new Map();
+    list.forEach((p) => {
       const key = `${p.course}||${p.university_name}||${p.colg_id || ''}`;
       if (!map.has(key)) {
         map.set(key, {
@@ -538,57 +546,66 @@ const College = ({ setCollegesListForParent }) => {
       entry.specs.add(p.specialization || 'General');
       entry.specCount = entry.specs.size;
     });
-    
     return Array.from(map.values())
       .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
   }, [programs, selectedUniversity, selectedColgId, activeTab]);
- 
+
   const uniqueCoursesFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
-    return uniqueCourses.filter(c =>
+    return uniqueCourses.filter((c) =>
       String(c.course || '').toLowerCase().includes(q) ||
       String(c.course_name || '').toLowerCase().includes(q) ||
       String(c.university_name || '').toLowerCase().includes(q) ||
       String(c.colg_id || '').toLowerCase().includes(q)
     );
   }, [uniqueCourses, searchQuery]);
- 
+
   const specializationsForSelected = useMemo(() => {
-     const list = programs.filter(p =>
-       (!selectedUniversity || p.university_name === selectedUniversity) &&
-       (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
-       (!selectedCourse || p.course === selectedCourse)
-     );
-     const map = new Map();
-     list.forEach(p => {
-       const name = p.specialization || '';
-       const uni = p.university_name;
-       const colg = p.colg_id || '';
-       const key = `${uni}||${colg}||${name}`;
-       if (!map.has(key)) {
-         map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
-       }
-       map.get(key).count += 1;
-     });
-     return Array.from(map.values()).sort((a, b) => {
-       const u = String(a.university_name).localeCompare(String(b.university_name));
-       if (u !== 0) return u;
-       const c = String(a.colg_id).localeCompare(String(b.colg_id));
-       if (c !== 0) return c;
-       return String(a.name).localeCompare(String(b.name));
-     });
-   }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
- 
+const list = programs.filter((p) =>
+  (!selectedUniversity || p.university_name === selectedUniversity) &&
+  (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&  // <-- Fixed
+  (!selectedCourse || p.course === selectedCourse) &&
+  p.course && p.course.trim() !== ''
+);
+    const map = new Map();
+    list.forEach((p) => {
+      const name = p.specialization || '';
+      const uni = p.university_name;
+      const colg = p.colg_id || '';
+      const key = `${uni}||${colg}||${name}`;
+      if (!map.has(key)) {
+        map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
+      }
+      map.get(key).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const u = String(a.university_name).localeCompare(String(b.university_name));
+      if (u !== 0) return u;
+      const c = String(a.colg_id).localeCompare(String(b.colg_id));
+      if (c !== 0) return c;
+      return String(a.name).localeCompare(String(b.name));
+    });
+  }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
+
   const specializationsFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
-    return specializationsForSelected.filter(s =>
+    return specializationsForSelected.filter((s) =>
       String(s.name || '').toLowerCase().includes(q) ||
       String(s.university_name || '').toLowerCase().includes(q) ||
       String(s.colg_id || '').toLowerCase().includes(q)
     );
   }, [specializationsForSelected, searchQuery]);
 
-  // Pagination logic
+  const logoPreview = useMemo(() => {
+    if (collegeFormData.university_logo instanceof File) return URL.createObjectURL(collegeFormData.university_logo);
+    return collegeFormData.university_logo_url || null;
+  }, [collegeFormData.university_logo, collegeFormData.university_logo_url]);
+
+  const courseImgPreview = useMemo(() => {
+    if (programFormData.course_image instanceof File) return URL.createObjectURL(programFormData.course_image);
+    return programFormData.course_image_url || null;
+  }, [programFormData.course_image, programFormData.course_image_url]);
+
   const getCurrentPageData = (data) => {
     const indexOfLastItem = currentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -597,527 +614,143 @@ const College = ({ setCollegesListForParent }) => {
 
   const renderPagination = (totalItems) => {
     const totalPages = Math.ceil(totalItems / itemsPerPage);
-   
     if (totalPages <= 1) return null;
-   
     return (
       <Pagination className="justify-content-center mt-3">
-        <Pagination.First
-          onClick={() => setCurrentPage(1)}
-          disabled={currentPage === 1}
-        />
-        <Pagination.Prev
-          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-          disabled={currentPage === 1}
-        />
-       
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-          <Pagination.Item
-            key={page}
-            active={page === currentPage}
-            onClick={() => setCurrentPage(page)}
-          >
+        <Pagination.First onClick={() => setCurrentPage(1)} disabled={currentPage === 1} />
+        <Pagination.Prev onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))} disabled={currentPage === 1} />
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+          <Pagination.Item key={page} active={page === currentPage} onClick={() => setCurrentPage(page)}>
             {page}
           </Pagination.Item>
         ))}
-       
-        <Pagination.Next
-          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-          disabled={currentPage === totalPages}
-        />
-        <Pagination.Last
-          onClick={() => setCurrentPage(totalPages)}
-          disabled={currentPage === totalPages}
-        />
+        <Pagination.Next onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} />
+        <Pagination.Last onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages} />
       </Pagination>
     );
+  };
+
+  const handleStatusToggle = async (programId, currentStatus) => {
+    const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/${programId}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (response.ok) {
+        setPrograms((programs) =>
+          programs.map((program) =>
+            program.id === programId ? { ...program, status: newStatus } : program
+          )
+        );
+        alert(`Status updated to ${newStatus}`);
+      } else {
+        let errorMsg = "Failed to update status: Server error";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch { }
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+      alert("An error occurred while updating status.");
+    }
+  };
+
+  const handleHoldCollege = async (colgId, universityName) => {
+    if (!colgId) {
+      alert("College ID is required");
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to hold all courses for ${universityName} (${colgId})? This will make all courses from this college invisible to users.`)) {
+      return;
+    }
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: "On Hold" }),
+      });
+      if (response.ok) {
+        setPrograms((programs) =>
+          programs.map((program) =>
+            program.colg_id === colgId ? { ...program, status: "On Hold" } : program
+          )
+        );
+        alert(`All courses for ${universityName} have been placed on hold`);
+      } else {
+        let errorMsg = "Failed to hold college courses";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch { }
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error holding college courses:", error);
+      alert("An error occurred while holding college courses.");
+    }
+  };
+
+  const handleUnholdCollege = async (colgId, universityName) => {
+    if (!colgId) {
+      alert("College ID is required");
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to activate all courses for ${universityName} (${colgId})? This will make all courses from this college visible to users.`)) {
+      return;
+    }
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/college/${colgId}/hold`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({ status: "Active" }),
+      });
+      if (response.ok) {
+        setPrograms((programs) =>
+          programs.map((program) =>
+            program.colg_id === colgId ? { ...program, status: "Active" } : program
+          )
+        );
+        alert(`All courses for ${universityName} have been activated`);
+      } else {
+        let errorMsg = "Failed to activate college courses";
+        try {
+          const error = await response.json();
+          errorMsg = error.msg || errorMsg;
+        } catch { }
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Error activating college courses:", error);
+      alert("An error occurred while activating college courses.");
+    }
   };
 
   return (
     <div className="programs-container">
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="page-title">Program Management</h2>
-        <Button variant="primary" onClick={() => {
-          reset();
-          setShowModal(true);
-        }}>
-          <FaPlus className="me-2" />
-          Add College
-        </Button>
+        <h2 className="page-title">College & Program Management</h2>
+        <div>
+          <Button variant="primary" onClick={() => { resetCollege(); setShowCollegeModal(true); }} className="me-2">
+            <FaPlus className="me-2" /> Add College
+          </Button>
+          <Button variant="success" onClick={() => { resetProgram(); setShowProgramModal(true); }}>
+            <FaPlus className="me-2" /> Add Program
+          </Button>
+        </div>
       </div>
-
-      {/* Edit Modal */}
-      <Modal
-        show={showModal}
-        onHide={reset}
-        size="lg"
-        scrollable
-        centered
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>{isEditing ? 'Edit Program' : 'Add New Program'}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form onSubmit={handleSubmit}>
-            {/* Program Basics */}
-            <h4 className="section-title">Program Basics</h4>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="university_name">
-                  <Form.Label>University Name <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g., Osmania University"
-                    name="university_name"
-                    value={formData.university_name}
-                    onChange={handleChange}
-                    isInvalid={!!errors.university_name}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.university_name}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="course">
-                  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g., MBA"
-                    name="course"
-                    value={formData.course}
-                    onChange={handleChange}
-                    isInvalid={!!errors.course}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.course}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={4}>
-                <Form.Group controlId="course_name">
-                  <Form.Label>Course Name <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g., Master of Business Administration"
-                    name="course_name"
-                    value={formData.course_name}
-                    onChange={handleChange}
-                    isInvalid={!!errors.course_name}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.course_name}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="colg_id">
-                  <Form.Label>College Id <span className="text-danger">*</span></Form.Label>
-                 
-                  {/* Show radio buttons only when not editing */}
-                  {!isEditing && (
-                    <div className="mb-2">
-                      <Form.Check
-                        inline
-                        type="radio"
-                        id="colg-id-mode-create"
-                        name="colg_id_mode"
-                        label="Create new"
-                        checked={colgIdMode === 'create'}
-                        onChange={() => setColgIdMode('create')}
-                        required
-                      />
-                      <Form.Check
-                        inline
-                        type="radio"
-                        id="colg-id-mode-select"
-                        name="colg_id_mode"
-                        label="Select existing"
-                        checked={colgIdMode === 'select'}
-                        onChange={() => setColgIdMode('select')}
-                        required
-                      />
-                    </div>
-                  )}
-                 
-                  {/* Show College ID value when editing */}
-                  {isEditing ? (
-                    <Form.Control
-                      type="text"
-                      value={formData.colg_id}
-                      disabled
-                      className="bg-light"
-                    />
-                  ) : (
-                    <>
-                      {/* Create new College ID input */}
-                      {colgIdMode === 'create' ? (
-                        <Form.Control
-                          type="text"
-                          placeholder="e.g., COL-123"
-                          name="colg_id"
-                          value={formData.colg_id}
-                          onChange={handleChange}
-                          isInvalid={!!errors.colg_id}
-                          required
-                        />
-                      ) : (
-                        /* Select existing College ID dropdown */
-                        <Form.Select
-                          name="colg_id"
-                          value={formData.colg_id || ''}
-                          onChange={handleChange}
-                          disabled={!existingCollegeIds.length}
-                          isInvalid={!!errors.colg_id}
-                          required
-                        >
-                          <option value="">{existingCollegeIds.length ? 'Select an existing ID' : 'No IDs available'}</option>
-                          {existingCollegeIds.map((id) => (
-                            <option key={id} value={id}>{id}</option>
-                          ))}
-                        </Form.Select>
-                      )}
-                    </>
-                  )}
-                 
-                  <Form.Control.Feedback type="invalid">{errors.colg_id}</Form.Control.Feedback>
-                  {errors.colg_id === 'College ID already exists' && (
-                    <div className="text-danger mt-1">
-                      This College ID is already in use. Please use a different ID.
-                    </div>
-                  )}
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="specialization">
-                  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g., Finance"
-                    name="specialization"
-                    value={formData.specialization}
-                    onChange={handleChange}
-                    isInvalid={!!errors.specialization}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.specialization}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="eligibility">
-                  <Form.Label>Eligibility <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g., Min. 60% or equivalent"
-                    name="eligibility"
-                    value={formData.eligibility}
-                    onChange={handleChange}
-                    isInvalid={!!errors.eligibility}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.eligibility}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="language">
-                  <Form.Label>Language <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="language"
-                    value={formData.language}
-                    onChange={handleChange}
-                    isInvalid={!!errors.language}
-                    required
-                  >
-                    <option value="ENGLISH">English</option>
-                    <option value="HINDI">Hindi</option>
-                    <option value="OTHER">Other</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.language}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="deadline">
-                  <Form.Label>Application Deadline <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="date"
-                    name="deadline"
-                    value={formData.deadline}
-                    onChange={handleChange}
-                    isInvalid={!!errors.deadline}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="status">
-                  <Form.Label>Status <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="status"
-                    value={formData.status}
-                    onChange={handleChange}
-                    isInvalid={!!errors.status}
-                    required
-                  >
-                    <option value="Active">Active</option>
-                    <option value="On Hold">On Hold</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.status}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Contacts */}
-            <h4 className="section-title">Contacts</h4>
-            <Row className="mb-4">
-              <Col md={4}>
-                <Form.Group controlId="contact_no">
-                  <Form.Label>Contact No <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Primary contact"
-                    name="contact_no"
-                    value={formData.contact_no}
-                    onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
-                    isInvalid={!!errors.contact_no}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.contact_no}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid 10-digit phone number
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="whatsapp_no">
-                  <Form.Label>WhatsApp No <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Support WhatsApp"
-                    name="whatsapp_no"
-                    value={formData.whatsapp_no}
-                    onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
-                    isInvalid={!!errors.whatsapp_no}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.whatsapp_no}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid 10-digit WhatsApp number
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="email">
-                  <Form.Label>Email <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="email"
-                    placeholder="Enter email here"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    onBlur={handleBlurUnique} // <-- added
-                    isInvalid={!!errors.email}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid email address (e.g., name@domain.com)
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Duration & Schedule */}
-            <h4 className="section-title">Duration & Schedule</h4>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="duration_value">
-                  <Form.Label>Duration Value <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="number"
-                    min="1"
-                    name="duration_value"
-                    value={formData.duration_value}
-                    onChange={handleChange}
-                    isInvalid={!!errors.duration_value}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.duration_value}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="duration_unit">
-                  <Form.Label>Duration Unit <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="duration_unit"
-                    value={formData.duration_unit}
-                    onChange={handleChange}
-                    isInvalid={!!errors.duration_unit}
-                    required
-                  >
-                    <option value="weeks">Weeks</option>
-                    <option value="months">Months</option>
-                    <option value="years">Years</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.duration_unit}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="schedule_type">
-                  <Form.Label>Schedule Type <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="schedule_type"
-                    value={formData.schedule_type}
-                    onChange={handleChange}
-                    isInvalid={!!errors.schedule_type}
-                    required
-                  >
-                    <option value="weekdays">Weekdays</option>
-                    <option value="weekends">Weekends</option>
-                    <option value="both">Both</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.schedule_type}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="mode_of_program">
-                  <Form.Label>Mode of Program <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="mode_of_program"
-                    value={formData.mode_of_program}
-                    onChange={handleChange}
-                    isInvalid={!!errors.mode_of_program}
-                    required
-                  >
-                    <option value="offline">Offline</option>
-                    <option value="online">Online</option>
-                    <option value="hybrid">Hybrid</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.mode_of_program}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Pricing */}
-            <h4 className="section-title">Pricing</h4>
-            <Row className="mb-4">
-              <Col md={4}>
-                <Form.Group controlId="price_amount">
-                  <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.01"
-                    name="price_amount"
-                    value={formData.price_amount}
-                    onChange={handleChange}
-                    isInvalid={!!errors.price_amount}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.price_amount}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="price_period">
-                  <Form.Label>Period <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="price_period"
-                    value={formData.price_period}
-                    onChange={handleChange}
-                    isInvalid={!!errors.price_period}
-                    required
-                  >
-                    <option value="per_year">Per Year</option>
-                    <option value="per_semester">Per Semester</option>
-                    <option value="total">Total</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.price_period}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="currency">
-                  <Form.Label>Currency <span className="text-danger">*</span></Form.Label>
-                  <Form.Select
-                    name="currency"
-                    value={formData.currency}
-                    onChange={handleChange}
-                    isInvalid={!!errors.currency}
-                    required
-                  >
-                    <option value="INR">INR</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.currency}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Images */}
-            <h4 className="section-title">Images</h4>
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group controlId="course_image">
-                  <Form.Label>Course Image</Form.Label>
-                  <Form.Control
-                    type="file"
-                    name="course_image"
-                    onChange={handleChange}
-                    accept="image/*"
-                  />
-                  {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="university_logo">
-                  <Form.Label>University Logo</Form.Label>
-                  <Form.Control
-                    type="file"
-                    name="university_logo"
-                    onChange={handleChange}
-                    accept="image/*"
-                  />
-                  {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Description */}
-            <h4 className="section-title">Description</h4>
-            <Form.Group controlId="description" className="mb-4">
-              <Form.Label>Program Description <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={5}
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                maxLength={2000}
-                placeholder="Highlights, curriculum overview, outcomes, etc."
-                isInvalid={!!errors.description}
-                required
-              />
-              <Form.Control.Feedback type="invalid">{errors.description}</Form.Control.Feedback>
-              <Form.Text className="text-muted">{String(formData.description || '').length}/2000 characters</Form.Text>
-            </Form.Group>
-          </Form>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={reset} disabled={submitting}>
-            <FaTimes className="me-1" /> Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Submitting...' : (isEditing ? 'Update Program' : 'Add Program')}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
       <Form.Group className="mb-4 search-bar">
         <Form.Label className="visually-hidden">Search Programs</Form.Label>
         <div className="input-group">
@@ -1130,12 +763,7 @@ const College = ({ setCollegesListForParent }) => {
           />
         </div>
       </Form.Group>
-
-      <Tabs
-        activeKey={activeTab}
-        onSelect={(k) => setActiveTab(k)}
-        className="mb-4"
-      >
+      <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
         <Tab eventKey="colleges" title={<><FaUniversity className="me-2" /> Colleges</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -1162,31 +790,18 @@ const College = ({ setCollegesListForParent }) => {
                       </Badge>
                     </td>
                     <td className="text-center">
-                      <Button variant="outline-primary" size="sm" onClick={() => handleEdit(group.program)} className="me-2">
+                      <Button variant="outline-primary" size="sm" onClick={() => handleEditCollege(group.program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
-                      <Button
-                        variant="outline-info"
-                        size="sm"
-                        onClick={() => handleViewCourses(group.university_name, group.colg_id)}
-                        className="me-2"
-                      >
+                      <Button variant="outline-info" size="sm" onClick={() => handleViewCourses(group.university_name, group.colg_id)} className="me-2">
                         <FaBook className="me-1" /> Courses
                       </Button>
                       {group.program.status === "Active" ? (
-                        <Button
-                          variant="outline-warning"
-                          size="sm"
-                          onClick={() => handleHoldCollege(group.colg_id, group.university_name)}
-                        >
+                        <Button variant="outline-warning" size="sm" onClick={() => handleHoldCollege(group.colg_id, group.university_name)}>
                           <FaBan className="me-1" /> Hold
                         </Button>
                       ) : (
-                        <Button
-                          variant="outline-success"
-                          size="sm"
-                          onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}
-                        >
+                        <Button variant="outline-success" size="sm" onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}>
                           <FaPlayCircle className="me-1" /> Activate
                         </Button>
                       )}
@@ -1225,11 +840,7 @@ const College = ({ setCollegesListForParent }) => {
                     <td>{cours.colg_id}</td>
                     <td>{cours.specCount}</td>
                     <td className="text-center">
-                      <Button
-                        variant="outline-info"
-                        size="sm"
-                        onClick={() => handleViewSpecializations(cours.university_name, cours.colg_id, cours.course)}
-                      >
+                      <Button variant="outline-info" size="sm" onClick={() => handleViewSpecializations(cours.university_name, cours.colg_id, cours.course)}>
                         <FaGraduationCap className="me-1" /> Specializations
                       </Button>
                     </td>
@@ -1265,11 +876,7 @@ const College = ({ setCollegesListForParent }) => {
                     <td>{spec.colg_id}</td>
                     <td>{spec.count}</td>
                     <td className="text-center">
-                      <Button
-                        variant="outline-info"
-                        size="sm"
-                        onClick={() => handleViewPrograms(spec.university_name, spec.colg_id, spec.name || '')}
-                      >
+                      <Button variant="outline-info" size="sm" onClick={() => handleViewPrograms(spec.university_name, spec.colg_id, spec.name || '')}>
                         <FaEdit className="me-1" /> Programs
                       </Button>
                     </td>
@@ -1297,6 +904,7 @@ const College = ({ setCollegesListForParent }) => {
                   <th>Duration</th>
                   <th>Schedule</th>
                   <th>Price</th>
+                  <th>Total Seats</th>
                   <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
@@ -1311,13 +919,14 @@ const College = ({ setCollegesListForParent }) => {
                     <td>{program.duration_value} {program.duration_unit}</td>
                     <td>{program.schedule_type}</td>
                     <td>{program.currency} {program.price_amount} / {program.price_period}</td>
+                    <td>{program.total_seats || '-'}</td>
                     <td>
                       <Badge bg={program.status === "Active" ? "success" : "warning"}>
                         {program.status}
                       </Badge>
                     </td>
                     <td className="text-center">
-                      <Button variant="outline-primary" size="sm" onClick={() => handleEdit(program)} className="me-2">
+                      <Button variant="outline-primary" size="sm" onClick={() => handleEditProgram(program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
                       <Button
@@ -1334,7 +943,7 @@ const College = ({ setCollegesListForParent }) => {
                 ))}
                 {!filteredPrograms.length && (
                   <tr>
-                    <td colSpan={9} className="text-center text-muted">No programs found.</td>
+                    <td colSpan={10} className="text-center text-muted">No programs found.</td>
                   </tr>
                 )}
               </tbody>
@@ -1343,6 +952,448 @@ const College = ({ setCollegesListForParent }) => {
           </Card>
         </Tab>
       </Tabs>
+
+      {/* College Modal */}
+      <Modal show={showCollegeModal} onHide={resetCollege} size="lg" scrollable centered>
+        <Modal.Header closeButton>
+          <Modal.Title>{isEditingCollege ? 'Edit College' : 'Add New College'}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handleCollegeSubmit}>
+            <h4 className="section-title">College Basics</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="university_name">
+                  <Form.Label>University Name <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="university_name"
+                    value={collegeFormData.university_name}
+                    onChange={handleCollegeChange}
+                    isInvalid={!!collegeErrors.university_name}
+                  />
+                  <Form.Control.Feedback type="invalid">{collegeErrors.university_name}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="colg_id">
+                  <Form.Label>College ID <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="colg_id"
+                    value={collegeFormData.colg_id}
+                    onChange={isEditingCollege ? undefined : handleCollegeChange}
+                    disabled={isEditingCollege}
+                    className={isEditingCollege ? "bg-light" : ""}
+                    isInvalid={!!collegeErrors.colg_id}
+                  />
+                  <Form.Control.Feedback type="invalid">{collegeErrors.colg_id}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Contacts</h4>
+            <Row className="mb-4">
+              <Col md={4}>
+                <Form.Group controlId="contact_no">
+                  <Form.Label>Contact No <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="contact_no"
+                    value={collegeFormData.contact_no}
+                    onChange={handleCollegeChange}
+                    onBlur={handleCollegeBlurUnique}
+                    isInvalid={!!collegeErrors.contact_no}
+                  />
+                  <Form.Control.Feedback type="invalid">{collegeErrors.contact_no}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">Enter a valid 10-digit phone number</Form.Text>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="whatsapp_no">
+                  <Form.Label>WhatsApp No <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="whatsapp_no"
+                    value={collegeFormData.whatsapp_no}
+                    onChange={handleCollegeChange}
+                    onBlur={handleCollegeBlurUnique}
+                    isInvalid={!!collegeErrors.whatsapp_no}
+                  />
+                  <Form.Control.Feedback type="invalid">{collegeErrors.whatsapp_no}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">Enter a valid 10-digit WhatsApp number</Form.Text>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="email">
+                  <Form.Label>Email <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="email"
+                    name="email"
+                    value={collegeFormData.email}
+                    onChange={handleCollegeChange}
+                    onBlur={handleCollegeBlurUnique}
+                    isInvalid={!!collegeErrors.email}
+                  />
+                  <Form.Control.Feedback type="invalid">{collegeErrors.email}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">Enter a valid email address</Form.Text>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Status</h4>
+            <Form.Group controlId="status" className="mb-4">
+              <Form.Label>Status <span className="text-danger">*</span></Form.Label>
+              <Form.Select
+                name="status"
+                value={collegeFormData.status}
+                onChange={handleCollegeChange}
+                isInvalid={!!collegeErrors.status}
+              >
+                <option value="Active">Active</option>
+                <option value="On Hold">On Hold</option>
+              </Form.Select>
+              <Form.Control.Feedback type="invalid">{collegeErrors.status}</Form.Control.Feedback>
+            </Form.Group>
+            <h4 className="section-title">Images</h4>
+            <Form.Group controlId="university_logo" className="mb-4">
+              <Form.Label>University Logo</Form.Label>
+              <Form.Control
+                type="file"
+                name="university_logo"
+                onChange={handleCollegeChange}
+                accept="image/*"
+              />
+              {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={resetCollege} disabled={submittingCollege}>
+            <FaTimes className="me-1" /> Cancel
+          </Button>
+          <Button variant="primary" onClick={handleCollegeSubmit} disabled={submittingCollege}>
+            {submittingCollege ? 'Submitting...' : (isEditingCollege ? 'Update College' : 'Add College')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Program Modal */}
+      <Modal show={showProgramModal} onHide={resetProgram} size="xl" scrollable centered>
+        <Modal.Header closeButton>
+          <Modal.Title>{isEditingProgram ? 'Edit Program' : 'Add New Program'}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handleProgramSubmit}>
+            <h4 className="section-title">College Selection</h4>
+            <Form.Group controlId="colg_id" className="mb-4">
+              <Form.Label>Select College <span className="text-danger">*</span></Form.Label>
+              <Form.Select
+                name="colg_id"
+                value={programFormData.colg_id}
+                onChange={isEditingProgram ? undefined : handleProgramCollegeSelect}
+                disabled={isEditingProgram}
+                isInvalid={!!programErrors.colg_id}
+              >
+                <option value="">{existingCollegeIds.length ? 'Select a college' : 'No colleges available'}</option>
+                {existingCollegeIds.map((id) => {
+                  const rep = collegeMap.get(id);
+                  return (
+                    <option key={id} value={id}>
+                      {rep ? `${rep.university_name} (${id})` : id}
+                    </option>
+                  );
+                })}
+              </Form.Select>
+              <Form.Control.Feedback type="invalid">{programErrors.colg_id}</Form.Control.Feedback>
+            </Form.Group>
+            <h4 className="section-title">Program Basics</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="course">
+                  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="course"
+                    value={programFormData.course}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.course}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="course_name">
+                  <Form.Label>Course Name <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="course_name"
+                    value={programFormData.course_name}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.course_name}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.course_name}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="specialization">
+                  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="specialization"
+                    value={programFormData.specialization}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.specialization}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="total_seats">
+                  <Form.Label>Total Seats <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="number"
+                    min="0"
+                    name="total_seats"
+                    value={programFormData.total_seats}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.total_seats}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.total_seats}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Eligibility & Language</h4>
+            <Row className="mb-4">
+              <Col md={8}>
+                <Form.Group controlId="eligibility">
+                  <Form.Label>Eligibility <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="eligibility"
+                    value={programFormData.eligibility}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.eligibility}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.eligibility}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="language">
+                  <Form.Label>Language <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="language"
+                    value={programFormData.language}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.language}
+                  >
+                    <option value="ENGLISH">English</option>
+                    <option value="HINDI">Hindi</option>
+                    <option value="OTHER">Other</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.language}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Duration & Schedule</h4>
+            <Row className="mb-4">
+              <Col md={3}>
+                <Form.Group controlId="duration_value">
+                  <Form.Label>Duration Value <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="number"
+                    min="1"
+                    name="duration_value"
+                    value={programFormData.duration_value}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.duration_value}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.duration_value}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="duration_unit">
+                  <Form.Label>Duration Unit <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="duration_unit"
+                    value={programFormData.duration_unit}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.duration_unit}
+                  >
+                    <option value="weeks">Weeks</option>
+                    <option value="months">Months</option>
+                    <option value="years">Years</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.duration_unit}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="schedule_type">
+                  <Form.Label>Schedule Type <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="schedule_type"
+                    value={programFormData.schedule_type}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.schedule_type}
+                  >
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekends">Weekends</option>
+                    <option value="both">Both</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.schedule_type}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="mode_of_program">
+                  <Form.Label>Mode of Program <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="mode_of_program"
+                    value={programFormData.mode_of_program}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.mode_of_program}
+                  >
+                    <option value="offline">Offline</option>
+                    <option value="online">Online</option>
+                    <option value="hybrid">Hybrid</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.mode_of_program}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Pricing</h4>
+            <Row className="mb-4">
+              <Col md={3}>
+                <Form.Group controlId="price_amount">
+                  <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    name="price_amount"
+                    value={programFormData.price_amount}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.price_amount}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.price_amount}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="price_period">
+                  <Form.Label>Period <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="price_period"
+                    value={programFormData.price_period}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.price_period}
+                  >
+                    <option value="per_year">Per Year</option>
+                    <option value="per_semester">Per Semester</option>
+                    <option value="total">Total</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.price_period}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="currency">
+                  <Form.Label>Currency <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="currency"
+                    value={programFormData.currency}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.currency}
+                  >
+                    <option value="INR">INR</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.currency}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+              <Col md={3}>
+                <Form.Group controlId="status">
+                  <Form.Label>Status <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="status"
+                    value={programFormData.status}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.status}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="On Hold">On Hold</option>
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.status}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <h4 className="section-title">Timeline</h4>
+            <Form.Group controlId="deadline" className="mb-4">
+              <Form.Label>Application Deadline <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="date"
+                name="deadline"
+                value={programFormData.deadline}
+                onChange={handleProgramChange}
+                isInvalid={!!programErrors.deadline}
+              />
+              <Form.Control.Feedback type="invalid">{programErrors.deadline}</Form.Control.Feedback>
+            </Form.Group>
+            <h4 className="section-title">Images</h4>
+            <Form.Group controlId="course_image" className="mb-4">
+              <Form.Label>Course Image</Form.Label>
+              <Form.Control
+                type="file"
+                name="course_image"
+                onChange={handleProgramChange}
+                accept="image/*"
+              />
+              {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+            </Form.Group>
+            <h4 className="section-title">Description & Subjects</h4>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="description">
+                  <Form.Label>Description <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={5}
+                    name="description"
+                    value={programFormData.description}
+                    onChange={handleProgramChange}
+                    maxLength={2000}
+                    isInvalid={!!programErrors.description}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.description}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">{(programFormData.description || '').length}/2000 characters</Form.Text>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="subjects">
+                  <Form.Label>Subjects <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={5}
+                    name="subjects"
+                    value={programFormData.subjects}
+                    onChange={handleProgramChange}
+                    placeholder="e.g., Math, Physics, Chemistry"
+                    isInvalid={!!programErrors.subjects}
+                  />
+                  <Form.Control.Feedback type="invalid">{programErrors.subjects}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">Enter subjects separated by commas</Form.Text>
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={resetProgram} disabled={submittingProgram}>
+            <FaTimes className="me-1" /> Cancel
+          </Button>
+          <Button variant="primary" onClick={handleProgramSubmit} disabled={submittingProgram}>
+            {submittingProgram ? 'Submitting...' : (isEditingProgram ? 'Update Program' : 'Add Program')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 };
