@@ -289,64 +289,9 @@ module.exports = (db) => {
     });
   };
   
-  // Ensure superadmin table has session_token column
-  const ensureSuperadminTableColumns = () => {
-    return new Promise((resolve, reject) => {
-      // First check if superadmin table exists
-      db.query(`
-        SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
-        FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'superadmin'
-      `, (err, results) => {
-        if (err) {
-          console.error('Error checking superadmin table columns:', err);
-          return reject(err);
-        }
-
-        const columns = results.map(col => col.COLUMN_NAME);
-        const requiredColumns = [
-          { name: 'session_token', definition: 'VARCHAR(100) NULL' }
-        ];
-
-        const alterQueries = [];
-
-        requiredColumns.forEach(col => {
-          if (!columns.includes(col.name)) {
-            alterQueries.push(`ALTER TABLE superadmin ADD COLUMN ${col.name} ${col.definition}`);
-          }
-        });
-
-        if (alterQueries.length === 0) {
-          console.log('All required columns already exist in superadmin table');
-          return resolve();
-        }
-
-        // Execute all ALTER queries sequentially
-        const executeQuery = (index) => {
-          if (index >= alterQueries.length) {
-            console.log('All columns added successfully to superadmin table');
-            return resolve();
-          }
-
-          db.query(alterQueries[index], (err) => {
-            if (err) {
-              console.error(`Error executing query: ${alterQueries[index]}`, err);
-              return reject(err);
-            }
-            console.log(`Executed: ${alterQueries[index]}`);
-            executeQuery(index + 1);
-          });
-        };
-
-        executeQuery(0);
-      });
-    });
-  };
-
   // Initialize tables
   createPasswordResetsTable()
     .then(() => ensureStudentsTableColumns())
-    .then(() => ensureSuperadminTableColumns())
     .then(() => console.log('All tables verified'))
     .catch(err => console.error('Error ensuring tables:', err));
 
@@ -1276,7 +1221,6 @@ router.post('/admin/register', async (req, res) => {
       password VARCHAR(255) NOT NULL,
       profile_image LONGBLOB NULL,
       image_mime VARCHAR(100) DEFAULT 'image/jpeg',
-      session_token VARCHAR(100) NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (id)

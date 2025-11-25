@@ -1,3 +1,4 @@
+// ------------ backend/routes/programs.js -----------------------------------------------
 const express = require('express');
 const router = express.Router();
 
@@ -1061,13 +1062,30 @@ module.exports = (db) => {
     });
   });
 
+
+
   // In your programs router, update the programs endpoint
-  router.get('/programs', (req, res) => {
-    const { 
-      university_name, course, specialization, mode_of_program, 
-      schedule_type, duration_unit, price_period, eligibility, 
-      language, deadline, colg_id, email, referral_id, education_level // Add education_level filter
-    } = req.query;
+router.get('/programs', (req, res) => {
+  // accept both university_name and alias 'university'
+  let { 
+    university_name, 
+    course, 
+    specialization, 
+    mode_of_program, 
+    schedule_type, 
+    duration_unit, 
+    price_period, 
+    eligibility, 
+    language, 
+    deadline, 
+    colg_id, 
+    email,
+    referral_id,
+    education_level // Add education_level filter
+  } = req.query;
+  if ((!university_name || university_name.trim() === '') && req.query.university) {
+    university_name = req.query.university;
+  }
     
     let query = 'SELECT * FROM programs';
     const params = [];
@@ -1319,6 +1337,8 @@ module.exports = (db) => {
     });
   };
 
+  
+
   // New endpoint: real-time uniqueness check (accepts optional colg_id)
   router.get('/programs/check-unique', (req, res) => {
     const { contact_no, whatsapp_no, email, exclude_id, colg_id } = req.query;
@@ -1342,6 +1362,98 @@ module.exports = (db) => {
       res.json({ exists: false });
     });
   });
+
+   // Add this endpoint to serve university JS files from the project folder (src/universities)
+  router.get('/university-files/:slug', (req, res) => {
+    try {
+      const slug = req.params.slug;
+      const baseDir = path.join(__dirname, '..', '..', 'src', 'UniversityInfo');
+      
+      // Mapping table: normalize university names/slugs to exact filenames
+      const universityFileMap = {
+        'dr-dy-patil-vidyapeeth': 'DPU_Info.js',
+        'dpu-dr-dy-patil-vidyapeeth': 'DPU_Info.js',  // NEW: Full slug mapping
+        'dpu': 'DPU_Info.js',
+        'dy-patil': 'DPU_Info.js',
+        'upes': 'UPES.js',
+        'university-of-petroleum-and-energy-studies': 'UPES.js',
+        // Add more mappings as needed
+        // 'university-name-slug': 'UniversityFileName.js'
+      };
+
+      // Get the mapped filename, or try the slug as-is
+      const filename = universityFileMap[slug.toLowerCase()] || `${slug}.js`;
+      
+      // Try common locations: filename, slug/index.js, slug/filename
+      const candidates = [
+        path.join(baseDir, filename),
+        path.join(baseDir, slug, 'index.js'),
+        path.join(baseDir, slug, filename)
+      ];
+
+      for (const filePath of candidates) {
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+          console.log(`Serving university file: ${filePath}`);
+          return res.type('application/javascript').sendFile(filePath);
+        }
+      }
+      
+      console.log(`University file not found for slug: ${slug}. Tried candidates:`, candidates);
+      return res.status(404).json({ msg: 'University file not found', slug, candidates: candidates.map(c => c.split('/').pop()) });
+    } catch (e) {
+      console.error('Error serving university file:', e);
+      return res.status(500).json({ msg: 'Server error', error: e.message });
+    }
+  });
+
+
+   // Fetch all distinct courses (active programs)
+  router.get('/admin/all-courses', (req, res) => {
+    const query = `
+      SELECT DISTINCT course, course_name 
+      FROM programs 
+      WHERE status = "Active" AND course IS NOT NULL
+      ORDER BY course
+    `;
+    
+    db.query(query, (err, results) => {
+      if (err) {
+        console.error('Error fetching all courses:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Transform results to include both course code and name
+      const courses = results.map(row => ({
+        course: row.course,
+        course_name: row.course_name
+      }));
+      
+      res.json(courses);
+    });
+  });
+
+  // Fetch all distinct specializations (active programs)
+  router.get('/admin/all-specializations', (req, res) => {
+    const query = `
+      SELECT DISTINCT specialization 
+      FROM programs 
+      WHERE status = "Active" AND specialization IS NOT NULL
+      ORDER BY specialization
+    `;
+    
+    db.query(query, (err, results) => {
+      if (err) {
+        console.error('Error fetching all specializations:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      // Extract just the specialization names
+      const specializations = results.map(row => row.specialization);
+      
+      res.json(specializations);
+    });
+  });
+
 
   return router;
 };

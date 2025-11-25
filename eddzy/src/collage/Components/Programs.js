@@ -25,7 +25,7 @@ function Programs() {
     filledSeats: "",
     subjects: [],
     applicationEndDate: "",
-    educationLevel: "Undergraduate", // New field
+    educationLevel: "Undergraduate",
   });
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState("");
@@ -49,7 +49,7 @@ function Programs() {
     filledSeats: "",
     subjects: [],
     applicationEndDate: "",
-    educationLevel: "Undergraduate", // New field
+    educationLevel: "Undergraduate",
   });
   const [editImageFile, setEditImageFile] = useState(null);
   const [showCustomSpecialization, setShowCustomSpecialization] = useState(false);
@@ -119,6 +119,42 @@ function Programs() {
     return () => document.head.removeChild(link);
   }, []);
 
+  // New function to fetch all courses
+  const fetchAllCourses = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/all-courses`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      if (!response.ok) throw new Error('Failed to fetch courses');
+      const data = await response.json();
+      // Extract just the course names for the dropdown
+      const courseNames = data.map(course => course.course_name);
+      setCourses(courseNames);
+    } catch (error) {
+      console.error('Error fetching courses:', error);
+      setError('Failed to load courses: ' + error.message);
+    }
+  };
+
+  // New function to fetch all specializations
+  const fetchAllSpecializations = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/all-specializations`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      if (!response.ok) throw new Error('Failed to fetch specializations');
+      const data = await response.json();
+      setSpecializations(data);
+    } catch (error) {
+      console.error('Error fetching specializations:', error);
+      setError('Failed to load specializations: ' + error.message);
+    }
+  };
+
   // Get enrolled users count for a course (unchanged)
   const getEnrolledUsersCount = async (courseId) => {
     try {
@@ -133,7 +169,7 @@ function Programs() {
     return 0;
   };
 
-  // Load programs from backend based on logged-in colg_id (updated to include education_level)
+  // Load programs from backend based on logged-in colg_id (updated to remove course/specialization setting)
   const loadPrograms = async () => {
     const adminProfile = JSON.parse(localStorage.getItem('adminProfile'));
     if (!adminProfile || !adminProfile.colg_id) {
@@ -193,7 +229,7 @@ function Programs() {
             university_name: p.university_name || '',
             subjects: p.subjects ? (Array.isArray(p.subjects) ? p.subjects : JSON.parse(p.subjects)) : [],
             deadline: p.deadline || null,
-            educationLevel: p.education_level || 'Undergraduate', // New field
+            educationLevel: p.education_level || 'Undergraduate',
           };
         })
       );
@@ -206,12 +242,8 @@ function Programs() {
         setUniversityName(programsWithEnrollments[0].university_name);
       }
 
-      // Update courses and specializations based on filtered programs
-      const uniqueCourses = [...new Set(filteredPrograms.map(p => p.course).filter(c => c && c.trim() !== ''))];
-      const uniqueSpecializations = [...new Set(filteredPrograms.map(p => p.specialization).filter(s => s && s.trim() !== ''))];
-
-      setCourses(uniqueCourses);
-      setSpecializations(uniqueSpecializations);
+      // Removed the lines that set courses and specializations from filtered programs
+      // We are now using the dedicated API endpoints for this
     } catch (e) {
       setError('Failed to load programs: ' + e.message);
     }
@@ -254,7 +286,13 @@ function Programs() {
   };
 
   useEffect(() => {
-    loadPrograms();
+    const fetchData = async () => {
+      await loadPrograms();
+      await fetchAllCourses();
+      await fetchAllSpecializations();
+    };
+    
+    fetchData();
   }, []);
 
   const handleInputChange = (e) => {
@@ -351,185 +389,183 @@ function Programs() {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
-  
-  // Validate mandatory fields
-  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
-  const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
-  
-  if (missingFields.length > 0) {
-    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
-    return;
-  }
-  
-  const formDataSend = new FormData();
-  // Set both course and course_name to the title value
-  formDataSend.append('course_name', formData.title);
-  formDataSend.append('course', formData.title); // Same as course_name
-  
-  formDataSend.append('specialization', formData.specialization);
-  formDataSend.append('description', formData.description);
-  formDataSend.append('duration_value', formData.duration);
-  formDataSend.append('duration_unit', 'months');
-  formDataSend.append('schedule_type', 'weekdays');
-  formDataSend.append('mode_of_program', formData.mode);
-  formDataSend.append('price_amount', formData.fees);
-  formDataSend.append('price_period', formData.price_period);
-  formDataSend.append('currency', 'INR');
-  formDataSend.append('status', 'Active');
-  formDataSend.append('total_seats', formData.totalSeats);
-  formDataSend.append('subjects', JSON.stringify(formData.subjects));
-  formDataSend.append('deadline', formData.applicationEndDate);
-  formDataSend.append('education_level', formData.educationLevel);
-  
-  if (imageFile) {
-    formDataSend.append('course_image', imageFile);
-  }
-  
-  if (!formData.id) {
-    if (!universityName || !colgId) {
-      setError('Missing university name or college ID for new program');
+    e.preventDefault();
+    setError("");
+    
+    // Validate mandatory fields
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
+    const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
+    
+    if (missingFields.length > 0) {
+      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
       return;
     }
-    formDataSend.append('university_name', universityName);
-    formDataSend.append('colg_id', colgId);
-    formDataSend.append('contact_no', '0000000000');
-    formDataSend.append('whatsapp_no', '0000000000');
-    formDataSend.append('eligibility', 'Graduate');
-    formDataSend.append('language', 'English');
-  }
-  
-  const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
-  const method = formData.id ? 'PUT' : 'POST';
-  
-  try {
-    const response = await fetch(url, { method, body: formDataSend });
-    if (!response.ok) {
-      const data = await response.json();
-      throw new Error(data.msg || 'Operation failed');
+    
+    const formDataSend = new FormData();
+    // Set both course and course_name to the title value
+    formDataSend.append('course_name', formData.title);
+    formDataSend.append('course', formData.title); // Same as course_name
+    
+    formDataSend.append('specialization', formData.specialization);
+    formDataSend.append('description', formData.description);
+    formDataSend.append('duration_value', formData.duration);
+    formDataSend.append('duration_unit', 'months');
+    formDataSend.append('schedule_type', 'weekdays');
+    formDataSend.append('mode_of_program', formData.mode);
+    formDataSend.append('price_amount', formData.fees);
+    formDataSend.append('price_period', formData.price_period);
+    formDataSend.append('currency', 'INR');
+    formDataSend.append('status', 'Active');
+    formDataSend.append('total_seats', formData.totalSeats);
+    formDataSend.append('subjects', JSON.stringify(formData.subjects));
+    formDataSend.append('deadline', formData.applicationEndDate);
+    formDataSend.append('education_level', formData.educationLevel);
+    
+    if (imageFile) {
+      formDataSend.append('course_image', imageFile);
     }
-    loadPrograms();
-    setShowForm(false);
-    setFormData({
-      id: null,
-      title: "",
-      specialization: "",
-      description: "",
-      duration: "",
-      mode: "",
-      fees: "",
-      price_period: "total",
-      image: null,
-      totalSeats: "",
-      filledSeats: "",
-      subjects: [],
-      applicationEndDate: "",
-      educationLevel: "Undergraduate",
-    });
-    setImageFile(null);
-    setShowCustomSpecialization(false);
-  } catch (err) {
-    setError(err.message);
-  }
-};
-
+    
+    if (!formData.id) {
+      if (!universityName || !colgId) {
+        setError('Missing university name or college ID for new program');
+        return;
+      }
+      formDataSend.append('university_name', universityName);
+      formDataSend.append('colg_id', colgId);
+      formDataSend.append('contact_no', '0000000000');
+      formDataSend.append('whatsapp_no', '0000000000');
+      formDataSend.append('eligibility', 'Graduate');
+      formDataSend.append('language', 'English');
+    }
+    
+    const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
+    const method = formData.id ? 'PUT' : 'POST';
+    
+    try {
+      const response = await fetch(url, { method, body: formDataSend });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.msg || 'Operation failed');
+      }
+      loadPrograms();
+      setShowForm(false);
+      setFormData({
+        id: null,
+        title: "",
+        specialization: "",
+        description: "",
+        duration: "",
+        mode: "",
+        fees: "",
+        price_period: "total",
+        image: null,
+        totalSeats: "",
+        filledSeats: "",
+        subjects: [],
+        applicationEndDate: "",
+        educationLevel: "Undergraduate",
+      });
+      setImageFile(null);
+      setShowCustomSpecialization(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const handleEditSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError("");
-  
-  // Validate mandatory fields for edit
-  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
-  const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
-  
-  if (missingFields.length > 0) {
-    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
-    setLoading(false);
-    return;
-  }
-  
-  if (!editFormData.id) {
-    setError('Program ID is missing. Cannot update program.');
-    setLoading(false);
-    return;
-  }
-  
-  const formDataSend = new FormData();
-  formDataSend.append('course_name', editFormData.title);
-  formDataSend.append('course', editFormData.title);
-  formDataSend.append('specialization', editFormData.specialization);
-  formDataSend.append('description', editFormData.description);
-  formDataSend.append('duration_value', editFormData.duration);
-  formDataSend.append('duration_unit', 'months');
-  formDataSend.append('schedule_type', 'weekdays');
-  formDataSend.append('mode_of_program', editFormData.mode);
-  formDataSend.append('price_amount', editFormData.fees);
-  formDataSend.append('price_period', editFormData.price_period);
-  formDataSend.append('currency', 'INR');
-  formDataSend.append('status', 'Active');
-  formDataSend.append('total_seats', editFormData.totalSeats);
-  formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
-  formDataSend.append('deadline', editFormData.applicationEndDate);
-  formDataSend.append('education_level', editFormData.educationLevel);
-  
-  // Add flags to indicate whether to keep existing images
-  formDataSend.append('keep_course_image', editImageFile ? 'false' : 'true');
-  formDataSend.append('keep_university_logo', 'true'); // Always keep university logo as it's not being updated
-  
-  if (editImageFile) {
-    formDataSend.append('course_image', editImageFile);
-  }
-  
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
-      method: 'PUT',
-      body: formDataSend,
-    });
+    e.preventDefault();
+    setLoading(true);
+    setError("");
     
-    if (!response.ok) {
-      const data = await response.json();
-      throw new Error(data.msg || 'Update failed');
+    // Validate mandatory fields for edit
+    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
+    const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
+    
+    if (missingFields.length > 0) {
+      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+      setLoading(false);
+      return;
     }
     
-    // After successful update, refresh the programs list
-    await loadPrograms();
-    setShowEditModal(false);
-    setLoading(false);
-  } catch (err) {
-    setError(err.message);
-    setLoading(false);
-  }
-};
+    if (!editFormData.id) {
+      setError('Program ID is missing. Cannot update program.');
+      setLoading(false);
+      return;
+    }
+    
+    const formDataSend = new FormData();
+    formDataSend.append('course_name', editFormData.title);
+    formDataSend.append('course', editFormData.title);
+    formDataSend.append('specialization', editFormData.specialization);
+    formDataSend.append('description', editFormData.description);
+    formDataSend.append('duration_value', editFormData.duration);
+    formDataSend.append('duration_unit', 'months');
+    formDataSend.append('schedule_type', 'weekdays');
+    formDataSend.append('mode_of_program', editFormData.mode);
+    formDataSend.append('price_amount', editFormData.fees);
+    formDataSend.append('price_period', editFormData.price_period);
+    formDataSend.append('currency', 'INR');
+    formDataSend.append('status', 'Active');
+    formDataSend.append('total_seats', editFormData.totalSeats);
+    formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
+    formDataSend.append('deadline', editFormData.applicationEndDate);
+    formDataSend.append('education_level', editFormData.educationLevel);
+    
+    // Add flags to indicate whether to keep existing images
+    formDataSend.append('keep_course_image', editImageFile ? 'false' : 'true');
+    formDataSend.append('keep_university_logo', 'true'); // Always keep university logo as it's not being updated
+    
+    if (editImageFile) {
+      formDataSend.append('course_image', editImageFile);
+    }
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
+        method: 'PUT',
+        body: formDataSend,
+      });
+      
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.msg || 'Update failed');
+      }
+      
+      // After successful update, refresh the programs list
+      await loadPrograms();
+      setShowEditModal(false);
+      setLoading(false);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
 
   // Update the handleEditClick function to properly handle the image
-const handleEditClick = (program) => {
-  if (program.status !== 'On Hold') {
-    console.log('Editing program with ID:', program.id);
-    
-    setEditFormData({
-      id: program.id,
-      title: program.title,
-      specialization: program.specialization,
-      description: program.description,
-      duration: program.duration,
-      mode: program.mode,
-      fees: program.fees,
-      price_period: program.price_period,
-      image: program.image, // Ensure this is the URL string, not a blob
-      totalSeats: program.totalSeats,
-      filledSeats: program.filledSeats,
-      subjects: program.subjects || [],
-      applicationEndDate: program.deadline || '',
-      educationLevel: program.educationLevel || 'Undergraduate',
-    });
-    setEditImageFile(null); // Reset to null, will only be set when a new file is selected
-    setShowEditCustomSpecialization(!specializations.includes(program.specialization));
-    setShowEditModal(true);
-  }
-};
-
+  const handleEditClick = (program) => {
+    if (program.status !== 'On Hold') {
+      console.log('Editing program with ID:', program.id);
+      
+      setEditFormData({
+        id: program.id,
+        title: program.title,
+        specialization: program.specialization,
+        description: program.description,
+        duration: program.duration,
+        mode: program.mode,
+        fees: program.fees,
+        price_period: program.price_period,
+        image: program.image, // Ensure this is the URL string, not a blob
+        totalSeats: program.totalSeats,
+        filledSeats: program.filledSeats,
+        subjects: program.subjects || [],
+        applicationEndDate: program.deadline || '',
+        educationLevel: program.educationLevel || 'Undergraduate',
+      });
+      setEditImageFile(null); // Reset to null, will only be set when a new file is selected
+      setShowEditCustomSpecialization(!specializations.includes(program.specialization));
+      setShowEditModal(true);
+    }
+  };
 
   const handleCloseModal = () => {
     setShowEditModal(false);
@@ -543,8 +579,6 @@ const handleEditClick = (program) => {
       const response = await fetch(`${API_BASE_URL}/api/programs/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete program');
       loadPrograms();
-      loadCourses();
-      loadSpecializations();
     } catch (err) {
       setError(err.message);
     }
@@ -855,65 +889,62 @@ const handleEditClick = (program) => {
     }
   };
 
-// Update the handleAddDocument function
-const handleAddDocument = async () => {
-  // Only require file for new documents, not for edits
-  if (!newDocument.title || (!editingDocument && !documentFile) || !newDocument.semester || !newDocument.subject) {
-    setUploadError('Title, File (for new documents), Semester, and Subject are required');
-    return;
-  }
-  
-  setUploading(true);
-  setUploadError('');
-  setSuccessMessage('');
-  
-  try {
-    const formData = new FormData();
-    formData.append('title', newDocument.title);
-    formData.append('description', newDocument.description || '');
-    formData.append('college_id', colgId);
-    formData.append('course', selectedCourse);
-    formData.append('specialization', selectedSpecialization);
-    formData.append('semester', newDocument.semester);
-    formData.append('subject', newDocument.subject);
-    
-    // Only append file if it's a new document or if a new file is provided during edit
-    if (!editingDocument || documentFile) {
-      formData.append('file', documentFile);
+  const handleAddDocument = async () => {
+    // Only require file for new documents, not for edits
+    if (!newDocument.title || (!editingDocument && !documentFile) || !newDocument.semester || !newDocument.subject) {
+      setUploadError('Title, File (for new documents), Semester, and Subject are required');
+      return;
     }
     
-    let url = `${API_BASE_URL}/api/content/documents`;
-    let method = 'POST';
+    setUploading(true);
+    setUploadError('');
+    setSuccessMessage('');
     
-    if (editingDocument) {
-      url = `${API_BASE_URL}/api/content/documents/${editingDocument.id}`;
-      method = 'PUT';
+    try {
+      const formData = new FormData();
+      formData.append('title', newDocument.title);
+      formData.append('description', newDocument.description || '');
+      formData.append('college_id', colgId);
+      formData.append('course', selectedCourse);
+      formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newDocument.semester);
+      formData.append('subject', newDocument.subject);
+      
+      // Only append file if it's a new document or if a new file is provided during edit
+      if (!editingDocument || documentFile) {
+        formData.append('file', documentFile);
+      }
+      
+      let url = `${API_BASE_URL}/api/content/documents`;
+      let method = 'POST';
+      
+      if (editingDocument) {
+        url = `${API_BASE_URL}/api/content/documents/${editingDocument.id}`;
+        method = 'PUT';
+      }
+      
+      const response = await fetch(url, {
+        method,
+        body: formData,
+      });
+      
+      if (response.ok) {
+        setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
+        setEditingDocument(null);
+        setNewDocument({ title: '', description: '', semester: '', subject: '' });
+        setDocumentFile(null);
+        setShowDocumentForm(false);
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error saving document: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error saving document: ${error.message}`);
+    } finally {
+      setUploading(false);
     }
-    
-    const response = await fetch(url, {
-      method,
-      body: formData,
-    });
-    
-    if (response.ok) {
-      setSuccessMessage(editingDocument ? 'Document updated successfully' : 'Document added successfully');
-      setEditingDocument(null);
-      setNewDocument({ title: '', description: '', semester: '', subject: '' });
-      setDocumentFile(null);
-      setShowDocumentForm(false);
-      fetchContent();
-    } else {
-      const errorText = await response.text();
-      setUploadError(`Error saving document: ${errorText}`);
-    }
-  } catch (error) {
-    setUploadError(`Error saving document: ${error.message}`);
-  } finally {
-    setUploading(false);
-  }
-};
-
-
+  };
 
   const handleDeleteDocument = async (id) => {
     if (!window.confirm('Are you sure you want to delete this document?')) return;
@@ -938,63 +969,62 @@ const handleAddDocument = async () => {
     }
   };
 
-// Update the handleAddMaterial function
-const handleAddMaterial = async () => {
-  // Only require file for new materials, not for edits
-  if (!newMaterial.title || (!editingMaterial && !materialFile) || !newMaterial.semester || !newMaterial.subject) {
-    setUploadError('Title, File (for new materials), Semester, and Subject are required');
-    return;
-  }
-  
-  setUploading(true);
-  setUploadError('');
-  setSuccessMessage('');
-  
-  try {
-    const formData = new FormData();
-    formData.append('title', newMaterial.title);
-    formData.append('description', newMaterial.description || '');
-    formData.append('college_id', colgId);
-    formData.append('course', selectedCourse);
-    formData.append('specialization', selectedSpecialization);
-    formData.append('semester', newMaterial.semester);
-    formData.append('subject', newMaterial.subject);
-    
-    // Only append file if it's a new material or if a new file is provided during edit
-    if (!editingMaterial || materialFile) {
-      formData.append('file', materialFile);
+  const handleAddMaterial = async () => {
+    // Only require file for new materials, not for edits
+    if (!newMaterial.title || (!editingMaterial && !materialFile) || !newMaterial.semester || !newMaterial.subject) {
+      setUploadError('Title, File (for new materials), Semester, and Subject are required');
+      return;
     }
     
-    let url = `${API_BASE_URL}/api/content/materials`;
-    let method = 'POST';
+    setUploading(true);
+    setUploadError('');
+    setSuccessMessage('');
     
-    if (editingMaterial) {
-      url = `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`;
-      method = 'PUT';
+    try {
+      const formData = new FormData();
+      formData.append('title', newMaterial.title);
+      formData.append('description', newMaterial.description || '');
+      formData.append('college_id', colgId);
+      formData.append('course', selectedCourse);
+      formData.append('specialization', selectedSpecialization);
+      formData.append('semester', newMaterial.semester);
+      formData.append('subject', newMaterial.subject);
+      
+      // Only append file if it's a new material or if a new file is provided during edit
+      if (!editingMaterial || materialFile) {
+        formData.append('file', materialFile);
+      }
+      
+      let url = `${API_BASE_URL}/api/content/materials`;
+      let method = 'POST';
+      
+      if (editingMaterial) {
+        url = `${API_BASE_URL}/api/content/materials/${editingMaterial.id}`;
+        method = 'PUT';
+      }
+      
+      const response = await fetch(url, {
+        method,
+        body: formData,
+      });
+      
+      if (response.ok) {
+        setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
+        setEditingMaterial(null);
+        setNewMaterial({ title: '', description: '', semester: '', subject: '' });
+        setMaterialFile(null);
+        setShowMaterialForm(false);
+        fetchContent();
+      } else {
+        const errorText = await response.text();
+        setUploadError(`Error saving material: ${errorText}`);
+      }
+    } catch (error) {
+      setUploadError(`Error saving material: ${error.message}`);
+    } finally {
+      setUploading(false);
     }
-    
-    const response = await fetch(url, {
-      method,
-      body: formData,
-    });
-    
-    if (response.ok) {
-      setSuccessMessage(editingMaterial ? 'Material updated successfully' : 'Material added successfully');
-      setEditingMaterial(null);
-      setNewMaterial({ title: '', description: '', semester: '', subject: '' });
-      setMaterialFile(null);
-      setShowMaterialForm(false);
-      fetchContent();
-    } else {
-      const errorText = await response.text();
-      setUploadError(`Error saving material: ${errorText}`);
-    }
-  } catch (error) {
-    setUploadError(`Error saving material: ${error.message}`);
-  } finally {
-    setUploading(false);
-  }
-};
+  };
 
   const handleDeleteMaterial = async (id) => {
     if (!window.confirm('Are you sure you want to delete this material?')) return;
@@ -1694,14 +1724,17 @@ const handleAddMaterial = async () => {
                   <div className="form-row">
                     <div className="form-field">
                       <label>Course <span className="required-field">*</span></label>
-                      <input
-                        type="text"
+                      <select
                         name="title"
                         value={formData.title}
                         onChange={handleInputChange}
-                        placeholder="Program Title"
                         required
-                      />
+                      >
+                        <option value="">Select a course</option>
+                        {courses.map(course => (
+                          <option key={course} value={course}>{course}</option>
+                        ))}
+                      </select>
                       <small className="field-hint">Name of the program/course</small>
                     </div>
                     <div className="form-field">
@@ -2134,13 +2167,17 @@ const handleAddMaterial = async () => {
             <form className="modal-form" onSubmit={handleEditSubmit}>
               <div className="form-group">
                 <label>Course</label>
-                <input
-                  type="text"
+                <select
                   name="title"
                   value={editFormData.title}
                   onChange={handleEditInputChange}
                   required
-                />
+                >
+                  <option value="">Select a course</option>
+                  {courses.map(course => (
+                    <option key={course} value={course}>{course}</option>
+                  ))}
+                </select>
               </div>
               <div className="form-group">
                 <label>Education Level</label>
@@ -2304,27 +2341,26 @@ const handleAddMaterial = async () => {
                 </ul>
               </div>
               
-              // Update the image preview section in the edit modal
-<div className="form-group">
-  <label>Program Image</label>
-  <input
-    type="file"
-    name="image"
-    accept="image/*"
-    onChange={handleEditImageChange}
-  />
-  {editFormData.image && (
-    <div className="image-preview">
-      <img 
-        src={editImageFile ? URL.createObjectURL(editImageFile) : editFormData.image} 
-        alt="Program preview" 
-        onError={(e) => {
-          e.target.src = `https://via.placeholder.com/150?text=${encodeURIComponent(editFormData.title || 'Program')}`;
-        }}
-      />
-    </div>
-  )}
-</div>
+              <div className="form-group">
+                <label>Program Image</label>
+                <input
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  onChange={handleEditImageChange}
+                />
+                {editFormData.image && (
+                  <div className="image-preview">
+                    <img 
+                      src={editImageFile ? URL.createObjectURL(editImageFile) : editFormData.image} 
+                      alt="Program preview" 
+                      onError={(e) => {
+                        e.target.src = `https://via.placeholder.com/150?text=${encodeURIComponent(editFormData.title || 'Program')}`;
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
               <div className="modal-actions">
                 <button type="submit" disabled={loading}>
                   {loading ? "Saving..." : "Save Changes"}

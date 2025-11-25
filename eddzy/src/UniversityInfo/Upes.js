@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaFlask, FaUsers, FaGlobe, FaLaptop, FaDumbbell, FaHeartbeat, FaUtensils, FaBed, FaBriefcase, FaBus } from 'react-icons/fa';
-import Footer from '../Footer';
+import Footer from '../components/Footer';
 import './Upes.css';
 
 export default function UPES_Info() {
@@ -9,14 +9,15 @@ export default function UPES_Info() {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('about');
   const [hoveredCard, setHoveredCard] = useState(null);
+  const [activeSection, setActiveSection] = useState(0);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [location.search]);
+      const params = new URLSearchParams(location.search);
+      const section = params.get('section');
+      if (section) {
+        setActiveSection(parseInt(section));
+      }
+    }, [location.search]);
 
   const universityData = {
     name: 'University of Petroleum and Energy Studies',

@@ -1,4 +1,3 @@
-/* Lovely Professional University - Modern Clean Design */
 
 .lpu-container {
   font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -11,10 +10,11 @@
 /* Hero Section */
 .lpu-hero-section {
   position: relative;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.8) 0%, rgba(118, 75, 162, 0.8) 100%), url('https://images.shiksha.com/mediadata/images/articles/1655635763phpVQHm5C.jpeg');
+  background-image: linear-gradient(135deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.15) 100%), url('https://images.shiksha.com/mediadata/images/articles/1655635763phpVQHm5C.jpeg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-attachment: scroll;
   color: white;
   padding: 80px 20px;
   text-align: center;
@@ -80,18 +80,17 @@
   font-size: 3.5rem;
   font-weight: 800;
   margin-bottom: 20px;
-  background: linear-gradient(45deg, #ffffff, #e2e8f0);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #ffffff;
   line-height: 1.2;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .lpu-hero-description {
   font-size: 1.2rem;
   max-width: 600px;
   margin: 0 auto 40px;
-  opacity: 0.9;
+  opacity: 0.95;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .lpu-hero-stats {
@@ -103,33 +102,90 @@
 
 .hero-stat {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 20px 30px;
+  border-radius: 12px;
 }
 
 .stat-number {
   font-size: 2.2rem;
   font-weight: 800;
   display: block;
-  margin-bottom: 5px;
+  margin-top: 8px;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+  order: 2;
+  color: black;
 }
 
 .stat-label {
   font-size: 0.9rem;
-  opacity: 0.8;
+  opacity: 0.9;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 1px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+  order: 1;
+}
+
+/* University Info Container */
+.lpu-university-info-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding: 20px;
+  max-width: 1000px;
+  margin: 20px auto;
+  position: relative;
+  z-index: 10;
+}
+
+.university-info-card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px 20px;
+  text-align: center;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.university-info-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.university-info-icon {
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.university-info-card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 5px;
+}
+
+.university-info-card p {
+  font-size: 0.9rem;
+  color: #4a5568;
+  line-height: 1.4;
 }
 
 /* Quick Info Bar */
 .lpu-quick-info-bar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
+  gap: 50px;
   padding: 40px 20px;
   max-width: 1200px;
   margin: -40px auto 60px;
   position: relative;
   z-index: 10;
+  margin-top: 10px;
 }
 
 .quick-info-item {
@@ -161,8 +217,61 @@
   color: #2d3748;
 }
 
+/* Key Information Section */
+.lpu-key-info {
+  padding: 80px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #f0f4ff 0%, #f9e8ff 100%);
+  border-radius: 20px;
+  margin-bottom: 60px;
+}
+
+.key-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 30px;
+}
+
+.key-info-card {
+  background: white;
+  border-radius: 16px;
+  padding: 30px 20px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(102, 126, 234, 0.15);
+  border: 2px solid #667eea;
+  transition: all 0.3s ease;
+}
+
+.key-info-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+}
+
+.key-info-icon {
+  font-size: 2.5rem;
+  margin-bottom: 15px;
+  display: block;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.key-info-card h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #667eea;
+  margin-bottom: 10px;
+}
+
+.key-info-card p {
+  font-size: 1rem;
+  color: #4a5568;
+  line-height: 1.6;
+}
+
 /* Section Styling */
-.lpu-programs-showcase,
 .lpu-campus-life,
 .lpu-facilities-innovation,
 .lpu-testimonials,
@@ -170,6 +279,14 @@
   padding: 80px 20px;
   max-width: 1200px;
   margin: 0 auto;
+  margin-top:-90px;
+}
+
+.lpu-programs-showcase {
+  padding: 80px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  margin-top: 0;
 }
 
 .lpu-programs-showcase h2,
@@ -182,6 +299,8 @@
   text-align: center;
   margin-bottom: 60px;
   color: #1a202c;
+  margin-top: -40px;
+  
 }
 
 /* Programs Showcase */
@@ -189,6 +308,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 30px;
+  margin-left: -160px;
+  margin-right:-160px;
 }
 
 .program-showcase-card {
@@ -259,6 +380,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 30px;
+  margin-left: -160px;
+  margin-right:-160px;
 }
 
 .campus-life-card {
@@ -300,7 +423,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 60px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .facilities-section,
@@ -310,6 +433,7 @@
   padding: 40px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   border: 1px solid rgba(0, 0, 0, 0.05);
+  
 }
 
 .facilities-section h2,
@@ -356,7 +480,7 @@
 .innovation-features {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 30px;
+  gap: 50px;
 }
 
 .innovation-feature {
@@ -455,6 +579,7 @@
   padding: 60px 40px;
   text-align: center;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  margin-top: -46px;
 }
 
 .cta-content h2 {
@@ -579,9 +704,37 @@
     gap: 20px;
   }
 
+  .lpu-university-info-container {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    padding: 15px;
+    margin: 15px auto;
+  }
+
+  .university-info-card {
+    padding: 12px 15px;
+  }
+
+  .university-info-icon {
+    font-size: 1.5rem;
+    margin-bottom: 5px;
+  }
+
+  .university-info-card h4 {
+    font-size: 0.9rem;
+  }
+
+  .university-info-card p {
+    font-size: 0.8rem;
+  }
+
   .lpu-quick-info-bar {
     grid-template-columns: 1fr;
     margin: -20px auto 40px;
+  }
+
+  .key-info-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .lpu-facilities-innovation {
@@ -618,6 +771,30 @@
 @media (max-width: 480px) {
   .lpu-main-title {
     font-size: 2rem;
+  }
+
+  .lpu-university-info-container {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px;
+    margin: 10px auto;
+  }
+
+  .university-info-card {
+    padding: 10px 12px;
+  }
+
+  .university-info-icon {
+    font-size: 1.3rem;
+    margin-bottom: 3px;
+  }
+
+  .university-info-card h4 {
+    font-size: 0.8rem;
+  }
+
+  .university-info-card p {
+    font-size: 0.75rem;
   }
 
   .programs-showcase-grid,

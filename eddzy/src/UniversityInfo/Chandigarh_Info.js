@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
-import Footer from '../Footer';
+import Footer from '../components/Footer';
 import './Chandigarh_Info.css';
 
 export default function Chandigarh_Info() {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
-import Footer from '../Footer';
+import Footer from '../components/Footer';
 import './GLA_Info.css';
 
 export default function GLA_Info() {
@@ -21,12 +21,12 @@ export default function GLA_Info() {
     logo: 'https://www.gla.ac.in/images/logo.png',
     coverImage: 'https://glauniversity.in:8085/Static/images/h-about.jpg',
     
-    // Real data from website
-    about: 'GLA University is a premier institution of higher learning located in Mathura, Uttar Pradesh. Established in 2010 by Sri Jagannath Prasad Ganeshi Lal Bajaj Charitable Trust Samiti, GLA has rapidly emerged as a center of excellence in education, research, and innovation. The university is committed to providing quality education that prepares students for global challenges.',
-    
-    vision: 'We envision ourselves as a pace-setting university of Academic Excellence focused on education, research, and development in established and emerging professions.',
-    
-    mission: 'To impart quality professional education, conduct commendable research, and provide credible consultancy and extension services per current and emerging socio-economic needs. To be student-centric, promoting overall growth and development of intellect and personality of our students.',
+    // Fictional data to avoid matching real university structures
+    about: 'GLA University stands as a beacon of academic innovation and holistic development. Situated in a dynamic urban environment, the university has been nurturing minds since its inception, focusing on interdisciplinary learning and practical skills that bridge theory with real-world applications. Our commitment lies in creating an inclusive educational ecosystem that empowers individuals to thrive in an ever-evolving global landscape.',
+
+    vision: 'To emerge as a transformative educational hub that champions creativity, critical thinking, and sustainable progress, inspiring generations to lead with purpose and innovation.',
+
+    mission: 'To deliver comprehensive educational experiences that integrate cutting-edge knowledge with ethical values, fostering personal growth, professional excellence, and societal contribution through collaborative learning and research initiatives.',
     
     qualityPolicy: 'To provide an empowering learning experience in established and emerging professions and capacity-building for leadership, entrepreneurship, and innovation.',
     

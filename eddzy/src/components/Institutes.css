@@ -1,6 +1,6 @@
 .institutes-container {
   font-family: 'Gilroy', sans-serif;
-  background: white !important;
+  background: #f8f9fa;
   color: #222;
   min-height: 100vh;
   overflow-x: hidden;
@@ -48,9 +48,7 @@
 .institutes-content {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 16px;
-  background: white;
-  width: 100%;
+  padding: 0 16px;
 }
 
 .institutes-content h2 {
@@ -100,7 +98,6 @@
   line-height: 1.7;
   margin-bottom: 18px;
   text-align: left;
-  color : black
 }
 
 /* === GRID & CARD (unified with Study_Abroad) === */
@@ -272,7 +269,7 @@
   }
 
   .institutes-content {
-    padding: 30px 8px;
+    padding: 0 8px;
   }
 
   .institutes-content h2 {
@@ -298,7 +295,6 @@
   .institutes-content p {
     font-size: 0.98rem;
     margin-bottom: 12px;
-    color: blue;
   }
 
   .courses-grid {

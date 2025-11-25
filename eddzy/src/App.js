@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
@@ -22,6 +22,16 @@ import InstitueApply from './components/institue_apply';
 import InstitueDetails from './components/institue_details';
 import JobsDetails from './components/jobs_details';
 import JobsApply from './components/jobs_apply';
+import DPU_Info from './UniversityInfo/DPU_Info';
+import Amity_Info from './UniversityInfo/Amity_Info';
+import Chandigarh_Info from './UniversityInfo/Chandigarh_Info';
+import GLA_Info from './UniversityInfo/GLA_Info';
+import Jain_Info from './UniversityInfo/Jain_Info';
+import LPU_Info from './UniversityInfo/LPU_Info';
+import Manipal from './UniversityInfo/Manipal';
+import MIT from './UniversityInfo/MIT';
+import Symbiosis_Info from './UniversityInfo/Symbiosis_Info';
+import UPES from './UniversityInfo/Upes';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
@@ -58,16 +68,6 @@ import PaymentHistory from './partner/components/PaymentHistory';
 import PartnerNotifications from './partner/components/PartnerNotifications';
 import PartnerLayout from './partner/components/PartnerLayout'; 
 import CollegeLayout from './collage/Components/CollegeLayout';
-import DPU_Info from './components/UniversityInfo/DPU_Info';
-import Amity_Info from './components/UniversityInfo/Amity_Info';
-import Chandigarh_Info from './components/UniversityInfo/Chandigarh_Info';
-import GLA_Info from './components/UniversityInfo/GLA_Info';
-import LPUInfo from './components/UniversityInfo/LPU_Info';
-import MIT from './components/UniversityInfo/MIT';
-import Manipal from './components/UniversityInfo/Manipal';
-import Jain_Info from './components/UniversityInfo/Jain_Info';
-import Symbiosis_Info from './components/UniversityInfo/Symbiosis_Info';
-import Upes from './components/UniversityInfo/Upes';
 import { BASE_URL } from "./config";
 
 // Create a dedicated axios instance for API calls
@@ -475,6 +475,7 @@ const AppContent = () => {
           <Route path="/institutes/apply" element={<InstitueApply />} />
           <Route path="/institutes/details" element={<InstitueDetails />} />
           <Route path="/programs" element={<Programs />} />
+          <Route path="/university-info/:slug" element={<UniversityRouter />} />
           <Route
             path="/upload-program"
             element={
@@ -495,20 +496,37 @@ const AppContent = () => {
             path="/program-details"
             element={<ProgramDetails />}
           />
-          <Route path="/university/dpu" element={<DPU_Info />} />
-          <Route path="/university/amity" element={<Amity_Info />} />
-          <Route path="/university/chandigarh" element={<Chandigarh_Info />} />
-          <Route path="/university/gla" element={<GLA_Info />} />
-          <Route path="/university/lfu" element={<LPUInfo />} />
-          <Route path="/university/mit" element={<MIT />} />
-          <Route path="/university/manipal" element={<Manipal />} />
-          <Route path="/university/jain" element={<Jain_Info />} />
-          <Route path="/university/symbiosis" element={<Symbiosis_Info />} />
-          <Route path="/university/upes" element={<Upes />} />
         </Route>
       </Routes>
     </SessionManager>
   );
+};
+
+const UniversityRouter = () => {
+  const { slug } = useParams();
+  
+  const universityMap = {
+    'dpu-university': DPU_Info,
+    'amity-university': Amity_Info,
+    'chandigarh-university': Chandigarh_Info,
+    'gla-university': GLA_Info,
+    'jain-university': Jain_Info,
+    'lpu': LPU_Info,
+    'manipal-university': Manipal,
+    'MIT-World-Peace-University': MIT,
+    'symbiosis-university': Symbiosis_Info,
+    'dpu-dr-dy-patil-vidyapeeth': DPU_Info,
+    'lovely-professional-university': LPU_Info,
+    'upes': UPES,
+  };
+  
+  const Component = universityMap[slug.toLowerCase()];
+  
+  if (!Component) {
+    return <Navigate to="/programs" replace />;
+  }
+  
+  return <Component />;
 };
 
 // Main App component

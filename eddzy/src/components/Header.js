@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { FaAngleDown, FaBars, FaTimes } from "react-icons/fa";
 import { BASE_URL } from "../config";
 
@@ -18,7 +18,6 @@ export default function Navbar() {
   const [hoveredItem, setHoveredItem] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [hasPaidEnrollment, setHasPaidEnrollment] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,7 +28,6 @@ export default function Navbar() {
   
   // Fix: Use state for isMobile instead of direct window.innerWidth
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-  const [logoHovered, setLogoHovered] = useState(false);
 
   // Fix: Add proper mobile detection with resize listener
   useEffect(() => {
@@ -246,13 +244,7 @@ export default function Navbar() {
       height: isMobile ? "50px" : "60px",
       width: isMobile ? "50px" : "60px",
       marginRight: isMobile ? "15px" : "30px",
-      borderRadius: "50%",
-      cursor: "pointer",
-      transition: "transform 0.2s ease, box-shadow 0.2s ease",
-    },
-    logoHover: {
-      transform: "scale(1.05)",
-      boxShadow: "0 2px 8px rgba(0,0,0,0.15)"
+      borderRadius: "50%"
     },
     
     // Fix: Show navList only on desktop, hide on mobile
@@ -588,11 +580,6 @@ export default function Navbar() {
     window.location.href = '/';
   };
 
-  const handleProfileLogoClick = () => {
-    navigate('/');
-    setIsMobileMenuOpen(false);
-  };
-
   // Mobile menu content - Only render when isMobile is true
   const renderMobileMenu = () => {
     if (!isMobile) return null;
@@ -797,18 +784,9 @@ export default function Navbar() {
     <header style={styles.header} ref={headerRef}>
       <nav style={styles.nav}>
         <div style={styles.navLeft}>
-          <img
-            src="/Campus1.png"
-            alt="Profile"
-            title="Go to Home"
-            style={{
-              ...styles.logo,
-              ...(logoHovered ? styles.logoHover : {}),
-            }}
-            onClick={handleProfileLogoClick}
-            onMouseEnter={() => setLogoHovered(true)}
-            onMouseLeave={() => setLogoHovered(false)}
-          />
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+            <img src="/Campus1.png" alt="Campus1 Logo" style={styles.logo} />
+          </Link>
           
           {/* Desktop Navigation - Only show when NOT mobile */}
           {!isMobile && (

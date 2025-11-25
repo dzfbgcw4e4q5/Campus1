@@ -6,52 +6,13 @@ import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPaus
 import "../css/CoursesPage.css";
 import { BASE_URL } from "../../config";
 
-const emptyCollegeForm = {
-  university_name: "",
-  colg_id: "",
-  contact_no: "",
-  whatsapp_no: "",
-  email: "",
-  status: "Active",
-  university_logo: null,
-  university_logo_url: null
-};
-
-const emptyProgramForm = {
-  id: null,
-  university_name: "",
-  colg_id: "",
-  contact_no: "",
-  whatsapp_no: "",
-  email: "",
-  course: "",
-  course_name: "",
-  specialization: "",
-  eligibility: "",
-  language: "ENGLISH",
-  duration_value: "",
-  duration_unit: "months",
-  schedule_type: "weekdays",
-  mode_of_program: "offline",
-  price_amount: "",
-  price_period: "per_year",
-  currency: "INR",
-  course_image: null,
-  course_image_url: null,
-  university_logo_url: null,
-  deadline: "",
-  description: "",
-  status: "Active",
-  total_seats: "",
-  subjects: ""
-};
-
 // Phone number validation function - exactly 10 digits
 const validatePhoneNumber = (phone) => {
   if (!phone) return false;
   const cleaned = phone.replace(/\D/g, '');
   return cleaned.length === 10;
 };
+
 
 // Email validation function
 const validateEmail = (email) => {
@@ -62,8 +23,110 @@ const validateEmail = (email) => {
 
 const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
+  
+  const fetchAllCourses = async () => {
+  try {
+    const response = await fetch(`${BASE_URL}/api/admin/all-courses`, {
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+      }
+    });
+    if (!response.ok) {
+      throw new Error('Failed to fetch courses');
+    }
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error fetching courses:", error);
+    alert("Failed to load courses. Please try again.");
+    return [];
+  }
+};
+
+const fetchAllSpecializations = async () => {
+  try {
+    const response = await fetch(`${BASE_URL}/api/admin/all-specializations`, {
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+      }
+    });
+    if (!response.ok) {
+      throw new Error('Failed to fetch specializations');
+    }
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error fetching specializations:", error);
+    alert("Failed to load specializations. Please try again.");
+    return [];
+  }
+};
+
+// const fetchCollegeCourses = async (colgId) => {
+//   try {
+//     const response = await fetch(`${BASE_URL}/api/admin/college-courses?colg_id=${colgId}`, {
+//       headers: {
+//         "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+//       }
+//     });
+//     if (!response.ok) {
+//       throw new Error('Failed to fetch college courses');
+//     }
+//     const data = await response.json();
+//     return data;
+//   } catch (error) {
+//     console.error("Error fetching college courses:", error);
+//     alert("Failed to load college courses. Please try again.");
+//     return [];
+//   }
+// };
+
+// const fetchCollegeSpecializations = async (colgId) => {
+//   try {
+//     const response = await fetch(`${BASE_URL}/api/admin/college-specializations?colg_id=${colgId}`, {
+//       headers: {
+//         "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+//       }
+//     });
+//     if (!response.ok) {
+//       throw new Error('Failed to fetch college specializations');
+//     }
+//     const data = await response.json();
+//     return data;
+//   } catch (error) {
+//     console.error("Error fetching college specializations:", error);
+//     alert("Failed to load college specializations. Please try again.");
+//     return [];
+//   }
+// };
+
+// Add state variables for courses and specializations
+const [allCourses, setAllCourses] = useState([]);
+const [allSpecializations, setAllSpecializations] = useState([]);
+
+// Update useEffect to fetch courses and specializations
+useEffect(() => {
+  const isAuthenticated = !!localStorage.getItem('adminToken');
+  if (!isAuthenticated) {
+    navigate('/superadmin/login');
+    return;
+  }
+  
+  const fetchData = async () => {
+    await fetchPrograms();
+    const courses = await fetchAllCourses();
+    const specializations = await fetchAllSpecializations();
+    setAllCourses(courses);
+    setAllSpecializations(specializations);
+  };
+  
+  fetchData();
+}, [navigate]);
+  // Modal states
   const [showCollegeModal, setShowCollegeModal] = useState(false);
   const [showProgramModal, setShowProgramModal] = useState(false);
+  
+  // Tab and filter states
   const [activeTab, setActiveTab] = useState("colleges");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
@@ -72,14 +135,61 @@ const College = ({ setCollegesListForParent }) => {
   const [selectedSpecialization, setSelectedSpecialization] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  
+  // Form states
+  const [collegeFormData, setCollegeFormData] = useState({
+    university_name: "",
+    colg_id: "",
+    contact_no: "",
+    whatsapp_no: "",
+    email: "",
+    status: "Active",
+    university_logo: null,
+    university_logo_url: null
+  });
+  
+  const [programFormData, setProgramFormData] = useState({
+    id: null,
+    university_name: "",
+    colg_id: "",
+    contact_no: "",
+    whatsapp_no: "",
+    email: "",
+    course: "",
+    course_name: "",
+    specialization: "",
+    eligibility: "",
+    language: "ENGLISH",
+    duration_value: "",
+    duration_unit: "months",
+    schedule_type: "weekdays",
+    mode_of_program: "offline",
+    price_amount: "",
+    price_period: "per_year",
+    currency: "INR",
+    course_image: null,
+    course_image_url: null,
+    university_logo_url: null,
+    deadline: "",
+    description: "",
+    status: "Active",
+    total_seats: "",
+    subjects: ""
+  });
+  
+  // Editing states
   const [isEditingCollege, setIsEditingCollege] = useState(false);
   const [isEditingProgram, setIsEditingProgram] = useState(false);
-  const [collegeFormData, setCollegeFormData] = useState(emptyCollegeForm);
-  const [programFormData, setProgramFormData] = useState(emptyProgramForm);
+  
+  // Error states
   const [collegeErrors, setCollegeErrors] = useState({});
   const [programErrors, setProgramErrors] = useState({});
+  
+  // Submitting states
   const [submittingCollege, setSubmittingCollege] = useState(false);
   const [submittingProgram, setSubmittingProgram] = useState(false);
+  
+  // Data state
   const [programs, setPrograms] = useState([]);
 
   useEffect(() => {
@@ -116,6 +226,7 @@ const College = ({ setCollegesListForParent }) => {
     }
   };
 
+  // Form change handlers
   const handleCollegeChange = (e) => {
     const { name, value, files } = e.target;
     if (files) {
@@ -163,25 +274,7 @@ const College = ({ setCollegesListForParent }) => {
     if (programErrors.colg_id) setProgramErrors((prev) => ({ ...prev, colg_id: '' }));
   };
 
-  const handleBlurUnique = (e, currentFormData, setErrorsFunc) => {
-    const { name, value } = e.target;
-    if (!value) return;
-    const currentId = currentFormData.id;
-    const currentColgId = currentFormData.colg_id;
-    const conflicting = programs.filter((p) =>
-      p[name] === value && p.id !== currentId && (currentColgId ? p.colg_id !== currentColgId : true)
-    ).length > 0;
-    if (conflicting) {
-      const fieldName = name.replace('_no', ' Number').replace('_', ' ');
-      setErrorsFunc((prev) => ({ ...prev, [name]: `${fieldName} already exists in another college` }));
-    } else {
-      setErrorsFunc((prev) => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleCollegeBlurUnique = (e) => handleBlurUnique(e, collegeFormData, setCollegeErrors);
-  const handleProgramBlurUnique = (e) => handleBlurUnique(e, programFormData, setProgramErrors);
-
+  // Validation functions
   const validateCollege = () => {
     const req = ['university_name', 'colg_id', 'contact_no', 'whatsapp_no', 'email', 'status'];
     const newErrors = {};
@@ -207,69 +300,6 @@ const College = ({ setCollegesListForParent }) => {
     }
     setCollegeErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
-
-  const checkCollegeConflicts = () => {
-    const newErrors = { ...collegeErrors };
-    let hasConflict = false;
-    ['contact_no', 'whatsapp_no', 'email'].forEach((field) => {
-      const value = collegeFormData[field];
-      if (value) {
-        const conflicting = programs.filter((p) =>
-          p[field] === value && p.colg_id !== collegeFormData.colg_id
-        ).length > 0;
-        if (conflicting) {
-          const fieldName = field.replace('_no', ' Number').replace('_', ' ');
-          newErrors[field] = `${fieldName} already exists in another college`;
-          hasConflict = true;
-        }
-      }
-    });
-    if (hasConflict) {
-      setCollegeErrors(newErrors);
-      return false;
-    }
-    return true;
-  };
-
-  const handleCollegeSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateCollege()) return;
-    if (!checkCollegeConflicts()) return;
-    setSubmittingCollege(true);
-    try {
-      const data = new FormData();
-      Object.entries(collegeFormData).forEach(([k, v]) => {
-        if (v !== null && v !== undefined && k !== 'university_logo_url') {
-          data.append(k, v);
-        }
-      });
-
-      const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
-      const method = isEditingCollege ? "PUT" : "POST";
-
-      const response = await fetch(url, {
-        method,
-        body: data,
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        }
-      });
-
-      if (response.ok) {
-        alert(`${isEditingCollege ? "Updated" : "Added"} college successfully!`);
-        resetCollege();
-        fetchPrograms();
-      } else {
-        const err = await response.json().catch(() => ({ msg: 'Failed' }));
-        alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
-      }
-    } catch (error) {
-      console.error("Error processing request:", error);
-      alert("An error occurred.");
-    } finally {
-      setSubmittingCollege(false);
-    }
   };
 
   const validateProgram = () => {
@@ -307,33 +337,50 @@ const College = ({ setCollegesListForParent }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const checkProgramConflicts = () => {
-    const newErrors = { ...programErrors };
-    let hasConflict = false;
-    ['contact_no', 'whatsapp_no', 'email'].forEach((field) => {
-      const value = programFormData[field];
-      if (value) {
-        const conflicting = programs.filter((p) =>
-          p[field] === value && p.id !== programFormData.id && p.colg_id !== programFormData.colg_id
-        ).length > 0;
-        if (conflicting) {
-          const fieldName = field.replace('_no', ' Number').replace('_', ' ');
-          newErrors[field] = `${fieldName} already exists in another college`;
-          hasConflict = true;
+  // Submit handlers
+  const handleCollegeSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateCollege()) return;
+    setSubmittingCollege(true);
+    try {
+      const data = new FormData();
+      Object.entries(collegeFormData).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && k !== 'university_logo_url') {
+          data.append(k, v);
         }
+      });
+
+      // Original endpoint URLs (unchanged)
+      const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
+      const method = isEditingCollege ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
+        body: data,
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+
+      if (response.ok) {
+        alert(`${isEditingCollege ? "Updated" : "Added"} college successfully!`);
+        resetCollege();
+        fetchPrograms();
+      } else {
+        const err = await response.json().catch(() => ({ msg: 'Failed' }));
+        alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
       }
-    });
-    if (hasConflict) {
-      setProgramErrors(newErrors);
-      return false;
+    } catch (error) {
+      console.error("Error processing request:", error);
+      alert("An error occurred.");
+    } finally {
+      setSubmittingCollege(false);
     }
-    return true;
   };
 
   const handleProgramSubmit = async (e) => {
     e.preventDefault();
     if (!validateProgram()) return;
-    if (!checkProgramConflicts()) return;
     setSubmittingProgram(true);
     try {
       const data = new FormData();
@@ -351,6 +398,7 @@ const College = ({ setCollegesListForParent }) => {
         }
       }
 
+      // Original endpoint URLs (unchanged)
       const url = isEditingProgram ? `${BASE_URL}/api/programs/${programFormData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditingProgram ? "PUT" : "POST";
 
@@ -378,6 +426,7 @@ const College = ({ setCollegesListForParent }) => {
     }
   };
 
+  // Edit handlers
   const handleEditCollege = (program) => {
     setCollegeFormData({
       university_name: program.university_name,
@@ -425,20 +474,58 @@ const College = ({ setCollegesListForParent }) => {
     setShowProgramModal(true);
   };
 
+  // Reset functions
   const resetCollege = () => {
-    setCollegeFormData(emptyCollegeForm);
+    setCollegeFormData({
+      university_name: "",
+      colg_id: "",
+      contact_no: "",
+      whatsapp_no: "",
+      email: "",
+      status: "Active",
+      university_logo: null,
+      university_logo_url: null
+    });
     setCollegeErrors({});
     setIsEditingCollege(false);
     setShowCollegeModal(false);
   };
 
   const resetProgram = () => {
-    setProgramFormData(emptyProgramForm);
+    setProgramFormData({
+      id: null,
+      university_name: "",
+      colg_id: "",
+      contact_no: "",
+      whatsapp_no: "",
+      email: "",
+      course: "",
+      course_name: "",
+      specialization: "",
+      eligibility: "",
+      language: "ENGLISH",
+      duration_value: "",
+      duration_unit: "months",
+      schedule_type: "weekdays",
+      mode_of_program: "offline",
+      price_amount: "",
+      price_period: "per_year",
+      currency: "INR",
+      course_image: null,
+      course_image_url: null,
+      university_logo_url: null,
+      deadline: "",
+      description: "",
+      status: "Active",
+      total_seats: "",
+      subjects: ""
+    });
     setProgramErrors({});
     setIsEditingProgram(false);
     setShowProgramModal(false);
   };
 
+  // View handlers
   const handleViewCourses = (universityName, colgId) => {
     setSelectedUniversity(universityName);
     setSelectedColgId(colgId);
@@ -462,174 +549,7 @@ const College = ({ setCollegesListForParent }) => {
     setActiveTab("programs");
   };
 
-  const filteredPrograms = useMemo(() => {
-    const q = String(searchQuery || '').trim().toLowerCase();
-    return programs.filter((program) =>
-      program.course && program.course.trim() !== '' &&
-      (!selectedUniversity || program.university_name === selectedUniversity) &&
-      (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
-      (!selectedCourse || program.course === selectedCourse) &&
-      (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
-      (
-        String(program.university_name || '').toLowerCase().includes(q) ||
-        String(program.course_name || '').toLowerCase().includes(q) ||
-        String(program.email || '').toLowerCase().includes(q)
-      )
-    );
-  }, [programs, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
-
-  const uniqueColleges = useMemo(() => {
-    const map = new Map();
-    programs.forEach((p) => {
-      const key = `${p.university_name}||${p.colg_id || ''}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          university_name: p.university_name,
-          colg_id: p.colg_id || '',
-          program: p
-        });
-      }
-    });
-    return Array.from(map.values());
-  }, [programs]);
-
-  const uniqueCollegesFiltered = useMemo(() => {
-    const q = String(searchQuery || '').trim().toLowerCase();
-    return uniqueColleges.filter((c) =>
-      String(c.university_name || '').toLowerCase().includes(q) ||
-      String(c.colg_id || '').toLowerCase().includes(q) ||
-      String(c.program && c.program.email || '').toLowerCase().includes(q)
-    );
-  }, [uniqueColleges, searchQuery]);
-
-  const collegeMap = useMemo(() => {
-    const map = new Map();
-    uniqueColleges.forEach((c) => {
-      if (c.colg_id) map.set(c.colg_id, c.program);
-    });
-    return map;
-  }, [uniqueColleges]);
-
-  const existingCollegeIds = useMemo(() => {
-    const ids = programs.map((p) => p.colg_id).filter(Boolean);
-    const unique = Array.from(new Set(ids));
-    if (programFormData.colg_id && !unique.includes(programFormData.colg_id)) unique.push(programFormData.colg_id);
-    return unique.sort();
-  }, [programs, programFormData.colg_id]);
-
-  const uniqueCourses = useMemo(() => {
-const list = activeTab === "courses" ?
-  programs.filter((p) => p.course && p.course.trim() !== '') :
-  programs.filter((p) =>
-    (!selectedUniversity || p.university_name === selectedUniversity) &&
-    (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&  // <-- Fixed
-    p.course && p.course.trim() !== ''
-  );
-    const map = new Map();
-    list.forEach((p) => {
-      const key = `${p.course}||${p.university_name}||${p.colg_id || ''}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          course: p.course,
-          course_name: p.course_name,
-          university_name: p.university_name,
-          colg_id: p.colg_id,
-          key,
-          specCount: 0,
-          specs: new Set(),
-          programCount: 0
-        });
-      }
-      const entry = map.get(key);
-      entry.programCount += 1;
-      entry.specs.add(p.specialization || 'General');
-      entry.specCount = entry.specs.size;
-    });
-    return Array.from(map.values())
-      .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
-  }, [programs, selectedUniversity, selectedColgId, activeTab]);
-
-  const uniqueCoursesFiltered = useMemo(() => {
-    const q = String(searchQuery || '').trim().toLowerCase();
-    return uniqueCourses.filter((c) =>
-      String(c.course || '').toLowerCase().includes(q) ||
-      String(c.course_name || '').toLowerCase().includes(q) ||
-      String(c.university_name || '').toLowerCase().includes(q) ||
-      String(c.colg_id || '').toLowerCase().includes(q)
-    );
-  }, [uniqueCourses, searchQuery]);
-
-  const specializationsForSelected = useMemo(() => {
-const list = programs.filter((p) =>
-  (!selectedUniversity || p.university_name === selectedUniversity) &&
-  (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&  // <-- Fixed
-  (!selectedCourse || p.course === selectedCourse) &&
-  p.course && p.course.trim() !== ''
-);
-    const map = new Map();
-    list.forEach((p) => {
-      const name = p.specialization || '';
-      const uni = p.university_name;
-      const colg = p.colg_id || '';
-      const key = `${uni}||${colg}||${name}`;
-      if (!map.has(key)) {
-        map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
-      }
-      map.get(key).count += 1;
-    });
-    return Array.from(map.values()).sort((a, b) => {
-      const u = String(a.university_name).localeCompare(String(b.university_name));
-      if (u !== 0) return u;
-      const c = String(a.colg_id).localeCompare(String(b.colg_id));
-      if (c !== 0) return c;
-      return String(a.name).localeCompare(String(b.name));
-    });
-  }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
-
-  const specializationsFiltered = useMemo(() => {
-    const q = String(searchQuery || '').trim().toLowerCase();
-    return specializationsForSelected.filter((s) =>
-      String(s.name || '').toLowerCase().includes(q) ||
-      String(s.university_name || '').toLowerCase().includes(q) ||
-      String(s.colg_id || '').toLowerCase().includes(q)
-    );
-  }, [specializationsForSelected, searchQuery]);
-
-  const logoPreview = useMemo(() => {
-    if (collegeFormData.university_logo instanceof File) return URL.createObjectURL(collegeFormData.university_logo);
-    return collegeFormData.university_logo_url || null;
-  }, [collegeFormData.university_logo, collegeFormData.university_logo_url]);
-
-  const courseImgPreview = useMemo(() => {
-    if (programFormData.course_image instanceof File) return URL.createObjectURL(programFormData.course_image);
-    return programFormData.course_image_url || null;
-  }, [programFormData.course_image, programFormData.course_image_url]);
-
-  const getCurrentPageData = (data) => {
-    const indexOfLastItem = currentPage * itemsPerPage;
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    return data.slice(indexOfFirstItem, indexOfLastItem);
-  };
-
-  const renderPagination = (totalItems) => {
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
-    if (totalPages <= 1) return null;
-    return (
-      <Pagination className="justify-content-center mt-3">
-        <Pagination.First onClick={() => setCurrentPage(1)} disabled={currentPage === 1} />
-        <Pagination.Prev onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))} disabled={currentPage === 1} />
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-          <Pagination.Item key={page} active={page === currentPage} onClick={() => setCurrentPage(page)}>
-            {page}
-          </Pagination.Item>
-        ))}
-        <Pagination.Next onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} />
-        <Pagination.Last onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages} />
-      </Pagination>
-    );
-  };
-
+  // Status toggle handlers
   const handleStatusToggle = async (programId, currentStatus) => {
     const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
     try {
@@ -738,19 +658,211 @@ const list = programs.filter((p) =>
     }
   };
 
+  // Image previews
+  const collegeLogoPreview = useMemo(() => {
+    if (collegeFormData.university_logo instanceof File) return URL.createObjectURL(collegeFormData.university_logo);
+    return collegeFormData.university_logo_url || null;
+  }, [collegeFormData.university_logo, collegeFormData.university_logo_url]);
+
+  const programCourseImgPreview = useMemo(() => {
+    if (programFormData.course_image instanceof File) return URL.createObjectURL(programFormData.course_image);
+    return programFormData.course_image_url || null;
+  }, [programFormData.course_image, programFormData.course_image_url]);
+
+  // Data processing
+  const existingCollegeIds = useMemo(() => {
+    const ids = programs.map(p => p.colg_id).filter(Boolean);
+    const unique = Array.from(new Set(ids));
+    if (programFormData.colg_id && !unique.includes(programFormData.colg_id)) unique.push(programFormData.colg_id);
+    return unique.sort();
+  }, [programs, programFormData.colg_id]);
+
+  const filteredPrograms = useMemo(() => {
+    const q = String(searchQuery || '').trim().toLowerCase();
+    return programs.filter(program =>
+      (!selectedUniversity || program.university_name === selectedUniversity) &&
+      (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
+      (!selectedCourse || program.course === selectedCourse) &&
+      (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
+      (
+        String(program.university_name || '').toLowerCase().includes(q) ||
+        String(program.course_name || '').toLowerCase().includes(q) ||
+        String(program.email || '').toLowerCase().includes(q)
+      )
+    );
+  }, [programs, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
+ 
+  const uniqueColleges = useMemo(() => {
+    const map = new Map();
+    programs.forEach(p => {
+      const key = `${p.university_name}||${p.colg_id || ''}`;
+      if (!map.has(key)) {
+        map.set(key, { key, university_name: p.university_name, colg_id: p.colg_id || '', program: p });
+      }
+    });
+    return Array.from(map.values());
+  }, [programs]);
+ 
+  const uniqueCollegesFiltered = useMemo(() => {
+    const q = String(searchQuery || '').trim().toLowerCase();
+    return uniqueColleges.filter(c =>
+      String(c.university_name || '').toLowerCase().includes(q) ||
+      String(c.colg_id || '').toLowerCase().includes(q) ||
+      String(c.program && c.program.email || '').toLowerCase().includes(q)
+    );
+  }, [uniqueColleges, searchQuery]);
+ 
+  const collegeMap = useMemo(() => {
+    const map = new Map();
+    uniqueColleges.forEach(c => {
+      if (c.colg_id) map.set(c.colg_id, c.program);
+    });
+    return map;
+  }, [uniqueColleges]);
+ 
+  const uniqueCourses = useMemo(() => {
+    const list = activeTab === "courses"
+      ? programs
+      : programs.filter(p =>
+          (!selectedUniversity || p.university_name === selectedUniversity) &&
+          (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+        );
+    
+    const map = new Map();
+    list.forEach(p => {
+      const key = `${p.course}||${p.university_name}||${p.colg_id || ''}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          course: p.course,
+          course_name: p.course_name,
+          university_name: p.university_name,
+          colg_id: p.colg_id,
+          key,
+          specCount: 0,
+          specs: new Set(),
+          programCount: 0
+        });
+      }
+      const entry = map.get(key);
+      entry.programCount += 1;
+      entry.specs.add(p.specialization || 'General');
+      entry.specCount = entry.specs.size;
+    });
+    
+    return Array.from(map.values())
+      .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
+  }, [programs, selectedUniversity, selectedColgId, activeTab]);
+ 
+  const uniqueCoursesFiltered = useMemo(() => {
+    const q = String(searchQuery || '').trim().toLowerCase();
+    return uniqueCourses.filter(c =>
+      String(c.course || '').toLowerCase().includes(q) ||
+      String(c.course_name || '').toLowerCase().includes(q) ||
+      String(c.university_name || '').toLowerCase().includes(q) ||
+      String(c.colg_id || '').toLowerCase().includes(q)
+    );
+  }, [uniqueCourses, searchQuery]);
+ 
+  const specializationsForSelected = useMemo(() => {
+     const list = programs.filter(p =>
+       (!selectedUniversity || p.university_name === selectedUniversity) &&
+       (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
+       (!selectedCourse || p.course === selectedCourse)
+     );
+     const map = new Map();
+     list.forEach(p => {
+       const name = p.specialization || '';
+       const uni = p.university_name;
+       const colg = p.colg_id || '';
+       const key = `${uni}||${colg}||${name}`;
+       if (!map.has(key)) {
+         map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
+       }
+       map.get(key).count += 1;
+     });
+     return Array.from(map.values()).sort((a, b) => {
+       const u = String(a.university_name).localeCompare(String(b.university_name));
+       if (u !== 0) return u;
+       const c = String(a.colg_id).localeCompare(String(b.colg_id));
+       if (c !== 0) return c;
+       return String(a.name).localeCompare(String(b.name));
+     });
+   }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
+ 
+  const specializationsFiltered = useMemo(() => {
+    const q = String(searchQuery || '').trim().toLowerCase();
+    return specializationsForSelected.filter(s =>
+      String(s.name || '').toLowerCase().includes(q) ||
+      String(s.university_name || '').toLowerCase().includes(q) ||
+      String(s.colg_id || '').toLowerCase().includes(q)
+    );
+  }, [specializationsForSelected, searchQuery]);
+
+  // Pagination
+  const getCurrentPageData = (data) => {
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    return data.slice(indexOfFirstItem, indexOfLastItem);
+  };
+
+  const renderPagination = (totalItems) => {
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+   
+    if (totalPages <= 1) return null;
+   
+    return (
+      <Pagination className="justify-content-center mt-3">
+        <Pagination.First
+          onClick={() => setCurrentPage(1)}
+          disabled={currentPage === 1}
+        />
+        <Pagination.Prev
+          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+          disabled={currentPage === 1}
+        />
+       
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+          <Pagination.Item
+            key={page}
+            active={page === currentPage}
+            onClick={() => setCurrentPage(page)}
+          >
+            {page}
+          </Pagination.Item>
+        ))}
+       
+        <Pagination.Next
+          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+          disabled={currentPage === totalPages}
+        />
+        <Pagination.Last
+          onClick={() => setCurrentPage(totalPages)}
+          disabled={currentPage === totalPages}
+        />
+      </Pagination>
+    );
+  };
+
   return (
     <div className="programs-container">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2 className="page-title">College & Program Management</h2>
         <div>
-          <Button variant="primary" onClick={() => { resetCollege(); setShowCollegeModal(true); }} className="me-2">
+          <Button variant="primary" onClick={() => {
+            resetCollege();
+            setShowCollegeModal(true);
+          }} className="me-2">
             <FaPlus className="me-2" /> Add College
           </Button>
-          <Button variant="success" onClick={() => { resetProgram(); setShowProgramModal(true); }}>
+          <Button variant="success" onClick={() => {
+            resetProgram();
+            setShowProgramModal(true);
+          }}>
             <FaPlus className="me-2" /> Add Program
           </Button>
         </div>
       </div>
+
       <Form.Group className="mb-4 search-bar">
         <Form.Label className="visually-hidden">Search Programs</Form.Label>
         <div className="input-group">
@@ -763,7 +875,12 @@ const list = programs.filter((p) =>
           />
         </div>
       </Form.Group>
-      <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
+
+      <Tabs
+        activeKey={activeTab}
+        onSelect={(k) => setActiveTab(k)}
+        className="mb-4"
+      >
         <Tab eventKey="colleges" title={<><FaUniversity className="me-2" /> Colleges</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -793,15 +910,28 @@ const list = programs.filter((p) =>
                       <Button variant="outline-primary" size="sm" onClick={() => handleEditCollege(group.program)} className="me-2">
                         <FaEdit className="me-1" /> Edit
                       </Button>
-                      <Button variant="outline-info" size="sm" onClick={() => handleViewCourses(group.university_name, group.colg_id)} className="me-2">
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        onClick={() => handleViewCourses(group.university_name, group.colg_id)}
+                        className="me-2"
+                      >
                         <FaBook className="me-1" /> Courses
                       </Button>
                       {group.program.status === "Active" ? (
-                        <Button variant="outline-warning" size="sm" onClick={() => handleHoldCollege(group.colg_id, group.university_name)}>
+                        <Button
+                          variant="outline-warning"
+                          size="sm"
+                          onClick={() => handleHoldCollege(group.colg_id, group.university_name)}
+                        >
                           <FaBan className="me-1" /> Hold
                         </Button>
                       ) : (
-                        <Button variant="outline-success" size="sm" onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}>
+                        <Button
+                          variant="outline-success"
+                          size="sm"
+                          onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}
+                        >
                           <FaPlayCircle className="me-1" /> Activate
                         </Button>
                       )}
@@ -840,7 +970,11 @@ const list = programs.filter((p) =>
                     <td>{cours.colg_id}</td>
                     <td>{cours.specCount}</td>
                     <td className="text-center">
-                      <Button variant="outline-info" size="sm" onClick={() => handleViewSpecializations(cours.university_name, cours.colg_id, cours.course)}>
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        onClick={() => handleViewSpecializations(cours.university_name, cours.colg_id, cours.course)}
+                      >
                         <FaGraduationCap className="me-1" /> Specializations
                       </Button>
                     </td>
@@ -876,7 +1010,11 @@ const list = programs.filter((p) =>
                     <td>{spec.colg_id}</td>
                     <td>{spec.count}</td>
                     <td className="text-center">
-                      <Button variant="outline-info" size="sm" onClick={() => handleViewPrograms(spec.university_name, spec.colg_id, spec.name || '')}>
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        onClick={() => handleViewPrograms(spec.university_name, spec.colg_id, spec.name || '')}
+                      >
                         <FaEdit className="me-1" /> Programs
                       </Button>
                     </td>
@@ -1001,7 +1139,6 @@ const list = programs.filter((p) =>
                     name="contact_no"
                     value={collegeFormData.contact_no}
                     onChange={handleCollegeChange}
-                    onBlur={handleCollegeBlurUnique}
                     isInvalid={!!collegeErrors.contact_no}
                   />
                   <Form.Control.Feedback type="invalid">{collegeErrors.contact_no}</Form.Control.Feedback>
@@ -1016,7 +1153,6 @@ const list = programs.filter((p) =>
                     name="whatsapp_no"
                     value={collegeFormData.whatsapp_no}
                     onChange={handleCollegeChange}
-                    onBlur={handleCollegeBlurUnique}
                     isInvalid={!!collegeErrors.whatsapp_no}
                   />
                   <Form.Control.Feedback type="invalid">{collegeErrors.whatsapp_no}</Form.Control.Feedback>
@@ -1031,7 +1167,6 @@ const list = programs.filter((p) =>
                     name="email"
                     value={collegeFormData.email}
                     onChange={handleCollegeChange}
-                    onBlur={handleCollegeBlurUnique}
                     isInvalid={!!collegeErrors.email}
                   />
                   <Form.Control.Feedback type="invalid">{collegeErrors.email}</Form.Control.Feedback>
@@ -1062,7 +1197,7 @@ const list = programs.filter((p) =>
                 onChange={handleCollegeChange}
                 accept="image/*"
               />
-              {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+              {collegeLogoPreview && <img src={collegeLogoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
             </Form.Group>
           </Form>
         </Modal.Body>
@@ -1076,8 +1211,8 @@ const list = programs.filter((p) =>
         </Modal.Footer>
       </Modal>
 
-      {/* Program Modal */}
-      <Modal show={showProgramModal} onHide={resetProgram} size="xl" scrollable centered>
+      {/* Program Modal - Fixed: Changed size from "xl" to "lg" to match College modal */}
+      <Modal show={showProgramModal} onHide={resetProgram} size="lg" scrollable centered>
         <Modal.Header closeButton>
           <Modal.Title>{isEditingProgram ? 'Edit Program' : 'Add New Program'}</Modal.Title>
         </Modal.Header>
@@ -1109,16 +1244,22 @@ const list = programs.filter((p) =>
             <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="course">
-                  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="course"
-                    value={programFormData.course}
-                    onChange={handleProgramChange}
-                    isInvalid={!!programErrors.course}
-                  />
-                  <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
-                </Form.Group>
+  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
+  <Form.Select
+    name="course"
+    value={programFormData.course}
+    onChange={handleProgramChange}
+    isInvalid={!!programErrors.course}
+  >
+    <option value="">Select a course</option>
+    {allCourses.map((course) => (
+      <option key={course.course} value={course.course}>
+        {course.course_name} ({course.course})
+      </option>
+    ))}
+  </Form.Select>
+  <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
+</Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group controlId="course_name">
@@ -1136,17 +1277,23 @@ const list = programs.filter((p) =>
             </Row>
             <Row className="mb-4">
               <Col md={6}>
-                <Form.Group controlId="specialization">
-                  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="specialization"
-                    value={programFormData.specialization}
-                    onChange={handleProgramChange}
-                    isInvalid={!!programErrors.specialization}
-                  />
-                  <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
-                </Form.Group>
+<Form.Group controlId="specialization">
+  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
+  <Form.Select
+    name="specialization"
+    value={programFormData.specialization}
+    onChange={handleProgramChange}
+    isInvalid={!!programErrors.specialization}
+  >
+    <option value="">Select a specialization</option>
+    {allSpecializations.map((spec) => (
+      <option key={spec} value={spec}>
+        {spec}
+      </option>
+    ))}
+  </Form.Select>
+  <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
+</Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group controlId="total_seats">
@@ -1346,7 +1493,7 @@ const list = programs.filter((p) =>
                 onChange={handleProgramChange}
                 accept="image/*"
               />
-              {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+              {programCourseImgPreview && <img src={programCourseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
             </Form.Group>
             <h4 className="section-title">Description & Subjects</h4>
             <Row className="mb-4">

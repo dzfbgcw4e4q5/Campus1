@@ -56,22 +56,6 @@ export default function Programs() {
     return token ? { 'Authorization': `Bearer ${token}` } : {};
   };
 
-  // NEW: Helper to filter out placeholders
-  const filterValidPrograms = (data) => {
-    return data.filter(program => 
-      program.course && program.course.trim() !== '' && 
-      program.course_name && program.course_name.trim() !== ''
-    );
-  };
-
-  // NEW: Helper to extract unique filters from valid programs
-  const extractFiltersFromPrograms = (validPrograms) => {
-    const uniqueUniversities = [...new Set(validPrograms.map(p => p.university_name).filter(Boolean))].sort();
-    const uniqueCourses = [...new Set(validPrograms.map(p => p.course).filter(Boolean))].sort();
-    const uniqueSpecializations = [...new Set(validPrograms.map(p => p.specialization).filter(Boolean))].sort();
-    return { uniqueUniversities, uniqueCourses, uniqueSpecializations };
-  };
-
   // Track viewport for responsive behavior
   useEffect(() => {
     const compute = () => setIsMobile(window.innerWidth <= 768);
@@ -181,162 +165,214 @@ export default function Programs() {
     }
   }, [filtersChanged, studentReferralId, isLoggedIn]);
 
-  // UPDATED: Fetch initial filter options by deriving from valid programs
-  const fetchFilterOptions = async () => {
-    setError("");
-    setFilterOptionsError(false);
-    try {
-      const queryParams = new URLSearchParams();
-      
-      // Always add all_programs parameter if no referral ID OR if user is not logged in
-      if (!studentReferralId || !isLoggedIn) {
-        queryParams.append('all_programs', 'true');
-      } else {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      console.log('Fetching initial filter options with params:', queryParams.toString());
-      
-      const url = `${BASE_URL}/api/programs?${queryParams}`;
-      const response = await fetch(url, {
+ // Update the fetchFilterOptions function
+const fetchFilterOptions = async () => {
+  setError("");
+  setFilterOptionsError(false);
+  try {
+    const queryParams = new URLSearchParams();
+    
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
+    }
+    
+    console.log('Fetching filter options with params:', queryParams.toString());
+    
+    const [uniRes, courseRes, specRes] = await Promise.all([
+      fetch(`${BASE_URL}/api/programs/university-names?${queryParams}`, {
         headers: getAuthHeaders()
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      const validPrograms = filterValidPrograms(data);
-      const { uniqueUniversities, uniqueCourses, uniqueSpecializations } = extractFiltersFromPrograms(validPrograms);
-      
-      console.log(`Derived filters from ${validPrograms.length} valid programs: Universities=${uniqueUniversities.length}, Courses=${uniqueCourses.length}, Specs=${uniqueSpecializations.length}`);
-      
-      setUniversities(uniqueUniversities);
-      setCourses(uniqueCourses);
-      setSpecializations(uniqueSpecializations);
-      
-      if (validPrograms.length === 0 && studentReferralId && isLoggedIn) {
-        setNoCollegesForPartner(true);
-      }
-    } catch (error) {
-      console.error('Error in fetchFilterOptions:', error);
+      }),
+      fetch(`${BASE_URL}/api/programs/courses?${queryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/specializations?${queryParams}`, {
+        headers: getAuthHeaders()
+      }),
+    ]);
+    
+    // Check each response individually
+    const [uniData, courseData, specData] = await Promise.all([
+      handleFetchResponse(uniRes).catch(e => {
+        console.error('Error fetching universities:', e);
+        return [];
+      }),
+      handleFetchResponse(courseRes).catch(e => {
+        console.error('Error fetching courses:', e);
+        return [];
+      }),
+      handleFetchResponse(specRes).catch(e => {
+        console.error('Error fetching specializations:', e);
+        return [];
+      }),
+    ]);
+    
+    setUniversities(uniData);
+    setCourses(courseData);
+    setSpecializations(specData);
+    
+    // Only set error if all requests failed with actual errors (not just empty data)
+    if (uniRes.status >= 400 && uniRes.status !== 404 && 
+        courseRes.status >= 400 && courseRes.status !== 404 && 
+        specRes.status >= 400 && specRes.status !== 404) {
       setFilterOptionsError(true);
       setError('Failed to load filter options. Please try again later.');
     }
-  };
+  } catch (error) {
+    console.error('Error in fetchFilterOptions:', error);
+    setFilterOptionsError(true);
+    setError('Failed to load filter options. Please try again later.');
+  }
+};
 
-  // UPDATED: Fetch dependent filter options by deriving from valid programs with current selections
-  const fetchDependentFilterOptions = async () => {
-    setError("");
-    setFilterOptionsError(false);
-    try {
-      const queryParams = new URLSearchParams();
-      
-      // Always add all_programs parameter if no referral ID OR if user is not logged in
-      if (!studentReferralId || !isLoggedIn) {
-        queryParams.append('all_programs', 'true');
-      } else {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      // Apply current selections to narrow down
-      if (selectedUniversity) queryParams.append('university_name', selectedUniversity);
-      if (selectedCourse) queryParams.append('course', selectedCourse);
-      if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
-      
-      console.log('Fetching dependent filter options with params:', queryParams.toString());
-      
-      const url = `${BASE_URL}/api/programs?${queryParams}`;
-      const response = await fetch(url, {
+// Update the fetchDependentFilterOptions function
+const fetchDependentFilterOptions = async () => {
+  setError("");
+  setFilterOptionsError(false);
+  try {
+    const queryParams = new URLSearchParams();
+    
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
+    }
+    
+    console.log('Fetching dependent filter options with base params:', queryParams.toString());
+    
+    const uniQueryParams = new URLSearchParams(queryParams);
+    if (selectedCourse) uniQueryParams.append('course', selectedCourse);
+    if (selectedSpecialization) uniQueryParams.append('specialization', selectedSpecialization);
+    
+    const courseQueryParams = new URLSearchParams(queryParams);
+    // Add both keys so backend accepts whichever param name it expects
+    if (selectedUniversity) {
+      courseQueryParams.append('university_name', selectedUniversity);
+      courseQueryParams.append('university', selectedUniversity);
+    }
+    if (selectedSpecialization) courseQueryParams.append('specialization', selectedSpecialization);
+    
+    const specQueryParams = new URLSearchParams(queryParams);
+    // Add both keys so backend accepts whichever param name it expects
+    if (selectedUniversity) {
+      specQueryParams.append('university_name', selectedUniversity);
+      specQueryParams.append('university', selectedUniversity);
+    }
+    if (selectedCourse) specQueryParams.append('course', selectedCourse);
+    
+    console.log('University query params:', uniQueryParams.toString());
+    console.log('Course query params:', courseQueryParams.toString());
+    console.log('Specialization query params:', specQueryParams.toString());
+    
+    const [uniRes, courseRes, specRes] = await Promise.all([
+      fetch(`${BASE_URL}/api/programs/university-names?${uniQueryParams}`, {
         headers: getAuthHeaders()
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      const validPrograms = filterValidPrograms(data);
-      const { uniqueUniversities, uniqueCourses, uniqueSpecializations } = extractFiltersFromPrograms(validPrograms);
-      
-      console.log(`Derived dependent filters from ${validPrograms.length} valid programs: Universities=${uniqueUniversities.length}, Courses=${uniqueCourses.length}, Specs=${uniqueSpecializations.length}`);
-      
-      setUniversities(uniqueUniversities);
-      setCourses(uniqueCourses);
-      setSpecializations(uniqueSpecializations);
-    } catch (error) {
-      console.error('Error in fetchDependentFilterOptions:', error);
+      }),
+      fetch(`${BASE_URL}/api/programs/courses?${courseQueryParams}`, {
+        headers: getAuthHeaders()
+      }),
+      fetch(`${BASE_URL}/api/programs/specializations?${specQueryParams}`, {
+        headers: getAuthHeaders()
+      }),
+    ]);
+    
+    // Check each response individually
+    const [uniData, courseData, specData] = await Promise.all([
+      handleFetchResponse(uniRes).catch(e => {
+        console.error('Error fetching universities (dependent):', e);
+        return [];
+      }),
+      handleFetchResponse(courseRes).catch(e => {
+        console.error('Error fetching courses (dependent):', e);
+        return [];
+      }),
+      handleFetchResponse(specRes).catch(e => {
+        console.error('Error fetching specializations (dependent):', e);
+        return [];
+      }),
+    ]);
+    
+    setUniversities(uniData);
+    setCourses(courseData);
+    setSpecializations(specData);
+    
+    // Only set error if all requests failed with actual errors (not just empty data)
+    if (uniRes.status >= 400 && uniRes.status !== 404 && 
+        courseRes.status >= 400 && courseRes.status !== 404 && 
+        specRes.status >= 400 && specRes.status !== 404) {
       setFilterOptionsError(true);
       setError('Failed to load filter options. Please try again later.');
     }
-  };
+  } catch (error) {
+    console.error('Error in fetchDependentFilterOptions:', error);
+    setFilterOptionsError(true);
+    setError('Failed to load filter options. Please try again later.');
+  }
+};
 
-  // UPDATED: Fixed fetchPrograms function with client-side filter for placeholders
-  const fetchPrograms = async () => {
-    setLoading(true);
-    setError("");
-    setNoCollegesForPartner(false);
-    try {
-      const queryParams = new URLSearchParams();
-      
-      // Always add all_programs parameter if no referral ID OR if user is not logged in
-      if (!studentReferralId || !isLoggedIn) {
-        queryParams.append('all_programs', 'true');
-      } else {
-        queryParams.append('referral_id', studentReferralId);
-      }
-      
-      // FIXED: Use the correct parameter name for university
-      if (selectedUniversity) {
-        queryParams.append('university_name', selectedUniversity);
-        console.log('Adding university filter:', selectedUniversity);
-      }
-      if (selectedCourse) queryParams.append('course', selectedCourse);
-      if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
-      
-      const url = `${BASE_URL}/api/programs?${queryParams}`;
-      console.log('Fetching programs from:', url); // Debug log
-      
-      const response = await fetch(url, {
-        headers: getAuthHeaders()
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      // NEW: Client-side filter to exclude placeholder programs (empty course/course_name)
-      // This hides colleges until real programs are added
-      const filteredData = filterValidPrograms(data);
-      
-      console.log(`Fetched ${data.length} programs, filtered to ${filteredData.length} valid programs`);
-      
-      // Check for no colleges for partner (only if using referral and no valid programs)
-      if (studentReferralId && isLoggedIn && filteredData.length === 0) {
-        // Optional: Fetch debug info to confirm no colleges
-        const debugRes = await fetch(`${BASE_URL}/api/debug/referral/${studentReferralId}`, {
-          headers: getAuthHeaders()
-        });
-        if (debugRes.ok) {
-          const debugData = await debugRes.json();
-          setNoCollegesForPartner(!debugData.found || debugData.programs_count === 0);
-        } else {
-          setNoCollegesForPartner(true); // Fallback
-        }
-      }
-      
-      setPrograms(filteredData);
-      setLoading(false);
-    } catch (error) {
-      console.error('Error fetching programs:', error);
-      setError('Failed to load programs. Please try again later.');
-      setLoading(false);
-      setPrograms([]);
+// Fixed fetchPrograms function
+const fetchPrograms = async () => {
+  setLoading(true);
+  setError("");
+  setNoCollegesForPartner(false);
+  try {
+    const queryParams = new URLSearchParams();
+    
+    // Always add all_programs parameter if no referral ID OR if user is not logged in
+    if (!studentReferralId || !isLoggedIn) {
+      queryParams.append('all_programs', 'true');
+    } else {
+      queryParams.append('referral_id', studentReferralId);
     }
-  };
+    
+    // FIXED: Use the correct parameter name for university
+    if (selectedUniversity) {
+      queryParams.append('university_name', selectedUniversity);
+      console.log('Adding university filter:', selectedUniversity);
+    }
+    if (selectedCourse) queryParams.append('course', selectedCourse);
+    if (selectedSpecialization) queryParams.append('specialization', selectedSpecialization);
+    
+    const url = `${BASE_URL}/api/programs?${queryParams}`;
+    console.log('Fetching programs from:', url); // Debug log
+    
+    const response = await fetch(url, {
+      headers: getAuthHeaders()
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    console.log('Programs received:', data.length); // Debug log
+    
+    // Filter out "On Hold" programs for user views
+    const activePrograms = data.filter(program => program.status === "Active");
+    console.log('Active programs after filtering:', activePrograms.length);
+    
+    setPrograms(activePrograms);
+    
+    // Check if partner has no colleges
+    if (studentReferralId &&
+        isLoggedIn &&
+        activePrograms.length === 0 &&
+        !selectedUniversity &&
+        !selectedCourse &&
+        !selectedSpecialization) {
+      setNoCollegesForPartner(true);
+      
+    }
+  } catch (error) {
+    console.error('Error fetching programs:', error);
+    setError('Failed to load programs. Please try again later.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   // FIXED: Changed parameter name to match backend expectations
   const handleFilterChange = (name, value) => {
@@ -379,67 +415,6 @@ export default function Programs() {
     const url = `/programs?${queryString}`;
     
     navigate(url);
-  };
-
-  const handleUniversityClick = (universityName) => {
-    const cleanName = universityName.trim();
-    console.log('Clicked university:', cleanName);
-
-    const universityMap = {
-      'DPU - Dr. DY Patil Vidyapeeth': '/university/dpu',
-      'Dr. DY Patil Vidyapeeth': '/university/dpu',
-      'DPU': '/university/dpu',
-      'Dr DY Patil': '/university/dpu',
-      'Dr. DY Patil University': '/university/dpu',
-      'Amity University': '/university/amity',
-      'Amity': '/university/amity',
-      'Chandigarh University': '/university/chandigarh',
-      'Chandigarh': '/university/chandigarh',
-      'GLA University': '/university/gla',
-      'GLA': '/university/gla',
-      'University of Petroleum and Energy Studies (UPES)': '/university/upes',
-      'UPES': '/university/upes',
-      'Jain University': '/university/jain',
-      'Jain': '/university/jain',
-      'Lovely Professional University': '/university/lfu',
-      'LPU': '/university/lfu',
-      'Lovely Professional': '/university/lfu',
-      'MIT World Peace University': '/university/mit',
-      'MIT': '/university/mit',
-      'Manipal University': '/university/manipal',
-      'Online Manipal University': '/university/manipal',
-      'Manipal': '/university/manipal',
-      'Symbiosis University': '/university/symbiosis',
-      'Symbiosis': '/university/symbiosis'
-    };
-
-    const universityPath = universityMap[cleanName];
-    console.log('University path:', universityPath);
-    console.log('Name length:', cleanName.length, 'Char codes:', [...cleanName].map(c => c.charCodeAt(0)));
-
-    if (universityPath) {
-      console.log('Navigating to:', `${universityPath}?tab=programs`);
-      navigate(`${universityPath}?tab=programs`);
-    } else {
-      console.log('Not found. Trying fallback...');
-      if (cleanName.includes('DPU') || cleanName.includes('Patil')) {
-        navigate('/university/dpu?tab=programs');
-      } else if (cleanName.includes('Amity')) {
-        navigate('/university/amity?tab=programs');
-      } else if (cleanName.includes('Chandigarh')) {
-        navigate('/university/chandigarh?tab=programs');
-      } else if (cleanName.includes('GLA')) {
-        navigate('/university/gla?tab=programs');
-      } else if (cleanName.includes('UPES') || cleanName.includes('Petroleum') || cleanName.includes('Energy Studies')) {
-        navigate('/university/upes?tab=programs');
-      } else if (cleanName.includes('MIT')) {
-        navigate('/university/mit?tab=programs');
-      } else if (cleanName.includes('Manipal')) {
-        navigate('/university/manipal?tab=programs');
-      } else if (cleanName.includes('Symbiosis')) {
-        navigate('/university/symbiosis?tab=programs');
-      }
-    }
   };
 
   // Filter options based on search terms
@@ -1316,6 +1291,20 @@ export default function Programs() {
     setSpecializationDropdownOpen(true);
   };
 
+  // Add slug helper to map university names to folder/file names
+  const slugify = (name) => {
+    if (!name) return '';
+    return name
+      .toString()
+      .toLowerCase()
+      .trim()
+      .replace(/[&]/g, 'and')           // Replace & with 'and'
+      .replace(/[^a-z0-9-\s]/g, '')     // Remove special chars except space and hyphen
+      .replace(/\s+/g, '-')              // Replace spaces with hyphen
+      .replace(/^-+|-+$/g, '')           // Remove leading/trailing hyphens
+      .replace(/-+/g, '-');              // Collapse multiple hyphens
+  };
+
   return (
     <div className="programs-page">
       <section style={styles.programsSection}>
@@ -1501,10 +1490,8 @@ export default function Programs() {
                       key={index} 
                       style={{ 
                         ...styles.courseCard, 
-                        ...(hoveredIndex === index ? hoverStyles : {}),
-                        cursor: 'pointer'
+                        ...(hoveredIndex === index ? hoverStyles : {}) 
                       }}
-                      onClick={() => handleUniversityClick(program.university_name)}
                       onMouseEnter={() => setHoveredIndex(index)}
                       onMouseLeave={() => setHoveredIndex(null)}
                     >
@@ -1533,7 +1520,7 @@ export default function Programs() {
                             <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
                           </div>
                         )}
-                        <div style={{...styles.logoContainer, cursor: 'pointer'}} onClick={() => handleUniversityClick(program.university_name)}>
+                        <div style={styles.logoContainer}>
                           {program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? (
                             <img
                               src={program.university_logo}
@@ -1543,11 +1530,7 @@ export default function Programs() {
                                 height: isMobile ? "72px" : "62px",
                                 borderRadius: "50%",
                                 objectFit: "contain",
-                                cursor: 'pointer',
-                                transition: 'transform 0.3s ease',
                               }}
-                              onMouseEnter={(e) => e.target.style.transform = 'scale(1.1)'}
-                              onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
                               onError={(e) => {
                                 // If image fails to load, replace with placeholder
                                 e.target.style.display = 'none';
@@ -1557,36 +1540,23 @@ export default function Programs() {
                           ) : null}
                           
                           {/* Placeholder that's always rendered but hidden when logo exists */}
-                          <div 
-                            style={{ 
-                              width: "100%", 
-                              height: "100%", 
-                              display: program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? 'none' : 'flex',
-                              alignItems: "center", 
-                              justifyContent: "center",
-                              backgroundColor: "#0074d9",
-                              borderRadius: "50%",
-                              color: "white",
-                              fontWeight: "bold",
-                              fontSize: isMobile ? "18px" : "16px",
-                              textTransform: "uppercase",
-                              boxShadow: "0 2px 8px rgba(0, 116, 217, 0.3)",
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              cursor: 'pointer',
-                              transition: 'all 0.3s ease'
-                            }}
-                            onClick={() => handleUniversityClick(program.university_name)}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.transform = 'scale(1.1)';
-                              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 116, 217, 0.5)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.transform = 'scale(1)';
-                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 116, 217, 0.3)';
-                            }}
-                          >
+                          <div style={{ 
+                            width: "100%", 
+                            height: "100%", 
+                            display: program.university_logo && program.university_logo !== 'data:image/jpeg;base64,null' ? 'none' : 'flex',
+                            alignItems: "center", 
+                            justifyContent: "center",
+                            backgroundColor: "#0074d9",
+                            borderRadius: "50%",
+                            color: "white",
+                            fontWeight: "bold",
+                            fontSize: isMobile ? "18px" : "16px",
+                            textTransform: "uppercase",
+                            boxShadow: "0 2px 8px rgba(0, 116, 217, 0.3)",
+                            position: "absolute",
+                            top: 0,
+                            left: 0
+                          }}>
                             {program.university_name
                               ? program.university_name
                                   .split(' ')
@@ -1600,11 +1570,21 @@ export default function Programs() {
                       
                       {/* NEW: Fixed height container for university name with added top margin */}
                       <div style={styles.universityNameContainer}>
-                        <div 
-                          style={{...styles.universityName, cursor: 'pointer', transition: 'color 0.3s ease'}}
-                          onClick={() => handleUniversityClick(program.university_name)}
-                          onMouseEnter={(e) => e.target.style.color = '#20ad96'}
-                          onMouseLeave={(e) => e.target.style.color = '#333'}
+                        <div
+                          role="link"
+                          tabIndex={0}
+                          onClick={() => {
+                            const slug = slugify(program.university_name);
+                            console.log('Opening university for:', program.university_name, 'slug:', slug);
+                            navigate(`/university-info/${slug}`, { state: { universityName: program.university_name } });
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              const slug = slugify(program.university_name);
+                              navigate(`/university-info/${slug}`, { state: { universityName: program.university_name } });
+                            }
+                          }}
+                          style={{ ...styles.universityName, cursor: 'pointer', textDecoration: 'underline' }}
                         >
                           {program.university_name}
                         </div>
@@ -1632,15 +1612,15 @@ export default function Programs() {
                       
                       <div style={styles.cardButtons}>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                          <button style={styles.applyBtn} onClick={(e) => { e.stopPropagation(); handleApply(program); }}>Apply</button>
-                          <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }} onClick={(e) => e.stopPropagation()}>
+                          <button style={styles.applyBtn} onClick={() => handleApply(program)}>Apply</button>
+                          <a href={`tel:${program.contact_no}`} style={{ marginTop: "8px" }}>
                             <FaPhone color="#000" size={isMobile ? 24 : 22} style={{ transform: "scaleX(-1)" }} />
                           </a>
                         </div>
                         <div style={{ width: isMobile ? "12px" : "8px" }} />
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-                          <button style={styles.detailsBtn} onClick={(e) => { e.stopPropagation(); handleDetails(program); }}>Details</button>
-                          <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }} onClick={(e) => e.stopPropagation()}>
+                          <button style={styles.detailsBtn} onClick={() => handleDetails(program)}>Details</button>
+                          <a href={`https://wa.me/${program.whatsapp_no}`} target="_blank" rel="noopener noreferrer" style={{ marginTop: "8px" }}>
                             <FaWhatsapp color="#25D366" size={isMobile ? 30 : 28} />
                           </a>
                         </div>

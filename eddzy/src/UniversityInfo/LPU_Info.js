@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
-import Footer from '../Footer';
+import Footer from '../components/Footer';
 import './LPU_Info.css';
 
 export default function LPUInfo() {
@@ -27,7 +27,7 @@ export default function LPUInfo() {
     phone: '+91-1824-404404',
     email: 'admissions@lpu.co.in',
     logo: 'https://institute.careerguide.com/wp-content/uploads/2023/09/lovely-1024x359.png',
-    coverImage: 'https://www.lpu.in/images/campus.jpg',
+    
     about: 'Lovely Professional University (LPU) is a private university established in 2005. It is one of the largest universities in India, known for its excellence in education, research, and innovation across various disciplines. LPU offers a wide range of undergraduate, postgraduate, and doctoral programs.',
     vision: 'To be a premier academic institution committed to providing quality education and fostering innovation, research, and entrepreneurship for the holistic development of students.',
     mission: 'To provide a transformative learning experience that empowers students with knowledge, skills, and values to become global leaders and contribute positively to society.',
@@ -142,31 +142,32 @@ export default function LPUInfo() {
               </div>
             </div>
           </div>
-          <div className="lpu-hero-image">
-            <img src={universityData.coverImage} alt={universityData.name} />
-          </div>
         </div>
       </section>
 
-      {/* Quick Info Bar */}
-      <section className="lpu-quick-info-bar">
-        <div className="quick-info-item">
-          <span className="info-label">📍 Location:</span>
-          <span className="info-value">Jalandhar, Punjab</span>
+      {/* University Info Container */}
+      <div className="lpu-university-info-container">
+        <div className="university-info-card">
+          <div className="university-info-icon">📍</div>
+          <h4>Location</h4>
+          <p>Jalandhar, Punjab, India</p>
         </div>
-        <div className="quick-info-item">
-          <span className="info-label">📅 Established:</span>
-          <span className="info-value">2005</span>
+        <div className="university-info-card">
+          <div className="university-info-icon">📅</div>
+          <h4>Establishment</h4>
+          <p>2005</p>
         </div>
-        <div className="quick-info-item">
-          <span className="info-label">🏆 Accreditation:</span>
-          <span className="info-value">NAAC A++</span>
+        <div className="university-info-card">
+          <div className="university-info-icon">🏆</div>
+          <h4>Accreditation</h4>
+          <p>NAAC A++ Accreditation</p>
         </div>
-        <div className="quick-info-item">
-          <span className="info-label">👥 Faculty:</span>
-          <span className="info-value">3000+</span>
+        <div className="university-info-card">
+          <div className="university-info-icon">👨‍🏫</div>
+          <h4>Faculty</h4>
+          <p>3000+ Expert Faculty Members</p>
         </div>
-      </section>
+      </div>
 
       {/* Programs Showcase */}
       <section className="lpu-programs-showcase">
@@ -282,21 +283,21 @@ export default function LPUInfo() {
                 <img src="https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?auto=format&fit=crop&w=300&q=80" alt="Labs" />
               </div>
               <h4>Smart Labs</h4>
-              <p>State-of-the-art laboratories with cutting-edge technology</p>
+              <p>State-of-the-art laboratories equipped with IoT sensors, AI-powered analytics, and advanced simulation software. Our smart labs feature automated data collection systems, real-time monitoring, and collaborative workspaces that enable students to conduct cutting-edge experiments in engineering, biotechnology, and computer science.</p>
             </div>
             <div className="innovation-feature">
               <div className="feature-image">
                 <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=300&q=80" alt="Research" />
               </div>
               <h4>Research Centers</h4>
-              <p>Dedicated facilities for advanced research and development</p>
+              <p>Dedicated research facilities focusing on emerging technologies including artificial intelligence, machine learning, blockchain, cybersecurity, and sustainable energy. Our centers collaborate with industry partners and government agencies.</p>
             </div>
             <div className="innovation-feature">
               <div className="feature-image">
                 <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=300&q=80" alt="Startup" />
               </div>
               <h4>Startup Incubator</h4>
-              <p>Supporting student entrepreneurs with mentorship and resources</p>
+              <p>A comprehensive entrepreneurship ecosystem that provides seed funding, business mentorship, legal support, and access to angel investors. Our incubator has successfully launched over 500 startups, offering programs in product development, market validation.</p>
             </div>
           </div>
         </div>

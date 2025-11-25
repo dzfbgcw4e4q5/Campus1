@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Manipal.css";
-import Footer from "../Footer";
-import { BASE_URL } from "../../config";
+import './Manipal.css';
+import Footer from '../components/Footer';
+import { BASE_URL } from '../config';
 
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;

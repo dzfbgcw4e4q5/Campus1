@@ -64,8 +64,8 @@ const Footer = () => {
         const specializationsRes = await fetch(`${BASE_URL}/api/programs/specializations`);
         const coursesData = await coursesRes.json();
         const specializationsData = await specializationsRes.json();
-        setFooterCourses(Array.isArray(coursesData) ? coursesData.filter(c => typeof c === 'string') : []);
-        setFooterSpecializations(Array.isArray(specializationsData) ? specializationsData.filter(s => typeof s === 'string') : []);
+        setFooterCourses(Array.isArray(coursesData) ? coursesData : []);
+        setFooterSpecializations(Array.isArray(specializationsData) ? specializationsData : []);
       } catch (error) {
         console.error('Failed to fetch footer data:', error);
       }
@@ -99,8 +99,7 @@ const handleSocialClick = (platform) => {
           <div className="f-footer-section f-address">
             <h4 className="f-footer-title">Contact Us</h4>
             <div className="f-address-content">
-              <p>Flat No: 405</p>
-              <p>Adithya Trade Center</p>
+              <p>Flat No: 405, Adithya Trade Center</p>
               <p>Ameerpet</p>
               <p>+(91) 8055566600</p>
               <p>info@edtecs.com</p>
@@ -144,12 +143,12 @@ const handleSocialClick = (platform) => {
               <li><FooterLink href="/programs" onClick={handleNavigation} ariaLabel="View Top Programs">Top Programs</FooterLink></li>
               {footerCourses.slice(0, 3).map((course, index) => (
                 <li key={index}>
-                  <FooterLink
-                    href={`/programs?course=${encodeURIComponent(typeof course === 'string' ? course : course.name || course.code || 'Unknown')}`}
-                    onClick={handleNavigation}
-                    ariaLabel={`View ${typeof course === 'string' ? course : course.name || course.code || 'Unknown'} Program`}
+                  <FooterLink 
+                    href={`/programs?course=${encodeURIComponent(course)}`} 
+                    onClick={handleNavigation} 
+                    ariaLabel={`View ${course} Program`}
                   >
-                    {typeof course === 'string' ? course : course.name || course.code || 'Unknown'}
+                    {course}
                   </FooterLink>
                 </li>
               ))}
@@ -165,12 +164,12 @@ const handleSocialClick = (platform) => {
             <ul className="f-footer-list">
               {footerSpecializations.slice(0, 3).map((spec, index) => (
                 <li key={index}>
-                  <FooterLink
-                    href={`/programs?specialization=${encodeURIComponent(typeof spec === 'string' ? spec : spec.name || spec.code || 'Unknown')}`}
-                    onClick={handleNavigation}
-                    ariaLabel={`View ${typeof spec === 'string' ? spec : spec.name || spec.code || 'Unknown'} Courses`}
+                  <FooterLink 
+                    href={`/programs?specialization=${encodeURIComponent(spec)}`} 
+                    onClick={handleNavigation} 
+                    ariaLabel={`View ${spec} Courses`}
                   >
-                    {typeof spec === 'string' ? spec : spec.name || spec.code || 'Unknown'}
+                    {spec}
                   </FooterLink>
                 </li>
               ))}

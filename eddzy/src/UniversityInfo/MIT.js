@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "./MIT.css";
-import Footer from "../Footer";
-import { BASE_URL } from "../../config";
+import { useNavigate, useLocation } from "react-router-dom";
+import './MIT.css';
+import Footer from '../components/Footer';
+import { BASE_URL } from '../config';
 
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
@@ -13,6 +13,12 @@ const MIT = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Parse query string tab parameter
+  const searchParams = new URLSearchParams(location.search);
+  const tab = searchParams.get("tab");
+
   const mit = items && items.find(i => i.title && i.title.toLowerCase().includes('mit'));
 
   useEffect(() => {
@@ -186,8 +192,9 @@ const MIT = () => {
                       <img src="https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=400&q=80" alt="Lab" />
                       <div className="gallery-overlay">Innovation Labs</div>
                     </div>
+                    {/* Old Sports Complex image removed */}
                     <div className="gallery-item">
-                      <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=400&q=80" alt="Sports" />
+                      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-7jCELTeHPLcWPHKosqo26nXC-sYmlVIzdg&s" alt="Sports Complex" />
                       <div className="gallery-overlay">Sports Complex</div>
                     </div>
                   </div>
@@ -201,15 +208,9 @@ const MIT = () => {
                     <div className="fee-value">₹ {mit && mit.price_amount ? Number(mit.price_amount).toLocaleString() : '180,000'} <span className="fee-period">/ Year</span></div>
                   </div>
 
-                  <div className="info-list">
-                    <div className="info-item"><span className="info-key">Duration</span><span className="info-val">3 Years</span></div>
-                    <div className="info-item"><span className="info-key">Lectures</span><span className="info-val">500+</span></div>
-                    <div className="info-item"><span className="info-key">Language</span><span className="info-val">ENGLISH</span></div>
-                    <div className="info-item"><span className="info-key">Schedule</span><span className="info-val">Weekdays</span></div>
-                    <div className="info-item"><span className="info-key">Mode</span><span className="info-val">Offline</span></div>
-                  </div>
-
-                  <button className="enroll-btn" onClick={() => navigate('/enroll', { state: { institute: mit } })}>Enroll Now</button>
+                  {tab !== "programs" && (
+                    <button className="enroll-btn" onClick={() => navigate('/enroll', { state: { institute: mit } })}>Enroll Now</button>
+                  )}
                   <button className="contact-btn">Contact Us</button>
                   <button className="brochure-btn">Download Brochure</button>
                 </div>
@@ -241,13 +242,15 @@ const MIT = () => {
         )}
       </div>
 
-      <button
-        className="floating-enroll"
-        onClick={() => navigate('/enroll', { state: { institute: mit } })}
-        title="Enroll Now"
-      >
-        📝
-      </button>
+      {tab !== "programs" && (
+        <button
+          className="floating-enroll"
+          onClick={() => navigate('/enroll', { state: { institute: mit } })}
+          title="Enroll Now"
+        >
+          📝
+        </button>
+      )}
 
       <Footer />
     </div>
