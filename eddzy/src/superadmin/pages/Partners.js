@@ -1645,6 +1645,7 @@ const Partners = () => {
                         value={editingPartner.email || ''}
                         onChange={handleInputChange}
                         required
+                        readonly
                         isInvalid={!!formErrors.email || !!duplicateErrors.email}
                       />
                       <Form.Control.Feedback type="invalid">

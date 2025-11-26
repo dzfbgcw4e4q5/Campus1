@@ -13,7 +13,6 @@ const validatePhoneNumber = (phone) => {
   return cleaned.length === 10;
 };
 
-
 // Email validation function
 const validateEmail = (email) => {
   if (!email) return false;
@@ -25,103 +24,66 @@ const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
   
   const fetchAllCourses = async () => {
-  try {
-    const response = await fetch(`${BASE_URL}/api/admin/all-courses`, {
-      headers: {
-        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+    try {
+      const response = await fetch(`${BASE_URL}/api/admin/all-courses`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch courses');
       }
-    });
-    if (!response.ok) {
-      throw new Error('Failed to fetch courses');
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      alert("Failed to load courses. Please try again.");
+      return [];
     }
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching courses:", error);
-    alert("Failed to load courses. Please try again.");
-    return [];
-  }
-};
-
-const fetchAllSpecializations = async () => {
-  try {
-    const response = await fetch(`${BASE_URL}/api/admin/all-specializations`, {
-      headers: {
-        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-      }
-    });
-    if (!response.ok) {
-      throw new Error('Failed to fetch specializations');
-    }
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching specializations:", error);
-    alert("Failed to load specializations. Please try again.");
-    return [];
-  }
-};
-
-// const fetchCollegeCourses = async (colgId) => {
-//   try {
-//     const response = await fetch(`${BASE_URL}/api/admin/college-courses?colg_id=${colgId}`, {
-//       headers: {
-//         "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-//       }
-//     });
-//     if (!response.ok) {
-//       throw new Error('Failed to fetch college courses');
-//     }
-//     const data = await response.json();
-//     return data;
-//   } catch (error) {
-//     console.error("Error fetching college courses:", error);
-//     alert("Failed to load college courses. Please try again.");
-//     return [];
-//   }
-// };
-
-// const fetchCollegeSpecializations = async (colgId) => {
-//   try {
-//     const response = await fetch(`${BASE_URL}/api/admin/college-specializations?colg_id=${colgId}`, {
-//       headers: {
-//         "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-//       }
-//     });
-//     if (!response.ok) {
-//       throw new Error('Failed to fetch college specializations');
-//     }
-//     const data = await response.json();
-//     return data;
-//   } catch (error) {
-//     console.error("Error fetching college specializations:", error);
-//     alert("Failed to load college specializations. Please try again.");
-//     return [];
-//   }
-// };
-
-// Add state variables for courses and specializations
-const [allCourses, setAllCourses] = useState([]);
-const [allSpecializations, setAllSpecializations] = useState([]);
-
-// Update useEffect to fetch courses and specializations
-useEffect(() => {
-  const isAuthenticated = !!localStorage.getItem('adminToken');
-  if (!isAuthenticated) {
-    navigate('/superadmin/login');
-    return;
-  }
-  
-  const fetchData = async () => {
-    await fetchPrograms();
-    const courses = await fetchAllCourses();
-    const specializations = await fetchAllSpecializations();
-    setAllCourses(courses);
-    setAllSpecializations(specializations);
   };
+
+  const fetchAllSpecializations = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/admin/all-specializations`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch specializations');
+      }
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error("Error fetching specializations:", error);
+      alert("Failed to load specializations. Please try again.");
+      return [];
+    }
+  };
+
+  // Add state variables for courses and specializations
+  const [allCourses, setAllCourses] = useState([]);
+  const [allSpecializations, setAllSpecializations] = useState([]);
+
+  // Update useEffect to fetch courses and specializations
+  useEffect(() => {
+    const isAuthenticated = !!localStorage.getItem('adminToken');
+    if (!isAuthenticated) {
+      navigate('/superadmin/login');
+      return;
+    }
+    
+    const fetchData = async () => {
+      await fetchPrograms();
+      const courses = await fetchAllCourses();
+      const specializations = await fetchAllSpecializations();
+      setAllCourses(courses);
+      setAllSpecializations(specializations);
+    };
+    
+    fetchData();
+  }, [navigate]);
   
-  fetchData();
-}, [navigate]);
   // Modal states
   const [showCollegeModal, setShowCollegeModal] = useState(false);
   const [showProgramModal, setShowProgramModal] = useState(false);
@@ -160,6 +122,7 @@ useEffect(() => {
     specialization: "",
     eligibility: "",
     language: "ENGLISH",
+    customLanguage: "", // For custom language input
     duration_value: "",
     duration_unit: "months",
     schedule_type: "weekdays",
@@ -238,14 +201,44 @@ useEffect(() => {
   };
 
   const handleProgramChange = (e) => {
-    const { name, value, files } = e.target;
-    if (files) {
-      setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
-    } else {
-      setProgramFormData((prev) => ({ ...prev, [name]: value }));
+  const { name, value, files } = e.target;
+
+  // If file input
+  if (files) {
+    setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
+    return;
+  }
+
+  // Alphabet-only validation for customLanguage
+  if (name === "customLanguage") {
+    const onlyLetters = /^[A-Za-z\s]*$/;
+    if (!onlyLetters.test(value)) {
+      return; // stop invalid keystroke
     }
-    if (programErrors[name]) setProgramErrors((prev) => ({ ...prev, [name]: '' }));
-  };
+  }
+
+  setProgramFormData((prev) => ({ ...prev, [name]: value }));
+
+  // Auto populate course_name based on course selection
+  if (name === "course") {
+    const selectedCourseObj = allCourses.find(
+      (course) => course.course === value
+    );
+
+    if (selectedCourseObj) {
+      setProgramFormData((prev) => ({
+        ...prev,
+        course: value,
+        course_name: selectedCourseObj.course_name,
+      }));
+    }
+  }
+
+  if (programErrors[name]) {
+    setProgramErrors((prev) => ({ ...prev, [name]: "" }));
+  }
+};
+
 
   const handleProgramCollegeSelect = (e) => {
     const colgId = e.target.value;
@@ -309,6 +302,12 @@ useEffect(() => {
       'price_amount', 'price_period', 'currency', 'deadline', 'description',
       'status', 'total_seats', 'subjects'
     ];
+    
+    // If language is "Other", add customLanguage to required fields
+    if (programFormData.language === "OTHER") {
+      req.push('customLanguage');
+    }
+    
     const newErrors = {};
     req.forEach((k) => {
       let val = programFormData[k];
@@ -384,11 +383,20 @@ useEffect(() => {
     setSubmittingProgram(true);
     try {
       const data = new FormData();
+      
+      // If language is "Other", use customLanguage value
+      const languageValue = programFormData.language === "OTHER" 
+        ? programFormData.customLanguage 
+        : programFormData.language;
+      
       Object.entries(programFormData).forEach(([k, v]) => {
-        if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url') {
+        if (k === 'language') {
+          data.append(k, languageValue);
+        } else if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url' && k !== 'customLanguage') {
           data.append(k, v);
         }
       });
+      
       if (isEditingProgram) {
         if (!programFormData.course_image && programFormData.course_image_url) {
           data.append('keep_course_image', 'true');
@@ -443,6 +451,10 @@ useEffect(() => {
   };
 
   const handleEditProgram = (program) => {
+    // Check if language is a custom value (not in the predefined list)
+    const predefinedLanguages = ["ENGLISH", "HINDI"];
+    const isCustomLanguage = !predefinedLanguages.includes(program.language);
+    
     setProgramFormData({
       id: program.id,
       university_name: program.university_name,
@@ -454,7 +466,8 @@ useEffect(() => {
       course_name: program.course_name,
       specialization: program.specialization || "",
       eligibility: program.eligibility || "",
-      language: program.language || "ENGLISH",
+      language: isCustomLanguage ? "OTHER" : program.language,
+      customLanguage: isCustomLanguage ? program.language : "",
       duration_value: program.duration_value,
       duration_unit: program.duration_unit,
       schedule_type: program.schedule_type,
@@ -504,6 +517,7 @@ useEffect(() => {
       specialization: "",
       eligibility: "",
       language: "ENGLISH",
+      customLanguage: "",
       duration_value: "",
       duration_unit: "months",
       schedule_type: "weekdays",
@@ -721,12 +735,15 @@ useEffect(() => {
   }, [uniqueColleges]);
  
   const uniqueCourses = useMemo(() => {
-    const list = activeTab === "courses"
-      ? programs
-      : programs.filter(p =>
-          (!selectedUniversity || p.university_name === selectedUniversity) &&
-          (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
-        );
+    let list = programs;
+    
+    // Always filter by selectedUniversity and selectedColgId if they are set
+    if (selectedUniversity || selectedColgId) {
+      list = programs.filter(p =>
+        (!selectedUniversity || p.university_name === selectedUniversity) &&
+        (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
+      );
+    }
     
     const map = new Map();
     list.forEach(p => {
@@ -751,7 +768,7 @@ useEffect(() => {
     
     return Array.from(map.values())
       .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
-  }, [programs, selectedUniversity, selectedColgId, activeTab]);
+  }, [programs, selectedUniversity, selectedColgId]);
  
   const uniqueCoursesFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
@@ -1211,7 +1228,7 @@ useEffect(() => {
         </Modal.Footer>
       </Modal>
 
-      {/* Program Modal - Fixed: Changed size from "xl" to "lg" to match College modal */}
+      {/* Program Modal */}
       <Modal show={showProgramModal} onHide={resetProgram} size="lg" scrollable centered>
         <Modal.Header closeButton>
           <Modal.Title>{isEditingProgram ? 'Edit Program' : 'Add New Program'}</Modal.Title>
@@ -1244,22 +1261,22 @@ useEffect(() => {
             <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="course">
-  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
-  <Form.Select
-    name="course"
-    value={programFormData.course}
-    onChange={handleProgramChange}
-    isInvalid={!!programErrors.course}
-  >
-    <option value="">Select a course</option>
-    {allCourses.map((course) => (
-      <option key={course.course} value={course.course}>
-        {course.course_name} ({course.course})
-      </option>
-    ))}
-  </Form.Select>
-  <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
-</Form.Group>
+                  <Form.Label>Course <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="course"
+                    value={programFormData.course}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.course}
+                  >
+                    <option value="">Select a course</option>
+                    {allCourses.map((course) => (
+                      <option key={course.course} value={course.course}>
+                         {course.course}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
+                </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group controlId="course_name">
@@ -1269,31 +1286,34 @@ useEffect(() => {
                     name="course_name"
                     value={programFormData.course_name}
                     onChange={handleProgramChange}
+                    readOnly
+                    className="bg-light"
                     isInvalid={!!programErrors.course_name}
                   />
                   <Form.Control.Feedback type="invalid">{programErrors.course_name}</Form.Control.Feedback>
+                  {/* <Form.Text className="text-muted">Course name is automatically populated based on course selection</Form.Text> */}
                 </Form.Group>
               </Col>
             </Row>
             <Row className="mb-4">
               <Col md={6}>
-<Form.Group controlId="specialization">
-  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
-  <Form.Select
-    name="specialization"
-    value={programFormData.specialization}
-    onChange={handleProgramChange}
-    isInvalid={!!programErrors.specialization}
-  >
-    <option value="">Select a specialization</option>
-    {allSpecializations.map((spec) => (
-      <option key={spec} value={spec}>
-        {spec}
-      </option>
-    ))}
-  </Form.Select>
-  <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
-</Form.Group>
+                <Form.Group controlId="specialization">
+                  <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    name="specialization"
+                    value={programFormData.specialization}
+                    onChange={handleProgramChange}
+                    isInvalid={!!programErrors.specialization}
+                  >
+                    <option value="">Select a specialization</option>
+                    {allSpecializations.map((spec) => (
+                      <option key={spec} value={spec}>
+                        {spec}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
+                </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group controlId="total_seats">
@@ -1342,6 +1362,27 @@ useEffect(() => {
                 </Form.Group>
               </Col>
             </Row>
+            
+            {/* Custom Language Input - Only shown when "Other" is selected */}
+            {programFormData.language === "OTHER" && (
+              <Row className="mb-4">
+                <Col md={12}>
+                  <Form.Group controlId="customLanguage">
+                    <Form.Label>Specify Language <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      type="text"
+                      name="customLanguage"
+                      value={programFormData.customLanguage}
+                      onChange={handleProgramChange}
+                      placeholder="Enter the language name"
+                      isInvalid={!!programErrors.customLanguage}
+                    />
+                    <Form.Control.Feedback type="invalid">{programErrors.customLanguage}</Form.Control.Feedback>
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
+            
             <h4 className="section-title">Duration & Schedule</h4>
             <Row className="mb-4">
               <Col md={3}>

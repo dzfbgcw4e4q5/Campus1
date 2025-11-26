@@ -30,16 +30,32 @@ const Dashboard = () => {
     setLoading(true);
     setError(null);
     try {
-      // Fetch students
+      // Fetch students with deduplication
       const studentsRes = await fetch(`${BASE_URL}/api/enroll`);
       const studentsData = await studentsRes.json();
-      const mappedStudents = studentsData.map((item) => ({
+      
+      // Remove duplicates and filter invalid data
+      const uniqueStudentsMap = new Map();
+      const mappedStudents = studentsData.filter((item) => {
+        // Skip if essential fields are missing
+        if (!item.email || !item.fname || !item.lname) {
+          return false;
+        }
+        
+        const uniqueKey = `${item.email}_${item.phone}`;
+        if (uniqueStudentsMap.has(uniqueKey)) {
+          return false; // Skip duplicate
+        }
+        uniqueStudentsMap.set(uniqueKey, true);
+        return true;
+      }).map((item) => ({
         id: item.id,
         CustomerId: item.customer_id,
         ColgId: item.colg_id,
         Fname: item.fname,
         Mname: item.mname,
         Lname: item.lname,
+        Name: `${item.fname || ''} ${item.lname || ''}`.trim(),
         Phone: item.phone,
         Phone2: item.phone2,
         EmailId: item.email,
@@ -61,12 +77,30 @@ const Dashboard = () => {
         FatherName: item.father_name,
         FatherPhone: item.father_phone,
       }));
+      
       setUsers(mappedStudents.sort((a, b) => a.id - b.id));
 
-      // Fetch programs (colleges/universities)
+      // Fetch programs (colleges/universities) with deduplication
       const programsRes = await fetch(`${BASE_URL}/api/admin/programs`);
       const programsData = await programsRes.json();
-      setCollegesList(programsData);
+      
+      // Remove duplicates and filter invalid program data
+      const uniqueProgramsMap = new Map();
+      const uniquePrograms = programsData.filter((program) => {
+        // Skip if essential fields are missing
+        if (!program.university_name || !program.course_name || !program.colg_id) {
+          return false;
+        }
+        
+        const uniqueKey = `${program.colg_id}_${program.university_name}_${program.course_name}`;
+        if (uniqueProgramsMap.has(uniqueKey)) {
+          return false; // Skip duplicate
+        }
+        uniqueProgramsMap.set(uniqueKey, true);
+        return true;
+      });
+      
+      setCollegesList(uniquePrograms);
     } catch (err) {
       setError('Failed to fetch data. Please try again.');
     } finally {
@@ -397,7 +431,7 @@ const Dashboard = () => {
           <tbody>
             {users.slice(0, 5).map((student) => (
               <tr key={student.id}>
-                <td>{student.Fname} {student.Lname}</td>
+                <td>{student.Name}</td>
                 <td>{student.UniversityName}</td>
                 <td>{student.StudChoice}</td>
                 <td>

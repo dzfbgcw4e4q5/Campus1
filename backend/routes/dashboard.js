@@ -65,10 +65,10 @@ module.exports = (db) => {
             }
             
             // Get faculty count for this college
-            db.query('SELECT COUNT(*) as faculty FROM enroll WHERE (degree_courses LIKE "%faculty%" OR degree_courses LIKE "%teacher%" OR degree_courses LIKE "%professor%") AND colg_id = ?', [colg_id], (err, facultyResult) => {
+            db.query('SELECT COUNT(*) as partners FROM enroll WHERE (degree_courses LIKE "%faculty%" OR degree_courses LIKE "%teacher%" OR degree_courses LIKE "%professor%") AND colg_id = ?', [colg_id], (err, partnerResult) => {
               if (err) {
                 console.error('Error fetching faculty:', err);
-                facultyResult = [{ faculty: 0 }];
+                partnerResult = [{ partners: 0 }];
               }
               
               // Get students count for this college
@@ -83,7 +83,7 @@ module.exports = (db) => {
                   { label: "Total Users", value: totalResult[0].total },
                   { label: "Active Users", value: activeResult[0].active },
                   { label: "Admins", value: adminResult[0].admins },
-                  { label: "Faculty", value: facultyResult[0].faculty },
+                  { label: "Partners", value: partnerResult[0].partners },
                   { label: "Students", value: studentResult[0].students },
                 ];
                 

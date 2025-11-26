@@ -196,6 +196,7 @@ const PartnerRegister = () => {
 
       if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
       if (!formData.contactName) newErrors.contactName = "Contact Name is required";
+      else if (!/^[a-zA-Z\s]+$/.test(formData.contactName)) newErrors.contactName = "Contact Name should contain only alphabets and spaces";
 
       if (!formData.contactMobile) newErrors.contactMobile = "Contact Mobile is required";
       else if (!/^\d{10}$/.test(formData.contactMobile)) newErrors.contactMobile = "Mobile must be exactly 10 digits";
@@ -250,6 +251,17 @@ const PartnerRegister = () => {
       debounceRef.current = setTimeout(() => {
         checkFieldUniqueness(name, digitsOnly);
       }, 500);
+
+      if (tabFields.contact.includes(name)) validateTab("contact");
+      if (activeTab === "contact") validateAllTabs();
+      return;
+    }
+
+    if (name === 'contactName') {
+      // Only allow alphabetic characters and spaces for contact name
+      const alphabeticOnly = value.replace(/[^a-zA-Z\s]/g, '').replace(/\s+/g, ' ');
+      setFormData(prev => ({ ...prev, [name]: alphabeticOnly }));
+      setErrors(prev => ({ ...prev, [name]: null }));
 
       if (tabFields.contact.includes(name)) validateTab("contact");
       if (activeTab === "contact") validateAllTabs();
@@ -713,6 +725,7 @@ const PartnerRegister = () => {
                     required
                   />
                   {errors.contactName && <p style={styles.error}>{errors.contactName}</p>}
+                  <p style={styles.infoText}>Contact Name should contain only alphabets and spaces</p>
 
                   <input
                     type="tel"

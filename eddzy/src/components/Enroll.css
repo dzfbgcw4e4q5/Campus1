@@ -186,3 +186,18 @@ h2 {
   font-size: 1.1em;
   margin-left: 2px;
 }
+
+.validation-hint {
+  font-size: 0.75rem;
+  color: #6c757d;
+  margin-top: 0.25rem;
+  font-style: italic;
+}
+
+.form-input:focus + .validation-hint {
+  color: #0d6efd;
+}
+
+.form-error + .validation-hint {
+  color: #dc3545;
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Container, Row, Col, Table, Button, Modal, Form, Pagination } from "react-bootstrap";
 import { Eye, PencilSquare, PauseCircle, PlayCircle, Trash } from "react-bootstrap-icons";
 import { useLocation } from "react-router-dom";
@@ -6,9 +6,9 @@ import "../css/UsersPage.css";
 import { BASE_URL } from "../../config";
 
 const Users = () => {
-  const visibleColumns = ["id", "Fname", "Lname", "Phone", "Status"];
+  const visibleColumns = ["id", "Name", "Email", "Phone", "Status"];
   const allColumns = [
-    "id", "CustomerId", "ColgId", "Fname", "Mname", "Lname", "Phone", "Phone2",
+    "id", "CustomerId", "ColgId", "Fname", "Mname", "Lname", "Name", "Email", "Phone", "Phone2",
     "EmailId", "CountryId", "StateId", "CityId", "Address", "Pincode", "Status",
     "CreatedDate", "ModifiedDate", "CourseId", "CourseFees", "Period",
     "Dob", "Gender", "StudChoice", "UniversityName", "FatherName", "FatherPhone"
@@ -30,15 +30,28 @@ const Users = () => {
   const [show, setShow] = useState(false);
   const [editData, setEditData] = useState(null);
   const [showEdit, setShowEdit] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  
+  // Ref to prevent multiple API calls
+  const hasFetchedData = useRef(false);
 
   useEffect(() => {
+    // Prevent multiple API calls
+    if (hasFetchedData.current) {
+      return;
+    }
+    hasFetchedData.current = true;
+    
+    setIsLoading(true);
     fetch(`${BASE_URL}/api/enroll`)
       .then((response) => response.json())
       .then((data) => {
+        console.log('Raw API response:', data.length, 'records');
+        
         const mappedData = data.map((item) => ({
           id: item.id,
           CustomerId: item.customer_id,
@@ -46,9 +59,11 @@ const Users = () => {
           Fname: item.fname,
           Mname: item.mname,
           Lname: item.lname,
+          Name: `${item.fname || ''} ${item.lname || ''}`.trim() || item.fname || item.lname || '',
+          Email: item.email || item.EmailId || '',
+          EmailId: item.email || item.EmailId || '',
           Phone: item.phone,
           Phone2: item.phone2,
-          EmailId: item.email,
           CountryId: item.country_id,
           StateId: item.state_id,
           CityId: item.city_id,
@@ -67,10 +82,43 @@ const Users = () => {
           FatherName: item.father_name,
           FatherPhone: item.father_phone,
         }));
-        setUsers(mappedData.sort((a, b) => a.id - b.id));
+        
+        console.log('Mapped data:', mappedData.length, 'records');
+        
+        // Enhanced deduplication using multiple fields to ensure uniqueness
+        const uniqueData = [];
+        const seenIds = new Set();
+        const seenEmails = new Set();
+        
+        mappedData.forEach((user) => {
+          const id = user.id;
+          const email = user.EmailId?.toLowerCase().trim();
+          
+          // Skip if we've already seen this ID or email
+          if (seenIds.has(id) || (email && seenEmails.has(email))) {
+            console.log('Duplicate found and removed:', { id, email });
+            return;
+          }
+          
+          // Add to seen sets
+          seenIds.add(id);
+          if (email) seenEmails.add(email);
+          
+          uniqueData.push(user);
+        });
+        
+        console.log('Unique data:', uniqueData.length, 'records');
+        console.log('Removed duplicates:', mappedData.length - uniqueData.length);
+        
+        const sortedData = uniqueData.sort((a, b) => a.id - b.id);
+        setUsers(sortedData);
         setCurrentPage(1); // Reset to first page when data changes
+        setIsLoading(false);
       })
-      .catch((error) => console.error('Error fetching students:', error));
+      .catch((error) => {
+        console.error('Error fetching students:', error);
+        setIsLoading(false);
+      });
   }, []);
 
   const handleDelete = async (id) => {
@@ -118,11 +166,29 @@ const Users = () => {
     }
   };
 
+  // Helper function to validate and format phone number (10 digits only)
+  const validatePhoneNumber = (value) => {
+    // Remove any non-numeric characters
+    const numericValue = value.replace(/\D/g, '');
+    
+    // Limit to 10 digits
+    const limitedValue = numericValue.slice(0, 10);
+    
+    return limitedValue;
+  };
+
+  const validateName = (value) => {
+    // Allow only alphabets and spaces
+    return value.replace(/[^a-zA-Z\s]/g, '');
+  };
+
   const handleEdit = (student) => {
     const s = student || {};
     const dobStr = s.Dob ? String(s.Dob) : '';
     const normDob = dobStr.includes('T') ? dobStr.split('T')[0] : dobStr.slice(0, 10);
-    setEditData({ ...s, Dob: normDob });
+    // Ensure Name field is computed for edit mode
+    const computedName = s.Name || `${s.Fname || ''} ${s.Lname || ''}`.trim() || s.Fname || s.Lname || '';
+    setEditData({ ...s, Name: computedName, Dob: normDob });
     setShowEdit(true);
   };
 
@@ -247,73 +313,91 @@ const Users = () => {
             </Row>
           )}
 
-          <Table striped bordered hover responsive className="shadow-sm rounded-3 compact-table">
-            <thead className="table-dark">
-              <tr>
-                {visibleColumns.map((col) => (
-                  <th key={col} className="text-center" style={{ width: col === "id" ? "4%" : col === "Phone" ? "12%" : col === "Status" ? "10%" : "18%" }}>
-                    {col}
-                  </th>
-                ))}
-                <th className="text-center" style={{ width: "18%" }}>University</th>
-                <th className="text-center" style={{ width: "20%" }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {currentItems.length > 0 ? (
-                currentItems.map((student) => (
-                  <tr key={student.id}>
-                    {visibleColumns.map((col) => (
-                      <td key={col} className="align-middle text-center">
-                        {student[col]}
+          {/* Loading indicator */}
+          {isLoading && (
+            <div className="text-center py-4">
+              <div className="spinner-border text-primary" role="status">
+                <span className="visually-hidden">Loading...</span>
+              </div>
+              <p className="mt-2">Loading users...</p>
+            </div>
+          )}
+
+          {!isLoading && (
+            <Table striped bordered hover responsive className="shadow-sm rounded-3 compact-table">
+              <thead className="table-dark">
+                <tr>
+                  {visibleColumns.map((col) => (
+                    <th key={col} className="text-center" style={{ 
+                      width: col === "id" ? "4%" : 
+                             col === "Email" ? "20%" : 
+                             col === "Name" ? "18%" : 
+                             col === "Phone" ? "12%" : 
+                             col === "Status" ? "10%" : "16%" 
+                    }}>
+                      {col}
+                    </th>
+                  ))}
+                  <th className="text-center" style={{ width: "16%" }}>University</th>
+                  <th className="text-center" style={{ width: "20%" }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentItems.length > 0 ? (
+                  currentItems.map((student) => (
+                    <tr key={student.id}>
+                      {visibleColumns.map((col) => (
+                        <td key={col} className="align-middle text-center">
+                          {student[col] || ''}
+                        </td>
+                      ))}
+                      <td className="align-middle text-center">{student.UniversityName}</td>
+                      <td className="align-middle text-center">
+                        <Button
+                          variant="info"
+                          size="sm"
+                          className="me-1 rounded-3"
+                          onClick={() => handlePreview(student)}
+                        >
+                          <Eye />
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="me-1 rounded-3"
+                          onClick={() => handleEdit(student)}
+                        >
+                          <PencilSquare />
+                        </Button>
+                        <Button
+                          variant={student.Status === "Active" ? "warning" : "success"}
+                          size="sm"
+                          className="me-1 rounded-3"
+                          onClick={() => handleHold(student.id)}
+                        >
+                          {student.Status === "Active" ? <PauseCircle /> : <PlayCircle />}
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          className="rounded-3"
+                          onClick={() => handleDelete(student.id)}
+                        >
+                          <Trash />
+                        </Button>
                       </td>
-                    ))}
-                    <td className="align-middle text-center">{student.UniversityName}</td>
-                    <td className="align-middle text-center">
-                      <Button
-                        variant="info"
-                        size="sm"
-                        className="me-1 rounded-3"
-                        onClick={() => handlePreview(student)}
-                      >
-                        <Eye />
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="me-1 rounded-3"
-                        onClick={() => handleEdit(student)}
-                      >
-                        <PencilSquare />
-                      </Button>
-                      <Button
-                        variant={student.Status === "Active" ? "warning" : "success"}
-                        size="sm"
-                        className="me-1 rounded-3"
-                        onClick={() => handleHold(student.id)}
-                      >
-                        {student.Status === "Active" ? <PauseCircle /> : <PlayCircle />}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        className="rounded-3"
-                        onClick={() => handleDelete(student.id)}
-                      >
-                        <Trash />
-                      </Button>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="text-center text-danger py-2">
+                      No students found for "{selectedSpec}" in "{selectedCollege}"
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="8" className="text-center text-danger py-2">
-                    No students found for "{selectedSpec}" in "{selectedCollege}"
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </Table>
+                )}
+              </tbody>
+            </Table>
+          )}
 
           {/* Pagination */}
           {filteredData.length > itemsPerPage && (
@@ -335,11 +419,16 @@ const Users = () => {
           )}
 
           {/* Items per page info */}
-          <Row className="mt-2">
-            <Col className="text-center text-muted">
-              Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
-            </Col>
-          </Row>
+          {!isLoading && (
+            <Row className="mt-2">
+              <Col className="text-center text-muted">
+                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
+                {filteredData.length !== users.length && (
+                  <span className="ms-2">(filtered from {users.length} total users)</span>
+                )}
+              </Col>
+            </Row>
+          )}
         </Col>
       </Row>
 
@@ -378,33 +467,31 @@ const Users = () => {
           {editData && (
             <Form>
               <Row className="g-2">
-                <Col md={6}>
+                <Col md={12}>
                   <Form.Group className="mb-2">
-                    <Form.Label className="fw-medium">First Name</Form.Label>
+                    <Form.Label className="fw-medium">Name</Form.Label>
                     <Form.Control
                       type="text"
-                      value={editData.Fname}
-                      onChange={(e) => setEditData({ ...editData, Fname: e.target.value })}
+                      value={editData.Name}
+                      onChange={(e) => {
+                        // Split name back to Fname and Lname for saving
+                        const nameParts = e.target.value.trim().split(' ');
+                        const newFname = nameParts[0] || '';
+                        const newLname = nameParts.slice(1).join(' ');
+                        setEditData({ 
+                          ...editData, 
+                          Name: e.target.value,
+                          Fname: newFname,
+                          Lname: newLname
+                        });
+                      }}
                       className="rounded-3 compact-input"
                       readOnly
                       style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
                 </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-2">
-                    <Form.Label className="fw-medium">Last Name</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={editData.Lname}
-                      onChange={(e) => setEditData({ ...editData, Lname: e.target.value })}
-                      className="rounded-3 compact-input"
-                      readOnly
-                      style={{ backgroundColor: '#f8f9fa' }}
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
+                {/* <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Middle Name</Form.Label>
                     <Form.Control
@@ -416,7 +503,7 @@ const Users = () => {
                       style={{ backgroundColor: '#f8f9fa' }}
                     />
                   </Form.Group>
-                </Col>
+                </Col> */}
                 <Col md={6}>
                   <Form.Group className="mb-2">
                     <Form.Label className="fw-medium">Phone</Form.Label>
@@ -437,8 +524,15 @@ const Users = () => {
                     <Form.Control
                       type="text"
                       value={editData.Phone2 || ''}
-                      onChange={(e) => setEditData({ ...editData, Phone2: e.target.value })}
+                      onChange={(e) => {
+                        const validatedPhone = validatePhoneNumber(e.target.value);
+                        setEditData({ ...editData, Phone2: validatedPhone });
+                      }}
                       className="rounded-3 compact-input"
+                      placeholder="Enter 10-digit number"
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      title="Please enter exactly 10 digits"
                     />
                   </Form.Group>
                 </Col>
@@ -513,8 +607,12 @@ const Users = () => {
                     <Form.Control
                       type="text"
                       value={editData.FatherName}
-                      onChange={(e) => setEditData({ ...editData, FatherName: e.target.value })}
+                      onChange={(e) => {
+                        const validatedName = validateName(e.target.value);
+                        setEditData({ ...editData, FatherName: validatedName });
+                      }}
                       className="rounded-3 compact-input"
+                      placeholder="Enter name (alphabets only)"
                     />
                   </Form.Group>
                 </Col>
@@ -523,9 +621,16 @@ const Users = () => {
                     <Form.Label className="fw-medium">Father's Phone</Form.Label>
                     <Form.Control
                       type="text"
-                      value={editData.FatherPhone}
-                      onChange={(e) => setEditData({ ...editData, FatherPhone: e.target.value })}
+                      value={editData.FatherPhone || ''}
+                      onChange={(e) => {
+                        const validatedPhone = validatePhoneNumber(e.target.value);
+                        setEditData({ ...editData, FatherPhone: validatedPhone });
+                      }}
                       className="rounded-3 compact-input"
+                      placeholder="Enter 10-digit number"
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      title="Please enter exactly 10 digits"
                     />
                   </Form.Group>
                 </Col>

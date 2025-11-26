@@ -94,7 +94,7 @@ const CollegeForm = () => {
 
   // Define required fields for each step
   const requiredFieldsByStep = {
-    0: ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode'],
+    0: ['Fname', 'Lname','Gender','Dob', 'Phone', 'EmailId', 'Address', 'Pincode'],
     1: ['SscYear', 'SscPercentage', 'SscInstitution'],
     2: [] // No required fields in the last step
   };
@@ -177,6 +177,22 @@ const CollegeForm = () => {
     }
   };
 
+  const validateSscYear = (year) => {
+  const currentYear = new Date().getFullYear();
+  const minYear = 1980;
+  const maxYear = currentYear - 14;
+  
+  if (!year) return false;
+  const yearNum = parseInt(year);
+  return yearNum >= minYear && yearNum <= maxYear;
+};
+
+const validateSscPercentage = (percentage) => {
+  if (!percentage) return false;
+  const percentageNum = parseFloat(percentage);
+  return percentageNum >= 0 && percentageNum <= 100;
+};
+
   const validate = (requiredKeys) => {
     const newErrors = {};
     requiredKeys.forEach((key) => {
@@ -195,6 +211,16 @@ const CollegeForm = () => {
     if (values.Pincode && !/^[0-9]{6}$/.test(values.Pincode)) {
       newErrors.Pincode = 'Invalid pincode';
     }
+
+    if (values.SscYear && !validateSscYear(values.SscYear)) {
+    const currentYear = new Date().getFullYear();
+    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear - 14}`;
+  }
+  
+  if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
+    newErrors.SscPercentage = 'SSC Percentage must be between 0 and 100';
+  }
+
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -321,50 +347,61 @@ const CollegeForm = () => {
 
   const renderInput = (name, label, type = 'text', options = null) => {
     const isRequired = requiredFieldsByStep[step].includes(name);
-    
-    return (
-      <div className="form-group">
-        <label className="form-label" htmlFor={name}>
-          {label}
-          {isRequired && <span className="required-asterisk">*</span>}
-        </label>
-        {type === 'select' ? (
-          <select
-            id={name}
-            name={name}
-            value={values[name] ?? ''}
-            onChange={handleChange}
-            className={`form-input ${errors[name] ? 'form-error' : ''}`}
-            disabled={readOnlyFields.includes(name)}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        ) : type === 'file' ? (
-          <input
-            type="file"
-            id={name}
-            name={name}
-            onChange={handleFileChange}
-            className={`form-input ${errors[name] ? 'form-error' : ''}`}
-          />
-        ) : (
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={values[name] ?? ''}
-            onChange={handleChange}
-            className={`form-input ${errors[name] ? 'form-error' : ''}`}
-            placeholder={`Enter ${label}`}
-            readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
-          />
-        )}
-        {errors[name] && <div className="error-message">{errors[name]}</div>}
-      </div>
-    );
-  };
+      let validationHint = null;
+        if (name === 'SscYear') {
+          const currentYear = new Date().getFullYear();
+          validationHint = `Must be between 1980 and ${currentYear - 14}`;
+        } else if (name === 'SscPercentage') {
+          validationHint = 'Must be between 0 and 100';
+        }
+      return (
+          <div className="form-group">
+            <label className="form-label" htmlFor={name}>
+              {label}
+              {isRequired && <span className="required-asterisk">*</span>}
+            </label>
+            {type === 'select' ? (
+              <select
+                id={name}
+                name={name}
+                value={values[name] ?? ''}
+                onChange={handleChange}
+                className={`form-input ${errors[name] ? 'form-error' : ''}`}
+                disabled={readOnlyFields.includes(name)}
+              >
+                {options.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            ) : type === 'file' ? (
+              <input
+                type="file"
+                id={name}
+                name={name}
+                onChange={handleFileChange}
+                className={`form-input ${errors[name] ? 'form-error' : ''}`}
+              />
+            ) : (
+              <>
+                <input
+                  type={type}
+                  id={name}
+                  name={name}
+                  value={values[name] ?? ''}
+                  onChange={handleChange}
+                  className={`form-input ${errors[name] ? 'form-error' : ''}`}
+                  placeholder={`Enter ${label}`}
+                  readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
+                />
+                {validationHint && (
+                  <div className="validation-hint">{validationHint}</div>
+                )}
+              </>
+            )}
+            {errors[name] && <div className="error-message">{errors[name]}</div>}
+          </div>
+        );
+      };
 
   return (
     <div className="auth-card">
