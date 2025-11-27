@@ -1,245 +1,199 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
+// src/UniversityInfo/GLA_Info.js
+import React from 'react';
+import {
+  FaGlobe, FaAward, FaTrophy, FaUsers, FaLaptop, FaStar,
+  FaCheckCircle, FaPhone, FaEnvelope, FaMapMarkerAlt
+} from 'react-icons/fa';
 import Footer from '../components/Footer';
 import './GLA_Info.css';
 
+// Reusable Components
+const StatCard = ({ value, label }) => (
+  <div className="gla-qstat">{value}<br /><small>{label}</small></div>
+);
+
+const WhyCard = ({ icon: Icon, title, desc }) => (
+  <div className="gla-why-card">
+    <div className="gla-why-icon-circle">
+      <Icon />
+    </div>
+    <h3>{title}</h3>
+    <p>{desc}</p>
+  </div>
+);
+
+const ProgramCard = ({ name, specs, fees }) => (
+  <div className="gla-program-card">
+    <h3>{name}</h3>
+    <p className="gla-program-spec">{specs}</p>
+    <div className="gla-fee-badge">{fees}</div>
+  </div>
+);
+
+const RankingItem = ({ text }) => (
+  <div className="gla-ranking-item">
+    <FaCheckCircle className="gla-rank-check" />
+    <span>{text}</span>
+  </div>
+);
+
+const VisionMissionCard = ({ icon: Icon, title, children }) => (
+  <div className="gla-vm-block">
+    <Icon className="gla-vm-icon" />
+    <h3>{title}</h3>
+    <p>{children}</p>
+  </div>
+);
+
 export default function GLA_Info() {
-  const navigate = useNavigate();
-
-  const universityData = {
-    name: 'GLA University',
-    shortName: 'GLA',
-    established: '2010',
-    ranking: 'NIRF Overall Rank #150 | QS South Asia #244 | Times Higher Ed All India Rank #44',
-    location: 'Mathura, Uttar Pradesh, India',
-    address: '17km Stone, NH-19, Mathura-Delhi Road, P.O. Chaumuhan, Mathura-281406 (U.P.), India',
-    website: 'www.gla.ac.in',
-    phone: '+91-5662-250900, +91-5662-250909, +91-5662-241489',
-    email: 'glauniversity@gla.ac.in',
-    admissionHelpline: '9027068068',
-    logo: 'https://www.gla.ac.in/images/logo.png',
-    coverImage: 'https://glauniversity.in:8085/Static/images/h-about.jpg',
-    
-    // Fictional data to avoid matching real university structures
-    about: 'GLA University stands as a beacon of academic innovation and holistic development. Situated in a dynamic urban environment, the university has been nurturing minds since its inception, focusing on interdisciplinary learning and practical skills that bridge theory with real-world applications. Our commitment lies in creating an inclusive educational ecosystem that empowers individuals to thrive in an ever-evolving global landscape.',
-
-    vision: 'To emerge as a transformative educational hub that champions creativity, critical thinking, and sustainable progress, inspiring generations to lead with purpose and innovation.',
-
-    mission: 'To deliver comprehensive educational experiences that integrate cutting-edge knowledge with ethical values, fostering personal growth, professional excellence, and societal contribution through collaborative learning and research initiatives.',
-    
-    qualityPolicy: 'To provide an empowering learning experience in established and emerging professions and capacity-building for leadership, entrepreneurship, and innovation.',
-    
-    keyStats: [
-      { value: '86%', label: 'Overall Placement in Past 5 Years' },
-      { value: '46,000+', label: 'Alumni Settled Across the Globe' },
-      { value: '850+', label: 'Faculty Members from Global Institutions' },
-      { value: '26,000+', label: 'Students Enrolled in Different Courses' }
-    ],
-    
-    placementStats: [
-      { value: '3000+', label: 'Placement Offers - Previous Batch' },
-      { value: '60 LPA', label: 'Highest CTC (Microsoft)' },
-      { value: '500+', label: 'Global Recruiters from Diverse Domains' },
-      { value: '6.3 LPA', label: 'Overall Average CTC' }
-    ],
-    
-    accreditations: [
-      { name: 'UGC 12B Status', description: 'Among top private universities in India', icon: '✓' },
-      { name: 'NAAC A+ Grade', description: 'High standard Infrastructure, Learning Resources, Research, Innovation', icon: '✓' },
-      { name: 'NIRF Ranking', description: 'Top 150 University | Top 48 Pharmacy | Top 125 Management', icon: '✓' },
-      { name: 'Times Higher Ed 2024', description: 'All India Rank 44 | Worldwide Rank Band 1001-1200', icon: '✓' },
-      { name: 'QS World Rankings', description: 'South Asia Rank #244 | Asia Rank #781-790', icon: '✓' },
-      { name: 'ARIIA Award', description: 'Band Excellent Award for innovation in learning', icon: '✓' },
-      { name: 'IACBE Accreditation', description: 'Specialized accreditation for business education', icon: '✓' },
-      { name: 'NPTEL Local Chapter', description: 'Ranked among top 100 institutions', icon: '✓' }
-    ],
-    
-    highlights: [
-      { icon: '🎓', title: 'UGC 12B Status', desc: 'Among top private universities in India' },
-      { icon: '⭐', title: 'NAAC A+ Grade', desc: 'Highest accreditation for institutional quality' },
-      { icon: '🏗️', title: '110-Acre Campus', desc: 'State-of-the-art infrastructure and facilities' },
-      { icon: '🔬', title: 'Research Hub', desc: 'Solar Energy Research Centre I & II' },
-      { icon: '🤝', title: 'Industry Partners', desc: 'Collaborations with Microsoft, Intel, NEC' },
-      { icon: '🌍', title: 'Global Alumni', desc: '46,000+ alumni across the world' },
-      { icon: '💼', title: '86% Placement', desc: '86% overall placement in past 5 years' },
-      { icon: '📈', title: 'Strong Faculty', desc: '850+ faculty from global institutions' }
-    ],
-    
-    keyHighlights: [
-      'UGC 12B Recognized Private University',
-      'NAAC Accredited with A+ Grade',
-      '110-Acre Campus with World-Class Infrastructure',
-      'Research & Innovation Centers',
-      'Strategic Industry Partnerships with 500+ Companies',
-      '86% Placement Rate & 60 LPA Highest CTC',
-      '26,000+ Students Enrolled Across Multiple Programs',
-      'International Collaborations & Global Network',
-      '45+ Academic Programs from Graduate to Doctorate',
-      'ARIIA Band Excellent Award for Innovation',
-      'Member of Confederation of Indian Private Universities',
-      'Active Entrepreneurship & Innovation Ecosystem'
-    ],
-
-    programs: [
-      // B.Tech Programs
-      { name: 'B.Tech Computer Science & Engineering', duration: '4 Years', fields: ['CSE', 'CSE-AI/ML', 'CSE-Data Analytics'], type: 'B.Tech' },
-      { name: 'B.Tech Electronics & Communication Engineering', duration: '4 Years', fields: ['ECE', 'ECE-VLSI', 'ECE (Minor in CS)'], type: 'B.Tech' },
-      { name: 'B.Tech Mechanical Engineering', duration: '4 Years', fields: ['ME', 'Automobile', 'Mechatronics', 'Smart Manufacturing'], type: 'B.Tech' },
-      { name: 'B.Tech Civil Engineering', duration: '4 Years', fields: ['CE', 'CE-Lateral Entry'], type: 'B.Tech' },
-      { name: 'B.Tech Electrical & Electronics Engineering', duration: '4 Years', fields: ['EEE', 'EV Technology'], type: 'B.Tech' },
-      { name: 'B.Tech Biotechnology', duration: '4 Years', fields: ['Biotech', 'Biotech-Lateral Entry'], type: 'B.Tech' },
-      
-      // MBA/BBA Programs
-      { name: 'MBA (Master of Business Administration)', duration: '2 Years', fields: ['General MBA', 'Finance', 'Marketing', 'HR', 'Operations'], type: 'Postgraduate' },
-      { name: 'BBA (Bachelor of Business Administration)', duration: '3 Years', fields: ['General BBA', 'Family Business'], type: 'Graduate' },
-      
-      // BCA/MCA Programs
-      { name: 'BCA (Bachelor of Computer Applications)', duration: '3 Years', fields: ['BCA', 'BCA-Data Science', 'BCA-Digital Marketing'], type: 'Graduate' },
-      { name: 'MCA (Master of Computer Applications)', duration: '2 Years', fields: ['MCA', 'MCA-Data Science'], type: 'Postgraduate' },
-      
-      // Science Programs
-      { name: 'B.Sc Physics', duration: '3 Years', fields: ['Physics', 'Physics (Honours/Research)'], type: 'Graduate' },
-      { name: 'B.Sc Chemistry', duration: '3 Years', fields: ['Chemistry', 'Chemistry (Honours/Research)'], type: 'Graduate' },
-      { name: 'B.Sc Mathematics', duration: '3 Years', fields: ['Mathematics', 'Data Science'], type: 'Graduate' },
-      { name: 'B.Sc Biotechnology', duration: '3 Years', fields: ['Biotech', 'Biotech (Honours/Research)'], type: 'Graduate' },
-      { name: 'B.Sc Agriculture (Honours)', duration: '4 Years', fields: ['Agriculture'], type: 'Graduate' },
-      
-      // Commerce & Arts Programs
-      { name: 'B.Com (Bachelor of Commerce)', duration: '3 Years', fields: ['Commerce', 'Commerce (Honours/Research)', 'Global Accounting'], type: 'Graduate' },
-      { name: 'B.A English', duration: '3 Years', fields: ['English', 'English (Honours/Research)'], type: 'Graduate' },
-      { name: 'B.A Economics', duration: '3 Years', fields: ['Economics', 'Economics (Honours/Research)'], type: 'Graduate' },
-      
-      // Professional Programs
-      { name: 'B.Pharm (Bachelor of Pharmacy)', duration: '4 Years', fields: ['Pharmacy', 'Pharmacy-Lateral Entry'], type: 'Graduate' },
-      { name: 'B.A LLB (Honours)', duration: '5 Years', fields: ['Law'], type: 'Graduate' },
-      { name: 'BBA LLB (Honours)', duration: '5 Years', fields: ['Law & Business'], type: 'Graduate' },
-      { name: 'B.Ed (Bachelor of Education)', duration: '1 Year', fields: ['Education'], type: 'Graduate' },
-      
-      // Postgraduate Programs
-      { name: 'M.Tech (Master of Technology)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'], type: 'Postgraduate' },
-      { name: 'M.Sc Programs', duration: '2 Years', fields: ['Biotechnology', 'Chemistry', 'Microbiology'], type: 'Postgraduate' },
-      { name: 'PhD Programs', duration: '3-5 Years', fields: ['Engineering', 'Science', 'Management'], type: 'Doctoral' }
-    ],
-    facilities: [
-      {
-        icon: '🏛️',
-        title: 'Academic Buildings',
-        description: 'Modern classrooms, lecture halls, and specialized labs equipped with latest technology'
-      },
-      {
-        icon: '📚',
-        title: 'Central Library',
-        description: 'Extensive collection of books, journals, e-resources, and digital library facilities'
-      },
-      {
-        icon: '🏋️',
-        title: 'Sports Complex',
-        description: 'Multi-purpose sports grounds, gymnasium, swimming pool, and indoor games facilities'
-      },
-      {
-        icon: '💻',
-        title: 'Computer Labs',
-        description: 'High-end computing facilities with latest software and 24/7 internet connectivity'
-      },
-      {
-        icon: '🏥',
-        title: 'Medical Center',
-        description: 'On-campus medical facility with qualified doctors and emergency services'
-      },
-      {
-        icon: '🍽️',
-        title: 'Cafeteria & Dining',
-        description: 'Multiple dining options serving hygienic and nutritious meals for students and staff'
-      },
-      {
-        icon: '🛏️',
-        title: 'Hostel Accommodation',
-        description: 'Comfortable residential facilities with modern amenities and security'
-      },
-      {
-        icon: '🎓',
-        title: 'Career Development Center',
-        description: 'Professional training, placement assistance, and industry connect programs'
-      }
-    ],
-    achievements: [
-      'NAAC A+ Accreditation - Highest Grade for Institutional Quality',
-      'UGC 12B Status - Among Top Private Universities in India',
-      'NIRF Rankings: Overall #150 | Pharmacy #48 | Management #125',
-      'Times Higher Education 2024: All India Rank #44 | Worldwide Rank Band 1001-1200',
-      'QS World Rankings: South Asia #244 | Asia Rank #781-790',
-      'ARIIA Band Excellent Award - Innovation in Learning Excellence',
-      '86% Overall Placement Rate in Past 5 Years',
-      '500+ Global Recruiters from Diverse Domains',
-      'Industry Partnerships: Microsoft, Intel, NEC',
-      'Solar Energy Research Centre I & II',
-      '46,000+ Alumni Settled Across the Globe',
-      '850+ Faculty Members from Global Institutions',
-      'Ranked #1 in UP (Dainik Jagaran 2020)',
-      'Ranked #2 in UP & #7 in India (Times B-School 2021)',
-      'Member of Confederation of Indian Private Universities (CIPU)',
-      'IACBE Specialized Accreditation for Business Education',
-      'NPTEL Active Local Chapter - Among Top 100 Institutions'
-    ],
-    stats: [
-      { number: '15+', label: 'Years of Excellence' },
-      { number: '500+', label: 'Faculty Members' },
-      { number: '15,000+', label: 'Students' },
-      { number: '100+', label: 'Programs Offered' }
-    ]
-  };
-
-  const handleExplorePrograms = () => {
-    navigate('/programs?university_name=GLA University');
-  };
-
   return (
-    <div className="university-info-page">
-      <div className="uni-header">
-        <div className="uni-cover-image" style={{ backgroundImage: `url(${universityData.coverImage})` }}>
-          <h1 className="cover-text">GLA University</h1>
-        </div>
-      </div>
+    <div className="gla-master-page">
 
-      <div className="uni-stats-section">
-        <div className="stats-container">
-          {universityData.stats.map((stat, idx) => (
-            <div key={idx} className="stat-card">
-              <h3>{stat.number}</h3>
-              <p>{stat.label}</p>
+      {/* HERO SECTION - Bright Full Cover (matches CSS exactly) */}
+      <section className="gla-hero-section">
+        <div className="gla-hero-content">
+          <h1>GLA University</h1>
+          <p className="gla-hero-tagline">
+            Mathura | NAAC A+ | NIRF Top 150 | Excellence in Education & Innovation
+          </p>
+          <div className="gla-quick-stats">
+            <StatCard value="86%" label="Placement" />
+            <StatCard value="60 LPA" label="Highest Package" />
+            <StatCard value="26,000+" label="Students" />
+            <StatCard value="850+" label="Faculty" />
+          </div>
+        </div>
+      </section>
+
+      <div className="gla-main-container">
+
+        {/* ABOUT SECTION */}
+        <section className="gla-info-section">
+          <div className="gla-section-header">
+            <h2>About GLA University</h2>
+            <p className="gla-section-subtitle">
+              Established in 2010 | 110-Acre Green Campus | Globally Recognized
+            </p>
+          </div>
+          <div className="gla-about-content">
+            <p>
+              GLA University, located in Mathura, Uttar Pradesh, is one of India's fastest-growing private universities known for 
+              academic excellence, cutting-edge research, and outstanding placement records. With NAAC A+ accreditation and 
+              consistent rankings in NIRF, QS Asia, and Times Higher Education, GLA has established itself as a leader in 
+              technical and management education.
+            </p>
+
+            <div className="gla-vision-mission-duo">
+              <VisionMissionCard icon={FaGlobe} title="Our Vision">
+                To be a globally recognized institution that nurtures innovation, leadership, and societal transformation.
+              </VisionMissionCard>
+              <VisionMissionCard icon={FaTrophy} title="Our Mission">
+                To deliver world-class education with ethical values, industry relevance, and research-driven learning.
+              </VisionMissionCard>
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        </section>
 
-      <div className="about-section">
-        <h2>About {universityData.name}</h2>
-        <p>{universityData.about}</p>
+        {/* WHY CHOOSE GLA */}
+        <section className="gla-info-section">
+          <div className="gla-section-header">
+            <h2>Why Choose GLA University?</h2>
+            <p className="gla-section-subtitle">What Makes Us Different</p>
+          </div>
+          <div className="gla-why-grid">
+            <WhyCard
+              icon={FaAward}
+              title="NAAC A+ Accredited"
+              desc="Highest grade for quality education & infrastructure"
+            />
+            <WhyCard icon={FaStar} title="NIRF Ranked #150" desc="Among India's top universities" />
+            <WhyCard icon={FaLaptop} title="Industry 4.0 Labs" desc="AI, IoT, Robotics, Cloud & Blockchain centers" />
+            <WhyCard icon={FaUsers} title="Global Faculty" desc="850+ professors from IITs, NITs & international universities" />
+            <WhyCard icon={FaTrophy} title="60 LPA Highest Package" desc="Microsoft, Amazon, Deloitte, Goldman Sachs" />
+            <WhyCard icon={FaGlobe} title="International Collaborations" desc="USA, UK, Germany, Canada exchange programs" />
+          </div>
+        </section>
 
-        <h3>Vision</h3>
-        <p>{universityData.vision}</p>
+        {/* FLAGSHIP PROGRAMS */}
+        <section className="gla-info-section">
+          <div className="gla-section-header">
+            <h2>Flagship Academic Programs</h2>
+            <p className="gla-section-subtitle">Industry-Aligned | UGC Approved | Excellent Placement Record</p>
+          </div>
+          <div className="gla-programs-showcase">
+            <ProgramCard
+              name="B.Tech Computer Science"
+              specs="AI & ML | Data Science | Cyber Security | Cloud Computing"
+              fees="₹1.85L – ₹2.3L/year"
+            />
+            <ProgramCard
+              name="Master of Business Administration (MBA)"
+              specs="Finance | Marketing | HR | Business Analytics | Logistics"
+              fees="₹2.1L – ₹2.5L/year"
+            />
+            <ProgramCard
+              name="Bachelor of Pharmacy (B.Pharm)"
+              specs="PCI Approved | 100% Placement | Modern Labs"
+              fees="₹1.6L/year"
+            />
+            <ProgramCard
+              name="B.Tech Mechanical & Automation"
+              specs="Robotics | EV Technology | Smart Manufacturing"
+              fees="₹1.9L/year"
+            />
+            <ProgramCard
+              name="Bachelor of Computer Applications (BCA)"
+              specs="Full Stack | Data Science | Digital Marketing"
+              fees="₹1.2L/year"
+            />
+            <ProgramCard
+              name="B.Sc (Hons.) Agriculture"
+              specs="4-Year Research Program | Modern Farming Techniques"
+              fees="₹1.1L/year"
+            />
+          </div>
+        </section>
 
-        <h3>Mission</h3>
-        <p>{universityData.mission}</p>
+        {/* RANKINGS */}
+        <section className="gla-info-section">
+          <div className="gla-section-header">
+            <h2>Rankings & Accreditations</h2>
+            <p className="gla-section-subtitle">Recognized by Top National & International Bodies</p>
+          </div>
+          <div className="gla-rankings-grid">
+            {[
+              "NAAC A+ Grade",
+              "NIRF Overall Rank #150",
+              "Times Higher Education All India #44",
+              "QS Asia University Rankings #781–790",
+              "ARIIA Band Excellent (Govt. of India)",
+              "UGC 12B Status",
+              "IACBE Accredited Business School",
+              "86% Placement Rate (5-Year Average)",
+              "Member – Confederation of Indian Private Universities"
+            ].map((item, i) => (
+              <RankingItem key={i} text={item} />
+            ))}
+          </div>
+        </section>
 
-        <h3>Key Highlights</h3>
-        <div className="highlights-grid">
-          {universityData.keyHighlights.map((highlight, idx) => (
-            <div key={idx} className="highlight-card">
-              <FaAward className="highlight-icon" />
-              <p>{highlight}</p>
+        {/* FINAL CTA */}
+        <section className="gla-final-contact-section">
+          <h2>Begin Your Journey at GLA University</h2>
+          <p>Join 26,000+ students from across India and abroad</p>
+          <div className="gla-contact-details">
+            <div className="gla-contact-line">
+              <FaPhone /> <strong>Admission Helpline:</strong> +91-90270 68068
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="gla-contact-line">
+              <FaEnvelope /> <strong>Email:</strong> admission@gla.ac.in
+            </div>
+            <div className="gla-contact-line">
+              <FaMapMarkerAlt /> <strong>Campus:</strong> 17km Stone, NH-19, Mathura-Delhi Road, Mathura, UP
+            </div>
+          </div>
+        </section>
 
-      <div className="uni-cta-section">
-        <h2>Ready to join {universityData.name}?</h2>
-        <p>Explore our programs and start your academic journey with us.</p>
-        <button className="cta-btn" onClick={handleExplorePrograms}>
-          View Programs <FaGraduationCap style={{ marginLeft: '8px' }} />
-        </button>
       </div>
 
       <Footer />

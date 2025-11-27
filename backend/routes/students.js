@@ -11,210 +11,297 @@ module.exports = (db) => {
   const uploadsDir = path.join(__dirname, '..', 'Uploads');
   if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
   
-  // Helper to save an uploaded file (express-fileupload)
-  const saveUpload = async (req, fieldName, prefix) => {
-    if (!req.files || !req.files[fieldName]) return null;
+// First, convert the saveUpload function to return a Promise
+const saveUpload = (req, fieldName, prefix) => {
+  return new Promise((resolve, reject) => {
+    if (!req.files || !req.files[fieldName]) {
+      return resolve(null);
+    }
+    
     const file = req.files[fieldName];
     const safeOrig = file.name.replace(/[^a-zA-Z0-9_.-]/g, '_');
     const filename = `${prefix}_${fieldName}_${Date.now()}_${safeOrig}`;
     const dest = path.join(uploadsDir, filename);
-    await file.mv(dest);
-    return filename;
-  };
-  
-  // POST /api/students/enroll
-  router.post('/students/enroll', async (req, res) => {
-    try {
-      const b = req.body || {};
-      
-      // Normalize field names to handle both camelCase and snake_case
-      const normalizedBody = {};
-      for (const key in b) {
-        // Convert snake_case to camelCase for keys in our map
-        const camelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
-        normalizedBody[camelKey] = b[key];
-      }
-      
-      // Use normalized body for all operations
-      const body = normalizedBody;
-      
-      // Minimal validation
-      const required = ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode', 'SscYear', 'SscPercentage', 'SscInstitution'];
-      for (const key of required) {
-        if (!body[key] || String(body[key]).trim() === '') {
-          return res.status(400).json({ msg: `${key} is required` });
-        }
-      }
-      
-      // Set default status to "On Hold" if not provided
-      if (!body.Status || String(body.Status).trim() === '') {
-        body.Status = "On Hold";
-      }
-      
-      // Save files if present
-      const prefix = (body.EmailId || 'student').replace(/[^a-zA-Z0-9_.-]/g, '_');
-      const savedFiles = {};
-      const fileFields = [
-        'Photo', 'AadharCard', 'PanCard',
-        'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
-        'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving',
-      ];
-      for (const f of fileFields) {
-        savedFiles[f] = await saveUpload(req, f, prefix);
-      }
-      
-      // Prepare DB values
-      const username = `${(body.Fname || '').trim()} ${(body.Lname || '').trim()}`.trim() || (body.EmailId || '').trim();
-      const email = (body.EmailId || '').trim();
-      const mobile_number = (body.Phone || '').trim();
-      
-      // Hash password if provided, else generate one
-      const rawPassword = body.Password && String(body.Password) ? String(body.Password) : Math.random().toString(36).slice(2, 10);
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(rawPassword, salt);
-      
-      // Map of body fields to DB columns - updated to match your schema
-      const map = {
-        RollNo: 'roll_no', // Using roll_no instead of customer_id
-        ColgId: 'colg_id',
-        ColgId2: 'colg_id2',
-        Fname: 'fname',
-        Mname: 'mname',
-        Lname: 'lname',
-        Phone: 'phone',
-        Phone2: 'phone2',
-        CountryId: 'country_id',
-        StateId: 'state_id',
-        CityId: 'city_id',
-        Address: 'address',
-        Address2: 'address2',
-        Pincode: 'pincode',
-        Dob: 'dob',
-        Gender: 'gender',
-        Nationality: 'nationality',
-        Religion: 'religion',
-        Cast: 'caste',
-        FatherName: 'father_name',
-        FatherOccupation: 'father_occupation',
-        FatherPhone: 'father_phone',
-        latitude: 'latitude',
-        longitude: 'longitude',
-        SscYear: 'ssc_year',
-        SscPercentage: 'ssc_percentage',
-        SscInstitution: 'ssc_institution',
-        HsscYear: 'hssc_year',
-        HsscPercentage: 'hssc_percentage',
-        HsscInstitution: 'hssc_institution',
-        GradYear: 'grad_year',
-        GradPercentage: 'grad_percentage',
-        GradInstitution: 'grad_institution',
-        PgYear: 'pg_year',
-        PgPercentage: 'pg_percentage',
-        PgInstitution: 'pg_institution',
-        UniversityId: 'university_id',
-        CourseId: 'course_id',
-        CourseId2: 'course_id2',
-        DegreeCourses: 'degree_courses',
-        Period: 'period',
-        CatId: 'cat_id',
-        PartnerId: 'partner_id',
-        Approval: 'approval',
-        CourseFees: 'course_fees',
-        PaidStatus: 'paid_status',
-        GstNo: 'gst_no',
-        ContactPersonName: 'contact_person_name',
-        Designation: 'designation',
-        Status: 'status',
-        ExpertRating: 'expert_rating',
-        Tokens: 'tokens',
-        Options: 'options',
-        CreatedBy: 'created_by',
-        ModifiedBy: 'modified_by',
-        CreatedTime: 'created_time',
-        url: 'url',
-      };
-      
-      // Build insert columns and params
-      const columns = [
-        'username', 'email', 'password', 'mobile_number',
-        ...Object.values(map),
-        'photo', 'aadhar_card', 'pan_card',
-        'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
-        'grad_marksheet', 'grad_leaving', 'pg_marksheet', 'pg_leaving',
-      ];
-      
-      // Helpers to normalize field values before insert
-      const normalizeDate = (v) => {
-        if (v == null) return null;
-        const s = String(v).trim();
-        if (!s) return null; // empty -> NULL
-        // Accept YYYY-MM-DD directly
-        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-        // If ISO with time, keep date part
-        if (s.includes('T')) return s.split('T')[0];
-        // Try to parse other formats
-        const d = new Date(s);
-        if (!isNaN(d)) return d.toISOString().slice(0, 10);
-        return null; // fallback to NULL if unparsable
-      };
-      
-      const normalizeValue = (col, raw) => {
-        if (raw === undefined || raw === null) return null;
-        let s = String(raw).trim();
-        if (s === '') return null; // empty -> NULL
-        if (col === 'dob') return normalizeDate(s);
-        if (col === 'course_fees') {
-          const n = parseFloat(s);
-          return isNaN(n) ? null : n;
-        }
-        return s;
-      };
-      
-      const values = [
-        username,
-        email,
-        hashedPassword,
-        mobile_number,
-        // Map body keys to DB columns with normalization
-        ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
-        savedFiles.Photo || null,
-        savedFiles.AadharCard || null,
-        savedFiles.PanCard || null,
-        savedFiles.SscMarksheet || null,
-        savedFiles.SscLeaving || null,
-        savedFiles.HsscMarksheet || null,
-        savedFiles.HsscLeaving || null,
-        savedFiles.GradMarksheet || null,
-        savedFiles.GradLeaving || null,
-        savedFiles.PgMarksheet || null,
-        savedFiles.PgLeaving || null,
-      ];
-      
-      const placeholders = columns.map(() => '?').join(', ');
-      const sql = `INSERT INTO enroll (${columns.join(', ')}) VALUES (${placeholders})`;
-      
-      db.query(sql, values, (err, result) => {
-        if (err) {
-          console.error('Enroll insert error:', err);
-          return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
-        }
-        
-        // Set initial paid_status to 'pending' if not provided
-        const paidStatus = body.PaidStatus || 'pending';
-        db.query('UPDATE enroll SET paid_status = ? WHERE id = ?', [paidStatus, result.insertId], (updateErr) => {
-          if (updateErr) {
-            console.error('Failed to set initial paid_status:', updateErr);
-            // Continue even if this update fails
-          }
-        });
-        
-        res.status(201).json({ msg: 'Enrollment successful', id: result.insertId });
-      });
-    } catch (e) {
-      console.error('Enroll error:', e);
-      res.status(500).json({ msg: 'Server error' });
-    }
+    
+    file.mv(dest, (err) => {
+      if (err) return reject(err);
+      resolve(filename);
+    });
   });
+};
+
+// Convert the checkEnrollmentEligibility function to return a Promise
+const checkEnrollmentEligibility = (email) => {
+  return new Promise((resolve, reject) => {
+    // Query for ALL enrollments (both completed and not completed)
+    const sql = `
+      SELECT e.id, e.created_at, e.course_completed, 
+             p.duration_value, p.duration_unit
+      FROM enroll e
+      JOIN programs p ON e.course_id = p.id
+      WHERE e.email = ?
+    `;
+    
+    db.query(sql, [email], (err, results) => {
+      if (err) return reject(err);
+      
+      // If no enrollments at all, user is eligible
+      if (results.length === 0) return resolve(true);
+      
+      // Check each enrollment
+      const now = new Date();
+      let hasActiveEnrollment = false;
+      
+      for (const enrollment of results) {
+        const enrollmentDate = new Date(enrollment.created_at);
+        let endDate;
+        
+        // Calculate end date based on duration unit
+        switch (enrollment.duration_unit) {
+          case 'weeks':
+            endDate = new Date(enrollmentDate);
+            endDate.setDate(enrollmentDate.getDate() + (enrollment.duration_value * 7));
+            break;
+          case 'months':
+            endDate = new Date(enrollmentDate);
+            endDate.setMonth(enrollmentDate.getMonth() + enrollment.duration_value);
+            break;
+          case 'years':
+            endDate = new Date(enrollmentDate);
+            endDate.setFullYear(enrollmentDate.getFullYear() + enrollment.duration_value);
+            break;
+          default:
+            endDate = new Date(enrollmentDate);
+            endDate.setMonth(enrollmentDate.getMonth() + 1); // Default to 1 month
+        }
+        
+        // Check if the enrollment is still active based on:
+        // 1. Course is not completed AND duration hasn't passed
+        // OR
+        // 2. Course is completed BUT duration hasn't passed
+        if (now < endDate) {
+          hasActiveEnrollment = true;
+          break;
+        }
+      }
+      
+      // User is eligible only if no active enrollments exist
+      resolve(!hasActiveEnrollment);
+    });
+  });
+};
+
+// Now update the enrollment endpoint to use async/await properly
+router.post('/students/enroll', async (req, res) => {
+  try {
+    const b = req.body || {};
+    
+    // Normalize field names to handle both camelCase and snake_case
+    const normalizedBody = {};
+    for (const key in b) {
+      const camelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
+      normalizedBody[camelKey] = b[key];
+    }
+    
+    const body = normalizedBody;
+    
+    // Get email from request body
+    const email = body.EmailId;
+    
+    // Check if user is eligible to enroll
+    const isEligible = await checkEnrollmentEligibility(email);
+    
+    if (!isEligible) {
+      return res.status(400).json({ 
+        msg: 'You are not eligible to enroll in a new course. Please complete your current course and wait for the duration to end.' 
+      });
+    }
+    
+    // Continue with existing enrollment logic...
+    // Minimal validation
+    const required = ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode', 'SscYear', 'SscPercentage', 'SscInstitution'];
+    for (const key of required) {
+      if (!body[key] || String(body[key]).trim() === '') {
+        return res.status(400).json({ msg: `${key} is required` });
+      }
+    }
+    
+    // Set default status to "On Hold" if not provided
+    if (!body.Status || String(body.Status).trim() === '') {
+      body.Status = "On Hold";
+    }
+    
+    // Save files if present
+    const prefix = (body.EmailId || 'student').replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const savedFiles = {};
+    const fileFields = [
+      'Photo', 'AadharCard', 'PanCard',
+      'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
+      'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving',
+    ];
+    
+    // Process file uploads
+    for (const f of fileFields) {
+      savedFiles[f] = await saveUpload(req, f, prefix);
+    }
+    
+    // Prepare DB values
+    const username = `${(body.Fname || '').trim()} ${(body.Lname || '').trim()}`.trim() || (body.EmailId || '').trim();
+    const mobile_number = (body.Phone || '').trim();
+    
+    // Hash password if provided, else generate one
+    const rawPassword = body.Password && String(body.Password) ? String(body.Password) : Math.random().toString(36).slice(2, 10);
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(rawPassword, salt);
+    
+    // Map of body fields to DB columns
+    const map = {
+      RollNo: 'roll_no',
+      ColgId: 'colg_id',
+      ColgId2: 'colg_id2',
+      Fname: 'fname',
+      Mname: 'mname',
+      Lname: 'lname',
+      Phone: 'phone',
+      Phone2: 'phone2',
+      CountryId: 'country_id',
+      StateId: 'state_id',
+      CityId: 'city_id',
+      Address: 'address',
+      Address2: 'address2',
+      Pincode: 'pincode',
+      Dob: 'dob',
+      Gender: 'gender',
+      Nationality: 'nationality',
+      Religion: 'religion',
+      Cast: 'caste',
+      FatherName: 'father_name',
+      FatherOccupation: 'father_occupation',
+      FatherPhone: 'father_phone',
+      latitude: 'latitude',
+      longitude: 'longitude',
+      SscYear: 'ssc_year',
+      SscPercentage: 'ssc_percentage',
+      SscInstitution: 'ssc_institution',
+      HsscYear: 'hssc_year',
+      HsscPercentage: 'hssc_percentage',
+      HsscInstitution: 'hssc_institution',
+      GradYear: 'grad_year',
+      GradPercentage: 'grad_percentage',
+      GradInstitution: 'grad_institution',
+      PgYear: 'pg_year',
+      PgPercentage: 'pg_percentage',
+      PgInstitution: 'pg_institution',
+      UniversityId: 'university_id',
+      CourseId: 'course_id',
+      CourseId2: 'course_id2',
+      DegreeCourses: 'degree_courses',
+      Period: 'period',
+      CatId: 'cat_id',
+      PartnerId: 'partner_id',
+      Approval: 'approval',
+      CourseFees: 'course_fees',
+      PaidStatus: 'paid_status',
+      GstNo: 'gst_no',
+      ContactPersonName: 'contact_person_name',
+      Designation: 'designation',
+      Status: 'status',
+      ExpertRating: 'expert_rating',
+      Tokens: 'tokens',
+      Options: 'options',
+      CreatedBy: 'created_by',
+      ModifiedBy: 'modified_by',
+      CreatedTime: 'created_time',
+      url: 'url',
+    };
+    
+    // Build insert columns and params
+    const columns = [
+      'username', 'email', 'password', 'mobile_number',
+      ...Object.values(map),
+      'photo', 'aadhar_card', 'pan_card',
+      'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
+      'grad_marksheet', 'grad_leaving', 'pg_marksheet', 'pg_leaving',
+    ];
+    
+    // Normalize field values before insert
+    const normalizeDate = (v) => {
+      if (v == null) return null;
+      const s = String(v).trim();
+      if (!s) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      if (s.includes('T')) return s.split('T')[0];
+      const d = new Date(s);
+      if (!isNaN(d)) return d.toISOString().slice(0, 10);
+      return null;
+    };
+    
+    const normalizeValue = (col, raw) => {
+      if (raw === undefined || raw === null) return null;
+      let s = String(raw).trim();
+      if (s === '') return null;
+      if (col === 'dob') return normalizeDate(s);
+      if (col === 'course_fees') {
+        const n = parseFloat(s);
+        return isNaN(n) ? null : n;
+      }
+      return s;
+    };
+    
+    const values = [
+      username,
+      email,
+      hashedPassword,
+      mobile_number,
+      ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
+      savedFiles.Photo || null,
+      savedFiles.AadharCard || null,
+      savedFiles.PanCard || null,
+      savedFiles.SscMarksheet || null,
+      savedFiles.SscLeaving || null,
+      savedFiles.HsscMarksheet || null,
+      savedFiles.HsscLeaving || null,
+      savedFiles.GradMarksheet || null,
+      savedFiles.GradLeaving || null,
+      savedFiles.PgMarksheet || null,
+      savedFiles.PgLeaving || null,
+    ];
+    
+    const placeholders = columns.map(() => '?').join(', ');
+    const sql = `INSERT INTO enroll (${columns.join(', ')}) VALUES (${placeholders})`;
+    
+    // Wrap db.query in a Promise to use with async/await
+    const insertEnrollment = () => {
+      return new Promise((resolve, reject) => {
+        db.query(sql, values, (err, result) => {
+          if (err) return reject(err);
+          resolve(result);
+        });
+      });
+    };
+    
+    const result = await insertEnrollment();
+    
+    // Set initial paid_status to 'pending' if not provided
+    const paidStatus = body.PaidStatus || 'pending';
+    const updatePaidStatus = () => {
+      return new Promise((resolve, reject) => {
+        db.query('UPDATE enroll SET paid_status = ? WHERE id = ?', [paidStatus, result.insertId], (err) => {
+          if (err) return reject(err);
+          resolve();
+        });
+      });
+    };
+    
+    await updatePaidStatus();
+    
+    res.status(201).json({ msg: 'Enrollment successful', id: result.insertId });
+    
+  } catch (e) {
+    console.error('Enroll error:', e);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
   
   // GET /api/enroll - list all enroll records
   router.get('/enroll', (req, res) => {
