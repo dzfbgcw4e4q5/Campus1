@@ -18,15 +18,19 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "../css/AddProgram.css";
 import { BASE_URL } from "../../config";
 
-// Institutes Manager inside existing AddProgram page (no new page)
-// - List institutes
-// - Create, Edit, Delete
-// - Upload image as base64 -> backend stores as BLOB
+
 
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
-const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
-const toAbsolute = (u) => (!u ? "" : u.startsWith("https") ? u : `${API_ORIGIN}${u}`);
-
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || BASE_URL;
+const toAbsolute = (u) => {
+  if (!u) return "";
+  // If it's already a full URL, return as is
+  if (u.startsWith("http")) return u;
+  // If it's already an absolute path starting with /, prepend the origin
+  if (u.startsWith("/")) return `${API_ORIGIN}${u}`;
+  // Otherwise, prepend the origin and a slash
+  return `${API_ORIGIN}/${u}`;
+};
 const emptyForm = {
   title: "",
   description: "",

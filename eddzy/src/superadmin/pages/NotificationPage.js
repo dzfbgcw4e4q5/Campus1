@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Container,
   Row,
@@ -36,6 +36,9 @@ const NotificationPage = () => {
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [togglingReadStatus, setTogglingReadStatus] = useState(null);
+
+  // Prevent duplicate form submissions (rapid double-clicks)
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     fetchUniversities();
@@ -164,6 +167,42 @@ const NotificationPage = () => {
   }
   };
 
+  // helper: resolve universities input (ids/objects/string) to display names using fetched universities list
+  const resolveUniversityNames = (universitiesRaw) => {
+    try {
+      if (!universitiesRaw) return [];
+      // array case
+      if (Array.isArray(universitiesRaw)) {
+        return universitiesRaw.map(u => {
+          if (!u) return null;
+          if (typeof u === 'object') return u.label || u.name || u.value || String(u);
+          // try lookup by id/value in fetched universities
+          const match = (Array.isArray(universities) ? universities : []).find(item =>
+            String(item.value || item.id || item._id) === String(u) ||
+            String(item.id || item._id) === String(u)
+          );
+          return match ? (match.label || match.name || match.university_name || String(u)) : String(u);
+        }).filter(Boolean);
+      }
+      // string case: try JSON parse then fallback to CSV-style
+      if (typeof universitiesRaw === 'string') {
+        try {
+          const parsed = JSON.parse(universitiesRaw);
+          if (Array.isArray(parsed)) return parsed.map(x => String(x));
+          return [String(parsed)];
+        } catch (e) {
+          const cleaned = universitiesRaw.replace(/[\[\]"]/g, '').split(',').map(s => s.trim()).filter(Boolean);
+          return cleaned;
+        }
+      }
+      // fallback
+      return [String(universitiesRaw)];
+    } catch (err) {
+      console.error('Error resolving university names:', err);
+      return [];
+    }
+  };
+
   // Fetch all notifications (sent + received + partner-to-superadmin)
   const fetchAllNotifications = async () => {
     setLoadingNotifications(true);
@@ -203,19 +242,24 @@ const NotificationPage = () => {
       }
 
       // Transform sent notifications to consistent format
-      const formattedSentNotifications = Array.isArray(sentData) ? sentData.map(notification => ({
-        id: notification.id,
-        type: notification.type || (notification.universities ? 'university' : 'partner'),
-        subject: notification.subject,
-        body: notification.body,
-        status: notification.status,
-        created_at: notification.created_at,
-        universities: notification.universities,
-        recipients: notification.recipients,
-        email: notification.email,
-        sender_name: notification.sender_name,
-        sender_type: notification.sender_type
-      })) : [];
+      const formattedSentNotifications = Array.isArray(sentData) ? sentData.map(notification => {
+        // compute display names for universities when applicable
+        const uniNames = resolveUniversityNames(notification.universities);
+        return {
+          id: notification.id,
+          type: notification.type || (notification.universities ? 'university' : 'partner'),
+          subject: notification.subject,
+          body: notification.body,
+          status: notification.status,
+          created_at: notification.created_at,
+          universities: notification.universities,
+          universities_names: uniNames, // <-- added for display/logging
+          recipients: notification.recipients,
+          email: notification.email,
+          sender_name: notification.sender_name,
+          sender_type: notification.sender_type
+        };
+      }) : [];
 
       // Transform received notifications to consistent format
       const formattedReceivedNotifications = Array.isArray(receivedData) ? receivedData.map(notification => ({
@@ -331,6 +375,12 @@ const NotificationPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // prevent duplicate submission
+    if (submittingRef.current) {
+      console.warn('Submission prevented: request already in progress');
+      return;
+    }
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setSuccess(null);
@@ -366,8 +416,15 @@ const NotificationPage = () => {
           throw new Error("Please select at least one partner");
         }
 
+        // normalize partner selection to array of ids/values
+        const partnerIds = selectedPartners.map(p => {
+          if (!p) return null;
+          if (typeof p === 'object') return p.value ?? p.id ?? p._id ?? null;
+          return p;
+        }).filter(Boolean);
+
         const notificationData = {
-          partners: selectedPartners,
+          partners: partnerIds,
           subject,
           body,
           sender_name: currentUser?.username || 'Superadmin',
@@ -406,6 +463,7 @@ const NotificationPage = () => {
     } catch (err) {
       setError(err.message);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -613,31 +671,17 @@ const NotificationPage = () => {
     
     // For university notifications
     if (isUniversityType) {
+      // Resolve universities for display: prefer precomputed names, then resolve from raw field
       let universitiesList = [];
-      
-      // Parse universities data
-      if (n.universities) {
-        if (Array.isArray(n.universities)) {
-          universitiesList = n.universities;
-        } else if (typeof n.universities === 'string') {
-          try {
-            universitiesList = JSON.parse(n.universities);
-          } catch (e) {
-            console.error("Error parsing universities JSON:", e);
-            // Try to extract from string format
-            if (n.universities.includes('[')) {
-              const cleaned = n.universities.replace(/[\[\]"]/g, '').split(',');
-              universitiesList = cleaned.filter(item => item.trim() !== '');
-            }
-          }
-        }
+      if (Array.isArray(n.universities_names) && n.universities_names.length) {
+        universitiesList = n.universities_names;
+      } else if (n.universities) {
+        // resolveUniversityNames handles arrays, objects and string encodings
+        universitiesList = resolveUniversityNames(n.universities);
       }
-      
-      if (!Array.isArray(universitiesList)) {
-        universitiesList = [];
-      }
+      if (!Array.isArray(universitiesList)) universitiesList = [];
 
-      // Parse recipients for status counts
+      // Parse recipients if provided (detailed status per recipient)
       let recipients = [];
       if (n.recipients) {
         if (Array.isArray(n.recipients)) {
@@ -647,14 +691,29 @@ const NotificationPage = () => {
             recipients = JSON.parse(n.recipients);
           } catch (e) {
             console.error("Error parsing recipients JSON:", e);
+            recipients = [];
           }
         }
       }
-      
-      const sentCount = recipients.filter(r => r && r.status === 'sent').length;
-      const failedCount = recipients.filter(r => r && r.status === 'failed').length;
-      const totalUniversities = universitiesList.length;
 
+      // Compute sent/failed counts:
+      // - If recipients array present use its statuses
+      // - Else fall back to aggregated total_recipients (assume sent) or universitiesList length
+      let sentCount = 0;
+      let failedCount = 0;
+      if (Array.isArray(recipients) && recipients.length > 0) {
+        sentCount = recipients.filter(r => r && r.status === 'sent').length;
+        failedCount = recipients.filter(r => r && r.status === 'failed').length;
+      } else if (typeof n.total_recipients === 'number') {
+        sentCount = n.total_recipients;
+        failedCount = 0;
+      } else {
+        sentCount = universitiesList.length || 0;
+        failedCount = 0;
+      }
+
+      const totalUniversities = universitiesList.length || (n.total_recipients || 0);
+ 
       return (
         <ListGroup.Item key={n.id} className="p-3 mb-3" style={{ borderRadius: "10px", border: "1px solid #e0e0e0" }}>
           <div style={{ borderLeft: "4px solid #1a73e8", paddingLeft: "15px" }}>

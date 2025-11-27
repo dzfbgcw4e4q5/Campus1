@@ -908,7 +908,6 @@ router.post('/send-user-notification', async (req, res) => {
     });
   });
 
-  // POST /notifications/send - send notification to institutes
   router.post('/notifications/send', async (req, res) => {
     const { universities, subject, body, sender_id: bodySenderId, sender_email: bodySenderEmail, sender_name: bodySenderName, sender_type: bodySenderType } = req.body;
 
@@ -924,21 +923,40 @@ router.post('/send-user-notification', async (req, res) => {
       const senderName = bodySenderName || 'Superadmin';
       const senderType = bodySenderType || 'superadmin';
 
-      // 1. Get institute details for selected universities (we treat these as admin recipients)
+      // 1. Get institute details for selected universities
+      // Change: group by email only so we get one row per unique admin email
       const instituteSql = `
-  SELECT DISTINCT email, university_name, MIN(id) as id, university_logo 
-  FROM programs 
-  WHERE university_name IN (?) AND email IS NOT NULL AND email != ''
-  GROUP BY email, university_name, university_logo
-`;
+        SELECT 
+          email,
+          MIN(university_name) AS university_name,
+          MIN(id) AS id,
+          MIN(university_logo) AS university_logo,
+          MIN(colg_id) AS colg_id
+        FROM programs 
+        WHERE university_name IN (?) 
+          AND email IS NOT NULL 
+          AND email != ''
+        GROUP BY email
+      `;
       
-      const institutes = await new Promise((resolve, reject) => {
+      const institutesRaw = await new Promise((resolve, reject) => {
         db.query(instituteSql, [universities], (err, results) => {
           if (err) reject(err);
-          else resolve(results);
+          else resolve(results || []);
         });
       });
       
+      // Defensive dedupe by email (in case DB still returns duplicates)
+      const uniqueByEmail = {};
+      institutesRaw.forEach(row => {
+        const emailKey = (row.email || '').toLowerCase().trim();
+        if (!emailKey) return;
+        if (!uniqueByEmail[emailKey]) {
+          uniqueByEmail[emailKey] = row;
+        }
+      });
+      const institutes = Object.values(uniqueByEmail);
+
       if (institutes.length === 0) {
         return res.status(400).json({ msg: 'No valid email addresses found for the selected universities' });
       }
@@ -1008,7 +1026,6 @@ router.post('/send-user-notification', async (req, res) => {
             // Add logo as attachment with CID if it exists
             if (institute.university_logo) {
               const logoBuffer = Buffer.from(institute.university_logo);
-              console.log(`Logo data length for ${institute.university_name}: ${logoBuffer.length} bytes`);
               mailOptions.attachments.push({
                 filename: 'university_logo.png',
                 content: logoBuffer,
@@ -1074,51 +1091,63 @@ router.post('/send-user-notification', async (req, res) => {
     console.log('Fetching notifications with type:', type);
     
     const fetchUniversityNotifications = new Promise((resolve, reject) => {
-      // Return notifications sent TO admin recipients. Previously 'university' - now 'admin'.
-      // Also previously used 'system' sender_type; per request treat those notifications as sent by 'superadmin'.
-      let sql = `SELECT 
-        id, subject, body, sender_id, sender_email, sender_name, sender_type,
-        recipient_id, recipient_email, recipient_name, recipient_type,
-        status, read_status, error_message, sent_at, created_at
-        FROM notifications WHERE recipient_type = 'admin' AND sender_type = 'superadmin'`;
+      // Aggregate notifications sent TO admin recipients by superadmin.
+      // Group by subject and sender_name and use MIN(...) for scalar fields to satisfy ONLY_FULL_GROUP_BY.
+      // Include MIN(body) so aggregated items carry the Message Body.
+      let sql = `
+        SELECT
+          MIN(id) AS id,
+          subject,
+          MIN(body) AS body,
+          sender_name,
+          MIN(sender_email) AS sender_email,
+          MIN(sender_id) AS sender_id,
+          MIN(sender_type) AS sender_type,
+          MIN(created_at) AS created_at,
+          GROUP_CONCAT(DISTINCT recipient_name SEPARATOR '||') AS universities,
+          GROUP_CONCAT(DISTINCT recipient_email SEPARATOR '||') AS recipient_emails,
+          COUNT(*) AS total_recipients
+        FROM notifications
+        WHERE recipient_type = 'admin' AND sender_type = 'superadmin'
+      `;
       const params = [];
-      
+
       if (type && type !== 'all') {
         if (type === 'university') {
-          // Only fetch university notifications
-          sql += ` AND status = ? AND recipient_type = 'admin'`;
+          sql += ` AND status = ?`;
           params.push('sent');
         } else if (type === 'partner') {
-          // Don't fetch university notifications when filtering for partners
           resolve([]);
           return;
         }
-      } else {
-        // already constrained to recipient_type = 'admin' above
       }
-      
-      sql += ` ORDER BY created_at DESC`;
-      
+
+      sql += ` GROUP BY subject, sender_name ORDER BY created_at DESC`;
+
       db.query(sql, params, (err, results) => {
-        if (err) {
-          reject(err);
-        } else {
-          console.log(`Found ${results.length} university notifications`);
-          // Transform university notifications to common format
-          const transformed = results.map(row => ({
-            id: `uni_${row.id}`, // Prefix to avoid ID conflicts
+        if (err) return reject(err);
+        // Transform aggregated rows to expected client format
+        const transformed = (results || []).map(row => {
+          const uniArr = row.universities ? String(row.universities).split('||').filter(Boolean) : [];
+          const emailsArr = row.recipient_emails ? String(row.recipient_emails).split('||').filter(Boolean) : [];
+          return {
+            id: `uni_${row.id}`,
             subject: row.subject,
-            body: row.body,
+            body: row.body || null,
             type: 'university',
-            email: row.recipient_email,
-            status: row.status,
-            created_at: row.created_at
-          }));
-          resolve(transformed);
-        }
+            email: emailsArr[0] || null,
+            status: 'sent',
+            created_at: row.created_at,
+            universities: uniArr,
+            universities_names: uniArr,
+            total_recipients: row.total_recipients || uniArr.length
+          };
+        });
+        console.log(`Found ${transformed.length} aggregated university notifications`);
+        resolve(transformed);
       });
     });
-
+    
     const fetchPartnerNotifications = new Promise((resolve, reject) => {
       let sql = `SELECT 
         id, subject, body, sender_id, sender_email, sender_name, sender_type,
