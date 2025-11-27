@@ -513,7 +513,7 @@ const UniversityRouter = () => {
     'jain-university': Jain_Info,
     'lpu': LPU_Info,
     'manipal-university': Manipal,
-    'MIT-World-Peace-University': MIT,
+    'mit-world-peace-university': MIT,
     'symbiosis-university': Symbiosis_Info,
     'dpu-dr-dy-patil-vidyapeeth': DPU_Info,
     'lovely-professional-university': LPU_Info,

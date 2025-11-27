@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import Footer from "./Footer";
 import Program from "./Programs";
-import "./Home.css"; // Import your CSS file
+import "./Home.css";
+import { useNavigate } from "react-router-dom";
 
 export const PROGRAMS = [
   "Top Programs",
@@ -43,16 +44,26 @@ const StatsCounter = ({ target }) => {
 };
 
 export default function Home() {
-  const images = ["/image1.png", "/image2.png", "/image3.jpg", "/image4.png"];
+    const navigate = useNavigate();
 
-  const partnerLogos = [
-    "/photo1.jpeg",
-    "/photo2.png",
-    "/photo3.png",
-    "/photo4.jpg",
-    "/photo5.png",
-    "/photo6.png",
-  ];
+    const handlePartnerClick = (slug) => {
+    navigate(`/university-info/${slug}`);
+    };
+
+  const images = ["/image1.png", "/image2.png", "/image3.jpg",];
+
+const partnerLogos = [
+  { src: "/UPES.jpg", slug: "upes" },
+  { src: "/Symbiosis_University.png", slug: "symbiosis-university" },
+  { src: "/Chandigarh_University.jpg", slug: "chandigarh-university" },
+  { src: "/photo4.jpg", slug: "mit-world-peace-university" },
+  { src: "/photo5.png", slug: "dpu-university" },
+  { src: "/photo6.png", slug: "manipal-university" },
+  { src: "/Lovely_Professional_University.jpg", slug: "lovely-professional-university" },
+  { src: "/Jain_University.jpg", slug: "jain-university" },
+  { src: "/GLA.png", slug: "gla-university" },
+  { src: "/Amity_University.jpg", slug: "amity-university" },
+];
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [fade, setFade] = useState(true);
@@ -118,12 +129,14 @@ export default function Home() {
         {/* ✅ Auto Sliding Partner Logos */}
         <div className="partners-slider">
           <div className="partners-track">
-            {partnerLogos.concat(partnerLogos).map((src, i) => (
+            {partnerLogos.concat(partnerLogos).map((partner, i) => (
               <img
                 key={i}
-                src={src}
+                src={partner.src} // <-- CHANGE FROM src TO partner.src
                 alt={`Partner ${i + 1}`}
-                className="partner-logo"
+                className="partner-logo clickable" // <-- ADD "clickable" CLASS
+                onClick={() => handlePartnerClick(partner.slug)} // <-- ADD onClick HANDLER
+                title="Click to view details" // <-- OPTIONAL: Add a tooltip
               />
             ))}
           </div>

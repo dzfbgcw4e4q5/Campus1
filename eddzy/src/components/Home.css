@@ -173,3 +173,14 @@
     height: 40px;
   }
 }
+
+/* Add this to your Home.css file */
+.partner-logo.clickable {
+  cursor: pointer;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.partner-logo.clickable:hover {
+  transform: scale(1.05);
+  opacity: 0.8;
+}
