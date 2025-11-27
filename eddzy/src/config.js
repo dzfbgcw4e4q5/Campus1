@@ -1,1 +1,1 @@
-export const BASE_URL='https://campus1.in'
+export const BASE_URL='http://localhost:5000'
