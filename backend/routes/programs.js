@@ -137,88 +137,113 @@ module.exports = (db) => {
   });
 
   // Update college endpoint
-  router.put('/colleges/:colg_id', (req, res) => {
-    try {
-      const { colg_id } = req.params;
-      const { 
-        university_name, 
-        contact_no, 
-        whatsapp_no, 
-        email, 
-        status 
-      } = req.body;
-      
-      const university_logo = req.files ? req.files.university_logo : null;
-      const keepLogo = req.body.keep_university_logo === 'true';
-      
-      // Validate required fields
-      if (!university_name || !contact_no || !whatsapp_no || !email) {
-        return res.status(400).json({ msg: 'All required fields must be filled' });
+
+router.put('/colleges/:colg_id', (req, res) => {
+  try {
+    const { colg_id } = req.params;
+    const { 
+      university_name, 
+      contact_no, 
+      whatsapp_no, 
+      email, 
+      status 
+    } = req.body;
+    
+    const university_logo = req.files ? req.files.university_logo : null;
+    const keepLogo = req.body.keep_university_logo === 'true';
+    
+    // Validate required fields
+    if (!university_name || !contact_no || !whatsapp_no || !email) {
+      return res.status(400).json({ msg: 'All required fields must be filled' });
+    }
+    
+    // Check if college exists
+    db.query('SELECT id FROM programs WHERE colg_id = ? LIMIT 1', [colg_id], (err, results) => {
+      if (err) {
+        console.error('Error checking college:', err);
+        return res.status(500).json({ msg: 'Server error' });
       }
       
-      // Check if college exists
-      db.query('SELECT id FROM programs WHERE colg_id = ? LIMIT 1', [colg_id], (err, results) => {
+      if (results.length === 0) {
+        return res.status(404).json({ msg: 'College not found' });
+      }
+      
+      // Update all programs for this college
+      let setClauses = [
+        'university_name = ?',
+        'contact_no = ?',
+        'whatsapp_no = ?',
+        'email = ?'
+      ];
+      
+      let params = [
+        university_name,
+        contact_no,
+        whatsapp_no,
+        email
+      ];
+      
+      if (status) {
+        setClauses.push('status = ?');
+        params.push(status);
+      }
+      
+      if (university_logo) {
+        setClauses.push('university_logo = ?');
+        params.push(university_logo.data);
+      } else if (!keepLogo) {
+        setClauses.push('university_logo = NULL');
+      }
+      
+      params.push(colg_id);
+      
+      const query = `
+        UPDATE programs 
+        SET ${setClauses.join(', ')}, updated_at = CURRENT_TIMESTAMP 
+        WHERE colg_id = ?
+      `;
+      
+      db.query(query, params, (err, result) => {
         if (err) {
-          console.error('Error checking college:', err);
+          console.error('Error updating college:', err);
           return res.status(500).json({ msg: 'Server error' });
         }
         
-        if (results.length === 0) {
-          return res.status(404).json({ msg: 'College not found' });
+        // NEW: Update admin table with the same contact information
+        const adminSetParts = [];
+        const adminParams = [];
+        
+        if (contact_no) {
+          adminSetParts.push('phone_no = ?');
+          adminParams.push(contact_no);
+        }
+        if (email) {
+          adminSetParts.push('email = ?');
+          adminParams.push(email.toLowerCase());
         }
         
-        // Update all programs for this college
-        let setClauses = [
-          'university_name = ?',
-          'contact_no = ?',
-          'whatsapp_no = ?',
-          'email = ?'
-        ];
-        
-        let params = [
-          university_name,
-          contact_no,
-          whatsapp_no,
-          email
-        ];
-        
-        if (status) {
-          setClauses.push('status = ?');
-          params.push(status);
-        }
-        
-        if (university_logo) {
-          setClauses.push('university_logo = ?');
-          params.push(university_logo.data);
-        } else if (!keepLogo) {
-          setClauses.push('university_logo = NULL');
-        }
-        
-        params.push(colg_id);
-        
-        const query = `
-          UPDATE programs 
-          SET ${setClauses.join(', ')}, updated_at = CURRENT_TIMESTAMP 
-          WHERE colg_id = ?
-        `;
-        
-        db.query(query, params, (err, result) => {
-          if (err) {
-            console.error('Error updating college:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
+        if (adminSetParts.length > 0) {
+          const updateAdminSql = `UPDATE admin SET ${adminSetParts.join(', ')} WHERE colg_id = ?`;
+          adminParams.push(colg_id);
           
-          res.json({ 
-            msg: 'College updated successfully',
-            updated_count: result.affectedRows
+          db.query(updateAdminSql, adminParams, (err, adminRes) => {
+            if (err) {
+              console.error('Error updating admin records for colg_id:', err);
+            }
           });
+        }
+        
+        res.json({ 
+          msg: 'College updated successfully',
+          updated_count: result.affectedRows
         });
       });
-    } catch (e) {
-      console.error('Unexpected error in PUT /colleges/:colg_id:', e);
-      res.status(500).json({ msg: 'Server error' });
-    }
-  });
+    });
+  } catch (e) {
+    console.error('Unexpected error in PUT /colleges/:colg_id:', e);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
 
   // Update the programs endpoint
   router.get('/debug/referral/:referral_id', (req, res) => {

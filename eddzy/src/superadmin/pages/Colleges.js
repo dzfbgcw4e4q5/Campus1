@@ -60,12 +60,9 @@ const College = ({ setCollegesListForParent }) => {
       return [];
     }
   };
-
-  // Add state variables for courses and specializations
   const [allCourses, setAllCourses] = useState([]);
   const [allSpecializations, setAllSpecializations] = useState([]);
 
-  // Update useEffect to fetch courses and specializations
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
     if (!isAuthenticated) {
@@ -87,8 +84,6 @@ const College = ({ setCollegesListForParent }) => {
   // Modal states
   const [showCollegeModal, setShowCollegeModal] = useState(false);
   const [showProgramModal, setShowProgramModal] = useState(false);
-  
-  // Tab and filter states
   const [activeTab, setActiveTab] = useState("colleges");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUniversity, setSelectedUniversity] = useState(null);
@@ -98,7 +93,6 @@ const College = ({ setCollegesListForParent }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   
-  // Form states
   const [collegeFormData, setCollegeFormData] = useState({
     university_name: "",
     colg_id: "",
@@ -143,12 +137,10 @@ const College = ({ setCollegesListForParent }) => {
   // Editing states
   const [isEditingCollege, setIsEditingCollege] = useState(false);
   const [isEditingProgram, setIsEditingProgram] = useState(false);
-  
-  // Error states
+
   const [collegeErrors, setCollegeErrors] = useState({});
   const [programErrors, setProgramErrors] = useState({});
-  
-  // Submitting states
+
   const [submittingCollege, setSubmittingCollege] = useState(false);
   const [submittingProgram, setSubmittingProgram] = useState(false);
   
@@ -201,44 +193,43 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   const handleProgramChange = (e) => {
-  const { name, value, files } = e.target;
+    const { name, value, files } = e.target;
 
-  // If file input
-  if (files) {
-    setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
-    return;
-  }
-
-  // Alphabet-only validation for customLanguage
-  if (name === "customLanguage") {
-    const onlyLetters = /^[A-Za-z\s]*$/;
-    if (!onlyLetters.test(value)) {
-      return; // stop invalid keystroke
+    // If file input
+    if (files) {
+      setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
+      return;
     }
-  }
 
-  setProgramFormData((prev) => ({ ...prev, [name]: value }));
-
-  // Auto populate course_name based on course selection
-  if (name === "course") {
-    const selectedCourseObj = allCourses.find(
-      (course) => course.course === value
-    );
-
-    if (selectedCourseObj) {
-      setProgramFormData((prev) => ({
-        ...prev,
-        course: value,
-        course_name: selectedCourseObj.course_name,
-      }));
+    // Alphabet-only validation for customLanguage
+    if (name === "customLanguage") {
+      const onlyLetters = /^[A-Za-z\s]*$/;
+      if (!onlyLetters.test(value)) {
+        return; // stop invalid keystroke
+      }
     }
-  }
 
-  if (programErrors[name]) {
-    setProgramErrors((prev) => ({ ...prev, [name]: "" }));
-  }
-};
+    setProgramFormData((prev) => ({ ...prev, [name]: value }));
 
+    // Auto populate course_name based on course selection
+    if (name === "course") {
+      const selectedCourseObj = allCourses.find(
+        (course) => course.course === value
+      );
+
+      if (selectedCourseObj) {
+        setProgramFormData((prev) => ({
+          ...prev,
+          course: value,
+          course_name: selectedCourseObj.course_name,
+        }));
+      }
+    }
+
+    if (programErrors[name]) {
+      setProgramErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
 
   const handleProgramCollegeSelect = (e) => {
     const colgId = e.target.value;
@@ -291,6 +282,48 @@ const College = ({ setCollegesListForParent }) => {
         newErrors.colg_id = 'College ID already exists';
       }
     }
+    
+    // Check for duplicate contact_no, whatsapp_no, and email when editing
+    if (isEditingCollege) {
+      const currentColgId = collegeFormData.colg_id;
+      
+      // Check for duplicate contact_no
+      if (collegeFormData.contact_no) {
+        const duplicateContact = programs.find(
+          (program) => 
+            program.colg_id !== currentColgId && 
+            program.contact_no === collegeFormData.contact_no
+        );
+        if (duplicateContact) {
+          newErrors.contact_no = 'This contact number is already used by another college';
+        }
+      }
+      
+      // Check for duplicate whatsapp_no
+      if (collegeFormData.whatsapp_no) {
+        const duplicateWhatsapp = programs.find(
+          (program) => 
+            program.colg_id !== currentColgId && 
+            program.whatsapp_no === collegeFormData.whatsapp_no
+        );
+        if (duplicateWhatsapp) {
+          newErrors.whatsapp_no = 'This WhatsApp number is already used by another college';
+        }
+      }
+      
+      // Check for duplicate email
+      if (collegeFormData.email) {
+        const duplicateEmail = programs.find(
+          (program) => 
+            program.colg_id !== currentColgId && 
+            program.email === collegeFormData.email
+        );
+        if (duplicateEmail) {
+          newErrors.email = 'This email is already used by another college';
+        }
+      }
+    }
+    
     setCollegeErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -349,7 +382,6 @@ const College = ({ setCollegesListForParent }) => {
         }
       });
 
-      // Original endpoint URLs (unchanged)
       const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
       const method = isEditingCollege ? "PUT" : "POST";
 
@@ -364,7 +396,7 @@ const College = ({ setCollegesListForParent }) => {
       if (response.ok) {
         alert(`${isEditingCollege ? "Updated" : "Added"} college successfully!`);
         resetCollege();
-        fetchPrograms();
+        fetchPrograms(); // This will refresh the data
       } else {
         const err = await response.json().catch(() => ({ msg: 'Failed' }));
         alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
