@@ -692,7 +692,42 @@ export default function ManageJobs() {
                       </div>
                       <div className="col-md-6">
                         <label className="form-label">Experience</label>
-                        <input name="experience" value={form.experience} onChange={onChange} className="form-control" placeholder="e.g., 1-3 years" />
+                          <input
+                          name="experience"
+                          value={form.experience}
+                          placeholder="e.g., 1-3 or 1.5-2.5"
+                          onChange={(e) => {
+                            let v = e.target.value;
+
+                            // Allow ONLY digits, dot, dash, letters, spaces
+                            v = v.replace(/[^0-9a-zA-Z.\-\s]/g, "");
+
+                            // Block negative values
+                            if (v.startsWith("-")) return;
+
+                            // ❌ Block large continuous numbers like 111111, 999999
+                            if (/^\d{3,}$/.test(v)) return;
+
+                            // ❌ Block long second part after hyphen (22..., 3333...)
+                            if (/^\d{1,2}-\d{3,}$/.test(v)) return;
+
+                            // ❌ Block multiple hyphens
+                            if ((v.match(/-/g) || []).length > 1) return;
+
+                            // ❌ Block more than 2 digits before hyphen
+                            if (/^\d{3,}-/.test(v)) return;
+
+                            // ❌ Allow only ONE dot per number part (1.5 or 1.2.3 is optional)
+                            const parts = v.split("-");
+                            for (let p of parts) {
+                              if ((p.match(/\./g) || []).length > 2) return; // allow max 2 dots per part
+                              if (/^\d{3,}$/.test(p)) return; // block 111, 222
+                            }
+
+                            setForm((prev) => ({ ...prev, experience: v }));
+                          }}
+                          className="form-control"
+                        />
                       </div>
 
                       <div className="col-md-6">

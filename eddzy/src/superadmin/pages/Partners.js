@@ -192,6 +192,10 @@ const Partners = () => {
     
     if (!editingPartner.name || editingPartner.name.trim() === '') {
       errors.name = 'Name is required';
+    } else if (!/^[A-Za-z\s]+$/.test(editingPartner.name.trim())) {
+      errors.name = 'Name should contain only letters and spaces';
+    } else if (editingPartner.name.trim().length < 3) {
+      errors.name = 'Name must be at least 3 characters long';
     }
     
     if (!editingPartner.email || editingPartner.email.trim() === '') {
@@ -233,6 +237,22 @@ const Partners = () => {
     if (referralIdError) {
       errors.referral_id = referralIdError;
     }
+
+      if (editingPartner.newPassword) {
+          const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+
+          if (!passwordRegex.test(editingPartner.newPassword)) {
+            errors.newPassword = 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.';
+          }
+          
+          if (!editingPartner.confirmPassword) {
+            errors.confirmPassword = 'Please confirm your password';
+          } else if (editingPartner.newPassword !== editingPartner.confirmPassword) {
+            errors.confirmPassword = 'Passwords do not match';
+          }
+        } else if (editingPartner.confirmPassword) {
+          errors.newPassword = 'Please enter a new password';
+        }
     
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -530,47 +550,47 @@ const Partners = () => {
     }
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setEditingPartner({
-      ...editingPartner,
-      [name]: value
+const handleInputChange = (e) => {
+  const { name, value } = e.target;
+  setEditingPartner({
+    ...editingPartner,
+    [name]: value
+  });
+  
+  // Clear error for this field when user starts typing
+  if (formErrors[name]) {
+    setFormErrors({
+      ...formErrors,
+      [name]: null
     });
-    
-    // Clear error for this field when user starts typing
-    if (formErrors[name]) {
-      setFormErrors({
-        ...formErrors,
-        [name]: null
-      });
+  }
+  
+  // Clear duplicate error for this field when user starts typing
+  if (duplicateErrors[name]) {
+    setDuplicateErrors(prev => {
+      const newErrors = { ...prev };
+      delete newErrors[name];
+      return newErrors;
+    });
+  }
+  
+  // Clear referral ID error when user starts typing
+  if (name === 'referral_id' && referralIdError) {
+    setReferralIdError('');
+  }
+  
+  // Check for duplicates after user stops typing (debounced)
+  const timeoutId = setTimeout(() => {
+    if (['email', 'phone', 'aadhaar', 'gst', 'pan', 'account_number'].includes(name)) {
+      checkFieldDuplicate(name, value);
+    } else if (name === 'referral_id') {
+      checkReferralIdUnique(value);
     }
-    
-    // Clear duplicate error for this field when user starts typing
-    if (duplicateErrors[name]) {
-      setDuplicateErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
-    }
-    
-    // Clear referral ID error when user starts typing
-    if (name === 'referral_id' && referralIdError) {
-      setReferralIdError('');
-    }
-    
-    // Check for duplicates after user stops typing (debounced)
-    const timeoutId = setTimeout(() => {
-      if (['email', 'phone', 'aadhaar', 'gst', 'pan', 'account_number'].includes(name)) {
-        checkFieldDuplicate(name, value);
-      } else if (name === 'referral_id') {
-        checkReferralIdUnique(value);
-      }
-    }, 500);
-    
-    // Clear previous timeout
-    return () => clearTimeout(timeoutId);
-  };
+  }, 500);
+  
+  // Clear previous timeout
+  return () => clearTimeout(timeoutId);
+};
 
   const updatePartner = async (e) => {
     e.preventDefault();
@@ -1630,6 +1650,7 @@ const Partners = () => {
                         onChange={handleInputChange}
                         required
                         isInvalid={!!formErrors.name}
+                        readOnly
                       />
                       <Form.Control.Feedback type="invalid">
                         {formErrors.name}
@@ -1645,7 +1666,6 @@ const Partners = () => {
                         value={editingPartner.email || ''}
                         onChange={handleInputChange}
                         required
-                        readonly
                         isInvalid={!!formErrors.email || !!duplicateErrors.email}
                       />
                       <Form.Control.Feedback type="invalid">
@@ -1688,6 +1708,7 @@ const Partners = () => {
                         onChange={handleInputChange}
                         required
                         isInvalid={!!formErrors.referral_id || !!duplicateErrors.referralId || !!referralIdError}
+                        // Remove the readonly attribute to allow editing
                       />
                       <Form.Control.Feedback type="invalid">
                         {formErrors.referral_id || duplicateErrors.referralId || referralIdError}
@@ -1700,7 +1721,7 @@ const Partners = () => {
                 </Row>
                 
                 <Row className="mb-3">
-                  <Col md={12}>
+                  <Col md={6}>
                     <Form.Group className="mb-3">
                       <Form.Label>Address</Form.Label>
                       <Form.Control
@@ -1711,9 +1732,7 @@ const Partners = () => {
                       />
                     </Form.Group>
                   </Col>
-                </Row>
-                
-                <Row className="mb-3">
+
                   <Col md={6}>
                     <Form.Group className="mb-3">
                       <Form.Label>Status</Form.Label>
@@ -1726,6 +1745,45 @@ const Partners = () => {
                         <option value="Hold">Hold</option>
                         <option value="Blocked">Blocked</option>
                       </Form.Select>
+                    </Form.Group>
+                  </Col>
+                </Row>
+                
+                <Row className="mb-3">
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>New Password</Form.Label>
+                      <Form.Control
+                        type="password"
+                        name="newPassword"
+                        value={editingPartner.newPassword || ''}
+                        onChange={handleInputChange}
+                        isInvalid={!!formErrors.newPassword}
+                        placeholder="Leave blank to keep current password"
+                      />
+                      <Form.Text className="text-muted">
+                        Must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.
+                      </Form.Text>
+                      <Form.Control.Feedback type="invalid">
+                        {formErrors.newPassword}
+                      </Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Confirm Password</Form.Label>
+                      <Form.Control
+                        type="password"
+                        name="confirmPassword"
+                        value={editingPartner.confirmPassword || ''}
+                        onChange={handleInputChange}
+                        isInvalid={!!formErrors.confirmPassword}
+                        placeholder="Confirm new password"
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {formErrors.confirmPassword}
+                      </Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                 </Row>

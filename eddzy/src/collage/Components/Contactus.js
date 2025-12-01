@@ -20,15 +20,15 @@ function Contactus() {
         return () => document.head.removeChild(link);
     }, []);
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setForm(prev => ({ ...prev, [name]: value }));
-    };
+    // const handleChange = (e) => {
+    //     const { name, value } = e.target;
+    //     setForm(prev => ({ ...prev, [name]: value }));
+    // };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        setSubmitted(true);
-    };
+    // const handleSubmit = (e) => {
+    //     e.preventDefault();
+    //     setSubmitted(true);
+    // };
 
     return (
         <div className="dashboard-root">
@@ -55,7 +55,7 @@ function Contactus() {
                     <h3>Hour of operation </h3>
                     <p>Monday – Sunday : 24 Hours</p>
                     </div>
-                    <div className="calendar-section">
+                    {/* <div className="calendar-section">
                         <h2>Send Us a Message</h2>
                         {submitted ? (
                             <div className="contact-success">
@@ -92,7 +92,7 @@ function Contactus() {
                                 </button>
                             </form>
                         )}
-                    </div>
+                    </div> */}
                 </section>
             </main>
         </div>

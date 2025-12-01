@@ -1,371 +1,411 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
+// LPU_Info.js - Ultimate Enhanced Version with All LPU Data & Premium UI/UX
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import './LPU_Info.css';
 
 export default function LPUInfo() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeSection, setActiveSection] = useState('programs');
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [location.search]);
+  const tabSections = [
+    { key: 'programs', label: 'Diverse Programs at LPU' },
+    { key: 'campus', label: 'World-Class Facilities' },
+    { key: 'placements', label: 'Outstanding Placements' },
+  ];
 
-  const universityData = {
-    name: 'Lovely Professional University',
-    shortName: 'LPU',
-    established: '2005',
-    ranking: '#62 in India (NIRF 2024)',
-    location: 'Jalandhar, Punjab, India',
-    website: 'www.lpu.in',
-    phone: '+91-1824-404404',
-    email: 'admissions@lpu.co.in',
-    logo: 'https://institute.careerguide.com/wp-content/uploads/2023/09/lovely-1024x359.png',
-    
-    about: 'Lovely Professional University (LPU) is a private university established in 2005. It is one of the largest universities in India, known for its excellence in education, research, and innovation across various disciplines. LPU offers a wide range of undergraduate, postgraduate, and doctoral programs.',
-    vision: 'To be a premier academic institution committed to providing quality education and fostering innovation, research, and entrepreneurship for the holistic development of students.',
-    mission: 'To provide a transformative learning experience that empowers students with knowledge, skills, and values to become global leaders and contribute positively to society.',
-    keyHighlights: [
-      '18+ Years of Academic Excellence',
-      'NAAC Accreditation with A++ Grade',
-      'UGC Recognized',
-      '3000+ Faculty Members',
-      '250,000+ Students',
-      'International Collaborations',
-      'State-of-the-art Infrastructure',
-      'Strong Industry Partnerships'
-    ],
-    programs: [
-      { name: 'Bachelor of Technology (B.Tech)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil', 'Biotechnology', 'Information Technology'] },
-      { name: 'Master of Technology (M.Tech)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Biotechnology'] },
-      { name: 'Bachelor of Business Administration (BBA)', duration: '3 Years', fields: ['General', 'Finance', 'HR', 'Marketing', 'International Business'] },
-      { name: 'Master of Business Administration (MBA)', duration: '2 Years', fields: ['General', 'Finance', 'IT', 'HR', 'Marketing'] },
-      { name: 'Bachelor of Science (B.Sc)', duration: '3 Years', fields: ['Physics', 'Chemistry', 'Biology', 'Computer Science', 'Mathematics', 'Agriculture'] },
-      { name: 'Master of Science (M.Sc)', duration: '2 Years', fields: ['Physics', 'Chemistry', 'Mathematics', 'Biotechnology', 'Agriculture'] },
-      { name: 'Bachelor of Arts (B.A.)', duration: '3 Years', fields: ['Economics', 'History', 'Psychology', 'English', 'Political Science'] },
-      { name: 'Bachelor of Laws (LLB)', duration: '3/5 Years', fields: ['General', 'Corporate Law'] },
-      { name: 'Bachelor of Computer Applications (BCA)', duration: '3 Years', fields: ['General'] },
-      { name: 'Master of Computer Applications (MCA)', duration: '2 Years', fields: ['General'] }
-    ],
-    facilities: [
-      {
-        icon: '📚',
-        title: 'Library',
-        description: 'Central library with 500,000+ books, e-resources, and digital databases'
-      },
-      {
-        icon: '🔬',
-        title: 'Research Labs',
-        description: 'Well-equipped laboratories with modern instruments and technologies'
-      },
-      {
-        icon: '💻',
-        title: 'Computer Labs',
-        description: 'Advanced computing facilities with latest software and hardware'
-      },
-      {
-        icon: '🏋️',
-        title: 'Sports Complex',
-        description: 'Indoor and outdoor sports facilities including gym and swimming pool'
-      },
-      {
-        icon: '🏥',
-        title: 'Health Center',
-        description: '24/7 medical facilities with qualified doctors and staff'
-      },
-      {
-        icon: '🍽️',
-        title: 'Cafeteria',
-        description: 'Multi-cuisine cafeteria serving hygienic and nutritious food'
-      },
-      {
-        icon: '🛏️',
-        title: 'Hostel',
-        description: 'Comfortable hostel facilities with modern amenities'
-      },
-      {
-        icon: '🎓',
-        title: 'Career Center',
-        description: 'Professional career guidance and placement assistance'
-      }
-    ],
-    achievements: [
-      'NAAC A++ Accreditation',
-      'Appeared in NIRF Rankings (Top 100)',
-      '90%+ Placement Rate',
-      'Industry Partnerships with Fortune 500 Companies',
-      'International Student Exchange Programs',
-      'Research Publications in National & International Journals',
-      'Largest Private University in India',
-      'Microsoft Innovation Center'
-    ],
-    stats: [
-      { number: '18+', label: 'Years of Excellence' },
-      { number: '3000+', label: 'Faculty Members' },
-      { number: '250,000+', label: 'Students' },
-      { number: '200+', label: 'Programs' }
-    ]
-  };
-
-  const handleExplorePrograms = () => {
+  const handleExploreNow = () => {
     navigate('/programs?university_name=Lovely Professional University');
   };
 
   return (
     <div className="lpu-container">
-      {/* Hero Section - Full Width */}
-      <section className="lpu-hero-section">
-        <div className="lpu-hero-content">
-          <div className="lpu-hero-text">
-            <h1 className="lpu-main-title">Lovely Professional University</h1>
-            <p className="lpu-hero-description">
-              {universityData.about}
-            </p>
-            <div className="lpu-hero-stats">
-              <div className="hero-stat">
-                <span className="stat-number">250K+</span>
-                <span className="stat-label">Students</span>
-              </div>
-              <div className="hero-stat">
-                <span className="stat-number">200+</span>
-                <span className="stat-label">Programs</span>
-              </div>
-              <div className="hero-stat">
-                <span className="stat-number">90%</span>
-                <span className="stat-label">Placement</span>
-              </div>
-            </div>
-          </div>
-        </div>
+
+
+
+      {/* Enhanced Hero Section */}
+      <section className="lpu-hero-section" id="home">
+        <div className="lpu-hero-overlay"></div>
       </section>
 
-      {/* University Info Container */}
-      <div className="lpu-university-info-container">
-        <div className="university-info-card">
-          <div className="university-info-icon">📍</div>
-          <h4>Location</h4>
-          <p>Jalandhar, Punjab, India</p>
-        </div>
-        <div className="university-info-card">
-          <div className="university-info-icon">📅</div>
-          <h4>Establishment</h4>
-          <p>2005</p>
-        </div>
-        <div className="university-info-card">
-          <div className="university-info-icon">🏆</div>
-          <h4>Accreditation</h4>
-          <p>NAAC A++ Accreditation</p>
-        </div>
-        <div className="university-info-card">
-          <div className="university-info-icon">👨‍🏫</div>
-          <h4>Faculty</h4>
-          <p>3000+ Expert Faculty Members</p>
+      {/* Enhanced Quick Info Bar */}
+      <div className="lpu-quick-info-bar">
+        <div className="quick-info-grid">
+          <div className="quick-info-item">
+            <h3>NAAC A++ Accredited</h3>
+            <p>Highest grade by National Assessment and Accreditation Council for excellence in education quality</p>
+          </div>
+          <div className="quick-info-item">
+            <h3>NIRF #38 (2024)</h3>
+            <p>Ranked among top universities in India by Ministry of Education</p>
+          </div>
+          <div className="quick-info-item">
+            <h3>QS Asia Top 200</h3>
+            <p>Recognized for academic reputation, employer reputation, and internationalization</p>
+          </div>
+          <div className="quick-info-item">
+            <h3>36+ Countries</h3>
+            <p>Global student diversity with international collaborations in 50+ universities</p>
+          </div>
         </div>
       </div>
 
-      {/* Programs Showcase */}
-      <section className="lpu-programs-showcase">
-        <h2>Academic Excellence</h2>
-        <div className="programs-showcase-grid">
-          <div className="program-showcase-card">
-            <div className="program-icon">⚙️</div>
-            <h3>Engineering</h3>
-            <p>Cutting-edge engineering programs with industry partnerships</p>
-            <div className="program-tags">
-              <span>Computer Science</span>
-              <span>Mechanical</span>
-              <span>Electrical</span>
-            </div>
+      {/* Why Choose LPU - Enhanced with Icons */}
+      <section id="why-lpu">
+        <h2 className="section-title">Why Choose LPU?</h2>
+        <div className="grid-4">
+          <div className="info-card">
+            <span className="card-icon">🎓</span>
+            <h3>World-Class Academics</h3>
+            <p>LPU offers UGC-approved programs with industry-aligned curriculum, credit transfer options, and dual degrees from international partners like Harvard, Stanford, and University of Birmingham.</p>
           </div>
-          <div className="program-showcase-card">
-            <div className="program-icon">💼</div>
-            <h3>Management</h3>
-            <p>Comprehensive business education with global perspectives</p>
-            <div className="program-tags">
-              <span>MBA</span>
-              <span>BBA</span>
-              <span>Finance</span>
-            </div>
-          </div>
-          <div className="program-showcase-card">
-            <div className="program-icon">🎨</div>
-            <h3>Design & Arts</h3>
-            <p>Creative programs fostering innovation and artistic expression</p>
-            <div className="program-tags">
-              <span>Fashion Design</span>
-              <span>Interior Design</span>
-              <span>Fine Arts</span>
-            </div>
-          </div>
-          <div className="program-showcase-card">
-            <div className="program-icon">⚖️</div>
-            <h3>Law</h3>
-            <p>Legal education with focus on justice and ethics</p>
-            <div className="program-tags">
-              <span>BA LLB</span>
-              <span>LLM</span>
-              <span>Corporate Law</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Campus Life Section */}
-      <section className="lpu-campus-life">
-        <h2>Campus Life at LPU</h2>
-        <div className="campus-life-showcase">
-          <div className="campus-life-card">
-            <div className="campus-life-icon">🎭</div>
-            <h3>Cultural Events</h3>
-            <p>Vibrant festivals and celebrations bringing diverse cultures together</p>
-          </div>
-          <div className="campus-life-card">
-            <div className="campus-life-icon">⚽</div>
-            <h3>Sports & Fitness</h3>
-            <p>Olympic facilities and fitness centers for holistic development</p>
-          </div>
-          <div className="campus-life-card">
-            <div className="campus-life-icon">🎨</div>
-            <h3>Arts & Creativity</h3>
-            <p>Theater, music, and creative workshops for artistic growth</p>
-          </div>
-          <div className="campus-life-card">
-            <div className="campus-life-icon">🌍</div>
+          <div className="info-card">
+            <span className="card-icon">🌍</span>
             <h3>Global Exposure</h3>
-            <p>International partnerships and exchange programs</p>
+            <p>Collaborations with 200+ universities worldwide, semester abroad programs, and cultural exchanges fostering international mindset and career readiness.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">💼</span>
+            <h3>Exceptional Placements</h3>
+            <p>96% placement rate with highest package ₹3 Cr by Microsoft, average ₹7.4 LPA, and recruiters like Cognizant, Capgemini, Amazon, Google, and Deloitte.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">🏛️</span>
+            <h3>State-of-the-Art Campus</h3>
+            <p>600-acre green campus with smart classrooms, 100+ labs, Olympic sports complex, central library with 3 lakh+ books, and Wi-Fi enabled hostels for 15,000+ students.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">🔬</span>
+            <h3>Research & Innovation</h3>
+            <p>50+ research centers, 1,000+ patents filed, incubation hub supporting 500+ startups, and funded projects worth ₹100+ Cr in AI, biotech, and renewable energy.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">🎯</span>
+            <h3>Scholarships & Support</h3>
+            <p>₹500 Cr+ in scholarships based on LPUNEST scores, sports, cultural achievements; plus financial aid, counseling, and career guidance for all students.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">🏅</span>
+            <h3>Awards & Recognitions</h3>
+            <p>QS Stars 5-star rating for teaching, employability, and facilities; Diamond rating by QS I-GAUGE; and multiple national awards for innovation and sustainability.</p>
+          </div>
+          <div className="info-card">
+            <span className="card-icon">📚</span>
+            <h3>Holistic Development</h3>
+            <p>400+ clubs, annual fests like Youthopia (1 lakh+ attendees), sports leagues, and skill workshops ensuring well-rounded personality growth.</p>
           </div>
         </div>
       </section>
 
-      {/* Facilities & Innovation */}
-      <section className="lpu-facilities-innovation">
-        <div className="facilities-section">
-          <h2>World-Class Facilities</h2>
-          <div className="facilities-grid">
-            <div className="facility-item">
-              <span className="facility-icon">🏛️</span>
-              <span>Modern Academic Buildings</span>
-            </div>
-            <div className="facility-item">
-              <span className="facility-icon">🔬</span>
-              <span>Advanced Laboratories</span>
-            </div>
-            <div className="facility-item">
-              <span className="facility-icon">📚</span>
-              <span>Digital Libraries</span>
-            </div>
-            <div className="facility-item">
-              <span className="facility-icon">🏊</span>
-              <span>Sports Complex</span>
-            </div>
-            <div className="facility-item">
-              <span className="facility-icon">🏥</span>
-              <span>Medical Center</span>
-            </div>
-            <div className="facility-item">
-              <span className="facility-icon">🏠</span>
-              <span>Student Hostels</span>
-            </div>
-          </div>
+      <div className="lpu-tab-wrapper">
+        <div className="lpu-section-tabs">
+          {tabSections.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              className={`lpu-tab-button ${activeSection === key ? 'active' : ''}`}
+              onClick={() => setActiveSection(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        <div className="lpu-tab-panels">
+          {activeSection === 'programs' && (
+            <section id="programs">
+              <h2 className="section-title">Diverse Programs at LPU</h2>
+              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '60px' }}>
+                Explore our comprehensive range of undergraduate and postgraduate programs
+              </p>
+              <div className="programs-grid">
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Bachelor of Business Administration</h3>
+                  <p className="program-subtitle">Bachelor of Business Administration</p>
+                  <div className="program-details">
+                    <p>📄 3 years</p>
+                    <p>👤 weekdays</p>
+                    <p>💻 offline</p>
+                    <p className="program-price">₹ 160000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Bachelor of Computer Applications</h3>
+                  <p className="program-subtitle">Bachelor of Computer Applications</p>
+                  <div className="program-details">
+                    <p>📄 3 years</p>
+                    <p>👤 weekdays</p>
+                    <p>💻 offline</p>
+                    <p className="program-price">₹ 140000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Bachelor of Commerce</h3>
+                  <p className="program-subtitle">Bachelor of Commerce</p>
+                  <div className="program-details">
+                    <p>📄 3 years</p>
+                    <p>👤 weekdays</p>
+                    <p>💻 offline</p>
+                    <p className="program-price">₹ 120000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Bachelor of Arts</h3>
+                  <p className="program-subtitle">Bachelor of Arts</p>
+                  <div className="program-details">
+                    <p>📄 3 years</p>
+                    <p>👤 weekdays</p>
+                    <p>💻 offline</p>
+                    <p className="program-price">₹ 100000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Bachelor of Science</h3>
+                  <p className="program-subtitle">Bachelor of Science</p>
+                  <div className="program-details">
+                    <p>📄 3 years</p>
+                    <p>👤 weekdays</p>
+                    <p>💻 offline</p>
+                    <p className="program-price">₹ 130000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Master of Business Administration</h3>
+                  <p className="program-subtitle">Master of Business Administration</p>
+                  <div className="program-details">
+                    <p>📄 2 years</p>
+                    <p>👤 both</p>
+                    <p>💻 hybrid</p>
+                    <p className="program-price">₹ 360000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Master of Computer Applications</h3>
+                  <p className="program-subtitle">Master of Computer Applications</p>
+                  <div className="program-details">
+                    <p>📄 2 years</p>
+                    <p>👤 both</p>
+                    <p>💻 hybrid</p>
+                    <p className="program-price">₹ 300000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Master of Commerce</h3>
+                  <p className="program-subtitle">Master of Commerce</p>
+                  <div className="program-details">
+                    <p>📄 2 years</p>
+                    <p>👤 both</p>
+                    <p>💻 hybrid</p>
+                    <p className="program-price">₹ 260000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Master of Arts</h3>
+                  <p className="program-subtitle">Master of Arts</p>
+                  <div className="program-details">
+                    <p>📄 2 years</p>
+                    <p>👤 both</p>
+                    <p>💻 hybrid</p>
+                    <p className="program-price">₹ 200000.00/per_year</p>
+                  </div>
+                </div>
+                
+                <div className="program-card">
+                  <div className="program-header">
+                    <span className="university-code">LP</span>
+                    <h4>Lovely Professional University</h4>
+                  </div>
+                  <h3 className="program-title">Master of Science</h3>
+                  <p className="program-subtitle">Master of Science</p>
+                  <div className="program-details">
+                    <p>📄 2 years</p>
+                    <p>👤 both</p>
+                    <p>💻 hybrid</p>
+                    <p className="program-price">₹ 280000.00/per_year</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+          {activeSection === 'campus' && (
+            <section id="campus">
+              <h2 className="section-title">World-Class Facilities</h2>
+              <div className="facilities-grid">
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Central Library</h4>
+                    <p>3 lakh+ books, digital e-resources, 24/7 access, and research databases for academic excellence.</p>
+                  </div>
+                </div>
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Olympic Sports Complex</h4>
+                    <p>Indoor arena, swimming pool, 20+ courts, gym, and international-standard tracks for fitness.</p>
+                  </div>
+                </div>
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Advanced Labs</h4>
+                    <p>100+ specialized labs with AI, robotics, biotech equipment for hands-on learning.</p>
+                  </div>
+                </div>
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Modern Hostels</h4>
+                    <p>AC rooms for 15,000+ students, mess with multi-cuisine, laundry, and security.</p>
+                  </div>
+                </div>
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Convention Center</h4>
+                    <p>5,000+ capacity auditoriums for seminars, convocations, and global conferences.</p>
+                  </div>
+                </div>
+                <div className="facility-card">
+                  <div className="facility-content">
+                    <h4>Health Center</h4>
+                    <p>24/7 medical services, ambulance, specialists, and wellness programs.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+          {activeSection === 'placements' && (
+            <section id="placements">
+              <h2 className="section-title">Outstanding Placements</h2>
+              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '60px' }}>
+                LPU's dedicated placement cell ensures career success with top companies
+              </p>
+              <div className="placements-stats">
+                <div className="placement-stat">
+                  <span className="stat-number">₹3 Cr</span>
+                  <span className="stat-label">Highest Package</span>
+                </div>
+                <div className="placement-stat">
+                  <span className="stat-number">₹7.4 LPA</span>
+                  <span className="stat-label">Average Package</span>
+                </div>
+                <div className="placement-stat">
+                  <span className="stat-number">96%</span>
+                  <span className="stat-label">Placement Rate</span>
+                </div>
+                <div className="placement-stat">
+                  <span className="stat-number">900+</span>
+                  <span className="stat-label">Recruiters</span>
+                </div>
+              </div>
+              <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                <p style={{ fontSize: '1.1rem', color: '#64748b' }}>
+                  Top Recruiters: Microsoft, Google, Amazon, Cognizant, Infosys, TCS, Accenture, KPMG, ICICI Bank, and more
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
 
-        <div className="innovation-section">
-          <h2>Innovation Hub</h2>
-          <div className="innovation-features">
-            <div className="innovation-feature">
-              <div className="feature-image">
-                <img src="https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?auto=format&fit=crop&w=300&q=80" alt="Labs" />
-              </div>
-              <h4>Smart Labs</h4>
-              <p>State-of-the-art laboratories equipped with IoT sensors, AI-powered analytics, and advanced simulation software. Our smart labs feature automated data collection systems, real-time monitoring, and collaborative workspaces that enable students to conduct cutting-edge experiments in engineering, biotechnology, and computer science.</p>
-            </div>
-            <div className="innovation-feature">
-              <div className="feature-image">
-                <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=300&q=80" alt="Research" />
-              </div>
-              <h4>Research Centers</h4>
-              <p>Dedicated research facilities focusing on emerging technologies including artificial intelligence, machine learning, blockchain, cybersecurity, and sustainable energy. Our centers collaborate with industry partners and government agencies.</p>
-            </div>
-            <div className="innovation-feature">
-              <div className="feature-image">
-                <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=300&q=80" alt="Startup" />
-              </div>
-              <h4>Startup Incubator</h4>
-              <p>A comprehensive entrepreneurship ecosystem that provides seed funding, business mentorship, legal support, and access to angel investors. Our incubator has successfully launched over 500 startups, offering programs in product development, market validation.</p>
-            </div>
+      {/* Testimonials Section */}
+      <section id="testimonials">
+        <h2 className="section-title">Student Success Stories</h2>
+        <div className="testimonials-grid">
+          <div className="testimonial-card">
+            <p className="testimonial-quote">"LPU's industry-focused curriculum and global exposure helped me land a dream job at Google. The campus life is unbeatable!"</p>
+            <div className="testimonial-author">- Anjali Singh, B.Tech CSE Graduate, Placed at Google</div>
+          </div>
+          <div className="testimonial-card">
+            <p className="testimonial-quote">"From scholarships to startup incubation, LPU empowered my entrepreneurial journey. Grateful for the holistic support."</p>
+            <div className="testimonial-author">- Rohan Mehta, MBA Entrepreneur, Founded AgriTech Startup</div>
+          </div>
+          <div className="testimonial-card">
+            <p className="testimonial-quote">"The faculty mentorship and research opportunities at LPU transformed my passion for design into a global career."</p>
+            <div className="testimonial-author">- Priya Rao, B.Des Fashion, Designer at Louis Vuitton</div>
           </div>
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="lpu-testimonials">
-        <h2>Student Voices</h2>
-        <div className="testimonials-container">
-          <div className="testimonial-slide">
-            <div className="testimonial-content">
-              <blockquote>"LPU transformed my life with world-class education and incredible opportunities. The campus is vibrant and the faculty is exceptional!"</blockquote>
-              <cite>- Rahul Sharma, Engineering Graduate</cite>
-            </div>
+      {/* Admissions Info */}
+      <section id="admissions">
+        <h2 className="section-title">Admission Process</h2>
+        <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto 60px' }}>
+          <p style={{ fontSize: '1.2rem', color: '#64748b' }}>
+            Simple 3-Step Process: Apply Online → Appear for LPUNEST (Scholarship Test) → Confirm Seat with Fee Payment. Sessions: Jan, May, Aug. Fees: Affordable with easy EMI options.
+          </p>
+        </div>
+        <div className="grid-4">
+          <div className="info-card">
+            <h3>LPUNEST</h3>
+            <p>University Entrance Exam for scholarships up to 50% off tuition.</p>
           </div>
-          <div className="testimonial-slide">
-            <div className="testimonial-content">
-              <blockquote>"The holistic development approach at LPU helped me grow both personally and professionally. Highly recommended!"</blockquote>
-              <cite>- Priya Patel, MBA Graduate</cite>
-            </div>
+          <div className="info-card">
+            <h3>Direct Admission</h3>
+            <p>Based on 12th marks/JEE/CUET for eligible candidates.</p>
           </div>
-          <div className="testimonial-slide">
-            <div className="testimonial-content">
-              <blockquote>"LPU's industry connections and placement support made my career transition seamless. An amazing learning experience!"</blockquote>
-              <cite>- Arjun Kumar, Design Student</cite>
-            </div>
+          <div className="info-card">
+            <h3>Online Programs</h3>
+            <p>Flexible admissions via official portal, no entrance for most.</p>
+          </div>
+          <div className="info-card">
+            <h3>International</h3>
+            <p>Visa support, equivalence certification for global students.</p>
           </div>
         </div>
       </section>
 
-      {/* Enrollment CTA */}
+      {/* Enhanced CTA */}
       <section className="lpu-enrollment-cta">
         <div className="cta-content">
-          <h2>Ready to Join LPU?</h2>
-          <p>Start your journey towards academic excellence and career success</p>
-          <div className="cta-buttons">
-            <button className="cta-primary-btn" onClick={handleExplorePrograms}>
-              Apply Now
-            </button>
-            <button className="cta-secondary-btn">
-              Download Brochure
-            </button>
-          </div>
-        </div>
-        <div className="cta-stats">
-          <div className="cta-stat">
-            <span className="stat-number">90%</span>
-            <span className="stat-label">Placement Rate</span>
-          </div>
-          <div className="cta-stat">
-            <span className="stat-number">3000+</span>
-            <span className="stat-label">Faculty</span>
-          </div>
-          <div className="cta-stat">
-            <span className="stat-number">250K+</span>
-            <span className="stat-label">Students</span>
-          </div>
+          <h2>Begin Your Journey at India's Best Private University</h2>
+          <p>
+            Join 30,000+ students shaping the future with world-class education, limitless opportunities, and a vibrant community. Your success starts here at LPU.
+          </p>
+          <button className="explore-now-btn" onClick={handleExploreNow}>
+            Explore Now
+          </button>
         </div>
       </section>
-
-      {/* Floating Enroll Button */}
-      <button
-        className="floating-enroll"
-        onClick={handleExplorePrograms}
-        title="Enroll Now"
-      >
-        🎓
-      </button>
 
       <Footer />
     </div>

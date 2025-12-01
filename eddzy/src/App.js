@@ -476,14 +476,7 @@ const AppContent = () => {
           <Route path="/institutes/details" element={<InstitueDetails />} />
           <Route path="/programs" element={<Programs />} />
           <Route path="/university-info/:slug" element={<UniversityRouter />} />
-          <Route
-            path="/upload-program"
-            element={
-              <PrivateRoute>
-                <UploadProgram />
-              </PrivateRoute>
-            }
-          />
+
           <Route
             path="/enroll"
             element={
@@ -492,10 +485,7 @@ const AppContent = () => {
               </PrivateRoute>
             }
           />
-          <Route
-            path="/program-details"
-            element={<ProgramDetails />}
-          />
+
         </Route>
       </Routes>
     </SessionManager>

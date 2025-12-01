@@ -150,10 +150,37 @@ const AddProgram = () => {
     setShowModal(false);
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
+ const handleChange = (e) => {
+  const { name, value } = e.target;
+
+  // Duration validation (2 digits only, positive)
+  if (name === "duration_hours") {
+    let v = value.replace(/\D/g, ""); // remove non-digits
+    v = v.slice(0, 2); // restrict to 2 digits
+    setForm((prev) => ({ ...prev, duration_hours: v }));
+    return;
+  }
+
+  // Price validation (positive numbers + decimal only)
+  if (name === "price_amount") {
+    let v = value.replace(/[^0-9.]/g, ""); // allow only digits and dot
+
+    // prevent multiple decimals
+    const parts = v.split(".");
+    if (parts.length > 2) {
+      v = parts[0] + "." + parts[1];
+    }
+
+    // prevent typing negative values
+    if (v.startsWith("-")) return;
+
+    setForm((prev) => ({ ...prev, price_amount: v }));
+    return;
+  }
+
+  // Default handler
+  setForm((prev) => ({ ...prev, [name]: value }));
+};
 
   // Convert selected file to base64 and preview
   const handleImageChange = (e) => {
@@ -514,12 +541,10 @@ const AddProgram = () => {
                       <Form.Label className="fw-medium">Duration (hours)</Form.Label>
                       <Form.Control
                         name="duration_hours"
-                        type="number"
                         value={form.duration_hours}
                         onChange={handleChange}
-                        isInvalid={!!formErrors.duration_hours}
                         placeholder="e.g. 45"
-                        className="rounded-3"
+                        maxLength={2}
                       />
                       <Form.Control.Feedback type="invalid" className="d-block">{formErrors.duration_hours}</Form.Control.Feedback>
                     </Form.Group>
@@ -576,16 +601,12 @@ const AddProgram = () => {
                         <InputGroup.Text className="bg-light border-end-0">
                           {form.currency === "USD" ? "$" : form.currency === "EUR" ? "€" : form.currency === "GBP" ? "£" : form.currency === "JPY" ? "¥" : "₹"}
                         </InputGroup.Text>
-                        <Form.Control
-                          name="price_amount"
-                          type="number"
-                          step="0.01"
-                          value={form.price_amount}
-                          onChange={handleChange}
-                          isInvalid={!!formErrors.price_amount}
-                          placeholder="e.g. 1999.00"
-                          className="border-start-0"
-                        />
+                          <Form.Control
+                            name="price_amount"
+                            value={form.price_amount}
+                            onChange={handleChange}
+                            placeholder="e.g. 1999.00"
+                          />
                         <Form.Control.Feedback type="invalid" className="d-block">{formErrors.price_amount}</Form.Control.Feedback>
                       </InputGroup>
                     </Form.Group>
@@ -670,6 +691,7 @@ const AddProgram = () => {
                 isInvalid={!!userFormErrors.name}
                 placeholder="Name"
                 className="rounded-3"
+                readOnly
               />
               <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.name}</Form.Control.Feedback>
             </Form.Group>
@@ -682,6 +704,7 @@ const AddProgram = () => {
                 isInvalid={!!userFormErrors.email}
                 placeholder="Email"
                 className="rounded-3"
+                readOnly
               />
               <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.email}</Form.Control.Feedback>
             </Form.Group>
@@ -694,6 +717,7 @@ const AddProgram = () => {
                 isInvalid={!!userFormErrors.phone}
                 placeholder="Phone"
                 className="rounded-3"
+                readOnly
               />
               <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.phone}</Form.Control.Feedback>
             </Form.Group>
@@ -705,6 +729,7 @@ const AddProgram = () => {
                 onChange={handleUserChange}
                 placeholder="Current Company"
                 className="rounded-3"
+                readOnly
               />
             </Form.Group>
             <Form.Group className="mb-3">
@@ -715,6 +740,7 @@ const AddProgram = () => {
                 onChange={handleUserChange}
                 placeholder="Previous Company"
                 className="rounded-3"
+                readOnly
               />
             </Form.Group>
             <Form.Group className="mb-3">
@@ -725,6 +751,7 @@ const AddProgram = () => {
                 onChange={handleUserChange}
                 placeholder="Skills"
                 className="rounded-3"
+                readOnly
               />
             </Form.Group>
             <Form.Group className="mb-3">
@@ -735,6 +762,7 @@ const AddProgram = () => {
                 onChange={handleUserChange}
                 placeholder="Notice Period"
                 className="rounded-3"
+                readOnly
               />
             </Form.Group>
           </Modal.Body>

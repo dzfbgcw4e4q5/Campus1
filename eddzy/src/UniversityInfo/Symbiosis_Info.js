@@ -5,17 +5,8 @@ import Footer from '../components/Footer';
 import './Symbiosis_Info.css';
 
 export default function Symbiosis_Info() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [activeSection, setActiveSection] = useState(0);
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const section = params.get('section');
-    if (section) {
-      setActiveSection(parseInt(section));
-    }
-  }, [location.search]);
+   const navigate = useNavigate();
+   const [activeSection, setActiveSection] = useState([]);
 
   const universityData = {
     name: 'Symbiosis University',
@@ -117,14 +108,16 @@ export default function Symbiosis_Info() {
       }
     ],
     programs: [
-      { name: 'MBA in Business Administration', duration: '2 Years', fields: ['Finance', 'Marketing', 'HR', 'Operations'], icon: '📊' },
-      { name: 'BBA (Hons.)', duration: '3 Years', fields: ['Business Studies', 'International Business'], icon: '💼' },
-      { name: 'LLB (Hons.)', duration: '3 Years', fields: ['Corporate Law', 'Criminal Law'], icon: '⚖️' },
-      { name: 'B.Tech in Computer Science', duration: '4 Years', fields: ['AI & ML', 'Cyber Security', 'Data Science'], icon: '💻' },
-      { name: 'M.Tech in Information Technology', duration: '2 Years', fields: ['Software Engineering', 'IT Management'], icon: '🖥️' },
-      { name: 'B.Des in Fashion Design', duration: '4 Years', fields: ['Fashion Design', 'Textile Design'], icon: '👗' },
-      { name: 'MA in Mass Communication', duration: '2 Years', fields: ['Journalism', 'Digital Media'], icon: '📺' },
-      { name: 'Ph.D. Programs', duration: '3-5 Years', fields: ['Management', 'Law', 'Engineering'], icon: '🎓' }
+      { name: 'MBA in Business Administration', shortName: 'MBA', duration: '2 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 800000/per_year' },
+      { name: 'BBA (Hons.)', shortName: 'BBA', duration: '3 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 400000/per_year' },
+      { name: 'LLB (Hons.)', shortName: 'LLB', duration: '3 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 350000/per_year' },
+      { name: 'B.Tech in Computer Science', shortName: 'B.Tech', duration: '4 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 500000/per_year' },
+      { name: 'M.Tech in Information Technology', shortName: 'M.Tech', duration: '2 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 600000/per_year' },
+      { name: 'Bachelor of Computer Applications', shortName: 'BCA', duration: '3 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 300000/per_year' },
+      { name: 'Master of Computer Applications', shortName: 'MCA', duration: '2 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 450000/per_year' },
+      { name: 'Bachelor of Commerce', shortName: 'B.Com', duration: '3 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 250000/per_year' },
+      { name: 'Master of Commerce', shortName: 'M.Com', duration: '2 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 350000/per_year' },
+      { name: 'Doctor of Philosophy', shortName: 'PhD', duration: '3 years', schedule: 'weekdays', mode: 'offline', fee: '₹ 200000/per_year' }
     ],
     facilities: [
       {
@@ -187,20 +180,66 @@ export default function Symbiosis_Info() {
       'Cultural Achievements',
       'Alumni Network of 500,000+',
       'Innovation and Research Excellence'
-    ]
+    ],
+    numbers: [
+      { number: '50,000+', label: 'Students Enrolled', icon: '👥' },
+      { number: '3,000+', label: 'Faculty Members', icon: '👨‍🏫' },
+      { number: '100+', label: 'Countries Represented', icon: '🌍' },
+      { number: '500,000+', label: 'Alumni Network', icon: '🎓' },
+      { number: '50+', label: 'Institutes', icon: '🏛️' },
+      { number: '95%', label: 'Placement Rate', icon: '💼' }
+    ],
+    testimonials: [
+      {
+        name: 'Priya Sharma',
+        program: 'MBA in Business Administration',
+        year: '2023',
+        rating: 5,
+        review: 'Symbiosis has transformed my career. The faculty is exceptional, and the industry connections opened doors I never imagined. The holistic development approach prepared me for real-world challenges.',
+        image: 'https://via.placeholder.com/80x80/ea580c/ffffff?text=PS'
+      },
+      {
+        name: 'Rahul Mehta',
+        program: 'B.Tech in Computer Science',
+        year: '2022',
+        rating: 5,
+        review: 'The state-of-the-art labs and research opportunities at Symbiosis are unparalleled. I gained practical skills and theoretical knowledge that made me industry-ready from day one.',
+        image: 'https://via.placeholder.com/80x80/dc2626/ffffff?text=RM'
+      },
+      {
+        name: 'Ananya Patel',
+        program: 'LLB (Hons.)',
+        year: '2023',
+        rating: 5,
+        review: 'Symbiosis Law School provided me with a strong foundation in legal principles and practical exposure through moot courts and internships. The diverse community enriched my perspective.',
+        image: 'https://via.placeholder.com/80x80/b91c1c/ffffff?text=AP'
+      }
+    ],
   };
 
   const handleExplorePrograms = () => {
     navigate('/programs?university_name=Symbiosis University');
   };
 
-  const nextSection = () => {
-    setActiveSection((prev) => (prev + 1) % universityData.chapters.length);
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
-  const prevSection = () => {
-    setActiveSection((prev) => (prev - 1 + universityData.chapters.length) % universityData.chapters.length);
-  };
+  // Effect to scroll to active section
+  useEffect(() => {
+    if (activeSection.includes('programs')) {
+      scrollToSection('programs-section');
+    } else if (activeSection.includes('facilities')) {
+      scrollToSection('facilities-section');
+    } else if (activeSection.includes('achievements')) {
+      scrollToSection('achievements-section');
+    }
+  }, [activeSection]);
+
+
 
   return (
     <div className="university-info-page">
@@ -209,154 +248,122 @@ export default function Symbiosis_Info() {
         <div className="story-overlay">
           <div className="story-content">
             <div className="story-header">
-              <FaHeart className="story-heart" />
               <h1 className="story-title">{universityData.name}</h1>
               <p className="story-tagline">{universityData.story}</p>
             </div>
-
-            <div className="story-actions">
-              <button className="story-cta" onClick={() => setActiveSection(0)}>
-                Start the Journey
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Timeline Section */}
-      <div className="timeline-section">
-        <h2 className="timeline-title">Our Journey Through Time</h2>
-        <div className="timeline">
-          {universityData.timeline.map((event, idx) => (
-            <div key={idx} className="timeline-item">
-              <div className="timeline-marker" style={{ backgroundColor: event.color }}>
-                <span className="timeline-icon">{event.icon}</span>
-              </div>
-              <div className="timeline-content">
-                <div className="timeline-year">{event.year}</div>
-                <h3 className="timeline-event-title">{event.title}</h3>
-                <p className="timeline-description">{event.description}</p>
-              </div>
-            </div>
-          ))}
+      {/* About Section */}
+      <div className="about-section">
+        <div className="about-content">
+          <h2>About Symbiosis University</h2>
+          <p>
+            Symbiosis International (Deemed University) is a premier educational institution in India, known for its excellence in education, research, and innovation. With over 50 years of experience, Symbiosis offers a wide range of programs across various disciplines, recognized by UGC and AICTE. Programmes offered by Symbiosis are delivered with academic rigor, excellent faculty, and a learner-centric outcome-based education, along with the flexibility of self-paced learning. Our Business, Technology, Humanities, and Health Care programmes equip our students to become leaders with moral depth and intellectual rigor.
+          </p>
         </div>
       </div>
 
-      {/* Horizontal Scrolling Chapters */}
-      <div className="chapters-section">
-        <div className="chapters-navigation">
-          <button className="nav-btn prev-btn" onClick={prevSection}>
-            <FaChevronLeft />
-          </button>
+      {/* By The Numbers Section */}
+      <div className="numbers-section">
+        <div className="numbers-content">
+          <h2 className="section-title">By The Numbers</h2>
+          <p className="section-subtitle">The impact of Symbiosis in figures</p>
 
-          <div className="chapters-container">
-            <div
-              className="chapters-wrapper"
-              style={{ transform: `translateX(-${activeSection * 100}%)` }}
-            >
-              {universityData.chapters.map((chapter, idx) => (
-                <div key={idx} className="chapter-slide">
-                  <div className="chapter-content">
-                    <div className="chapter-header">
-                      <div className="chapter-icon">{chapter.image}</div>
-                      <h2 className="chapter-title">{chapter.title}</h2>
-                      <p className="chapter-subtitle">{chapter.subtitle}</p>
-                    </div>
-
-                    <div className="chapter-body">
-                      <p className="chapter-text">{chapter.content}</p>
-
-                      <div className="chapter-stats">
-                        {chapter.stats.map((stat, statIdx) => (
-                          <div key={statIdx} className="stat-item">
-                            <div className="stat-number">{stat.number}</div>
-                            <div className="stat-label">{stat.label}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="numbers-grid">
+            {universityData.numbers.map((stat, idx) => (
+              <div key={idx} className="number-card">
+                <div className="number-icon">{stat.icon}</div>
+                <div className="number-value">{stat.number}</div>
+                <div className="number-label">{stat.label}</div>
+              </div>
+            ))}
           </div>
-
-          <button className="nav-btn next-btn" onClick={nextSection}>
-            <FaChevronRight />
-          </button>
         </div>
+      </div>
 
-        <div className="chapter-indicators">
-          {universityData.chapters.map((_, idx) => (
-            <button
-              key={idx}
-              className={`indicator ${activeSection === idx ? 'active' : ''}`}
-              onClick={() => setActiveSection(idx)}
-            />
-          ))}
+
+      {/* Clickable Sections */}
+      <div className="clickable-sections">
+        <h2 className="sections-title">Explore Symbiosis</h2>
+        <div className="sections-grid">
+          <div className={`section-card ${activeSection.includes('programs') ? 'active' : ''}`} onClick={() => setActiveSection(['programs'])}>
+            <FaGraduationCap className="section-icon" />
+            <h3>Academic Programs</h3>
+            <p>Discover our diverse range of programs designed to shape your future.</p>
+          </div>
+          <div className={`section-card ${activeSection.includes('facilities') ? 'active' : ''}`} onClick={() => setActiveSection(['facilities'])}>
+            <FaMapMarkerAlt className="section-icon" />
+            <h3>Campus Facilities</h3>
+            <p>Experience world-class infrastructure that supports holistic development.</p>
+          </div>
+          <div className={`section-card ${activeSection.includes('achievements') ? 'active' : ''}`} onClick={() => setActiveSection(['achievements'])}>
+            <FaAward className="section-icon" />
+            <h3>Our Achievements</h3>
+            <p>Learn about our milestones and recognitions that define our legacy.</p>
+          </div>
         </div>
       </div>
 
       {/* Programs Section */}
-      <div className="programs-story-section">
-        <h2 className="section-title">Academic Programs</h2>
-        <p className="section-subtitle">Choose your path to success</p>
+      {activeSection.includes('programs') && (
+        <div id="programs-section" className="programs-story-section">
+          <h2 className="section-title">Academic Programs</h2>
+          <p className="section-subtitle">Choose your path to success</p>
 
-        <div className="programs-grid">
-          {universityData.programs.map((program, idx) => (
-            <div key={idx} className="program-story-card">
-              <div className="program-story-header">
-                <span className="program-story-icon">{program.icon}</span>
-                <h4>{program.name}</h4>
+          <div className="programs-grid">
+            {universityData.programs.map((program, idx) => (
+              <div key={idx} className="program-card">
+                <h4 className="program-name">{program.name}</h4>
+                <div className="program-short">{program.shortName}</div>
+                <div className="program-details">
+                  <div>📄 {program.duration}</div>
+                  <div>👤 {program.schedule}</div>
+                  <div>💻 {program.mode}</div>
+                  <div>₹ {program.fee}</div>
+                </div>
               </div>
-              <p className="program-duration">Duration: {program.duration}</p>
-              <div className="program-fields">
-                {program.fields.map((field, fieldIdx) => (
-                  <span key={fieldIdx} className="field-tag">{field}</span>
-                ))}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-
-        <div className="explore-programs-section">
-          <button className="explore-btn-large" onClick={handleExplorePrograms}>
-            Explore All Programs <FaGraduationCap style={{ marginLeft: '8px' }} />
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Facilities Story Section */}
-      <div className="facilities-story-section">
-        <h2 className="section-title">Campus Facilities</h2>
-        <p className="section-subtitle">Where learning comes to life</p>
+      {activeSection.includes('facilities') && (
+        <div id="facilities-section" className="facilities-story-section">
+          <h2 className="section-title">Campus Facilities</h2>
+          <p className="section-subtitle">Where learning comes to life</p>
 
-        <div className="facilities-story-grid">
-          {universityData.facilities.map((facility, idx) => (
-            <div key={idx} className="facility-story-card">
-              <div className="facility-story-icon">{facility.icon}</div>
-              <h4>{facility.title}</h4>
-              <p className="facility-description">{facility.description}</p>
-              <p className="facility-story">{facility.story}</p>
-            </div>
-          ))}
+          <div className="facilities-story-grid">
+            {universityData.facilities.map((facility, idx) => (
+              <div key={idx} className="facility-story-card">
+                <div className="facility-story-icon">{facility.icon}</div>
+                <h4>{facility.title}</h4>
+                <p className="facility-description">{facility.description}</p>
+                <p className="facility-story">{facility.story}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Achievements Section */}
-      <div className="achievements-story-section">
-        <h2 className="section-title">Our Achievements</h2>
-        <p className="section-subtitle">Milestones that define our legacy</p>
+      {activeSection.includes('achievements') && (
+        <div id="achievements-section" className="achievements-story-section">
+          <h2 className="section-title">Our Achievements</h2>
+          <p className="section-subtitle">Milestones that define our legacy</p>
 
-        <div className="achievements-story-list">
-          {universityData.achievements.map((achievement, idx) => (
-            <div key={idx} className="achievement-story-item">
-              <FaStar className="achievement-star" />
-              <span>{achievement}</span>
-            </div>
-          ))}
+          <div className="achievements-story-list">
+            {universityData.achievements.map((achievement, idx) => (
+              <div key={idx} className="achievement-story-item">
+                <FaStar className="achievement-star" />
+                <span>{achievement}</span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Contact Section */}
       <div className="contact-story-section">
@@ -365,15 +372,36 @@ export default function Symbiosis_Info() {
           <p>Join the Symbiosis family and become part of our inspiring journey.</p>
 
           <div className="contact-options">
-            <a href={`tel:${universityData.phone}`} className="contact-btn phone-btn">
-              <FaPhone /> Call Us
-            </a>
-            <a href={`mailto:${universityData.email}`} className="contact-btn email-btn">
-              <FaEnvelope /> Email Us
-            </a>
             <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
               <FaGraduationCap /> Explore Programs
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Student Voices Section */}
+      <div className="testimonials-section">
+        <div className="testimonials-content">
+          <h2 className="section-title">Student Voices</h2>
+          <p className="section-subtitle">Hear from our community</p>
+
+          <div className="testimonials-grid">
+            {universityData.testimonials.map((testimonial, idx) => (
+              <div key={idx} className="testimonial-card">
+                <div className="testimonial-header">
+                  <div className="testimonial-info">
+                    <h4>{testimonial.name}</h4>
+                    <p className="testimonial-program">{testimonial.program} • {testimonial.year}</p>
+                    <div className="testimonial-rating">
+                      {[...Array(testimonial.rating)].map((_, i) => (
+                        <FaStar key={i} className="star-filled" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className="testimonial-review">"{testimonial.review}"</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

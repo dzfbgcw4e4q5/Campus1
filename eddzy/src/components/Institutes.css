@@ -83,6 +83,30 @@
   color: transparent;
 }
 
+.apply-btn.applied {
+  background-color: #28a745 !important;
+  cursor: not-allowed !important;
+  opacity: 0.7;
+}
+
+.apply-btn:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.6;
+}
+
+.loading-container, .error-container {
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+}
+
+.error-container {
+  color: #dc3545;
+  background-color: #f8d7da;
+  border: 1px solid #f5c6cb;
+  border-radius: 8px;
+}
+
 .institutes-content h3::after {
   content: "";
   display: block;

@@ -1,768 +1,786 @@
+/* MIT World Peace University - Modern Clean Design */
 
-.institutes-container {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
-  color: #f1f5f9;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+.mit-container {
+  font-family: 'Inter', sans-serif;
+  background: #ffffff;
+  color: #1a1a1a;
   min-height: 100vh;
+  line-height: 1.6;
   overflow-x: hidden;
   position: relative;
 }
 
-.institutes-container::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
-              radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: -1;
+/* Hero Section - Modern Clean */
+.mit-hero {
+  position: relative;
+  height: 60vh;
+  min-height: 400px;
+  overflow: hidden;
+  margin-bottom: 80px;
+  background: #f8f9fa;
 }
 
-.institutes-banner {
+.hero-image {
   position: relative;
   width: 100%;
-  height: 400px;
-  overflow: hidden;
-  margin-bottom: 40px;
-  border-radius: 0 0 24px 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  height: 100%;
 }
 
-.institutes-banner img {
+.hero-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.4) contrast(1.1);
-  transition: transform 0.6s ease;
+  filter: brightness(0.9) contrast(1.1);
 }
 
-.institutes-banner:hover img {
-  transform: scale(1.05);
-}
-
-.institutes-banner-overlay {
+.hero-content {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.6) 100%);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  backdrop-filter: blur(2px);
-}
-
-.institutes-banner-overlay h1 {
-  font-size: 3.5rem;
-  font-weight: 800;
-  letter-spacing: 2px;
-  background: linear-gradient(135deg, #60a5fa, #a78bfa, #34d399);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   text-align: center;
-  animation: glow 2s ease-in-out infinite alternate;
+  z-index: 2;
+  color: #1a1a1a;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 40px 60px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  max-width: 90vw;
+  width: auto;
+  box-sizing: border-box;
 }
 
-@keyframes glow {
-  from { text-shadow: 0 0 20px rgba(96, 165, 250, 0.5); }
-  to { text-shadow: 0 0 30px rgba(96, 165, 250, 0.8), 0 0 40px rgba(167, 139, 250, 0.6); }
+.hero-content h1 {
+  font-size: 3.5rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #1a1a1a;
+  line-height: 1.2;
 }
 
-.institutes-content {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 24px;
+.hero-subtitle {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: #6b7280;
+  letter-spacing: 0.5px;
+  margin-bottom: 24px;
 }
 
-.lpu-breadcrumb {
-  max-width: 1400px;
-  margin: 24px auto;
-  padding: 12px 24px;
+.hero-badges {
   display: flex;
   gap: 12px;
-  align-items: center;
-  color: #cbd5e1;
-  font-size: 16px;
-  border-radius: 12px;
-  background: rgba(206, 206, 207, 0.8);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-}
-
-.lpu-breadcrumb a {
-  color: #60a5fa;
-  text-decoration: none;
-  font-weight: 600;
-  transition: color 0.3s ease;
-}
-
-.lpu-breadcrumb a:hover {
-  color: #93c5fd;
-}
-
-.lpu-breadcrumb .sep {
-  color: #64748b;
-}
-
-.lpu-breadcrumb .current {
-  color: #f1f5f9;
-  font-weight: 700;
-}
-
-.lpu-logo {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  object-fit: cover;
-  margin-right: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  border: 2px solid rgba(96, 165, 250, 0.3);
-}
-
-.institutes-main-grid {
-  max-width: 1400px;
-  margin: 40px auto;
-  display: grid;
-  grid-template-columns: 1fr 380px;
-  gap: 40px;
-  padding: 0 24px;
-}
-
-.left-column {
-  background: rgba(30, 41, 59, 0.8);
-  border-radius: 20px;
-  padding: 32px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.main-image-wrap {
-  position: relative;
-  height: 400px;
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #1e293b, #334155);
-  display: flex;
-  align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  margin-bottom: 32px;
+  flex-wrap: wrap;
 }
 
-.main-image {
+.badge {
+  background: #e5e7eb;
+  color: #374151;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #d1d5db;
+}
+
+/* Content Layout - Modern Clean */
+.mit-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s ease;
+  box-sizing: border-box;
 }
 
-.main-image-wrap:hover .main-image {
-  transform: scale(1.1);
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 80px;
+  margin: 80px auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.discount-badge {
-  position: absolute;
-  left: 20px;
-  top: 20px;
-  background: linear-gradient(135deg, #ef4444, #dc2626);
-  color: #fff;
-  padding: 8px 16px;
-  border-radius: 20px;
+.main-section {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 60px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e5e7eb;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+/* Section Headings - Modern Clean */
+.main-section h2 {
+  font-size: 2.25rem;
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-}
-
-.course-desc h2,
-.lpu-highlights h2,
-.lpu-stats h2,
-.lpu-facilities h2,
-.lpu-testimonials h2,
-.mit-innovation h2,
-.mit-gallery h2 {
-  font-size: 28px;
-  font-weight: 700;
-  margin-bottom: 24px;
-  color: #f1f5f9;
-  background: linear-gradient(135deg, #60a5fa, #a78bfa);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #1a1a1a;
+  margin-bottom: 40px;
+  text-align: center;
   position: relative;
 }
 
-.course-desc h2::after,
-.lpu-highlights h2::after,
-.lpu-stats h2::after,
-.lpu-facilities h2::after,
-.lpu-testimonials h2::after,
-.mit-innovation h2::after,
-.mit-gallery h2::after {
+.main-section h2::after {
   content: '';
   position: absolute;
-  bottom: -8px;
-  left: 0;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 60px;
-  height: 4px;
-  background: linear-gradient(135deg, #60a5fa, #a78bfa);
+  height: 3px;
+  background: #2563eb;
   border-radius: 2px;
 }
 
-.course-desc-body {
-  color: #cbd5e1;
+/* About Section */
+.about-content {
+  color: #4b5563;
   line-height: 1.7;
-  font-size: 16px;
+  font-size: 18px;
+  margin-bottom: 50px;
 }
 
-.lpu-highlights {
-  margin-top: 40px;
+.about-content p {
+  margin-bottom: 24px;
 }
 
-.highlights-grid {
+/* Programs Section - Modern Cards */
+.programs-section {
+  margin-top: 80px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.programs-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  margin-top: 48px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.highlight-card {
-  background: rgba(51, 65, 85, 0.8);
-  border-radius: 16px;
-  padding: 24px;
-  text-align: center;
-  border: 1px solid rgba(71, 85, 105, 0.3);
+.program-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 32px;
+  border: 1px solid #e5e7eb;
   transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  text-align: center;
 }
 
-.highlight-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 32px rgba(59, 130, 246, 0.2);
-  border-color: rgba(96, 165, 250, 0.5);
+.program-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border-color: #2563eb;
 }
 
-.highlight-icon {
-  font-size: 40px;
+.program-icon {
+  font-size: 2.5rem;
+  margin-bottom: 20px;
+  color: #2563eb;
+}
+
+.program-card h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
   margin-bottom: 12px;
 }
 
-.highlight-card h3 {
+.program-card p {
+  font-size: 15px;
+  color: #6b7280;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.program-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: #2563eb;
+  font-weight: 600;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.program-meta span {
+  background: rgba(37, 99, 235, 0.1);
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.program-price {
+  text-align: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.price-amount {
   font-size: 18px;
   font-weight: 700;
-  margin-bottom: 8px;
-  color: #f1f5f9;
+  color: #2563eb;
+  display: block;
+  margin-bottom: 4px;
 }
 
-.highlight-card p {
-  font-size: 14px;
-  color: #94a3b8;
-  line-height: 1.5;
+.price-period {
+  font-size: 12px;
+  color: #6b7280;
+  text-transform: lowercase;
 }
 
-.lpu-stats {
-  margin-top: 40px;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.stat-box {
-  background: linear-gradient(135deg, #1e40af 0%, #3730a3 100%);
-  color: #fff;
-  padding: 24px;
-  border-radius: 16px;
+.no-programs {
+  grid-column: 1 / -1;
   text-align: center;
-  box-shadow: 0 4px 16px rgba(30, 64, 175, 0.3);
-  transition: transform 0.3s ease;
+  padding: 40px;
+  color: #6b7280;
+  font-style: italic;
 }
 
-.stat-box:hover {
-  transform: translateY(-4px);
+/* Features Section - Modern Cards */
+.features-section {
+  margin-top: 80px;
+}
+
+.features-container {
+  display: flex;
+  flex-direction: column;
+  gap: 50px;
+  margin-top: 60px;
+}
+
+.features-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 40px;
+}
+
+.feature-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 40px 30px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.feature-icon {
+  font-size: 3.5rem;
+  margin-bottom: 24px;
+  display: block;
+}
+
+.feature-card h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 16px;
+}
+
+.feature-card p {
+  font-size: 16px;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+/* Stats Section - Modern Grid */
+.stats-section {
+  margin-top: 80px;
+}
+
+.stats-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 32px;
+  margin-top: 48px;
+}
+
+.stat-item {
+  background: #ffffff;
+  padding: 32px 24px;
+  text-align: center;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-color: #2563eb;
 }
 
 .stat-number {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #2563eb;
   margin-bottom: 8px;
 }
 
 .stat-label {
   font-size: 14px;
-  font-weight: 600;
-  opacity: 0.9;
+  font-weight: 500;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.lpu-facilities {
-  margin-top: 40px;
-  background: rgba(30, 41, 59, 0.6);
-  padding: 24px;
-  border-radius: 16px;
-  border-left: 4px solid #60a5fa;
-  backdrop-filter: blur(10px);
+/* Testimonials - Modern Cards */
+.testimonials-section {
+  margin-top: 80px;
 }
 
-.facilities-list {
-  list-style: none;
-  padding: 0;
+.testimonials-container {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.facilities-list li {
-  color: #cbd5e1;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 8px 0;
-  border-bottom: 1px dashed rgba(71, 85, 105, 0.3);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.facilities-list li:last-child {
-  border-bottom: none;
-}
-
-.lpu-testimonials {
-  margin-top: 40px;
-}
-
-.testimonials-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 32px;
+  margin-top: 48px;
 }
 
 .testimonial-card {
-  background: rgba(51, 65, 85, 0.8);
-  padding: 20px;
-  border-radius: 16px;
-  border-left: 4px solid #f59e0b;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  transition: transform 0.3s ease;
-  min-height: 140px;
-  overflow: visible;
+  background: #ffffff;
+  padding: 32px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
 }
 
 .testimonial-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.testimonial-text {
-  font-size: 14px;
-  color: black;
-  font-style: italic;
-  margin-bottom: 12px;
+.testimonial-quote {
+  font-size: 16px;
+  color: #4b5563;
   line-height: 1.6;
-  white-space: normal;
-  height: auto !important;
-  overflow-wrap: break-word;
-  visibility: visible !important;
-  display: block !important;
+  margin-bottom: 20px;
 }
 
 .testimonial-author {
-  font-size: 13px;
-  font-weight: 700;
-  color: #fbbf24;
-  white-space: nowrap;
-  overflow: visible;
-}
-
-.right-column {
-  position: relative;
-}
-
-.details-card {
-  background: rgba(30, 41, 59, 0.9);
-  border-radius: 20px;
-  padding: 24px;
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(10px);
-  position: sticky;
-  top: 100px;
-}
-
-.fee-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid rgba(71, 85, 105, 0.3);
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-}
-
-.fee-label {
-  color: #ef4444;
-  font-weight: 700;
-}
-
-.fee-value {
-  color: #ef4444;
-  font-weight: 800;
-  font-size: 20px;
-}
-
-.fee-period {
-  color: #64748b;
-  font-weight: 600;
-  font-size: 12px;
-  margin-left: 6px;
-}
-
-.info-list {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.info-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px dashed rgba(71, 85, 105, 0.3);
-}
-
-.info-key {
-  color: #60a5fa;
-  font-weight: 700;
-}
-
-.info-val {
-  color: #cbd5e1;
-  font-weight: 700;
-}
-
-.enroll-btn {
-  margin-top: 20px;
-  width: 100%;
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #fff;
-  padding: 14px 20px;
-  border: none;
-  border-radius: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
-}
-
-.enroll-btn:hover {
-  background: linear-gradient(135deg, #059669, #047857);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
-}
-
-.contact-btn,
-.brochure-btn {
-  margin-top: 12px;
-  width: 100%;
-  padding: 12px 20px;
-  border: 2px solid #60a5fa;
-  color: #60a5fa;
-  background: transparent;
-  border-radius: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.contact-btn:hover,
-.brochure-btn:hover {
-  background: #60a5fa;
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-.brochure-btn {
-  border-color: #ef4444;
-  color: #ef4444;
-}
-
-.brochure-btn:hover {
-  background: #ef4444;
-}
-
-.quick-info-card {
-  background: rgba(30, 41, 59, 0.9);
-  border-radius: 16px;
-  padding: 24px;
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(10px);
-  margin-top: 20px;
-}
-
-.quick-info-card h3 {
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: #f1f5f9;
-}
-
-.quick-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.quick-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px dashed rgba(71, 85, 105, 0.3);
   font-size: 14px;
-}
-
-.quick-item:last-child {
-  border-bottom: none;
-}
-
-.quick-item .label {
-  color: #60a5fa;
-  font-weight: 700;
-}
-
-.quick-item .value {
-  color: #cbd5e1;
   font-weight: 600;
+  color: #2563eb;
+  text-align: right;
 }
 
-/* New MIT-specific sections */
-.mit-innovation {
-  margin-top: 40px;
+/* Innovation Section - Modern Grid */
+.innovation-section {
+  margin-top: 80px;
 }
 
 .innovation-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 32px;
+  margin-top: 48px;
 }
 
 .innovation-card {
-  background: rgba(51, 65, 85, 0.8);
-  border-radius: 16px;
-  padding: 24px;
-  border: 1px solid rgba(71, 85, 105, 0.3);
+  background: #f9fafb;
+  border-radius: 12px;
+  padding: 32px;
+  border: 1px solid #e5e7eb;
   transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
   text-align: center;
 }
 
 .innovation-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.2);
-  border-color: rgba(96, 165, 250, 0.5);
+  background: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border-color: #2563eb;
+  transform: translateY(-4px);
 }
 
 .innovation-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
+  font-size: 3rem;
+  margin-bottom: 20px;
+  color: #2563eb;
 }
 
 .innovation-card h3 {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
   margin-bottom: 12px;
-  color: #f1f5f9;
 }
 
 .innovation-card p {
-  font-size: 14px;
-  color: #94a3b8;
+  font-size: 15px;
+  color: #6b7280;
   line-height: 1.6;
 }
 
-.mit-gallery {
-  margin-top: 40px;
+/* Explore Section */
+.explore-section {
+  margin-top: 100px;
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.gallery-item {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  aspect-ratio: 1;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  transition: transform 0.3s ease;
-}
-
-.gallery-item:hover {
-  transform: scale(1.05);
-}
-
-.gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.gallery-item:hover img {
-  transform: scale(1.1);
-}
-
-.gallery-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
-  color: #fff;
-  padding: 16px;
-  font-weight: 600;
-  font-size: 14px;
+.explore-container {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(67, 56, 202, 0.1));
+  border-radius: 20px;
+  padding: 60px 40px;
   text-align: center;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  position: relative;
+  overflow: hidden;
 }
 
-/* Floating enroll button */
-.floating-enroll {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #fff;
+.explore-container::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.05) 0%, transparent 70%);
+  animation: float 6s ease-in-out infinite;
+}
+
+.explore-container h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+.explore-container p {
+  font-size: 18px;
+  color: #6b7280;
+  margin-bottom: 40px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+  z-index: 1;
+}
+
+.explore-button {
+  background: linear-gradient(135deg, #2563eb, #3730a3);
+  color: white;
   border: none;
-  border-radius: 50%;
-  width: 60px;
-  height: 60px;
-  font-size: 24px;
+  border-radius: 50px;
+  padding: 20px 40px;
+  font-size: 18px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
   transition: all 0.3s ease;
-  z-index: 1000;
+  box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.floating-enroll:hover {
-  transform: scale(1.1);
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.6);
+.explore-button:hover {
+  background: linear-gradient(135deg, #1d4ed8, #312e81);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 35px rgba(37, 99, 235, 0.5);
 }
+
+.explore-icon {
+  font-size: 24px;
+  animation: bounce 2s infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-5px); }
+  60% { transform: translateY(-3px); }
+}
+
 
 /* Responsive Design */
 @media (max-width: 1024px) {
-  .institutes-main-grid {
-    grid-template-columns: 1fr;
-    margin-top: 20px;
+  .content-grid {
+    gap: 64px;
   }
-  .details-card {
-    position: relative;
-    top: 0;
-    margin-top: 20px;
+
+  .mit-content {
+    padding: 0 30px;
   }
-  .institutes-banner-overlay h1 {
-    font-size: 2.5rem;
+
+  .main-section {
+    padding: 50px;
   }
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+
+  .hero-content h1 {
+    font-size: 3rem;
   }
-  .highlights-grid {
-    grid-template-columns: 1fr;
+
+  .hero-content {
+    padding: 40px 50px;
   }
-  .testimonials-grid {
-    grid-template-columns: repeat(2, 1fr);
+
+  .programs-grid {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   }
+
+  .features-row {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+
   .innovation-grid {
-    grid-template-columns: 1fr;
-  }
-  .gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
 }
 
 @media (max-width: 768px) {
-  .institutes-banner {
-    height: 300px;
+  .mit-hero {
+    height: 50vh;
+    min-height: 350px;
   }
-  .institutes-banner-overlay h1 {
-    font-size: 2rem;
+
+  .mit-content {
+    padding: 0 20px;
   }
-  .main-image-wrap {
-    height: 280px;
+
+  .content-grid {
+    gap: 60px;
+    margin: 60px auto;
   }
-  .stats-grid {
+
+  .main-section {
+    padding: 30px;
+    border-radius: 15px;
+  }
+
+  .hero-content {
+    padding: 30px 25px;
+    max-width: 95vw;
+  }
+
+  .hero-content h1 {
+    font-size: 2.5rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.1rem;
+  }
+
+  .hero-badges {
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+  }
+
+  .about-content {
+    font-size: 16px;
+  }
+
+  .features-row {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .feature-card {
+    padding: 25px 20px;
+  }
+
+  .programs-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .program-card {
+    padding: 24px;
+  }
+
+  .program-meta {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stats-container {
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    gap: 20px;
   }
-  .stat-box {
-    padding: 20px 12px;
+
+  .stat-item {
+    padding: 20px 15px;
   }
-  .stat-number {
-    font-size: 24px;
-  }
-  .facilities-list {
+
+  .testimonials-container {
     grid-template-columns: 1fr;
+    gap: 25px;
   }
-  .testimonials-grid {
-    grid-template-columns: 1fr;
+
+  .testimonial-card {
+    padding: 25px;
   }
-  .gallery-grid {
+
+  .innovation-grid {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .innovation-card {
+    padding: 25px;
+  }
+
+  .explore-container {
+    padding: 35px 25px;
+  }
+
+  .explore-container h2 {
+    font-size: 1.75rem;
+  }
+
+  .explore-button {
+    padding: 14px 28px;
+    font-size: 15px;
   }
 }
 
 @media (max-width: 480px) {
-  .institutes-container {
-    padding-bottom: 80px;
+  .mit-content {
+    padding: 0 15px;
   }
-  .institutes-banner-overlay h1 {
+
+  .content-grid {
+    gap: 50px;
+    margin: 50px auto;
+  }
+
+  .mit-hero {
+    height: 45vh;
+    min-height: 300px;
+  }
+
+  .hero-content {
+    padding: 20px 20px;
+    max-width: 95vw;
+    border-radius: 15px;
+  }
+
+  .hero-content h1 {
+    font-size: 2rem;
+    margin-bottom: 15px;
+  }
+
+  .hero-subtitle {
+    font-size: 1rem;
+  }
+
+  .hero-badges {
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+
+  .main-section {
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .main-section h2 {
+    font-size: 1.75rem;
+    margin-bottom: 30px;
+  }
+
+  .about-content {
+    font-size: 15px;
+  }
+
+  .about-content p {
+    margin-bottom: 20px;
+  }
+
+  .feature-card,
+  .innovation-card {
+    padding: 20px 15px;
+  }
+
+  .feature-card h3,
+  .innovation-card h3 {
+    font-size: 1.2rem;
+  }
+
+  .program-card {
+    padding: 20px;
+  }
+
+  .program-card h3 {
+    font-size: 1.1rem;
+  }
+
+  .program-meta {
+    font-size: 13px;
+  }
+
+  .stat-item {
+    padding: 18px 12px;
+  }
+
+  .stat-number {
+    font-size: 1.75rem;
+  }
+
+  .stat-label {
+    font-size: 12px;
+  }
+
+  .testimonial-card {
+    padding: 20px;
+  }
+
+  .testimonial-quote {
+    font-size: 14px;
+  }
+
+  .testimonial-author {
+    font-size: 13px;
+  }
+
+  .explore-container {
+    padding: 25px 20px;
+    border-radius: 15px;
+  }
+
+  .explore-container h2 {
     font-size: 1.5rem;
-    padding: 0 16px;
   }
-  .lpu-breadcrumb {
-    font-size: 14px;
-    padding: 8px 16px;
-    gap: 8px;
-  }
-  .lpu-logo {
-    width: 40px;
-    height: 40px;
-    margin-right: 8px;
-  }
-  .left-column {
-    padding: 20px;
-  }
-  .details-card {
-    padding: 20px;
-  }
-  .enroll-btn {
-    padding: 16px 20px;
-    font-size: 16px;
-  }
-  .contact-btn,
-  .brochure-btn {
-    padding: 14px 20px;
+
+  .explore-container p {
     font-size: 14px;
   }
-  .floating-enroll {
-    width: 50px;
-    height: 50px;
-    font-size: 20px;
-    bottom: 16px;
-    right: 16px;
+
+  .explore-button {
+    padding: 12px 24px;
+    font-size: 14px;
   }
+
 }

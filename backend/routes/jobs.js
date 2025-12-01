@@ -98,58 +98,76 @@ module.exports = (db) => {
       const resume_mime = file ? file.mimetype : null;
       const resume_blob = file ? file.data : null; // Buffer
 
-      // Update latest applicant in jobs table
-      const sql = `UPDATE jobs SET
-        applicant_name = ?,
-        applicant_email = ?,
-        applicant_phone = ?,
-        applicant_years_experience = ?,
-        applicant_education = ?,
-        applicant_skills = ?,
-        applicant_resume_filename = ?,
-        applicant_resume_mime = ?,
-        applicant_resume_blob = ?,
-        applicant_applied_at = CURRENT_TIMESTAMP
-      WHERE id = ?`;
+      // Prevent duplicate application for same job by same email
+      const applicantEmail = b.email || null;
+      if (!applicantEmail) {
+        return res.status(400).json({ msg: 'Applicant email is required' });
+      }
 
-      const params = [
-        b.name || null,
-        b.email || null,
-        b.phone || null,
-        b.years_experience || null,
-        b.education || null,
-        b.skills || null,
-        resume_filename,
-        resume_mime,
-        resume_blob,
-        id,
-      ];
+      // Check if already applied
+      db.query(
+        'SELECT id FROM job_users WHERE job_id = ? AND email = ? LIMIT 1',
+        [id, applicantEmail],
+        (dupErr, dupRows) => {
+          if (dupErr) return res.status(500).json({ msg: 'Server error' });
+          if (dupRows && dupRows.length > 0) {
+            return res.status(409).json({ msg: 'You have already applied for this job.' });
+          }
 
-      db.query(sql, params, (err, result) => {
-        if (err) return res.status(500).json({ msg: 'Server error' });
-        if (result.affectedRows === 0) return res.status(404).json({ msg: 'Job not found' });
+          // Update latest applicant in jobs table
+          const sql = `UPDATE jobs SET
+            applicant_name = ?,
+            applicant_email = ?,
+            applicant_phone = ?,
+            applicant_years_experience = ?,
+            applicant_education = ?,
+            applicant_skills = ?,
+            applicant_resume_filename = ?,
+            applicant_resume_mime = ?,
+            applicant_resume_blob = ?,
+            applicant_applied_at = CURRENT_TIMESTAMP
+          WHERE id = ?`;
 
-        // Also insert into job_users table
-        const insertUserSql = `INSERT INTO job_users
-          (job_id, name, email, phone, years_experience, education, skills, resume_filename, resume_mime, resume_blob)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        const userParams = [
-          id,
-          b.name || null,
-          b.email || null,
-          b.phone || null,
-          b.years_experience || null,
-          b.education || null,
-          b.skills || null,
-          resume_filename,
-          resume_mime,
-          resume_blob,
-        ];
-        db.query(insertUserSql, userParams, (userErr) => {
-          if (userErr) return res.status(500).json({ msg: 'Server error (user)' });
-          return res.status(200).json({ msg: 'Application submitted' });
-        });
-      });
+          const params = [
+            b.name || null,
+            b.email || null,
+            b.phone || null,
+            b.years_experience || null,
+            b.education || null,
+            b.skills || null,
+            resume_filename,
+            resume_mime,
+            resume_blob,
+            id,
+          ];
+
+          db.query(sql, params, (err, result) => {
+            if (err) return res.status(500).json({ msg: 'Server error' });
+            if (result.affectedRows === 0) return res.status(404).json({ msg: 'Job not found' });
+
+            // Also insert into job_users table
+            const insertUserSql = `INSERT INTO job_users
+              (job_id, name, email, phone, years_experience, education, skills, resume_filename, resume_mime, resume_blob)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+            const userParams = [
+              id,
+              b.name || null,
+              b.email || null,
+              b.phone || null,
+              b.years_experience || null,
+              b.education || null,
+              b.skills || null,
+              resume_filename,
+              resume_mime,
+              resume_blob,
+            ];
+            db.query(insertUserSql, userParams, (userErr) => {
+              if (userErr) return res.status(500).json({ msg: 'Server error (user)' });
+              return res.status(200).json({ msg: 'Application submitted' });
+            });
+          });
+        }
+      );
       return;
     }
 

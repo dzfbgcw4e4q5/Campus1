@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Institutes.css";
@@ -13,10 +12,12 @@ const Institutes = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [appliedInstituteIds, setAppliedInstituteIds] = useState(new Set());
+  const [checkingApplied, setCheckingApplied] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const load = async () => {
+    const loadInstitutes = async () => {
       setLoading(true);
       setError("");
       try {
@@ -30,7 +31,48 @@ const Institutes = () => {
         setLoading(false);
       }
     };
-    load();
+
+    loadInstitutes();
+  }, []);
+
+  // Check user's applied institutes on component mount
+  useEffect(() => {
+    const checkAppliedInstitutes = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setCheckingApplied(false);
+        return;
+      }
+
+      try {
+        // Get user email from token or profile
+        const profileResponse = await fetch(`${API_BASE}/profile`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          const userEmail = profileData.email;
+
+          if (userEmail) {
+            // Fetch applied institute IDs
+            const appliedResponse = await fetch(`${API_BASE}/institutes/applied-ids?email=${encodeURIComponent(userEmail)}`);
+            if (appliedResponse.ok) {
+              const appliedData = await appliedResponse.json();
+              setAppliedInstituteIds(new Set(appliedData.appliedIds));
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking applied institutes:', error);
+      } finally {
+        setCheckingApplied(false);
+      }
+    };
+
+    checkAppliedInstitutes();
   }, []);
 
   const goApply = (institute) => {
@@ -39,8 +81,15 @@ const Institutes = () => {
       navigate("/student-login", { state: { from: "/institutes", institute } });
       return;
     }
+    
+    // Check if already applied
+    if (appliedInstituteIds.has(institute.id)) {
+      return; // Don't navigate if already applied
+    }
+    
     navigate("/institutes/apply", { state: { institute } });
   };
+
   const goDetails = (institute) => {
     navigate("/institutes/details", { state: { institute } });
   };
@@ -49,6 +98,10 @@ const Institutes = () => {
     if (!amount) return "";
     const formatted = Number(amount).toLocaleString();
     return currency === "INR" ? `₹ ${formatted}` : formatted;
+  };
+
+  const isInstituteApplied = (instituteId) => {
+    return appliedInstituteIds.has(instituteId);
   };
 
   return (
@@ -111,8 +164,12 @@ const Institutes = () => {
                   </div>
                   
                   <div className="course-actions">
-                    <button className="apply-btn" onClick={() => goApply(item)}>
-                      Apply
+                    <button 
+                      className={`apply-btn ${isInstituteApplied(item.id) ? 'applied' : ''}`}
+                      onClick={() => goApply(item)}
+                      disabled={isInstituteApplied(item.id) || checkingApplied}
+                    >
+                      {checkingApplied ? "Checking..." : (isInstituteApplied(item.id) ? "Applied" : "Apply")}
                     </button>
                     <button className="details-btn" onClick={() => goDetails(item)}>
                       Details

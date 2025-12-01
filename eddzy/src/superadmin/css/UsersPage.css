@@ -54,3 +54,21 @@ h3 {
   padding: 8px 12px;
   border-radius: 8px;
 }
+
+
+.modal-header-static {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1rem;
+  border-bottom: 1px solid #dee2e6;
+  position: sticky;
+  top: 0;
+  background-color: white;
+  z-index: 1;
+}
+
+.modal-body-scrollable {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}

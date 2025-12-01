@@ -1,813 +1,600 @@
+/* LPU_Info.css - Ultimate Enhanced Clone with Best UI/UX from lpuonline.com */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .lpu-container {
-  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  font-family: 'Poppins', sans-serif;
+  background: #f8f9ff;
   min-height: 100vh;
-  color: #1a202c;
-  line-height: 1.6;
+  color: #1e293b;
+  line-height: 1.7;
+  overflow-x: hidden;
 }
 
-/* Hero Section */
+/* Hero Section - Enhanced with LPU Online Style */
 .lpu-hero-section {
   position: relative;
-  background-image: linear-gradient(135deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.15) 100%), url('https://images.shiksha.com/mediadata/images/articles/1655635763phpVQHm5C.jpeg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: scroll;
-  color: white;
-  padding: 80px 20px;
+  background: linear-gradient(rgba(110, 72, 170, 0.1), rgba(157, 80, 187, 0.1)), 
+              url('../../public/Lovely_Professional_University.jpg') center/cover no-repeat fixed;
+  height: 90vh;
+  min-height: 700px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  overflow: hidden;
+  color: white;
+  width: 100%;
 }
 
-.lpu-hero-section::before {
-  content: '';
+.lpu-hero-content {
+  max-width: 1200px;
+  z-index: 2;
+  position: relative;
+}
+
+.lpu-hero-overlay {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-  opacity: 0.3;
-}
-
-.lpu-breadcrumb {
-  position: absolute;
-  top: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border-radius: 25px;
-  padding: 10px 20px;
-  font-size: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.lpu-breadcrumb a {
-  color: #e2e8f0;
-  text-decoration: none;
-  transition: color 0.3s ease;
-}
-
-.lpu-breadcrumb a:hover {
-  color: #ffffff;
-}
-
-.lpu-breadcrumb .sep {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.lpu-breadcrumb .current {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.lpu-logo {
-  width: 50px;
-  height: 50px;
-  border-radius: 12px;
-  object-fit: cover;
-  margin-right: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, rgba(110, 72, 170, 0.05) 0%, rgba(157, 80, 187, 0.05) 100%);
 }
 
 .lpu-main-title {
-  font-size: 3.5rem;
-  font-weight: 800;
+  font-size: 5rem;
+  font-weight: 700;
   margin-bottom: 20px;
-  color: #ffffff;
-  line-height: 1.2;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+.lpu-subtitle {
+  font-size: 1.8rem;
+  font-weight: 400;
+  margin-bottom: 30px;
+  opacity: 0.95;
 }
 
 .lpu-hero-description {
-  font-size: 1.2rem;
-  max-width: 600px;
-  margin: 0 auto 40px;
-  opacity: 0.95;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+  font-size: 1.4rem;
+  max-width: 900px;
+  margin: 0 auto 50px;
+  opacity: 0.9;
+  font-weight: 300;
 }
 
 .lpu-hero-stats {
   display: flex;
   justify-content: center;
-  gap: 60px;
-  margin-top: 40px;
+  gap: 80px;
+  flex-wrap: wrap;
+  margin-top: 60px;
 }
 
 .hero-stat {
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  background-color: rgba(255, 255, 255, 0.9);
-  padding: 20px 30px;
-  border-radius: 12px;
+  background: transparent;
+  backdrop-filter: blur(15px);
+  padding: 25px 40px;
+  border-radius: 20px;
+  min-width: 200px;
+  border: 1px solid rgba(255,255,255,0.3);
+  transition: all 0.3s ease;
+}
+
+.hero-stat:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-5px);
 }
 
 .stat-number {
-  font-size: 2.2rem;
-  font-weight: 800;
+  font-size: 3.2rem;
+  font-weight: 700;
+  color: #fff;
   display: block;
-  margin-top: 8px;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
-  order: 2;
-  color: black;
 }
 
 .stat-label {
-  font-size: 0.9rem;
-  opacity: 0.9;
-  font-weight: 500;
+  font-size: 1.1rem;
   text-transform: uppercase;
   letter-spacing: 1px;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-  order: 1;
+  opacity: 0.9;
+  margin-top: 10px;
+  display: block;
+  font-weight: 500;
 }
 
-/* University Info Container */
-.lpu-university-info-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
-  padding: 20px;
-  max-width: 1000px;
-  margin: 20px auto;
+
+
+/* Quick Info Bar - Enhanced */
+.lpu-quick-info-bar {
+  background: white;
+  padding: 50px 0;
+  margin-top: -60px;
+  border-radius: 25px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.1);
+  width: 100%;
   position: relative;
   z-index: 10;
 }
 
-.university-info-card {
-  background: white;
-  border-radius: 12px;
-  padding: 15px 20px;
-  text-align: center;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.university-info-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-}
-
-.university-info-icon {
-  font-size: 1.8rem;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.university-info-card h4 {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin-bottom: 5px;
-}
-
-.university-info-card p {
-  font-size: 0.9rem;
-  color: #4a5568;
-  line-height: 1.4;
-}
-
-/* Quick Info Bar */
-.lpu-quick-info-bar {
+.quick-info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 50px;
-  padding: 40px 20px;
-  max-width: 1200px;
-  margin: -40px auto 60px;
-  position: relative;
-  z-index: 10;
-  margin-top: 10px;
+  gap: 40px;
+  text-align: center;
 }
 
 .quick-info-item {
-  background: white;
-  border-radius: 16px;
-  padding: 25px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
 }
 
-.quick-info-item:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+.quick-info-item::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 3px;
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  border-radius: 2px;
 }
 
-.info-label {
-  font-size: 1rem;
-  display: block;
-  margin-bottom: 8px;
-  color: #4a5568;
+.quick-info-item h3 {
+  font-size: 1.6rem;
+  color: #1e293b;
+  margin-bottom: 15px;
   font-weight: 600;
 }
 
-.info-value {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #2d3748;
+.quick-info-item p {
+  color: #64748b;
+  font-size: 1.1rem;
 }
 
-/* Key Information Section */
-.lpu-key-info {
-  padding: 80px 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  background: linear-gradient(135deg, #f0f4ff 0%, #f9e8ff 100%);
-  border-radius: 20px;
-  margin-bottom: 60px;
+/* Sections - Enhanced Spacing & Layouts */
+section {
+  padding: 80px 0;
+  width: 100%;
 }
 
-.key-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 30px;
-}
-
-.key-info-card {
-  background: white;
-  border-radius: 16px;
-  padding: 30px 20px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(102, 126, 234, 0.15);
-  border: 2px solid #667eea;
-  transition: all 0.3s ease;
-}
-
-.key-info-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-}
-
-.key-info-icon {
-  font-size: 2.5rem;
-  margin-bottom: 15px;
-  display: block;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.key-info-card h3 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #667eea;
-  margin-bottom: 10px;
-}
-
-.key-info-card p {
-  font-size: 1rem;
-  color: #4a5568;
-  line-height: 1.6;
-}
-
-/* Section Styling */
-.lpu-campus-life,
-.lpu-facilities-innovation,
-.lpu-testimonials,
-.lpu-enrollment-cta {
-  padding: 80px 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  margin-top:-90px;
-}
-
-.lpu-programs-showcase {
-  padding: 80px 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  margin-top: 0;
-}
-
-.lpu-programs-showcase h2,
-.lpu-campus-life h2,
-.lpu-facilities-innovation h2,
-.lpu-testimonials h2,
-.lpu-enrollment-cta h2 {
-  font-size: 2.5rem;
+.section-title {
+  font-size: 3.2rem;
   font-weight: 700;
   text-align: center;
-  margin-bottom: 60px;
-  color: #1a202c;
-  margin-top: -40px;
-  
+  margin-bottom: 80px;
+  color: #1e293b;
+  position: relative;
 }
 
-/* Programs Showcase */
-.programs-showcase-grid {
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 4px;
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  border-radius: 2px;
+}
+
+/* Enhanced Cards Grid - 4x2 Layout */
+.grid-4 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 30px;
-  margin-left: -160px;
-  margin-right:-160px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 40px;
 }
 
-.program-showcase-card {
+/* Responsive adjustments for 4x2 grid */
+@media (max-width: 1200px) {
+  .grid-4 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.info-card {
   background: white;
   border-radius: 20px;
-  padding: 40px 30px;
+  padding: 40px 35px;
   text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+  border: 1px solid #e2e8f0;
   position: relative;
   overflow: hidden;
+  transition: all 0.3s ease;
 }
 
-.program-showcase-card::before {
+.info-card::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
+  height: 5px;
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
 }
 
-.program-showcase-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+.info-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+}
+
+.card-icon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  display: block;
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.info-card h3 {
+  font-size: 1.6rem;
+  margin: 20px 0 20px;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.info-card p {
+  color: #64748b;
+  font-size: 1.1rem;
+  line-height: 1.8;
+}
+
+/* Programs Section - 5x2 Grid Layout */
+#programs .programs-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 25px;
+  margin-top: 60px;
+}
+
+.lpu-tab-wrapper {
+  margin-top: 80px;
+}
+
+.lpu-section-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+.lpu-tab-button {
+  padding: 15px 30px;
+  border-radius: 999px;
+  border: 1px solid #d1c4f6;
+  background: white;
+  color: #6e48aa;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 220px;
+}
+
+.lpu-tab-button:hover {
+  box-shadow: 0 12px 30px rgba(110, 72, 170, 0.2);
+  transform: translateY(-4px);
+}
+
+.lpu-tab-button.active {
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 20px 40px rgba(110, 72, 170, 0.35);
+}
+
+.lpu-tab-panels {
+  width: 100%;
+}
+
+.program-card {
+  background: white;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+  text-align: center;
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+}
+
+.program-card:hover {
+  transform: translateY(-8px);
+}
+
+/* Responsive design for programs grid */
+@media (max-width: 1400px) {
+  #programs .programs-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  #programs .programs-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  #programs .programs-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 500px) {
+  #programs .programs-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .program-icon {
-  font-size: 3rem;
-  margin-bottom: 20px;
-  display: block;
-}
-
-.program-showcase-card h3 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin-bottom: 15px;
-}
-
-.program-showcase-card p {
-  font-size: 1rem;
-  color: #4a5568;
-  line-height: 1.6;
-  margin-bottom: 25px;
-}
-
-.program-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-
-.program-tags span {
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-/* Campus Life */
-.campus-life-showcase {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 30px;
-  margin-left: -160px;
-  margin-right:-160px;
-}
-
-.campus-life-card {
-  background: white;
-  border-radius: 20px;
-  padding: 40px 30px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
-}
-
-.campus-life-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-}
-
-.campus-life-icon {
-  font-size: 3rem;
-  margin-bottom: 20px;
-  display: block;
-}
-
-.campus-life-card h3 {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin-bottom: 15px;
-}
-
-.campus-life-card p {
-  font-size: 1rem;
-  color: #4a5568;
-  line-height: 1.6;
-}
-
-/* Facilities & Innovation */
-.lpu-facilities-innovation {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  align-items: stretch;
-}
-
-.facilities-section,
-.innovation-section {
-  background: white;
-  border-radius: 20px;
-  padding: 40px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  
-}
-
-.facilities-section h2,
-.innovation-section h2 {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin-bottom: 30px;
-  text-align: center;
-}
-
-.facilities-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-.facility-item {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  border-radius: 50%;
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 20px;
-  background: #f8fafc;
-  border-radius: 12px;
-  transition: all 0.3s ease;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  justify-content: center;
+  margin: 0 auto 25px;
+  font-size: 2.5rem;
+  color: white;
 }
 
-.facility-item:hover {
-  background: #e2e8f0;
-  transform: translateX(10px);
+.program-card h4 {
+  font-size: 1.8rem;
+  margin-bottom: 15px;
+  color: #1e293b;
 }
 
-.facility-icon {
-  font-size: 1.5rem;
-  color: #667eea;
-}
-
-.facility-item span {
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.innovation-features {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 50px;
-}
-
-.innovation-feature {
-  text-align: center;
-}
-
-.feature-image {
-  height: 200px;
-  border-radius: 15px;
-  overflow: hidden;
+.program-details {
+  color: #64748b;
   margin-bottom: 20px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
 }
 
-.feature-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.innovation-feature:hover .feature-image img {
-  transform: scale(1.05);
-}
-
-.innovation-feature h4 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin-bottom: 10px;
-}
-
-.innovation-feature p {
-  font-size: 1rem;
-  color: #4a5568;
-  line-height: 1.6;
-}
-
-/* Testimonials */
-.testimonials-container {
+/* Facilities Section - Image Gallery Style */
+.facilities-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 30px;
+  margin-top: 60px;
 }
 
-.testimonial-slide {
+/* Responsive adjustments for facilities grid */
+@media (max-width: 900px) {
+  .facilities-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .facilities-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.facility-card {
   background: white;
   border-radius: 20px;
-  padding: 40px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
   transition: all 0.3s ease;
 }
 
-.testimonial-slide:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+.facility-card:hover {
+  transform: scale(1.02);
 }
 
-.testimonial-content {
+.facility-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.facility-content {
+  padding: 25px;
   text-align: center;
 }
 
-.testimonial-content blockquote {
-  font-size: 1.1rem;
-  font-style: italic;
-  color: #4a5568;
-  line-height: 1.6;
-  margin-bottom: 20px;
-  position: relative;
+.facility-content h4 {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+  color: #1e293b;
 }
 
-.testimonial-content blockquote::before {
-  content: '"';
-  font-size: 3rem;
-  color: rgba(102, 126, 234, 0.2);
-  position: absolute;
-  top: -20px;
-  left: -20px;
-  font-family: serif;
+/* Placements Section - Stats Enhanced */
+.placements-stats {
+  display: flex;
+  justify-content: center;
+  gap: 60px;
+  flex-wrap: wrap;
+  margin-top: 60px;
 }
 
-.testimonial-content cite {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #667eea;
+.placement-stat {
   text-align: center;
-  display: block;
-}
-
-/* Enrollment CTA */
-.lpu-enrollment-cta {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #6e48aa, #9d50bb);
   color: white;
+  padding: 30px 40px;
   border-radius: 20px;
-  padding: 60px 40px;
-  text-align: center;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  margin-top: -46px;
+  min-width: 200px;
 }
 
-.cta-content h2 {
-  font-size: 2.5rem;
+.placement-stat .stat-number {
+  font-size: 3rem;
   font-weight: 700;
-  margin-bottom: 15px;
+  color: white;
 }
 
-.cta-content p {
-  font-size: 1.2rem;
-  margin-bottom: 40px;
+.placement-stat .stat-label {
+  font-size: 1.1rem;
+  margin-top: 10px;
   opacity: 0.9;
 }
 
-.cta-buttons {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
-  margin-bottom: 40px;
+/* Testimonials - Carousel Style but Static */
+.testimonials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 40px;
+  margin-top: 60px;
 }
 
-.cta-primary-btn,
-.cta-secondary-btn {
-  padding: 15px 30px;
-  border-radius: 25px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.cta-primary-btn {
-  background: white;
-  color: #667eea;
-  border: none;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-}
-
-.cta-primary-btn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-}
-
-.cta-secondary-btn {
-  background: transparent;
-  color: white;
-  border: 2px solid white;
-}
-
-.cta-secondary-btn:hover {
-  background: white;
-  color: #667eea;
-  transform: translateY(-3px);
-}
-
-.cta-stats {
-  display: flex;
-  justify-content: center;
-  gap: 60px;
-}
-
-.cta-stat {
+.testimonial-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f8f5ff 100%);
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 15px 40px rgba(110, 72, 170, 0.15);
   text-align: center;
+  position: relative;
+  border: 2px solid #6e48aa;
+  border-left: 8px solid #9d50bb;
+  transition: all 0.3s ease;
 }
 
-.cta-stat .stat-number {
-  font-size: 2rem;
-  font-weight: 800;
-  display: block;
-  margin-bottom: 5px;
+.testimonial-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 25px 50px rgba(110, 72, 170, 0.25);
+  background: linear-gradient(135deg, #ffffff 0%, #f0e8ff 100%);
 }
 
-.cta-stat .stat-label {
-  font-size: 0.9rem;
-  opacity: 0.8;
-  font-weight: 500;
+.testimonial-quote {
+  font-size: 1.3rem;
+  font-style: italic;
+  color: #4a5568;
+  margin-bottom: 30px;
+  line-height: 1.8;
+  position: relative;
+}
+
+.testimonial-quote::before {
+  content: '"';
+  font-size: 4rem;
+  color: #9d50bb;
+  position: absolute;
+  top: -20px;
+  left: -10px;
+  font-family: Georgia, serif;
+  opacity: 0.3;
+}
+
+.testimonial-author {
+  font-weight: 600;
+  color: #6e48aa;
+  font-size: 1.1rem;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 20px;
+}
+
+/* CTA Section - Enhanced with More Impact */
+.lpu-enrollment-cta {
+  background: linear-gradient(135deg, #6e48aa 0%, #9d50bb 100%);
+  color: white;
+  border-radius: 25px;
+  padding: 100px 0;
+  text-align: center;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.lpu-enrollment-cta::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="white" opacity="0.05"/></svg>') repeat;
+  animation: none; /* No animation */
+}
+
+.cta-content h2 {
+  font-size: 3.5rem;
+  margin-bottom: 25px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.cta-content p {
+  font-size: 1.5rem;
+  max-width: 900px;
+  margin: 0 auto 60px;
+  opacity: 0.95;
+  line-height: 1.8;
+  font-weight: 300;
+}
+
+.explore-now-btn {
+  background: white;
+  color: #6e48aa;
+  padding: 20px 60px;
+  border: none;
+  border-radius: 50px;
+  font-size: 1.3rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 1px;
-}
-
-/* Floating Enroll Button */
-.floating-enroll {
-  position: fixed;
-  bottom: 30px;
-  right: 30px;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 60px;
-  height: 60px;
-  font-size: 24px;
   cursor: pointer;
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 15px 40px rgba(0,0,0,0.2);
   transition: all 0.3s ease;
-  z-index: 1000;
+  display: inline-block;
 }
 
-.floating-enroll:hover {
-  transform: scale(1.1);
-  box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+.explore-now-btn:hover {
+  background: #f8f9fa;
+  transform: translateY(-5px);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
 }
 
-/* Responsive Design */
+/* Responsive Design - Enhanced for All Devices */
+@media (max-width: 1024px) {
+  .lpu-hero-stats { gap: 40px; }
+  .section-title { font-size: 2.8rem; }
+  section { padding: 70px 0; }
+}
+
 @media (max-width: 768px) {
-  .lpu-hero-section {
-    padding: 60px 20px;
-  }
-
-  .lpu-main-title {
-    font-size: 2.5rem;
-  }
-
-  .lpu-hero-description {
-    font-size: 1rem;
-  }
-
-  .lpu-hero-stats {
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .lpu-university-info-container {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-    padding: 15px;
-    margin: 15px auto;
-  }
-
-  .university-info-card {
-    padding: 12px 15px;
-  }
-
-  .university-info-icon {
-    font-size: 1.5rem;
-    margin-bottom: 5px;
-  }
-
-  .university-info-card h4 {
-    font-size: 0.9rem;
-  }
-
-  .university-info-card p {
-    font-size: 0.8rem;
-  }
-
-  .lpu-quick-info-bar {
-    grid-template-columns: 1fr;
-    margin: -20px auto 40px;
-  }
-
-  .key-info-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .lpu-facilities-innovation {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-
-  .lpu-enrollment-cta {
-    padding: 40px 20px;
-  }
-
-  .cta-content h2 {
-    font-size: 2rem;
-  }
-
-  .cta-buttons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .cta-stats {
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .lpu-programs-showcase h2,
-  .lpu-campus-life h2,
-  .lpu-facilities-innovation h2,
-  .lpu-testimonials h2 {
-    font-size: 2rem;
-  }
+  .lpu-main-title { font-size: 3.5rem; }
+  .lpu-subtitle { font-size: 1.5rem; }
+  .lpu-hero-stats { gap: 30px; flex-direction: column; align-items: center; }
+  .hero-stat { min-width: 250px; }
+  .section-title { font-size: 2.4rem; margin-bottom: 60px; }
+  section { padding: 60px 0; }
+  .lpu-enrollment-cta { padding: 80px 20px; }
+  .cta-content h2 { font-size: 2.8rem; }
+  .cta-content p { font-size: 1.3rem; }
+  .explore-now-btn { padding: 18px 50px; font-size: 1.2rem; }
+  .quick-info-grid { gap: 30px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .grid-4, .facilities-grid, .testimonials-grid { grid-template-columns: 1fr; gap: 30px; }
+  #programs .programs-grid { grid-template-columns: 1fr; gap: 20px; }
+  .lpu-section-tabs { flex-direction: column; }
+  .lpu-tab-button { width: 100%; min-width: 0; }
 }
 
 @media (max-width: 480px) {
-  .lpu-main-title {
-    font-size: 2rem;
-  }
-
-  .lpu-university-info-container {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 10px;
-    margin: 10px auto;
-  }
-
-  .university-info-card {
-    padding: 10px 12px;
-  }
-
-  .university-info-icon {
-    font-size: 1.3rem;
-    margin-bottom: 3px;
-  }
-
-  .university-info-card h4 {
-    font-size: 0.8rem;
-  }
-
-  .university-info-card p {
-    font-size: 0.75rem;
-  }
-
-  .programs-showcase-grid,
-  .campus-life-showcase,
-  .testimonials-container {
-    grid-template-columns: 1fr;
-  }
-
-  .lpu-hero-stats {
-    gap: 15px;
-  }
-
-  .cta-stats {
-    gap: 20px;
-  }
+  .lpu-main-title { font-size: 2.8rem; }
+  .lpu-hero-section { min-height: 60vh; }
+  .hero-stat { padding: 20px 30px; min-width: auto; }
+  .lpu-enrollment-cta { margin: 60px 10px; padding: 60px 15px; }
+  .cta-content h2 { font-size: 2.2rem; }
+  section { padding: 50px 0; }
 }

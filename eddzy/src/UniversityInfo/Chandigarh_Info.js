@@ -9,6 +9,37 @@ export default function Chandigarh_Info() {
    const location = useLocation();
    const [selectedCategory, setSelectedCategory] = useState('all');
    const [expandedProgram, setExpandedProgram] = useState(null);
+   const [stats, setStats] = useState([
+     { end: 154, label: 'PROGRAMS', description: 'Industry-Oriented Academic Programs' },
+     { end: 980, label: 'STALWARTS', description: 'Industry Stalwarts for Top-Tier Mentorship' },
+     { end: 1350, label: 'FACULTY', description: 'Doctoral Faculty' },
+     { end: 300, label: 'FACULTY', description: 'International Faculty' },
+     { end: 100000, label: 'ALUMNI', description: 'Accomplished Alumni Across the Globe' }
+   ]);
+   const [counters, setCounters] = useState([0, 0, 0, 0, 0]);
+
+   useEffect(() => {
+     const timers = [];
+     stats.forEach((stat, idx) => {
+       let current = 0;
+       const increment = Math.ceil(stat.end / 50);
+       const timer = setInterval(() => {
+         current += increment;
+         if (current >= stat.end) {
+           current = stat.end;
+           clearInterval(timer);
+         }
+         setCounters(prev => {
+           const newCounters = [...prev];
+           newCounters[idx] = current;
+           return newCounters;
+         });
+       }, 30);
+       timers.push(timer);
+     });
+
+     return () => timers.forEach(timer => clearInterval(timer));
+   }, []);
 
    useEffect(() => {
      // Handle URL params if needed, but no tabs now
@@ -39,16 +70,16 @@ export default function Chandigarh_Info() {
       'Strong Industry Partnerships'
     ],
     programs: [
-      { name: 'Bachelor of Engineering (B.E.)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil', 'Electrical'] },
-      { name: 'Master of Technology (M.Tech)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'] },
-      { name: 'Bachelor of Business Administration (BBA)', duration: '3 Years', fields: ['General', 'Finance', 'HR', 'Marketing'] },
-      { name: 'Master of Business Administration (MBA)', duration: '2 Years', fields: ['General', 'Finance', 'IT', 'HR'] },
-      { name: 'Bachelor of Science (B.Sc)', duration: '3 Years', fields: ['Physics', 'Chemistry', 'Biology', 'Computer Science', 'Mathematics'] },
-      { name: 'Master of Science (M.Sc)', duration: '2 Years', fields: ['Physics', 'Chemistry', 'Mathematics', 'Biotechnology'] },
-      { name: 'Bachelor of Arts (B.A.)', duration: '3 Years', fields: ['Economics', 'History', 'Psychology', 'English'] },
-      { name: 'Bachelor of Laws (LLB)', duration: '3/5 Years', fields: ['General'] },
-      { name: 'Bachelor of Pharmacy (B.Pharm)', duration: '4 Years', fields: ['Pharmacy'] },
-      { name: 'Master of Pharmacy (M.Pharm)', duration: '2 Years', fields: ['Pharmaceutics', 'Pharmacology'] }
+      { name: 'Bachelor of Business Administration', duration: '3 Years', fields: ['General', 'Finance', 'HR', 'Marketing'] },
+      { name: 'Bachelor of Computer Applications', duration: '3 Years', fields: ['Web Development', 'Software Development', 'Data Science', 'Cloud Computing'] },
+      { name: 'Bachelor of Commerce', duration: '3 Years', fields: ['Accounting', 'Finance', 'Business Economics', 'Taxation'] },
+      { name: 'Bachelor of Arts', duration: '3 Years', fields: ['Economics', 'History', 'Psychology', 'English'] },
+      { name: 'Bachelor of Science', duration: '3 Years', fields: ['Physics', 'Chemistry', 'Biology', 'Computer Science', 'Mathematics'] },
+      { name: 'Master of Business Administration', duration: '2 Years', fields: ['General', 'Finance', 'IT', 'HR'] },
+      { name: 'Master of Computer Applications', duration: '2 Years', fields: ['Software Development', 'Data Science', 'Cloud Computing', 'AI/ML'] },
+      { name: 'Master of Commerce', duration: '2 Years', fields: ['Accounting', 'Finance', 'International Business', 'Taxation'] },
+      { name: 'Master of Arts', duration: '2 Years', fields: ['Economics', 'History', 'Psychology', 'English Literature'] },
+      { name: 'Master of Science', duration: '2 Years', fields: ['Physics', 'Chemistry', 'Mathematics', 'Biotechnology'] }
     ],
     facilities: [
       {
@@ -118,36 +149,36 @@ export default function Chandigarh_Info() {
     <div className="chandigarh-innovation-page">
       {/* Innovation Header - Completely Different */}
       <div className="innovation-header" style={{ backgroundImage: `url(${universityData.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)' }}></div>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.3)' }}></div>
         <div className="header-main">
           <div className="brand-section">
-            <div className="brand-visual">
-              <div className="tech-grid"></div>
-              <div className="brand-icon">🚀</div>
-            </div>
+            <img src="https://mycareersview.com/afile/mcv15851_ChandigarhUniversity(CU).jpg" alt="Chandigarh University Logo" style={{ width: '140px', height: '140px', flexShrink: 0 }} />
             <div className="brand-content">
-              <img src="https://mycareersview.com/afile/mcv15851_ChandigarhUniversity(CU).jpg" alt="Chandigarh University Logo" style={{ width: '80px', height: '80px', marginRight: '20px' }} />
               <h1 className="brand-title">Chandigarh University</h1>
-              <div className="brand-metrics">
-                <span className="metric">12+ Years</span>
-                <span className="metric">50,000+ Students</span>
-                <span className="metric">150+ Programs</span>
-              </div>
             </div>
           </div>
 
-          <div className="action-section">
-            <div className="action-buttons">
-              <button className="primary-action" onClick={handleExplorePrograms}>
-                <FaGraduationCap /> Explore Programs
-              </button>
-              <div className="contact-actions">
-                <a href={`tel:${universityData.phone}`} className="contact-link">
-                  <FaPhone /> Call Now
-                </a>
-                <a href={`mailto:${universityData.email}`} className="contact-link">
-                  <FaEnvelope /> Email Us
-                </a>
+
+        </div>
+
+        {/* Animated Stats Section Inside Header */}
+        <div className="animated-stats-section-inside">
+          <div className="stats-container">
+            <div className="stats-wrapper">
+              <div className="stats-title-section">
+                <h2 className="stats-title">An illustrious <strong>Legacy we</strong> <strong>continue to Shape</strong></h2>
+              </div>
+              <div className="stats-grid">
+                {stats.map((stat, idx) => (
+                  <div key={idx} className="stat-card">
+                    <div className="stat-label">{stat.label}</div>
+                    <div className="stat-number">
+                      {counters[idx]}
+                      <span className="stat-plus">+</span>
+                    </div>
+                    <div className="stat-description">{stat.description}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -194,6 +225,46 @@ export default function Chandigarh_Info() {
             <div className="card-stats">
               <span>International Focus</span>
               <span>Cultural Diversity</span>
+            </div>
+          </div>
+
+          <div className="dashboard-card research-card">
+            <div className="card-icon">🔬</div>
+            <h3>Research Excellence</h3>
+            <p>Cutting-edge research projects and publications</p>
+            <div className="card-stats">
+              <span>50+ Research Labs</span>
+              <span>Global Publications</span>
+            </div>
+          </div>
+
+          <div className="dashboard-card infrastructure-card">
+            <div className="card-icon">🏗️</div>
+            <h3>World-Class Infrastructure</h3>
+            <p>State-of-the-art facilities and campuses</p>
+            <div className="card-stats">
+              <span>Smart Classrooms</span>
+              <span>Modern Amenities</span>
+            </div>
+          </div>
+
+          <div className="dashboard-card mentorship-card">
+            <div className="card-icon">👥</div>
+            <h3>Expert Mentorship</h3>
+            <p>Personalized guidance from industry experts</p>
+            <div className="card-stats">
+              <span>1-on-1 Sessions</span>
+              <span>Career Guidance</span>
+            </div>
+          </div>
+
+          <div className="dashboard-card partnerships-card">
+            <div className="card-icon">🤝</div>
+            <h3>Industry Partnerships</h3>
+            <p>Strong collaborations with leading organizations</p>
+            <div className="card-stats">
+              <span>500+ Companies</span>
+              <span>Global Network</span>
             </div>
           </div>
         </div>
@@ -354,11 +425,8 @@ export default function Chandigarh_Info() {
           <p>Join Chandigarh University and be part of the next generation of innovators and leaders.</p>
           <div className="cta-buttons">
             <button className="cta-primary" onClick={handleExplorePrograms}>
-              Start Your Journey
+              Explore Programs
               <FaGraduationCap />
-            </button>
-            <button className="cta-secondary">
-              Schedule a Visit
             </button>
           </div>
         </div>

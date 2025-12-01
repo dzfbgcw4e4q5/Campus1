@@ -700,40 +700,7 @@ function Programs() {
     }
   }, [showContentModal, selectedCourse, selectedSpecialization, colgId, fetchContent]);
 
-  // Video Preview Modal Component (unchanged)
-  const VideoPreviewModal = () => (
-    <div className="modal-overlay">
-      <div className="modal-container video-preview-modal" style={{ maxWidth: '90%', width: '800px' }}>
-        <div className="modal-header">
-          <h3>{selectedVideo?.title}</h3>
-          <button className="modal-close-btn" onClick={() => setShowVideoPreview(false)}>
-            <FaTimes />
-          </button>
-        </div>
-        <div className="video-preview-content">
-          <div className="video-container">
-            <iframe
-              src={selectedVideo?.url}
-              title={selectedVideo?.title}
-              width="100%"
-              height="400"
-              frameBorder="0"
-              allowFullScreen
-            ></iframe>
-          </div>
-          <div className="video-info">
-            <h4>Description</h4>
-            <p>{selectedVideo?.description}</p>
-            <div className="video-meta">
-              <span><strong>Semester:</strong> {selectedVideo?.semester}</span>
-              <span><strong>Subject:</strong> {selectedVideo?.subject}</span>
-              <span><strong>Added:</strong> {new Date(selectedVideo?.created_at).toLocaleDateString()}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+
 
   // File preview handlers (unchanged)
   const handleDocumentPreview = (document) => {
@@ -746,11 +713,7 @@ function Programs() {
     window.open(previewUrl, '_blank');
   };
 
-  // Video preview handler (unchanged)
-  const handleVideoPreview = (video) => {
-    setSelectedVideo(video);
-    setShowVideoPreview(true);
-  };
+
 
   // Auto-scroll to edit form functions (unchanged)
   const handleEditVideo = (video) => {
@@ -1185,9 +1148,9 @@ function Programs() {
                     onChange={(e) => setVideoSearchTerm(e.target.value)}
                   />
                   <div className="input-group-append">
-                    <span className="input-group-text">
+                    {/* <span className="input-group-text">
                       <FaSearch />
-                    </span>
+                    </span> */}
                   </div>
                 </div>
               </div>
@@ -1218,9 +1181,7 @@ function Programs() {
               <div className="video-grid">
                 {videos.map(video => (
                   <div key={video.id} className="video-card card">
-                    <div className="video-preview">
-                      <FaVideo className="video-icon" />
-                    </div>
+
                     <div className="card-body">
                       <h5 className="video-title">{video.title}</h5>
                       <p className="video-description">{video.description}</p>
@@ -1236,12 +1197,6 @@ function Programs() {
                         </span>
                       </div>
                       <div className="video-actions">
-                        <button 
-                          className="btn btn-sm btn-outline-primary" 
-                          onClick={() => handleVideoPreview(video)}
-                        >
-                          <FaEye /> Preview
-                        </button>
                         <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditVideo(video)}>
                           <FaEdit /> Edit
                         </button>
@@ -2167,17 +2122,12 @@ function Programs() {
             <form className="modal-form" onSubmit={handleEditSubmit}>
               <div className="form-group">
                 <label>Course</label>
-                <select
-                  name="title"
+                <input
+                  type="text"
                   value={editFormData.title}
-                  onChange={handleEditInputChange}
-                  required
-                >
-                  <option value="">Select a course</option>
-                  {courses.map(course => (
-                    <option key={course} value={course}>{course}</option>
-                  ))}
-                </select>
+                  readOnly
+                  />
+                <small className="field-hint">Course cannot be changed after creation</small>
               </div>
               <div className="form-group">
                 <label>Education Level</label>
@@ -2348,6 +2298,7 @@ function Programs() {
                   name="image"
                   accept="image/*"
                   onChange={handleEditImageChange}
+                  required
                 />
                 {editFormData.image && (
                   <div className="image-preview">
@@ -2414,8 +2365,7 @@ function Programs() {
         </div>
       )}
 
-      {/* Video Preview Modal */}
-      {showVideoPreview && <VideoPreviewModal />}
+
     </div>
   );
 }

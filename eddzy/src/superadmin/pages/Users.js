@@ -460,10 +460,11 @@ const Users = () => {
 
       {/* Edit Modal */}
       <Modal show={showEdit} onHide={handleEditClose} size="md" centered className="rounded-3">
-        <Modal.Header closeButton className="border-bottom-0 pb-0">
-          <Modal.Title className="fw-bold">✏️ Edit Student</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="p-3">
+        <div className="modal-header-static">
+          <h5 className="modal-title fw-bold">✏️ Edit Student</h5>
+          <button type="button" className="btn-close" onClick={handleEditClose}></button>
+        </div>
+        <Modal.Body className="p-3 modal-body-scrollable">
           {editData && (
             <Form>
               <Row className="g-2">
@@ -571,6 +572,7 @@ const Users = () => {
                       value={editData.Pincode}
                       onChange={(e) => setEditData({ ...editData, Pincode: e.target.value })}
                       className="rounded-3 compact-input"
+                      maxLength={6}
                     />
                   </Form.Group>
                 </Col>

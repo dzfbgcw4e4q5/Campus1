@@ -5,11 +5,12 @@ import Footer from '../components/Footer';
 import './Upes.css';
 
 export default function UPES_Info() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState('about');
-  const [hoveredCard, setHoveredCard] = useState(null);
-  const [activeSection, setActiveSection] = useState(0);
+   const navigate = useNavigate();
+   const location = useLocation();
+   const [activeTab, setActiveTab] = useState('about');
+   const [hoveredCard, setHoveredCard] = useState(null);
+   const [activeSection, setActiveSection] = useState(0);
+   const [activePopup, setActivePopup] = useState(null);
 
   useEffect(() => {
       const params = new URLSearchParams(location.search);
@@ -115,6 +116,45 @@ export default function UPES_Info() {
       'Patents Filed in Energy Sector',
       'Awards for Innovation and Excellence'
     ],
+    internationalPartners: [
+      { name: 'University of Aberdeen', country: 'UK' },
+      { name: 'Texas A&M University', country: 'USA' },
+      { name: 'University of Petroleum & Energy Studies', country: 'China' },
+      { name: 'University of Stavanger', country: 'Norway' },
+      { name: 'University of Houston', country: 'USA' },
+      { name: 'University of Regina', country: 'Canada' }
+    ],
+    placements: {
+      placementRate: '95%',
+      averageSalary: '₹6.5 LPA',
+      highestSalary: '₹45 LPA',
+      topRecruiters: ['Tata Consultancy Services', 'Wipro', 'Infosys', 'Accenture', 'IBM', 'Microsoft'],
+      placementStats: [
+        { year: '2023', placed: '4500+', companies: '300+' },
+        { year: '2022', placed: '4200+', companies: '280+' },
+        { year: '2021', placed: '4000+', companies: '250+' }
+      ]
+    },
+    prominentRecruiters: [
+      { name: 'Tata Consultancy Services', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/tcs-logo_brandlogos.net_6n65r-512x512.png', sector: 'IT Services' },
+      { name: 'Wipro', logo: '/index/wipro.png', sector: 'IT Services' },
+      { name: 'Infosys', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/infosys-logo_brandlogos.net_6n65r-512x512.png', sector: 'IT Services' },
+      { name: 'Accenture', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/accenture-logo_brandlogos.net_6n65r-512x512.png', sector: 'Consulting' },
+      { name: 'IBM', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/ibm-logo_brandlogos.net_6n65r-512x512.png', sector: 'Technology' },
+      { name: 'Microsoft', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/microsoft-logo_brandlogos.net_6n65r-512x512.png', sector: 'Technology' },
+      { name: 'Reliance Industries', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/reliance-logo_brandlogos.net_6n65r-512x512.png', sector: 'Energy' },
+      { name: 'Adani Group', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/adani-logo_brandlogos.net_6n65r-512x512.png', sector: 'Conglomerate' },
+      { name: 'NTPC', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/ntpc-logo_brandlogos.net_6n65r-512x512.png', sector: 'Power' },
+      { name: 'GAIL', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/gail-logo_brandlogos.net_6n65r-512x512.png', sector: 'Energy' },
+      { name: 'ONGC', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/ongc-logo_brandlogos.net_6n65r-512x512.png', sector: 'Oil & Gas' },
+      { name: 'IOCL', logo: 'https://brandlogos.net/wp-content/uploads/2022/07/indian-oil-logo_brandlogos.net_6n65r-512x512.png', sector: 'Oil & Gas' },
+      { name: 'Genpact', logo: '/index/Genpact.png', sector: 'IT Services' },
+      { name: 'Google', logo: '/index/Google.png', sector: 'Technology' },
+      { name: 'Infocepts', logo: '/index/infocepts.png', sector: 'IT Services' },
+      { name: 'Sykes', logo: '/index/Sykes.png', sector: 'IT Services' },
+      { name: 'Tech Mahindra', logo: '/index/TechMahindra.png', sector: 'IT Services' },
+      { name: 'Teleperformance', logo: '/index/Teleperformance.png', sector: 'IT Services' }
+    ],
     stats: [
       { number: '21+', label: 'Years of Excellence' },
       { number: '15000+', label: 'Students' },
@@ -150,6 +190,46 @@ export default function UPES_Info() {
         </div>
       </div>
 
+      {/* About Section */}
+      <div className="upes-about-section">
+        <div className="upes-container">
+          <h2 className="upes-section-title">About UPES</h2>
+          <p className="upes-about-text">
+            UPES is the University of Petroleum and Energy Studies, a private, multidisciplinary university in Dehradun, India, established in 2003. It is known for its specialized programs in the energy sector but also offers a wide range of courses in areas like computer science, law, and business. The university is ranked internationally and offers numerous undergraduate, postgraduate, and PhD programs with a focus on both academic and practical learning.
+          </p>
+        </div>
+      </div>
+
+      {/* Quick Access Grid */}
+      <div className="upes-quick-access-section">
+        <div className="upes-container">
+          <h2 className="upes-section-title upes-explore-title">Explore UPES</h2>
+          <div className="upes-quick-access-grid">
+            <div className="upes-access-card" onClick={() => setActivePopup('programs')}>
+              <div className="upes-access-icon">
+                <FaBook />
+              </div>
+              <h3>Academic Programs</h3>
+              <p>Discover our diverse range of specialized programs in energy and technology sectors.</p>
+            </div>
+            <div className="upes-access-card" onClick={() => setActivePopup('facilities')}>
+              <div className="upes-access-icon">
+                <FaMapMarkerAlt />
+              </div>
+              <h3>Campus Facilities</h3>
+              <p>Explore our state-of-the-art campus infrastructure and modern amenities.</p>
+            </div>
+            <div className="upes-access-card" onClick={() => setActivePopup('achievements')}>
+              <div className="upes-access-icon">
+                <FaAward />
+              </div>
+              <h3>Key Achievements</h3>
+              <p>Learn about our milestones, accreditations, and industry recognition.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Energy Focus Section */}
       <div className="upes-energy-focus">
         <div className="upes-container">
@@ -180,68 +260,86 @@ export default function UPES_Info() {
         </div>
       </div>
 
-      {/* Programs Showcase */}
-      <div className="upes-programs-section">
+
+
+
+      {/* International Partners */}
+      <div className="upes-partners-section">
         <div className="upes-container">
-          <h2 className="upes-section-title">Academic Programs</h2>
-          <div className="upes-programs-showcase">
-            {universityData.programs.slice(0, 6).map((program, idx) => (
-              <div key={idx} className="upes-program-item">
-                <div className="upes-program-header">
-                  <FaBook className="upes-program-icon" />
-                  <h4>{program.name}</h4>
-                </div>
-                <p className="upes-program-duration">{program.duration}</p>
-                <div className="upes-program-fields">
-                  {program.fields.slice(0, 3).map((field, fieldIdx) => (
-                    <span key={fieldIdx} className="upes-field-badge">{field}</span>
-                  ))}
-                </div>
+          <h2 className="upes-section-title">International Partners</h2>
+          <div className="upes-partners-grid">
+            {universityData.internationalPartners.map((partner, idx) => (
+              <div key={idx} className="upes-partner-card">
+                <h4>{partner.name}</h4>
+                <p>{partner.country}</p>
               </div>
             ))}
           </div>
-          <div className="upes-explore-more">
-            <button className="upes-explore-btn" onClick={handleExplorePrograms}>
-              Explore All Programs <FaArrowLeft style={{ marginLeft: '8px', transform: 'rotate(180deg)' }} />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Campus Life */}
-      <div className="upes-campus-section">
+      {/* Placements */}
+      <div className="upes-placements-section">
         <div className="upes-container">
-          <h2 className="upes-section-title">Campus Facilities</h2>
-          <div className="upes-facilities-mosaic">
-            {universityData.facilities.slice(0, 8).map((facility, idx) => {
-              const IconComponent = facility.icon;
-              return (
-                <div key={idx} className="upes-facility-tile">
-                  <div className="upes-tile-icon">
-                    <IconComponent />
+          <h2 className="upes-section-title">Placements & Career</h2>
+          <div className="upes-placements-stats">
+            <div className="upes-placement-stat">
+              <div className="upes-stat-number">{universityData.placements.placementRate}</div>
+              <div className="upes-stat-label">Placement Rate</div>
+            </div>
+            <div className="upes-placement-stat">
+              <div className="upes-stat-number">{universityData.placements.averageSalary}</div>
+              <div className="upes-stat-label">Average Salary</div>
+            </div>
+            <div className="upes-placement-stat">
+              <div className="upes-stat-number">{universityData.placements.highestSalary}</div>
+              <div className="upes-stat-label">Highest Salary</div>
+            </div>
+          </div>
+          <div className="upes-placement-details">
+            <div className="upes-placement-history">
+              <h3>Placement Statistics</h3>
+              <div className="upes-placement-table">
+                {universityData.placements.placementStats.map((stat, idx) => (
+                  <div key={idx} className="upes-placement-row">
+                    <span className="upes-year">{stat.year}</span>
+                    <span className="upes-placed">{stat.placed} Students Placed</span>
+                    <span className="upes-companies">{stat.companies} Companies</span>
                   </div>
-                  <h4>{facility.title}</h4>
-                  <p>{facility.description}</p>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            </div>
+            <div className="upes-top-recruiters">
+              <h3>Top Recruiters</h3>
+              <div className="upes-recruiters-list">
+                {universityData.placements.topRecruiters.map((recruiter, idx) => (
+                  <span key={idx} className="upes-recruiter-badge">{recruiter}</span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Achievements Timeline */}
-      <div className="upes-achievements-section">
+      {/* Prominent Recruiters */}
+      <div className="upes-recruiters-section">
         <div className="upes-container">
-          <h2 className="upes-section-title">Key Achievements</h2>
-          <div className="upes-achievements-timeline">
-            {universityData.achievements.slice(0, 6).map((achievement, idx) => (
-              <div key={idx} className="upes-timeline-item">
-                <div className="upes-timeline-marker">
-                  <FaStar />
+          <h2 className="upes-section-title">Prominent Recruiters</h2>
+          <div className="upes-recruiters-showcase">
+            {universityData.prominentRecruiters.map((recruiter, idx) => (
+              <div key={idx} className="upes-recruiter-card">
+                <div className="upes-recruiter-logo">
+                  <img
+                    src={recruiter.logo}
+                    alt={recruiter.name}
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.parentNode.innerHTML = '<div class="upes-logo-placeholder">' + recruiter.name.charAt(0) + '</div>';
+                    }}
+                  />
                 </div>
-                <div className="upes-timeline-content">
-                  <p>{achievement}</p>
-                </div>
+                <h4>{recruiter.name}</h4>
+                <p>{recruiter.sector}</p>
               </div>
             ))}
           </div>
@@ -254,18 +352,90 @@ export default function UPES_Info() {
           <h2>Ready to Power Your Future?</h2>
           <p>Join India's leading energy university and be part of the energy revolution.</p>
           <div className="upes-contact-actions">
-            <a href={`tel:${universityData.phone}`} className="upes-contact-btn upes-phone-btn">
-              <FaPhone /> Call Now
-            </a>
-            <a href={`mailto:${universityData.email}`} className="upes-contact-btn upes-email-btn">
-              <FaEnvelope /> Email Us
-            </a>
             <button className="upes-contact-btn upes-programs-btn" onClick={handleExplorePrograms}>
               <FaGraduationCap /> View Programs
             </button>
           </div>
         </div>
       </div>
+
+      {/* Popup Modals */}
+      {activePopup && (
+        <div className="upes-modal-overlay" onClick={() => setActivePopup(null)}>
+          <div className="upes-modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="upes-modal-close" onClick={() => setActivePopup(null)}>
+              ×
+            </button>
+
+            {activePopup === 'programs' && (
+              <div className="upes-modal-body">
+                <h2>Academic Programs</h2>
+                <div className="upes-programs-modal-list">
+                  {[
+                    { name: 'Master of Business Administration', short: 'MBA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '400000' },
+                    { name: 'Master of Computer Applications', short: 'MCA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '350000' },
+                    { name: 'Master of Commerce', short: 'M.Com', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '300000' },
+                    { name: 'Master of Arts', short: 'MA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '220000' },
+                    { name: 'Master of Science', short: 'M.Sc', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '320000' },
+                    { name: 'Bachelor of Business Administration', short: 'BBA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '200000' },
+                    { name: 'Bachelor of Computer Applications', short: 'BCA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '180000' },
+                    { name: 'Bachelor of Commerce', short: 'B.Com', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '160000' },
+                    { name: 'Bachelor of Arts', short: 'BA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '140000' },
+                    { name: 'Bachelor of Science', short: 'B.Sc', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '150000' }
+                  ].map((program, idx) => (
+                    <div key={idx} className="upes-program-card">
+                      <h4 className="upes-program-name">{program.name}</h4>
+                      <div className="upes-program-short">{program.short}</div>
+                      <div className="upes-program-details">
+                        <div>📄 {program.duration}</div>
+                        <div>👤 {program.schedule}</div>
+                        <div>💻 {program.mode}</div>
+                        <div>₹ {program.price}/per_year</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activePopup === 'facilities' && (
+              <div className="upes-modal-body">
+                <h2>Campus Facilities</h2>
+                <div className="upes-facilities-modal-grid">
+                  {universityData.facilities.map((facility, idx) => {
+                    const IconComponent = facility.icon;
+                    return (
+                      <div key={idx} className="upes-facility-modal-item">
+                        <div className="upes-facility-modal-icon">
+                          <IconComponent />
+                        </div>
+                        <h4>{facility.title}</h4>
+                        <p>{facility.description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activePopup === 'achievements' && (
+              <div className="upes-modal-body">
+                <h2>Key Achievements</h2>
+                <div className="upes-achievements-modal-list">
+                  {universityData.achievements.map((achievement, idx) => (
+                    <div key={idx} className="upes-achievement-modal-item">
+                      <div className="upes-achievement-modal-marker">
+                        <FaStar />
+                      </div>
+                      <p>{achievement}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

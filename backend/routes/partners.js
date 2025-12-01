@@ -1156,11 +1156,53 @@ router.get('/dashboard', verifyToken, (req, res) => {
     }
   });
 
-  // Update partner endpoint (including college_commissions)
-  // Update partner endpoint (including college_commissions)
-// Update partner endpoint (including college_commissions)
-// Update partner endpoint (including college_commissions)
-router.put('/:id', verifyToken, (req, res) => {
+
+// Add this endpoint to delete a payment
+router.delete('/payments/:id', verifyToken, (req, res) => {
+  const paymentId = req.params.id;
+  const userId = req.user.id;
+  const userRole = req.user.role || 'partner'; // Default to partner if role not set
+  
+  // First, check if the payment exists and get the partner_id
+  const checkSql = 'SELECT partner_id FROM payments WHERE id = ?';
+  db.query(checkSql, [paymentId], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ success: false, message: 'Database error' });
+    }
+    
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: 'Payment not found' });
+    }
+    
+    const payment = results[0];
+    
+    // If user is a partner, check if the payment belongs to them
+    if (userRole !== 'superadmin' && userRole !== 'admin' && payment.partner_id !== userId) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'You do not have permission to delete this payment' 
+      });
+    }
+    
+    // Proceed to delete
+    const deleteSql = 'DELETE FROM payments WHERE id = ?';
+    db.query(deleteSql, [paymentId], (err, result) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ success: false, message: 'Database error' });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: 'Payment deleted successfully' 
+      });
+    });
+  });
+});
+
+// Update partner endpoint (including college_commissions, referral_id, and secure password update)
+router.put('/:id', verifyToken, async (req, res) => {
   const partnerId = req.params.id;
   const {
     name,
@@ -1182,7 +1224,9 @@ router.put('/:id', verifyToken, (req, res) => {
     branch_office,
     partner_reference_number,
     status,
-    college_commissions
+    college_commissions,
+    referral_id,
+    newPassword // Field for password update
   } = req.body;
 
   // Validate required fields
@@ -1241,9 +1285,9 @@ router.put('/:id', verifyToken, (req, res) => {
     });
   }
 
-  // First, check if the partner exists
-  const checkSql = 'SELECT * FROM partners WHERE id = ?';
-  db.query(checkSql, [partnerId], (err, results) => {
+  // First, get the current partner data to compare against
+  const getPartnerSql = 'SELECT * FROM partners WHERE id = ?';
+  db.query(getPartnerSql, [partnerId], async (err, results) => {
     if (err) {
       console.error('Database error:', err);
       return res.status(500).json({ success: false, message: 'Database error' });
@@ -1254,6 +1298,26 @@ router.put('/:id', verifyToken, (req, res) => {
     }
 
     const existingPartner = results[0];
+    
+    // Process password if provided
+    let hashedPassword = existingPartner.password; // Default to existing password
+    
+    if (newPassword) {
+      // --- NEW PASSWORD VALIDATION LOGIC ---
+      // Regex for at least 8 characters, one uppercase, one lowercase, one number, and one special character
+      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+
+      if (!passwordRegex.test(newPassword)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.' 
+        });
+      }
+      
+      // Hash the new password
+      const salt = await bcrypt.genSalt(10);
+      hashedPassword = await bcrypt.hash(newPassword, salt);
+    }
 
     // Check for duplicates excluding the current partner
     let duplicateConditions = [];
@@ -1302,11 +1366,11 @@ router.put('/:id', verifyToken, (req, res) => {
       duplicateFields.push('Account Number');
     }
 
-    // ALWAYS check referral_id (partner_reference_number) for duplicates
-    // This ensures uniqueness even if the value hasn't changed
-    if (partner_reference_number) {
+    // ALWAYS check referral_id for duplicates (even if unchanged to ensure uniqueness)
+    const referralIdToCheck = referral_id || partner_reference_number || existingPartner.referral_id;
+    if (referralIdToCheck) {
       duplicateConditions.push('referral_id = ?');
-      duplicateParams.push(partner_reference_number);
+      duplicateParams.push(referralIdToCheck);
       duplicateFields.push('Referral ID');
     }
 
@@ -1327,7 +1391,7 @@ router.put('/:id', verifyToken, (req, res) => {
       
       // Combine all parameters for the query
       const allParams = [
-        email, phone, gst, pan, aadhaar, account_number, partner_reference_number,
+        email, phone, gst, pan, aadhaar, account_number, referralIdToCheck,
         partnerId, ...duplicateParams
       ];
       
@@ -1367,55 +1431,137 @@ router.put('/:id', verifyToken, (req, res) => {
     }
     
     function proceedWithUpdate() {
-      // Build update query dynamically to include all provided fields (removed city, state, country, zip_code, contact_person, contact_mobile)
-      const allPossibleFields = [
-        'name', 'email', 'phone', 'address', 
-        'company_name', 'company_type', 'gst', 'aadhaar', 'pan', 'company_pan', 'company_gst',
-        'bank_name', 'account_number', 'ifsc', 'branch', 
-        'registered_office', 'branch_office', 'partner_reference_number', 'status', 'college_commissions'
-      ];
-      
-      const updateFields = [];
-      const params = [];
-      
-      // Add each field to the update query if it's provided in the request body
-      allPossibleFields.forEach(field => {
-        if (req.body[field] !== undefined) {
-          updateFields.push(`${field} = ?`);
-          
-          // Special handling for college_commissions to stringify JSON
-          if (field === 'college_commissions') {
-            params.push(JSON.stringify(req.body[field]));
-          } else {
-            params.push(req.body[field]);
+      // Check if referral_id is being updated and if it exists in the referrals table
+      if (referral_id && referral_id !== existingPartner.referral_id) {
+        // Check if the new referral_id exists in the referrals table
+        const checkReferralSql = 'SELECT * FROM referrals WHERE referral_id = ?';
+        db.query(checkReferralSql, [referral_id], (referralErr, referralResults) => {
+          if (referralErr) {
+            console.error('Database error checking referral:', referralErr);
+            return res.status(500).json({ success: false, message: 'Database error' });
           }
-        }
-      });
-      
-      // If no fields to update, return error
-      if (updateFields.length === 0) {
-        return res.status(400).json({ success: false, message: 'No fields to update' });
+          
+          // If referral doesn't exist, create it
+          if (referralResults.length === 0) {
+            const insertReferralSql = 'INSERT INTO referrals (referral_id, email, expires_at, created_at) VALUES (?, ?, ?, NOW())';
+            const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2 hours from now
+            
+            db.query(insertReferralSql, [referral_id, email, expiresAt], (insertErr) => {
+              if (insertErr) {
+                console.error('Database error inserting referral:', insertErr);
+                return res.status(500).json({ success: false, message: 'Database error' });
+              }
+              
+              // Now proceed with updating the partner
+              updatePartner();
+            });
+          } else {
+            // Referral exists, proceed with updating the partner
+            updatePartner();
+          }
+        });
+      } else {
+        // Referral ID not being updated, proceed with updating the partner
+        updatePartner();
       }
       
-      const updateSql = `UPDATE partners SET ${updateFields.join(', ')} WHERE id = ?`;
-      params.push(partnerId);
-      
-      db.query(updateSql, params, (updateErr) => {
-        if (updateErr) {
-          console.error('Database error:', updateErr);
-          return res.status(500).json({ success: false, message: 'Failed to update partner' });
-        }
-
-        res.json({
-          success: true,
-          message: 'Partner updated successfully'
+      function updatePartner() {
+        // Build update query dynamically to include all provided fields
+        const allPossibleFields = [
+          'name', 'email', 'phone', 'address', 
+          'company_name', 'company_type', 'gst', 'aadhaar', 'pan', 'company_pan', 'company_gst',
+          'bank_name', 'account_number', 'ifsc', 'branch', 
+          'registered_office', 'branch_office', 'partner_reference_number', 'status', 'college_commissions',
+          'referral_id'
+        ];
+        
+        const updateFields = [];
+        const params = [];
+        
+        // Add each field to the update query if it's provided in the request body
+        allPossibleFields.forEach(field => {
+          if (req.body[field] !== undefined) {
+            updateFields.push(`${field} = ?`);
+            
+            // Special handling for college_commissions to stringify JSON
+            if (field === 'college_commissions') {
+              params.push(JSON.stringify(req.body[field]));
+            } else {
+              params.push(req.body[field]);
+            }
+          }
         });
-      });
+        
+        // Add password to update if it was provided
+        if (newPassword) {
+          updateFields.push('password = ?');
+          params.push(hashedPassword);
+        }
+        
+        // If no fields to update, return error
+        if (updateFields.length === 0) {
+          return res.status(400).json({ success: false, message: 'No fields to update' });
+        }
+        
+        const updateSql = `UPDATE partners SET ${updateFields.join(', ')} WHERE id = ?`;
+        params.push(partnerId);
+        
+        db.query(updateSql, params, (updateErr) => {
+          if (updateErr) {
+            console.error('Database error:', updateErr);
+            return res.status(500).json({ success: false, message: 'Failed to update partner' });
+          }
+
+          // If referral_id was updated, also update the referrals table if needed
+          if (referral_id && referral_id !== existingPartner.referral_id) {
+            // Update the referral in the referrals table if it exists
+            const updateReferralSql = 'UPDATE referrals SET email = ? WHERE referral_id = ?';
+            db.query(updateReferralSql, [email, referral_id], (referralErr) => {
+              if (referralErr) {
+                console.error('Error updating referrals table:', referralErr);
+                // Not critical, so we continue
+              }
+            });
+          }
+
+          res.json({
+            success: true,
+            message: 'Partner updated successfully',
+            updatedFields: updateFields.map(field => field.split(' = ')[0])
+          });
+        });
+      }
     }
   });
 });
 
-// Check if referral ID is unique (for real-time validation)
+
+
+router.post('/validate-password', (req, res) => {
+  const { password } = req.body;
+  
+  if (!password) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Password is required' 
+    });
+  }
+  
+  if (password.length < 6) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Password must be at least 6 characters long' 
+    });
+  }
+  
+  res.json({ 
+    success: true, 
+    message: 'Password is valid' 
+  });
+});
+
+
+
 router.post('/check-referral-id-unique', (req, res) => {
   const { referralId, partnerId } = req.body;
   

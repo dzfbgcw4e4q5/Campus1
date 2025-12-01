@@ -66,6 +66,7 @@ function Users() {
     'Lname', 
     'ColgId', 
     'CourseId',
+    'Dob',
     // Academic Info fields
     'SscYear', 
     'SscPercentage', 
@@ -102,7 +103,9 @@ function Users() {
     'FatherOccupation',
     'FatherPhone',
     'ContactPersonName',
-    'Designation'
+    'Designation',
+    'CreatedDate',
+    'ModifiedDate'
   ];
 
   useEffect(() => {
@@ -245,8 +248,8 @@ if (dobValue) {
             Approval: s.Approval || s.approval || '',
             CreatedBy: s.CreatedBy || s.created_by || '',
             ModifiedBy: s.ModifiedBy || s.modified_by || '',
-            CreatedDate: s.CreatedDate || '',
-            ModifiedDate: s.ModifiedDate || '',
+            CreatedDate: s.created_at ? new Date(s.created_at).toISOString().split('T')[0] : '',
+            ModifiedDate: s.updated_at ? new Date(s.updated_at).toISOString().split('T')[0] : '',
             CreatedTime: s.CreatedTime || s.created_time || '',
             CatId: s.CatId || s.cat_id || null,
             ExpertRating: s.ExpertRating || s.expert_rating || '',
@@ -779,8 +782,14 @@ if (dobValue) {
       // Format display date without timezone conversion
       const formatDisplayDate = (dateStr) => {
         if (!dateStr) return '';
-        const [year, month, day] = dateStr.split('T')[0].split('-');
-        return `${year}-${month}-${day}`;
+        // Handle different date formats
+        if (dateStr.includes('T')) {
+          return dateStr.split('T')[0];
+        }
+        if (dateStr.includes(' ')) {
+          return dateStr.split(' ')[0];
+        }
+        return dateStr;
       };
 
       const displayValue = formatDisplayDate(value);
@@ -794,6 +803,7 @@ if (dobValue) {
               value={editedUser?.[field] ? formatDisplayDate(editedUser[field]) : ''}
               onChange={(e) => handleInputChange(field, e.target.value)}
               className="user-details-input"
+              disabled={nonEditableFields.includes(field)}
             />
           ) : (
             <span>{displayValue || ''}</span>
@@ -1075,11 +1085,11 @@ if (dobValue) {
                       {renderEditableField("Cast", selectedUser.Cast, "Cast")}
                       {renderEditableField("Status", selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold", "Status")}
                       {renderEditableField("Approval", selectedUser.Approval, "Approval")}
-                      {renderEditableField("Created By", selectedUser.CreatedBy, "CreatedBy")}
-                      {renderEditableField("Modified By", selectedUser.ModifiedBy, "ModifiedBy")}
+                      {/* {renderEditableField("Created By", selectedUser.CreatedBy, "CreatedBy")} */}
+                      {/* {renderEditableField("Modified By", selectedUser.ModifiedBy, "ModifiedBy")} */}
                       {renderEditableField("Created Date", selectedUser.CreatedDate, "CreatedDate", "date")}
                       {renderEditableField("Modified Date", selectedUser.ModifiedDate, "ModifiedDate", "date")}
-                      {renderEditableField("Created Time", selectedUser.CreatedTime, "CreatedTime")}
+                      {/* {renderEditableField("Created Time", selectedUser.CreatedTime, "CreatedTime")} */}
                     </div>
                   </div>
                   

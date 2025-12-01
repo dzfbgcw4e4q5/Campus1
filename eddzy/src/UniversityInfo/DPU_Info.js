@@ -27,6 +27,36 @@ export default function DPU_Info() {
     about: 'Dr. DY Patil Vidyapeeth is a deemed-to-be university established in 1984. It is one of the leading educational institutions in India, known for its excellence in academics, research, and professional education.',
     vision: 'To be a world-class institution for excellence in higher education and research, contributing to the development of human resources and knowledge in all disciplines.',
     mission: 'To provide quality education and training that prepares students for challenging careers and meaningful lives as productive members of society.',
+    admissionHighlights: [
+      {
+        title: 'Online MBA Programs',
+        description: 'UGC recognized distance learning MBA programs with 100% placement assistance',
+        icon: '🎓'
+      },
+      {
+        title: 'Flexible Learning',
+        description: 'Study at your own pace with 24/7 online access to study materials',
+        icon: '📚'
+      },
+      {
+        title: 'Industry-Aligned Curriculum',
+        description: 'Curriculum designed in consultation with industry experts',
+        icon: '⚡'
+      },
+      {
+        title: 'Global Recognition',
+        description: 'Degrees recognized worldwide with international mobility',
+        icon: '🌍'
+      }
+    ],
+    specializations: [
+      { name: 'Marketing Management', icon: '📊', description: 'Digital marketing, brand management, consumer behavior' },
+      { name: 'Human Resource Management', icon: '👥', description: 'Talent acquisition, performance management, organizational development' },
+      { name: 'Finance Management', icon: '💰', description: 'Financial planning, investment banking, corporate finance' },
+      { name: 'IT and Systems Management', icon: '💻', description: 'Technology management, digital transformation, system analysis' },
+      { name: 'International Business Management', icon: '🌐', description: 'Global trade, international relations, cross-cultural management' },
+      { name: 'Operations Management', icon: '⚙️', description: 'Supply chain, quality management, process optimization' }
+    ],
     keyHighlights: [
       '40+ Years of Academic Excellence',
       'NAAC Accreditation with A++ Grade',
@@ -37,30 +67,54 @@ export default function DPU_Info() {
       'State-of-the-art Infrastructure',
       'Strong Industry Partnerships'
     ],
-    specializations: [
-      { name: 'Marketing Management', icon: '📊' },
-      { name: 'Human Resource Management', icon: '👥' },
-      { name: 'Finance Management', icon: '💰' },
-      { name: 'IT and Systems Management', icon: '💻' },
-      { name: 'International Business Management', icon: '🌐' }
-    ],
     features: [
-      { title: 'Duration', subtitle: '3 Years', description: 'Total 6 semesters' },
-      { title: 'Commitment', subtitle: '8-10 hours/week', description: 'Recommended hours for the course' },
-      { title: 'Teaching Model', subtitle: 'Online + Recorded', description: 'Recorded content along with live sessions' },
-      { title: 'Flexi-payment plans', subtitle: 'No Cost EMIs', description: 'A world-class degree now made available for all' }
+      { title: 'Program Duration', subtitle: '2 Years', description: '4 semesters of comprehensive learning' },
+      { title: 'Study Mode', subtitle: '100% Online', description: 'Distance learning with digital resources' },
+      { title: 'Eligibility', subtitle: 'Graduation Required', description: 'Bachelor degree with minimum 50% marks' },
+      { title: 'Fees', subtitle: '₹75,000/year', description: 'Flexible payment options available' },
+      { title: 'Placement Support', subtitle: '100% Assistance', description: 'Dedicated career guidance and placement cell' },
+      { title: 'Industry Mentorship', subtitle: 'Expert Guidance', description: 'Mentorship from industry professionals' }
+    ],
+    eligibilityCriteria: [
+      'Bachelor degree in any discipline from a recognized university',
+      'Minimum 50% marks in graduation (45% for reserved categories)',
+      'Work experience preferred but not mandatory',
+      'Valid score in entrance exam or GD/PI',
+      'English proficiency (TOEFL/IELTS for international students)'
+    ],
+    applicationProcess: [
+      {
+        step: '1',
+        title: 'Online Registration',
+        description: 'Fill the online application form with personal and academic details'
+      },
+      {
+        step: '2',
+        title: 'Document Upload',
+        description: 'Upload required documents including mark sheets and certificates'
+      },
+      {
+        step: '3',
+        title: 'Entrance Exam',
+        description: 'Appear for online entrance test or personal interview'
+      },
+      {
+        step: '4',
+        title: 'Fee Payment',
+        description: 'Pay the admission fee to secure your seat'
+      }
     ],
     whyChooseUs: [
-      '10000+ successful placements',
+      '10000+ successful placements across various industries',
       '200+ top multinational recruitment partners',
-      'Job internship support',
-      'Free access to 5000 e-books',
-      'Free access to 500+ technical courses',
-      'Free English, communication skills and interview preparation training',
-      'Professional resume preparation support',
-      'Free support on profile creation in job boards',
-      '24/7 student customer support',
-      'Free Career guidance support with industry experts'
+      'Comprehensive job internship support',
+      'Free access to 5000+ e-books and digital library',
+      'Free access to 500+ technical and soft skills courses',
+      'Professional English, communication and interview preparation',
+      'Professional resume preparation and LinkedIn optimization',
+      'Free support on profile creation in job portals',
+      '24/7 dedicated student customer support',
+      'Lifetime career guidance support with industry experts'
     ],
     companies: [
       'https://www.eddzy.com/uploads/Capgemini-logo.png',
@@ -77,71 +131,145 @@ export default function DPU_Info() {
       'https://www.eddzy.com/uploads/bsnl-logo.png'
     ],
     programs: [
-      { name: 'Bachelor of Engineering (B.E.)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'] },
-      { name: 'Master of Technology (M.Tech)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical'] },
-      { name: 'Bachelor of Business Administration (BBA)', duration: '3 Years', fields: ['General', 'Finance', 'HR'] },
-      { name: 'Master of Business Administration (MBA)', duration: '2 Years', fields: ['General', 'Finance', 'IT'] },
-      { name: 'Bachelor of Science (B.Sc)', duration: '3 Years', fields: ['Physics', 'Chemistry', 'Biology', 'Computer Science'] },
-      { name: 'Master of Science (M.Sc)', duration: '2 Years', fields: ['Physics', 'Chemistry', 'Mathematics'] },
-      { name: 'Bachelor of Arts (B.A.)', duration: '3 Years', fields: ['Economics', 'History', 'Psychology'] },
-      { name: 'Bachelor of Laws (LLB)', duration: '3/5 Years', fields: ['General'] }
+      { 
+        name: 'BBA', 
+        duration: '3 yr',
+        schedule: 'weekdays',
+        mode: 'offline',
+        fee: '₹150k/yr'
+      },
+      { 
+        name: 'BCA', 
+        duration: '3 yr',
+        schedule: 'weekdays', 
+        mode: 'offline',
+        fee: '₹120k/yr'
+      },
+      { 
+        name: 'B.Com', 
+        duration: '3 yr',
+        schedule: 'weekdays',
+        mode: 'offline',
+        fee: '₹100k/yr'
+      },
+      { 
+        name: 'BA', 
+        duration: '3 yr',
+        schedule: 'weekdays',
+        mode: 'offline',
+        fee: '₹80k/yr'
+      },
+      { 
+        name: 'B.Sc', 
+        duration: '3 yr',
+        schedule: 'weekdays',
+        mode: 'offline',
+        fee: '₹90k/yr'
+      },
+      { 
+        name: 'MBA', 
+        duration: '2 yr',
+        schedule: 'weekends',
+        mode: 'hybrid',
+        fee: '₹300k'
+      },
+      { 
+        name: 'MCA', 
+        duration: '2 yr',
+        schedule: 'weekends',
+        mode: 'hybrid',
+        fee: '₹280k'
+      },
+      { 
+        name: 'M.Com', 
+        duration: '2 yr',
+        schedule: 'weekends',
+        mode: 'hybrid',
+        fee: '₹250k'
+      },
+      { 
+        name: 'MA', 
+        duration: '2 yr',
+        schedule: 'weekends',
+        mode: 'hybrid',
+        fee: '₹180k'
+      },
+      { 
+        name: 'M.Sc', 
+        duration: '2 yr',
+        schedule: 'weekends',
+        mode: 'hybrid',
+        fee: '₹260k'
+      }
     ],
     facilities: [
       {
         icon: '📚',
-        title: 'Library',
-        description: 'Central library with 100,000+ books, e-resources, and digital databases'
-      },
-      {
-        icon: '🔬',
-        title: 'Research Labs',
-        description: 'Well-equipped laboratories with modern instruments and technologies'
+        title: 'Digital Library',
+        description: 'Access to 100,000+ e-books, journals, and research papers'
       },
       {
         icon: '💻',
-        title: 'Computer Labs',
-        description: 'Advanced computing facilities with latest software and hardware'
+        title: 'Learning Management System',
+        description: 'Interactive online platform with video lectures and assignments'
       },
       {
-        icon: '🏋️',
-        title: 'Sports Complex',
-        description: 'Indoor and outdoor sports facilities including gym and swimming pool'
+        icon: '🎯',
+        title: 'Career Services',
+        description: 'Dedicated placement cell with 100% placement assistance'
       },
       {
-        icon: '🏥',
-        title: 'Health Center',
-        description: '24/7 medical facilities with qualified doctors and staff'
+        icon: '👨‍🏫',
+        title: 'Expert Faculty',
+        description: 'Learn from industry experts and experienced academicians'
       },
       {
-        icon: '🍽️',
-        title: 'Cafeteria',
-        description: 'Multi-cuisine cafeteria serving hygienic and nutritious food'
+        icon: '🌐',
+        title: 'Global Network',
+        description: 'Connect with students and alumni across the world'
       },
       {
-        icon: '🛏️',
-        title: 'Hostel',
-        description: 'Comfortable hostel facilities with modern amenities'
+        icon: '📱',
+        title: 'Mobile App',
+        description: 'Study on-the-go with our dedicated mobile application'
       },
       {
-        icon: '🎓',
-        title: 'Career Center',
-        description: 'Professional career guidance and placement assistance'
+        icon: '🔬',
+        title: 'Industry Projects',
+        description: 'Work on real-world projects with industry partners'
+      },
+      {
+        icon: '🏆',
+        title: 'Certifications',
+        description: 'Additional certifications from industry leaders'
       }
     ],
     achievements: [
-      'NAAC A++ Accreditation',
-      'Appeared in NIRF Rankings (Top 50)',
-      '95%+ Placement Rate',
-      'Industry Partnerships with Fortune 500 Companies',
-      'International Student Exchange Programs',
-      'Research Publications in National & International Journals'
+      'NAAC A++ Accreditation with highest grade',
+      'Consistently ranked in NIRF Top 50 Universities',
+      '95%+ overall placement rate across all programs',
+      'Strategic partnerships with Fortune 500 companies',
+      'International student exchange and collaboration programs',
+      '500+ research publications in national & international journals',
+      'Awarded Best Distance Learning University by Education Excellence Awards',
+      'ISO 9001:2015 certified for quality management'
     ],
     stats: [
       { number: '40+', label: 'Years of Excellence' },
       { number: '500+', label: 'Faculty Members' },
       { number: '20,000+', label: 'Students' },
       { number: '100+', label: 'Programs' }
-    ]
+    ],
+    feeStructure: {
+      description: 'Transparent and affordable fee structure with flexible payment options',
+      programs: [
+        { name: 'MBA', fee: '₹75,000/year', totalFee: '₹1,50,000' },
+        { name: 'BBA', fee: '₹45,000/year', totalFee: '₹1,35,000' },
+        { name: 'M.Com', fee: '₹35,000/year', totalFee: '₹70,000' },
+        { name: 'B.Com', fee: '₹25,000/year', totalFee: '₹75,000' }
+      ],
+      features: ['No hidden charges', 'EMI facility available', 'Scholarship for meritorious students', 'Refund policy available']
+    }
   };
 
   const handleExplorePrograms = () => {
@@ -158,8 +286,23 @@ export default function DPU_Info() {
         <button className="dpu-back-btn" onClick={() => navigate('/programs')}>
           <FaArrowLeft /> Back to Universities
         </button>
+      </div>
 
-
+      <div className="admission-highlights-section">
+        <div className="highlights-container">
+          <div className="section-header">
+            <h2>Why Choose Online MBA at DPU</h2>
+          </div>
+          <div className="highlights-grid">
+            {universityData.admissionHighlights.map((highlight, idx) => (
+              <div key={idx} className="highlight-card">
+                <div className="highlight-icon">{highlight.icon}</div>
+                <h4>{highlight.title}</h4>
+                <p>{highlight.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="banner-section">
@@ -197,14 +340,14 @@ export default function DPU_Info() {
       <div className="specializations-section">
         <div className="specializations-container">
           <div className="section-header">
-            <h2>Specializations</h2>
-            <p className="section-subtitle">Choose from our diverse range of specializations</p>
+            <h2>MBA Specializations</h2>
           </div>
           <div className="specializations-grid">
             {universityData.specializations.map((spec, idx) => (
               <div key={idx} className="specialization-card">
                 <div style={{ fontSize: '40px' }}>{spec.icon}</div>
                 <h4>{spec.name}</h4>
+                <p className="specialization-description">{spec.description}</p>
               </div>
             ))}
           </div>
@@ -215,7 +358,6 @@ export default function DPU_Info() {
         <div className="features-container">
           <div className="section-header">
             <h2>Programme Features</h2>
-            <p className="section-subtitle">Everything you need to know about our programs</p>
           </div>
           <div className="features-grid">
             {universityData.features.map((feature, idx) => (
@@ -230,11 +372,64 @@ export default function DPU_Info() {
         </div>
       </div>
 
+      <div className="eligibility-section">
+        <div className="eligibility-container">
+          <div className="section-header">
+            <h2>Eligibility Criteria</h2>
+          </div>
+          <div className="eligibility-list">
+            {universityData.eligibilityCriteria.map((criteria, idx) => (
+              <div key={idx} className="eligibility-item">
+                <FaGraduationCap className="eligibility-icon" />
+                <p>{criteria}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="application-process-section">
+        <div className="process-container">
+          <div className="section-header">
+            <h2>Application Process</h2>
+          </div>
+          <div className="process-steps">
+            {universityData.applicationProcess.map((process, idx) => (
+              <div key={idx} className="process-step">
+                <div className="step-number">{process.step}</div>
+                <div className="step-content">
+                  <h4>{process.title}</h4>
+                  <p>{process.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="fee-structure-section">
+        <div className="fee-container">
+          <div className="section-header">
+            <h2>Fee Structure</h2>
+          </div>
+          <div className="fee-grid">
+            {universityData.feeStructure.programs.map((program, idx) => (
+              <div key={idx} className="fee-card">
+                <h4>{program.name}</h4>
+                <div className="fee-amount">
+                  <span className="yearly-fee">{program.fee}</span>
+                  <span className="total-fee">Total: {program.totalFee}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <div className="why-choose-section">
         <div className="why-choose-container">
           <div className="section-header">
             <h2>Why to Choose DPU</h2>
-            <p className="section-subtitle">Reasons to join our community</p>
           </div>
           <div className="why-choose-list">
             {universityData.whyChooseUs.map((reason, idx) => (
@@ -246,21 +441,6 @@ export default function DPU_Info() {
         </div>
       </div>
 
-      <div className="companies-section">
-        <div className="companies-container">
-          <div className="section-header">
-            <h2>Our Students are Working With</h2>
-            <p className="section-subtitle">Leading companies and organizations worldwide</p>
-          </div>
-          <div className="companies-grid">
-            {universityData.companies.map((company, idx) => (
-              <div key={idx} className="company-logo">
-                <img src={company} alt="company" onError={(e) => e.target.style.display = 'none'} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
       <div className="tabs-section">
         <div className="tabs-container">
@@ -288,31 +468,32 @@ export default function DPU_Info() {
       <div className="uni-content">
         {activeTab === 'programs' && (
           <div className="tab-content programs-tab">
-            <div className="section-header">
-              <h2>Academic Programs</h2>
-              <p className="section-subtitle">Explore our diverse range of undergraduate and postgraduate programs</p>
-            </div>
-            <div className="dpu-hex-programs">
+            <div className="programs-data-grid">
               {universityData.programs.map((program, idx) => (
-                <div key={idx} className="hex-program-card">
-                  <div className="hex-content">
-                    <div className="hex-icon">
-                      {idx % 4 === 0 ? '🎓' : idx % 4 === 1 ? '📚' : idx % 4 === 2 ? '🔬' : '⚖️'}
+                <div key={idx} className="program-data-card">
+                  <h4 className="program-university">DPU - Dr. DY Patil Vidyapeeth</h4>
+                  <h3 className="program-name">{program.name}</h3>
+                  
+                  <div className="program-details">
+                    <div className="detail-item">
+                      <span className="detail-icon">📄</span>
+                      <span className="detail-text">{program.duration}</span>
                     </div>
-                    <h4>{program.name}</h4>
-                    <div className="hex-duration">
-                      <FaClock size={14} /> {program.duration}
+                    <div className="detail-item">
+                      <span className="detail-icon">👤</span>
+                      <span className="detail-text">{program.schedule}</span>
                     </div>
-                    <div className="hex-fields">
-                      {program.fields.slice(0, 2).map((field, fieldIdx) => (
-                        <span key={fieldIdx} className="hex-tag">{field}</span>
-                      ))}
+                    <div className="detail-item">
+                      <span className="detail-icon">💻</span>
+                      <span className="detail-text">{program.mode}</span>
                     </div>
-                    <button className="hex-btn">
-                      Explore <FaChevronRight size={12} />
-                    </button>
+                    <div className="detail-item">
+                      <span className="detail-icon">₹</span>
+                      <span className="detail-text">{program.fee}</span>
+                    </div>
                   </div>
-                  <div className="hex-bg"></div>
+                  
+
                 </div>
               ))}
             </div>
@@ -323,7 +504,6 @@ export default function DPU_Info() {
           <div className="tab-content facilities-tab">
             <div className="section-header">
               <h2>Campus Facilities</h2>
-              <p className="section-subtitle">State-of-the-art infrastructure and amenities for student success</p>
             </div>
             <div className="facilities-grid">
               {universityData.facilities.map((facility, idx) => (
@@ -341,7 +521,6 @@ export default function DPU_Info() {
           <div className="tab-content about-tab">
             <div className="section-header">
               <h2>About {universityData.name}</h2>
-              <p className="section-subtitle">Shaping future leaders and innovators</p>
             </div>
             <div className="about-content">
               <div className="about-description">
@@ -351,28 +530,6 @@ export default function DPU_Info() {
                 <p>{universityData.vision}</p>
                 <h3>Mission</h3>
                 <p>{universityData.mission}</p>
-              </div>
-              <div className="highlights-section">
-                <h3>Key Highlights</h3>
-                <div className="highlights-grid">
-                  {universityData.keyHighlights.map((highlight, idx) => (
-                    <div key={idx} className="highlight-card">
-                      <FaStar className="highlight-icon" />
-                      <p>{highlight}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="achievements-section">
-                <h3>Achievements</h3>
-                <div className="achievements-list">
-                  {universityData.achievements.map((achievement, idx) => (
-                    <div key={idx} className="achievement-item">
-                      <FaAward className="achievement-icon" />
-                      <span>{achievement}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
           </div>

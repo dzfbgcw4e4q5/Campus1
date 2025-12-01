@@ -82,50 +82,58 @@ export default function InstitueApply() {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
-
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setMsg("");
-    setError("");
-    try {
-      const payload = {
-        institute_id: institute?.id || null,
-        institute_title: institute?.title || "",
-        ...form,
-      };
-      const res = await fetch(`${API_BASE}/institue-details`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
-      
-      // Show success message
-      setMsg("Application submitted successfully!");
-      setShowSuccess(true);
-      
-      // Reset form
-      setForm({
-        name: userProfile?.name || "",
-        email: userProfile?.email || "",
-        phone: userProfile?.phone || "",
-        current_company: "",
-        previous_company: "",
-        skills: "",
-        notice_period: "",
-      });
-      
-      // Redirect to institute page after 2 seconds
+// In the onSubmit function, after successful submission:
+const onSubmit = async (e) => {
+  e.preventDefault();
+  setSubmitting(true);
+  setMsg("");
+  setError("");
+  try {
+    const payload = {
+      institute_id: institute?.id || null,
+      institute_title: institute?.title || "",
+      ...form,
+    };
+    const res = await fetch(`${API_BASE}/institue-details`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+    
+    // Show success message
+    setMsg("Application submitted successfully!");
+    setShowSuccess(true);
+    
+    // Reset form
+    setForm({
+      name: userProfile?.name || "",
+      email: userProfile?.email || "",
+      phone: userProfile?.phone || "",
+      current_company: "",
+      previous_company: "",
+      skills: "",
+      notice_period: "",
+    });
+    
+    // Redirect to institute page after 2 seconds
+    setTimeout(() => {
+      navigate('/institutes');
+    }, 2000);
+  } catch (err) {
+    if (err.message.includes('already applied')) {
+      setError("You have already applied to this institute.");
+      // Redirect to institutes page after showing error
       setTimeout(() => {
         navigate('/institutes');
-      }, 2000);
-    } catch (err) {
+      }, 3000);
+    } else {
       setError(err.message || "Submission failed");
-    } finally {
-      setSubmitting(false);
     }
-  };
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   const styles = {
     container: { maxWidth: 900, margin: "0 auto", padding: "24px" },

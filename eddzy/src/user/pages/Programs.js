@@ -40,6 +40,8 @@ const Programs = () => {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [applyError, setApplyError] = useState("");
+  const [appliedInstituteIds, setAppliedInstituteIds] = useState(new Set());
+  const [checkingApplied, setCheckingApplied] = useState(true);
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
@@ -109,7 +111,58 @@ const Programs = () => {
         .finally(() => setAbroadLoading(false));
     }
   }, [tab]);
+  // Fetch applied institute IDs for logged-in student
+  useEffect(() => {
+    const fetchApplied = async () => {
+      setCheckingApplied(true);
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setCheckingApplied(false);
+        return;
+      }
+
+      try {
+        const profileRes = await fetch(`${API_BASE}/profile`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!profileRes.ok) {
+          setCheckingApplied(false);
+          return;
+        }
+        const profile = await profileRes.json();
+        const email = profile.email;
+        if (!email) {
+          setCheckingApplied(false);
+          return;
+        }
+
+        const appsRes = await fetch(`${API_BASE}/institutes/applied-ids?email=${encodeURIComponent(email)}`);
+        if (!appsRes.ok) {
+          setCheckingApplied(false);
+          return;
+        }
+        const apps = await appsRes.json();
+        const ids = new Set((apps.appliedIds || []).map((i) => Number(i)).filter(Boolean));
+        setAppliedInstituteIds(ids);
+      } catch (e) {
+        console.error('Failed to fetch applied institute ids', e);
+      } finally {
+        setCheckingApplied(false);
+      }
+    };
+    fetchApplied();
+  }, []);
+
+  const isInstituteApplied = (id) => appliedInstituteIds.has(id);
+  const addAppliedId = (id) => setAppliedInstituteIds(prev => {
+    const s = new Set(prev);
+    s.add(Number(id));
+    return s;
+  });
+
   const goApply = async (program) => {
+    // Prevent apply if already applied
+    if (isInstituteApplied(program.id)) return;
     const isAuthenticated = !!localStorage.getItem("token");
     if (!isAuthenticated) {
       navigate("/student-login", { state: { from: "/programs", institute: program } });
@@ -171,70 +224,89 @@ const Programs = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
   // Modify the onSubmit function in the Apply Modal
-const onSubmit = async (e) => {
-  e.preventDefault();
-  setSubmitting(true);
-  setMsg("");
-  setApplyError("");
-  try {
-    const payload = {
-      institute_id: selectedInstitute?.id || null,
-      institute_title: selectedInstitute?.title || "",
-      ...form,
-    };
-    const res = await fetch(`${API_BASE}/institue-details`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
-    setMsg("Application submitted successfully!");
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      current_company: "",
-      previous_company: "",
-      skills: "",
-      notice_period: "",
-    });
-    
-    // Close modal and redirect to Programs page after successful submission
-    setTimeout(() => {
-      setShowApply(false);
-      setApplicationSubmitted(true);
-      // Reset the success message after 5 seconds
-      setTimeout(() => setApplicationSubmitted(false), 5000);
-    }, 1500);
-  } catch (err) {
-    setApplyError(err.message || "Submission failed");
-  } finally {
-    setSubmitting(false);
-  }
-};
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMsg("");
+    setApplyError("");
+    // block if already applied
+    if (isInstituteApplied(selectedInstitute.id)) {
+      setApplyError('You have already applied to this institute.');
+      setSubmitting(false);
+      return;
+    }
+    try {
+      const payload = {
+        institute_id: selectedInstitute?.id || null,
+        institute_title: selectedInstitute?.title || "",
+        ...form,
+      };
+      const res = await fetch(`${API_BASE}/institue-details`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(()=>({}));
+        if (res.status === 409 && j.msg) {
+          setApplyError(j.msg);
+          // ensure the UI flags it as applied
+          addAppliedId(selectedInstitute.id);
+          setTimeout(() => {
+            setShowApply(false);
+          }, 1600);
+          setSubmitting(false);
+          return;
+        }
+        throw new Error(j.msg || "Failed to submit");
+      }
+      setMsg("Application submitted successfully!");
+      addAppliedId(selectedInstitute.id); // reflect in UI
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        current_company: "",
+        previous_company: "",
+        skills: "",
+        notice_period: "",
+      });
+      
+      // Close modal & show success
+      setTimeout(() => {
+        setShowApply(false);
+        setApplicationSubmitted(true);
+        setTimeout(() => setApplicationSubmitted(false), 5000);
+      }, 1500);
+    } catch (err) {
+      setApplyError(err.message || "Submission failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-// Add this notification component to the Programs component return
-{applicationSubmitted && (
-  <div style={{
-    position: 'fixed',
-    top: '20px',
-    right: '20px',
-    backgroundColor: '#10b981',
-    color: 'white',
-    padding: '12px 20px',
-    borderRadius: '8px',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-    zIndex: 2000,
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px'
-  }}>
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" style={{width: '20px', height: '20px'}}>
-      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-    </svg>
-    Application submitted successfully! Redirecting to Programs...
-  </div>
-)}
+  // Add this notification component to the Programs component return
+  {applicationSubmitted && (
+    <div style={{
+      position: 'fixed',
+      top: '20px',
+      right: '20px',
+      backgroundColor: '#10b981',
+      color: 'white',
+      padding: '12px 20px',
+      borderRadius: '8px',
+      boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+      zIndex: 2000,
+      display: 'flex',
+      alignItems: 'center',
+      gap: '10px'
+    }}>
+      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" style={{width: '20px', height: '20px'}}>
+        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+      </svg>
+      Application submitted successfully! Redirecting to Programs...
+    </div>
+  )}
   // Modal styles - improved for better view: larger width, height to 90vh, centered, with shadow
   const modalOverlay = {
     position: 'fixed',
@@ -558,8 +630,9 @@ const onSubmit = async (e) => {
                       <button 
                         style={styles.applyButton} 
                         onClick={() => goApply(program)}
+                        disabled={isInstituteApplied(program.id) || checkingApplied}
                       >
-                        Apply
+                        { isInstituteApplied(program.id) ? "Applied" : (checkingApplied ? "Checking..." : "Apply") }
                       </button>
                       <button 
                         style={styles.detailsButton} 

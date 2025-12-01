@@ -332,7 +332,7 @@ const Dashboard = () => {
         <Col md={3}>
           <Card className="chart-card shadow-lg border-0">
             <h5 className="chart-title">⚧ Gender Distribution</h5>
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="105%" height={300}>
               <PieChart>
                 <Pie data={genderChartData} dataKey="value" cx="50%" cy="50%" outerRadius={100} label>
                   {genderChartData.map((entry, index) => (
@@ -350,7 +350,7 @@ const Dashboard = () => {
         <Col md={3}>
           <Card className="chart-card shadow-lg border-0">
             <h5 className="chart-title">📊 Student Status</h5>
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="105%" height={300}>
               <PieChart>
                 <Pie data={statusChartData} dataKey="value" cx="50%" cy="50%" innerRadius={60} outerRadius={100} label>
                   {statusChartData.map((entry, index) => (

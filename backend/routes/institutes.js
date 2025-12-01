@@ -142,5 +142,59 @@ module.exports = (db) => {
     });
   });
 
+  // GET /api/institutes/applied-ids - get all institute IDs user has applied to
+router.get('/institutes/applied-ids', (req, res) => {
+  const { email } = req.query;
+
+  if (!email) {
+    return res.status(400).json({ msg: 'Email is required' });
+  }
+
+  const sql = 'SELECT institute_id FROM institue_details WHERE email = ?';
+  db.query(sql, [email], (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    const appliedIds = results.map(row => row.institute_id);
+    res.json({ appliedIds });
+  });
+});
+
+// POST /api/institue-details - with duplicate check
+router.post('/institue-details', (req, res) => {
+  const {
+    institute_id,
+    institute_title,
+    name,
+    email,
+    phone,
+    current_company,
+    previous_company,
+    skills,
+    notice_period
+  } = req.body;
+
+  // Check if user has already applied to this institute
+  const checkSql = 'SELECT id FROM institue_details WHERE institute_id = ? AND email = ? LIMIT 1';
+  db.query(checkSql, [institute_id, email], (err, results) => {
+    if (err) return res.status(500).json({ msg: 'Server error' });
+    
+    if (results.length > 0) {
+      return res.status(409).json({ msg: 'You have already applied to this institute' });
+    }
+
+    // Insert new application
+    const insertSql = `INSERT INTO institue_details 
+      (institute_id, institute_title, name, email, phone, current_company, previous_company, skills, notice_period) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+    
+    db.query(insertSql, [
+      institute_id, institute_title, name, email, phone, 
+      current_company, previous_company, skills, notice_period
+    ], (err, result) => {
+      if (err) return res.status(500).json({ msg: 'Server error' });
+      res.status(201).json({ id: result.insertId, msg: 'Application submitted successfully' });
+    });
+  });
+});
+
   return router;
 };
