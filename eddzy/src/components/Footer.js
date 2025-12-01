@@ -81,7 +81,7 @@ const handleSocialClick = (platform) => {
   const links = {
     facebook: "https://facebook.com",
     twitter: "https://twitter.com",
-    instagram: "https://instagram.com/bhargav_577",
+    instagram: "https://instagram.com",
     linkedin: "https://linkedin.com"
   };
 
