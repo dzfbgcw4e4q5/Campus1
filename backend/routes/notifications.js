@@ -39,223 +39,223 @@ module.exports = (db) => {
   `);
 
   // Helper function to get sender details (fetch sender_email for all types)
-async function getSenderDetails(sender) {
-  let senderType = 'user';
-  let senderId = null;
-  let senderEmail = null;
-  let senderName = sender;
+  async function getSenderDetails(sender) {
+    let senderType = 'user';
+    let senderId = null;
+    let senderEmail = null;
+    let senderName = sender;
 
-  console.log(`getSenderDetails called with: ${sender}`);
+    console.log(`getSenderDetails called with: ${sender}`);
 
-  // If sender is an email, try to find by email first
-  if (sender && sender.includes('@')) {
-    console.log(`Sender appears to be an email: ${sender}`);
-    senderEmail = sender;
+    // If sender is an email, try to find by email first
+    if (sender && sender.includes('@')) {
+      console.log(`Sender appears to be an email: ${sender}`);
+      senderEmail = sender;
+      
+      // Check admin table by email
+      const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
+      const adminByEmail = await new Promise((resolve) => {
+        db.query(adminByEmailSql, [sender], (err, rows) => {
+          if (err || !rows || rows.length === 0) {
+            console.log(`Admin not found by email: ${sender}`);
+            resolve(null);
+          } else {
+            console.log(`Admin found by email:`, rows[0]);
+            resolve(rows[0]);
+          }
+        });
+      });
+
+      if (adminByEmail) {
+        senderType = 'admin';
+        senderId = adminByEmail.id;
+        senderEmail = adminByEmail.email;
+        senderName = adminByEmail.username;
+        console.log(`Sender identified as admin by email: ${senderName} (${senderEmail})`);
+        return { senderId, senderEmail, senderName, senderType };
+      }
+      
+      // Check student table by email
+      const studentByEmailSql = 'SELECT id, email, username FROM students WHERE email = ? LIMIT 1';
+      const studentByEmail = await new Promise((resolve) => {
+        db.query(studentByEmailSql, [sender], (err, rows) => {
+          if (err || !rows || rows.length === 0) {
+            console.log(`Student not found by email: ${sender}`);
+            resolve(null);
+          } else {
+            console.log(`Student found by email:`, rows[0]);
+            resolve(rows[0]);
+          }
+        });
+      });
+
+      if (studentByEmail) {
+        senderType = 'user';
+        senderId = studentByEmail.id;
+        senderEmail = studentByEmail.email;
+        senderName = studentByEmail.username;
+        console.log(`Sender identified as student by email: ${senderName} (${senderEmail})`);
+        return { senderId, senderEmail, senderName, senderType };
+      }
+    }
+
+    // If sender is a number, try to find by ID
+    if (!isNaN(sender) && sender !== '') {
+      console.log(`Sender appears to be an ID: ${sender}`);
+      senderId = parseInt(sender);
+      
+      // Check admin table by ID
+      const adminByIdSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
+      const adminById = await new Promise((resolve) => {
+        db.query(adminByIdSql, [senderId], (err, rows) => {
+          if (err || !rows || rows.length === 0) {
+            console.log(`Admin not found by ID: ${senderId}`);
+            resolve(null);
+          } else {
+            console.log(`Admin found by ID:`, rows[0]);
+            resolve(rows[0]);
+          }
+        });
+      });
+
+      if (adminById) {
+        senderType = 'admin';
+        senderId = adminById.id;
+        senderEmail = adminById.email;
+        senderName = adminById.username;
+        console.log(`Sender identified as admin by ID: ${senderName} (${senderEmail})`);
+        return { senderId, senderEmail, senderName, senderType };
+      }
+      
+      // Check student table by ID
+      const studentByIdSql = 'SELECT id, email, username FROM students WHERE id = ? LIMIT 1';
+      const studentById = await new Promise((resolve) => {
+        db.query(studentByIdSql, [senderId], (err, rows) => {
+          if (err || !rows || rows.length === 0) {
+            console.log(`Student not found by ID: ${senderId}`);
+            resolve(null);
+          } else {
+            console.log(`Student found by ID:`, rows[0]);
+            resolve(rows[0]);
+          }
+        });
+      });
+
+      if (studentById) {
+        senderType = 'user';
+        senderId = studentById.id;
+        senderEmail = studentById.email;
+        senderName = studentById.username;
+        console.log(`Sender identified as student by ID: ${senderName} (${senderEmail})`);
+        return { senderId, senderEmail, senderName, senderType };
+      }
+    }
+
+    // If we get here, try to find by username or name
+    console.log(`Trying to find sender by name: ${sender}`);
     
-    // Check admin table by email
-    const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
-    const adminByEmail = await new Promise((resolve) => {
-      db.query(adminByEmailSql, [sender], (err, rows) => {
+    // Check admin table by username
+    const adminCheckSql = 'SELECT id, email, username FROM admin WHERE username = ? OR email = ? LIMIT 1';
+    const admin = await new Promise((resolve) => {
+      db.query(adminCheckSql, [sender, sender], (err, rows) => {
         if (err || !rows || rows.length === 0) {
-          console.log(`Admin not found by email: ${sender}`);
+          console.log(`Admin not found by username/email: ${sender}`);
           resolve(null);
         } else {
-          console.log(`Admin found by email:`, rows[0]);
+          console.log(`Admin found by username/email:`, rows[0]);
           resolve(rows[0]);
         }
       });
     });
 
-    if (adminByEmail) {
+    if (admin) {
       senderType = 'admin';
-      senderId = adminByEmail.id;
-      senderEmail = adminByEmail.email;
-      senderName = adminByEmail.username;
-      console.log(`Sender identified as admin by email: ${senderName} (${senderEmail})`);
+      senderId = admin.id;
+      senderEmail = admin.email;
+      senderName = admin.username;
+      console.log(`Sender identified as admin: ${senderName} (${senderEmail})`);
       return { senderId, senderEmail, senderName, senderType };
     }
-    
-    // Check student table by email
-    const studentByEmailSql = 'SELECT id, email, username FROM students WHERE email = ? LIMIT 1';
-    const studentByEmail = await new Promise((resolve) => {
-      db.query(studentByEmailSql, [sender], (err, rows) => {
+
+    // Check student table by username
+    const studentCheckSql = 'SELECT id, email, username FROM students WHERE username = ? OR email = ? LIMIT 1';
+    const student = await new Promise((resolve) => {
+      db.query(studentCheckSql, [sender, sender], (err, rows) => {
         if (err || !rows || rows.length === 0) {
-          console.log(`Student not found by email: ${sender}`);
+          console.log(`Student not found by username/email: ${sender}`);
           resolve(null);
         } else {
-          console.log(`Student found by email:`, rows[0]);
+          console.log(`Student found by username/email:`, rows[0]);
           resolve(rows[0]);
         }
       });
     });
 
-    if (studentByEmail) {
+    if (student) {
       senderType = 'user';
-      senderId = studentByEmail.id;
-      senderEmail = studentByEmail.email;
-      senderName = studentByEmail.username;
-      console.log(`Sender identified as student by email: ${senderName} (${senderEmail})`);
+      senderId = student.id;
+      senderEmail = student.email;
+      senderName = student.username;
+      console.log(`Sender identified as student: ${senderName} (${senderEmail})`);
       return { senderId, senderEmail, senderName, senderType };
     }
-  }
 
-  // If sender is a number, try to find by ID
-  if (!isNaN(sender) && sender !== '') {
-    console.log(`Sender appears to be an ID: ${sender}`);
-    senderId = parseInt(sender);
-    
-    // Check admin table by ID
-    const adminByIdSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
-    const adminById = await new Promise((resolve) => {
-      db.query(adminByIdSql, [senderId], (err, rows) => {
+    // Check partner table by name or email
+    const partnerCheckSql = 'SELECT id, email, name FROM partners WHERE name = ? OR email = ? LIMIT 1';
+    const partner = await new Promise((resolve) => {
+      db.query(partnerCheckSql, [sender, sender], (err, rows) => {
         if (err || !rows || rows.length === 0) {
-          console.log(`Admin not found by ID: ${senderId}`);
+          console.log(`Partner not found by name/email: ${sender}`);
           resolve(null);
         } else {
-          console.log(`Admin found by ID:`, rows[0]);
+          console.log(`Partner found by name/email:`, rows[0]);
           resolve(rows[0]);
         }
       });
     });
 
-    if (adminById) {
-      senderType = 'admin';
-      senderId = adminById.id;
-      senderEmail = adminById.email;
-      senderName = adminById.username;
-      console.log(`Sender identified as admin by ID: ${senderName} (${senderEmail})`);
+    if (partner) {
+      senderType = 'partner';
+      senderId = partner.id;
+      senderEmail = partner.email;
+      senderName = partner.name;
+      console.log(`Sender identified as partner: ${senderName} (${senderEmail})`);
       return { senderId, senderEmail, senderName, senderType };
     }
-    
-    // Check student table by ID
-    const studentByIdSql = 'SELECT id, email, username FROM students WHERE id = ? LIMIT 1';
-    const studentById = await new Promise((resolve) => {
-      db.query(studentByIdSql, [senderId], (err, rows) => {
+
+    // Check superadmin table by username or email
+    const superadminCheckSql = 'SELECT id, email, username FROM superadmin WHERE username = ? OR email = ? LIMIT 1';
+    const superadmin = await new Promise((resolve) => {
+      db.query(superadminCheckSql, [sender, sender], (err, rows) => {
         if (err || !rows || rows.length === 0) {
-          console.log(`Student not found by ID: ${senderId}`);
+          console.log(`Superadmin not found by username/email: ${sender}`);
           resolve(null);
         } else {
-          console.log(`Student found by ID:`, rows[0]);
+          console.log(`Superadmin found by username/email:`, rows[0]);
           resolve(rows[0]);
         }
       });
     });
 
-    if (studentById) {
-      senderType = 'user';
-      senderId = studentById.id;
-      senderEmail = studentById.email;
-      senderName = studentById.username;
-      console.log(`Sender identified as student by ID: ${senderName} (${senderEmail})`);
+    if (superadmin) {
+      senderType = 'superadmin';
+      senderId = superadmin.id;
+      senderEmail = superadmin.email;
+      senderName = superadmin.username;
+      console.log(`Sender identified as superadmin: ${senderName} (${senderEmail})`);
       return { senderId, senderEmail, senderName, senderType };
     }
-  }
 
-  // If we get here, try to find by username or name
-  console.log(`Trying to find sender by name: ${sender}`);
-  
-  // Check admin table by username
-  const adminCheckSql = 'SELECT id, email, username FROM admin WHERE username = ? OR email = ? LIMIT 1';
-  const admin = await new Promise((resolve) => {
-    db.query(adminCheckSql, [sender, sender], (err, rows) => {
-      if (err || !rows || rows.length === 0) {
-        console.log(`Admin not found by username/email: ${sender}`);
-        resolve(null);
-      } else {
-        console.log(`Admin found by username/email:`, rows[0]);
-        resolve(rows[0]);
-      }
-    });
-  });
+    // If sender is an email string but not found in any table, use it directly
+    if (sender && sender.includes('@')) {
+      senderEmail = sender;
+      console.log(`Using sender as email: ${senderEmail}`);
+      return { senderId, senderEmail, senderName, senderType };
+    }
 
-  if (admin) {
-    senderType = 'admin';
-    senderId = admin.id;
-    senderEmail = admin.email;
-    senderName = admin.username;
-    console.log(`Sender identified as admin: ${senderName} (${senderEmail})`);
+    console.log(`Sender not found in any table, using defaults`);
     return { senderId, senderEmail, senderName, senderType };
   }
-
-  // Check student table by username
-  const studentCheckSql = 'SELECT id, email, username FROM students WHERE username = ? OR email = ? LIMIT 1';
-  const student = await new Promise((resolve) => {
-    db.query(studentCheckSql, [sender, sender], (err, rows) => {
-      if (err || !rows || rows.length === 0) {
-        console.log(`Student not found by username/email: ${sender}`);
-        resolve(null);
-      } else {
-        console.log(`Student found by username/email:`, rows[0]);
-        resolve(rows[0]);
-      }
-    });
-  });
-
-  if (student) {
-    senderType = 'user';
-    senderId = student.id;
-    senderEmail = student.email;
-    senderName = student.username;
-    console.log(`Sender identified as student: ${senderName} (${senderEmail})`);
-    return { senderId, senderEmail, senderName, senderType };
-  }
-
-  // Check partner table by name or email
-  const partnerCheckSql = 'SELECT id, email, name FROM partners WHERE name = ? OR email = ? LIMIT 1';
-  const partner = await new Promise((resolve) => {
-    db.query(partnerCheckSql, [sender, sender], (err, rows) => {
-      if (err || !rows || rows.length === 0) {
-        console.log(`Partner not found by name/email: ${sender}`);
-        resolve(null);
-      } else {
-        console.log(`Partner found by name/email:`, rows[0]);
-        resolve(rows[0]);
-      }
-    });
-  });
-
-  if (partner) {
-    senderType = 'partner';
-    senderId = partner.id;
-    senderEmail = partner.email;
-    senderName = partner.name;
-    console.log(`Sender identified as partner: ${senderName} (${senderEmail})`);
-    return { senderId, senderEmail, senderName, senderType };
-  }
-
-  // Check superadmin table by username or email
-  const superadminCheckSql = 'SELECT id, email, username FROM superadmin WHERE username = ? OR email = ? LIMIT 1';
-  const superadmin = await new Promise((resolve) => {
-    db.query(superadminCheckSql, [sender, sender], (err, rows) => {
-      if (err || !rows || rows.length === 0) {
-        console.log(`Superadmin not found by username/email: ${sender}`);
-        resolve(null);
-      } else {
-        console.log(`Superadmin found by username/email:`, rows[0]);
-        resolve(rows[0]);
-      }
-    });
-  });
-
-  if (superadmin) {
-    senderType = 'superadmin';
-    senderId = superadmin.id;
-    senderEmail = superadmin.email;
-    senderName = superadmin.username;
-    console.log(`Sender identified as superadmin: ${senderName} (${senderEmail})`);
-    return { senderId, senderEmail, senderName, senderType };
-  }
-
-  // If sender is an email string but not found in any table, use it directly
-  if (sender && sender.includes('@')) {
-    senderEmail = sender;
-    console.log(`Using sender as email: ${senderEmail}`);
-    return { senderId, senderEmail, senderName, senderType };
-  }
-
-  console.log(`Sender not found in any table, using defaults`);
-  return { senderId, senderEmail, senderName, senderType };
-}
   
   // GET /api/enroll - list all enroll records
   router.get('/enroll', (req, res) => {
@@ -269,131 +269,131 @@ async function getSenderDetails(sender) {
     });
   });
   // Add to your backend notification routes
-router.get('/admin-notifications/user', (req, res) => {
-  const email = req.query.email;
-  if (!email) return res.status(400).json({ msg: 'Email is required' });
+  router.get('/admin-notifications/user', (req, res) => {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
 
-  const sql = `
-    SELECT 
-      id, subject, body, status, read_status, created_at, sent_at,
-      sender_id, sender_email, sender_name, sender_type,
-      recipient_id, recipient_email, recipient_name, recipient_type
-    FROM notifications 
-    WHERE recipient_email = ? 
-      AND recipient_type = 'admin'
-      AND status = 'sent'
-    ORDER BY created_at DESC
-  `;
+    const sql = `
+      SELECT 
+        id, subject, body, status, read_status, created_at, sent_at,
+        sender_id, sender_email, sender_name, sender_type,
+        recipient_id, recipient_email, recipient_name, recipient_type
+      FROM notifications 
+      WHERE recipient_email = ? 
+        AND recipient_type = 'admin'
+        AND status = 'sent'
+      ORDER BY created_at DESC
+    `;
 
-  db.query(sql, [email], (err, rows) => {
-    if (err) {
-      console.error('Error fetching admin notifications:', err);
-      return res.status(500).json({ msg: 'Server error' });
-    }
-    res.json(rows);
-  });
-});
-
-// GET /api/admin-notifications/superadmin - fetch notifications sent to superadmins by admins
-router.get('/admin-notifications/superadmin', (req, res) => {
-  console.log('Fetching admin -> superadmin notifications...');
-  
-  const sql = `
-    SELECT 
-      id, subject, body, status, read_status, created_at, sent_at,
-      sender_id, sender_email, sender_name, sender_type,
-      recipient_id, recipient_email, recipient_name, recipient_type
-    FROM notifications 
-    WHERE recipient_type = 'superadmin' 
-      AND sender_type = 'admin'
-      AND status = 'sent'
-    ORDER BY created_at DESC
-  `;
-
-  db.query(sql, (err, results) => {
-    if (err) {
-      console.error('Error fetching admin notifications for superadmin:', err);
-      return res.status(500).json({ msg: 'Server error' });
-    }
-    
-    console.log(`Found ${results.length} admin notifications for superadmin`);
-    res.json(results);
-  });
-});
-
-router.get('/partner-notifications/superadmin', (req, res) => {
-  console.log('Fetching partner -> superadmin notifications...');
-  
-  const sql = `
-    SELECT 
-      id, subject, body, status, read_status, created_at, sent_at,
-      sender_id, sender_email, sender_name, sender_type,
-      recipient_id, recipient_email, recipient_name, recipient_type
-    FROM notifications 
-    WHERE recipient_type = 'superadmin' 
-      AND sender_type = 'partner'
-      AND status = 'sent'
-    ORDER BY created_at DESC
-  `;
-
-  db.query(sql, (err, results) => {
-    if (err) {
-      console.error('Error fetching partner notifications for superadmin:', err);
-      return res.status(500).json({ msg: 'Server error' });
-    }
-    
-    console.log(`Found ${results.length} partner notifications for superadmin:`, results);
-    res.json(results);
-  });
-});
-
-  // PUT /api/admin-notifications/:id/read-status - update admin notification read status
-router.put('/admin-notifications/:id/read-status', (req, res) => {
-  const { id } = req.params;
-  const { readStatus } = req.body;
-  
-  console.log(`Updating admin notification ${id} to status: ${readStatus}`);
-  
-  // First, check if the notification exists
-  db.query(
-    'SELECT * FROM notifications WHERE id = ?',
-    [id],
-    (err, results) => {
+    db.query(sql, [email], (err, rows) => {
       if (err) {
-        console.error('Error checking notification existence:', err);
+        console.error('Error fetching admin notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(rows);
+    });
+  });
+
+  // GET /api/admin-notifications/superadmin - fetch notifications sent to superadmins by admins
+  router.get('/admin-notifications/superadmin', (req, res) => {
+    console.log('Fetching admin -> superadmin notifications...');
+    
+    const sql = `
+      SELECT 
+        id, subject, body, status, read_status, created_at, sent_at,
+        sender_id, sender_email, sender_name, sender_type,
+        recipient_id, recipient_email, recipient_name, recipient_type
+      FROM notifications 
+      WHERE recipient_type = 'superadmin' 
+        AND sender_type = 'admin'
+        AND status = 'sent'
+      ORDER BY created_at DESC
+    `;
+
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('Error fetching admin notifications for superadmin:', err);
         return res.status(500).json({ msg: 'Server error' });
       }
       
-      if (results.length === 0) {
-        console.log(`No notification found with ID: ${id}`);
-        return res.status(404).json({ msg: 'Notification not found' });
+      console.log(`Found ${results.length} admin notifications for superadmin`);
+      res.json(results);
+    });
+  });
+
+  router.get('/partner-notifications/superadmin', (req, res) => {
+    console.log('Fetching partner -> superadmin notifications...');
+    
+    const sql = `
+      SELECT 
+        id, subject, body, status, read_status, created_at, sent_at,
+        sender_id, sender_email, sender_name, sender_type,
+        recipient_id, recipient_email, recipient_name, recipient_type
+      FROM notifications 
+      WHERE recipient_type = 'superadmin' 
+        AND sender_type = 'partner'
+        AND status = 'sent'
+      ORDER BY created_at DESC
+    `;
+
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('Error fetching partner notifications for superadmin:', err);
+        return res.status(500).json({ msg: 'Server error' });
       }
       
-      // Update the read status
-      db.query(
-        'UPDATE notifications SET read_status = ? WHERE id = ?',
-        [readStatus, id],
-        (err, result) => {
-          if (err) {
-            console.error('Error updating notification read status:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
-          
-          if (result.affectedRows === 0) {
-            console.log(`No notification updated with ID: ${id}`);
-            return res.status(404).json({ msg: 'Notification not updated' });
-          }
-          
-          console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
-          res.json({ 
-            msg: 'Read status updated successfully', 
-            readStatus: readStatus 
-          });
+      console.log(`Found ${results.length} partner notifications for superadmin:`, results);
+      res.json(results);
+    });
+  });
+
+  // PUT /api/admin-notifications/:id/read-status - update admin notification read status
+  router.put('/admin-notifications/:id/read-status', (req, res) => {
+    const { id } = req.params;
+    const { readStatus } = req.body;
+    
+    console.log(`Updating admin notification ${id} to status: ${readStatus}`);
+    
+    // First, check if the notification exists
+    db.query(
+      'SELECT * FROM notifications WHERE id = ?',
+      [id],
+      (err, results) => {
+        if (err) {
+          console.error('Error checking notification existence:', err);
+          return res.status(500).json({ msg: 'Server error' });
         }
-      );
-    }
-  );
-});
+        
+        if (results.length === 0) {
+          console.log(`No notification found with ID: ${id}`);
+          return res.status(404).json({ msg: 'Notification not found' });
+        }
+        
+        // Update the read status
+        db.query(
+          'UPDATE notifications SET read_status = ? WHERE id = ?',
+          [readStatus, id],
+          (err, result) => {
+            if (err) {
+              console.error('Error updating notification read status:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            if (result.affectedRows === 0) {
+              console.log(`No notification updated with ID: ${id}`);
+              return res.status(404).json({ msg: 'Notification not updated' });
+            }
+            
+            console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
+            res.json({ 
+              msg: 'Read status updated successfully', 
+              readStatus: readStatus 
+            });
+          }
+        );
+      }
+    );
+  });
 
   router.get('/superadmin-emails', (req, res) => {
     console.log('Fetching superadmin emails...');
@@ -411,241 +411,241 @@ router.put('/admin-notifications/:id/read-status', (req, res) => {
     });
   });
 
-// POST /api/send-user-notification - send notification to admins/users/superadmins
-router.post('/send-user-notification', async (req, res) => {
-  console.log('Received send-user-notification request:', req.body);
+  // POST /api/send-user-notification - send notification to admins/users/superadmins
+  router.post('/send-user-notification', async (req, res) => {
+    console.log('Received send-user-notification request:', req.body);
 
-  const { recipients, subject, message, sender, sender_id: bodySenderId, sender_email: bodySenderEmail, sender_type: bodySenderType, toType } = req.body;
+    const { recipients, subject, message, sender, sender_id: bodySenderId, sender_email: bodySenderEmail, sender_type: bodySenderType, toType } = req.body;
 
-  // Validate required fields
-  if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
-    console.error('Invalid recipients:', recipients);
-    return res.status(400).json({ msg: 'Valid recipients array is required' });
-  }
-  if (!subject || !message || !(sender || bodySenderId || bodySenderEmail)) {
-    console.error('Missing required fields:', { subject, message, sender, bodySenderId, bodySenderEmail });
-    return res.status(400).json({ msg: 'subject, message, and sender or sender_id/sender_email are required' });
-  }
-
-  try {
-    // Determine sender information
-    let senderId = bodySenderId || null;
-    let senderEmail = bodySenderEmail || null;
-    let senderName = sender || null;
-    let senderType = bodySenderType || null;
-
-    // If sender_type is explicitly provided as 'admin', trust it and verify
-    if (senderType === 'admin') {
-      console.log('Sender type explicitly provided as admin, verifying...');
-      
-      // Verify admin by ID if provided
-      if (senderId) {
-        const adminCheckSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
-        const admin = await new Promise((resolve) => {
-          db.query(adminCheckSql, [senderId], (err, rows) => {
-            if (err || !rows || rows.length === 0) {
-              console.log(`Admin not found by ID: ${senderId}`);
-              resolve(null);
-            } else {
-              console.log(`Admin verified by ID:`, rows[0]);
-              resolve(rows[0]);
-            }
-          });
-        });
-
-        if (admin) {
-          senderId = admin.id;
-          senderEmail = admin.email;
-          senderName = admin.username;
-          senderType = 'admin';
-          console.log(`Sender confirmed as admin: ${senderName} (${senderEmail})`);
-        }
-      }
-      
-      // If not verified by ID, verify by email
-      if (!senderType && senderEmail) {
-        const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
-        const adminByEmail = await new Promise((resolve) => {
-          db.query(adminByEmailSql, [senderEmail], (err, rows) => {
-            if (err || !rows || rows.length === 0) {
-              console.log(`Admin not found by email: ${senderEmail}`);
-              resolve(null);
-            } else {
-              console.log(`Admin verified by email:`, rows[0]);
-              resolve(rows[0]);
-            }
-          });
-        });
-
-        if (adminByEmail) {
-          senderId = adminByEmail.id;
-          senderName = adminByEmail.username;
-          senderType = 'admin';
-          console.log(`Sender confirmed as admin: ${senderName} (${senderEmail})`);
-        }
-      }
+    // Validate required fields
+    if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
+      console.error('Invalid recipients:', recipients);
+      return res.status(400).json({ msg: 'Valid recipients array is required' });
+    }
+    if (!subject || !message || !(sender || bodySenderId || bodySenderEmail)) {
+      console.error('Missing required fields:', { subject, message, sender, bodySenderId, bodySenderEmail });
+      return res.status(400).json({ msg: 'subject, message, and sender or sender_id/sender_email are required' });
     }
 
-    // If sender_type is still not determined, try to determine it
-    if (!senderType) {
-      console.log('Determining sender type automatically...');
-      
-      // First, try to determine if sender is an admin by ID
-      if (senderId) {
-        const adminCheckSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
-        const admin = await new Promise((resolve) => {
-          db.query(adminCheckSql, [senderId], (err, rows) => {
-            if (err || !rows || rows.length === 0) {
-              console.log(`Admin not found by ID: ${senderId}`);
-              resolve(null);
-            } else {
-              console.log(`Admin found by ID:`, rows[0]);
-              resolve(rows[0]);
-            }
-          });
-        });
+    try {
+      // Determine sender information
+      let senderId = bodySenderId || null;
+      let senderEmail = bodySenderEmail || null;
+      let senderName = sender || null;
+      let senderType = bodySenderType || null;
 
-        if (admin) {
-          senderType = 'admin';
-          senderId = admin.id;
-          senderEmail = admin.email;
-          senderName = admin.username;
-          console.log(`Sender identified as admin by ID: ${senderName} (${senderEmail})`);
-        }
-      }
-
-      // If not found by ID, check by email
-      if (!senderType && senderEmail) {
-        const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
-        const adminByEmail = await new Promise((resolve) => {
-          db.query(adminByEmailSql, [senderEmail], (err, rows) => {
-            if (err || !rows || rows.length === 0) {
-              console.log(`Admin not found by email: ${senderEmail}`);
-              resolve(null);
-            } else {
-              console.log(`Admin found by email:`, rows[0]);
-              resolve(rows[0]);
-            }
-          });
-        });
-
-        if (adminByEmail) {
-          senderType = 'admin';
-          senderId = adminByEmail.id;
-          senderName = adminByEmail.username;
-          console.log(`Sender identified as admin by email: ${senderName} (${senderEmail})`);
-        } else {
-          // Check if sender is a student
-          const studentByEmailSql = 'SELECT id, email, username FROM students WHERE email = ? LIMIT 1';
-          const studentByEmail = await new Promise((resolve) => {
-            db.query(studentByEmailSql, [senderEmail], (err, rows) => {
+      // If sender_type is explicitly provided as 'admin', trust it and verify
+      if (senderType === 'admin') {
+        console.log('Sender type explicitly provided as admin, verifying...');
+        
+        // Verify admin by ID if provided
+        if (senderId) {
+          const adminCheckSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
+          const admin = await new Promise((resolve) => {
+            db.query(adminCheckSql, [senderId], (err, rows) => {
               if (err || !rows || rows.length === 0) {
-                console.log(`Student not found by email: ${senderEmail}`);
+                console.log(`Admin not found by ID: ${senderId}`);
                 resolve(null);
               } else {
-                console.log(`Student found by email:`, rows[0]);
+                console.log(`Admin verified by ID:`, rows[0]);
                 resolve(rows[0]);
               }
             });
           });
 
-          if (studentByEmail) {
-            senderType = 'user';
-            senderId = studentByEmail.id;
-            senderName = studentByEmail.username;
-            console.log(`Sender identified as student: ${senderName} (${senderEmail})`);
+          if (admin) {
+            senderId = admin.id;
+            senderEmail = admin.email;
+            senderName = admin.username;
+            senderType = 'admin';
+            console.log(`Sender confirmed as admin: ${senderName} (${senderEmail})`);
+          }
+        }
+        
+        // If not verified by ID, verify by email
+        if (!senderType && senderEmail) {
+          const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
+          const adminByEmail = await new Promise((resolve) => {
+            db.query(adminByEmailSql, [senderEmail], (err, rows) => {
+              if (err || !rows || rows.length === 0) {
+                console.log(`Admin not found by email: ${senderEmail}`);
+                resolve(null);
+              } else {
+                console.log(`Admin verified by email:`, rows[0]);
+                resolve(rows[0]);
+              }
+            });
+          });
+
+          if (adminByEmail) {
+            senderId = adminByEmail.id;
+            senderName = adminByEmail.username;
+            senderType = 'admin';
+            console.log(`Sender confirmed as admin: ${senderName} (${senderEmail})`);
           }
         }
       }
 
-      // If still not determined, use getSenderDetails fallback
+      // If sender_type is still not determined, try to determine it
       if (!senderType) {
-        console.log(`Using getSenderDetails fallback for: ${senderName || senderEmail || senderId}`);
-        const details = await getSenderDetails(senderName || senderEmail || (senderId ? String(senderId) : ''));
-        senderId = senderId || details.senderId;
-        senderEmail = senderEmail || details.senderEmail;
-        senderName = senderName || details.senderName;
-        senderType = details.senderType || 'user';
-        console.log(`Fallback result:`, { senderId, senderEmail, senderName, senderType });
-      }
-    }
+        console.log('Determining sender type automatically...');
+        
+        // First, try to determine if sender is an admin by ID
+        if (senderId) {
+          const adminCheckSql = 'SELECT id, email, username FROM admin WHERE id = ? LIMIT 1';
+          const admin = await new Promise((resolve) => {
+            db.query(adminCheckSql, [senderId], (err, rows) => {
+              if (err || !rows || rows.length === 0) {
+                console.log(`Admin not found by ID: ${senderId}`);
+                resolve(null);
+              } else {
+                console.log(`Admin found by ID:`, rows[0]);
+                resolve(rows[0]);
+              }
+            });
+          });
 
-    // Normalize senderEmail
-    if (senderEmail && typeof senderEmail === 'string') {
-      senderEmail = senderEmail.trim().toLowerCase();
-    }
-
-    // Determine recipient type based on toType
-    let recipientType = 'user'; // Default
-    if (typeof toType === 'string') {
-      const t = toType.toLowerCase();
-      if (t === 'superadmin') recipientType = 'superadmin';
-      else if (t === 'admin' || t === 'college' || t === 'institute') recipientType = 'admin';
-      else if (t === 'partner') recipientType = 'partner';
-      else if (t === 'user' || t === 'student' || t === 'student-user') recipientType = 'user';
-    }
-
-    console.log(`Final sender details: ID=${senderId}, Email=${senderEmail}, Name=${senderName}, Type=${senderType}`);
-    console.log(`Recipient type: ${recipientType}`);
-
-    // Insert a separate notification record for each recipient
-    const notificationPromises = recipients.map(async (recipient) => {
-      // Use recipient.type if provided, otherwise use the determined recipientType
-      const finalRecipientType = recipient.type || recipientType;
-      
-      const notificationSql = `
-        INSERT INTO notifications (
-          subject, body,
-          sender_id, sender_email, sender_name, sender_type,
-          recipient_id, recipient_email, recipient_name, recipient_type,
-          status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
-      return new Promise((resolve, reject) => {
-        db.query(notificationSql, [
-          subject,
-          message,
-          senderId || null,
-          senderEmail || null,
-          senderName || null,
-          senderType, // This should now be correctly set to 'admin' for admin senders
-          recipient.id || null,
-          recipient.email || null,
-          recipient.name || null,
-          finalRecipientType,
-          'sent'
-        ], (err, result) => {
-          if (err) {
-            console.error('Error inserting notification for recipient', recipient, err);
-            return reject(err);
+          if (admin) {
+            senderType = 'admin';
+            senderId = admin.id;
+            senderEmail = admin.email;
+            senderName = admin.username;
+            console.log(`Sender identified as admin by ID: ${senderName} (${senderEmail})`);
           }
-          console.log(`Inserted notification with ID: ${result.insertId}`);
-          resolve(result.insertId);
+        }
+
+        // If not found by ID, check by email
+        if (!senderType && senderEmail) {
+          const adminByEmailSql = 'SELECT id, email, username FROM admin WHERE email = ? LIMIT 1';
+          const adminByEmail = await new Promise((resolve) => {
+            db.query(adminByEmailSql, [senderEmail], (err, rows) => {
+              if (err || !rows || rows.length === 0) {
+                console.log(`Admin not found by email: ${senderEmail}`);
+                resolve(null);
+              } else {
+                console.log(`Admin found by email:`, rows[0]);
+                resolve(rows[0]);
+              }
+            });
+          });
+
+          if (adminByEmail) {
+            senderType = 'admin';
+            senderId = adminByEmail.id;
+            senderName = adminByEmail.username;
+            console.log(`Sender identified as admin by email: ${senderName} (${senderEmail})`);
+          } else {
+            // Check if sender is a student
+            const studentByEmailSql = 'SELECT id, email, username FROM students WHERE email = ? LIMIT 1';
+            const studentByEmail = await new Promise((resolve) => {
+              db.query(studentByEmailSql, [senderEmail], (err, rows) => {
+                if (err || !rows || rows.length === 0) {
+                  console.log(`Student not found by email: ${senderEmail}`);
+                  resolve(null);
+                } else {
+                  console.log(`Student found by email:`, rows[0]);
+                  resolve(rows[0]);
+                }
+              });
+            });
+
+            if (studentByEmail) {
+              senderType = 'user';
+              senderId = studentByEmail.id;
+              senderName = studentByEmail.username;
+              console.log(`Sender identified as student: ${senderName} (${senderEmail})`);
+            }
+          }
+        }
+
+        // If still not determined, use getSenderDetails fallback
+        if (!senderType) {
+          console.log(`Using getSenderDetails fallback for: ${senderName || senderEmail || senderId}`);
+          const details = await getSenderDetails(senderName || senderEmail || (senderId ? String(senderId) : ''));
+          senderId = senderId || details.senderId;
+          senderEmail = senderEmail || details.senderEmail;
+          senderName = senderName || details.senderName;
+          senderType = details.senderType || 'user';
+          console.log(`Fallback result:`, { senderId, senderEmail, senderName, senderType });
+        }
+      }
+
+      // Normalize senderEmail
+      if (senderEmail && typeof senderEmail === 'string') {
+        senderEmail = senderEmail.trim().toLowerCase();
+      }
+
+      // Determine recipient type based on toType
+      let recipientType = 'user'; // Default
+      if (typeof toType === 'string') {
+        const t = toType.toLowerCase();
+        if (t === 'superadmin') recipientType = 'superadmin';
+        else if (t === 'admin' || t === 'college' || t === 'institute') recipientType = 'admin';
+        else if (t === 'partner') recipientType = 'partner';
+        else if (t === 'user' || t === 'student' || t === 'student-user') recipientType = 'user';
+      }
+
+      console.log(`Final sender details: ID=${senderId}, Email=${senderEmail}, Name=${senderName}, Type=${senderType}`);
+      console.log(`Recipient type: ${recipientType}`);
+
+      // Insert a separate notification record for each recipient
+      const notificationPromises = recipients.map(async (recipient) => {
+        // Use recipient.type if provided, otherwise use the determined recipientType
+        const finalRecipientType = recipient.type || recipientType;
+        
+        const notificationSql = `
+          INSERT INTO notifications (
+            subject, body,
+            sender_id, sender_email, sender_name, sender_type,
+            recipient_id, recipient_email, recipient_name, recipient_type,
+            status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `;
+        return new Promise((resolve, reject) => {
+          db.query(notificationSql, [
+            subject,
+            message,
+            senderId || null,
+            senderEmail || null,
+            senderName || null,
+            senderType, // This should now be correctly set to 'admin' for admin senders
+            recipient.id || null,
+            recipient.email || null,
+            recipient.name || null,
+            finalRecipientType,
+            'sent'
+          ], (err, result) => {
+            if (err) {
+              console.error('Error inserting notification for recipient', recipient, err);
+              return reject(err);
+            }
+            console.log(`Inserted notification with ID: ${result.insertId}`);
+            resolve(result.insertId);
+          });
         });
       });
-    });
 
-    const notificationIds = await Promise.all(notificationPromises);
+      const notificationIds = await Promise.all(notificationPromises);
 
-    // Send emails in background
-    sendAdminEmailsInBackground(db, notificationIds, recipients, subject, message);
+      // Send emails in background
+      sendAdminEmailsInBackground(db, notificationIds, recipients, subject, message);
 
-    res.json({
-      msg: 'Notification sent and stored successfully',
-      notificationIds,
-      totalRecipients: recipients.length,
-      senderType: senderType,
-      recipientType: recipientType
-    });
+      res.json({
+        msg: 'Notification sent and stored successfully',
+        notificationIds,
+        totalRecipients: recipients.length,
+        senderType: senderType,
+        recipientType: recipientType
+      });
 
-  } catch (error) {
-    console.error('Error in send-user-notification:', error);
-    res.status(500).json({
-      msg: 'Server error: ' + (error.message || String(error)),
-      code: error.code
-    });
-  }
-});
+    } catch (error) {
+      console.error('Error in send-user-notification:', error);
+      res.status(500).json({
+        msg: 'Server error: ' + (error.message || String(error)),
+        code: error.code
+      });
+    }
+  });
 
   // GET /api/user-to-admin-notifications?email=... - fetch notifications sent by users to admins
   router.get('/user-to-admin-notifications', (req, res) => {
@@ -1386,56 +1386,54 @@ router.post('/send-user-notification', async (req, res) => {
     });
   });
 
-  // GET /api/user-notifications?email=... - fetch notifications for a user
-// In your backend, update the user-notifications endpoint
-router.get('/user-notifications', (req, res) => {
-  const email = req.query.email;
-  const type = req.query.type; // 'sent' or 'received'
-  
-  if (!email) return res.status(400).json({ msg: 'Email is required' });
+  router.get('/user-notifications', (req, res) => {
+    const email = req.query.email;
+    const type = req.query.type; // 'sent' or 'received'
+    
+    if (!email) return res.status(400).json({ msg: 'Email is required' });
 
-  const normalizedEmail = (email || '').toLowerCase().trim();
-  let sql;
-  let params;
+    const normalizedEmail = (email || '').toLowerCase().trim();
+    let sql;
+    let params;
 
-  if (type === 'sent') {
-    // Notifications sent BY the user (to admins)
-    sql = `
-      SELECT 
-        id, subject, body, status, read_status, created_at, sent_at,
-        sender_id, sender_email, sender_name, sender_type,
-        recipient_id, recipient_email, recipient_name, recipient_type
-      FROM notifications 
-      WHERE LOWER(TRIM(sender_email)) = ?
-        AND sender_type = 'user'
-        AND recipient_type = 'admin'
-      ORDER BY created_at DESC
-    `;
-    params = [normalizedEmail];
-  } else {
-    // Notifications sent TO the user (from admins) - default
-    sql = `
-      SELECT 
-        id, subject, body, status, read_status, created_at, sent_at,
-        sender_id, sender_email, sender_name, sender_type,
-        recipient_id, recipient_email, recipient_name, recipient_type
-      FROM notifications 
-      WHERE LOWER(TRIM(recipient_email)) = ?
-        AND recipient_type = 'user'
-        AND sender_type = 'admin'
-      ORDER BY created_at DESC
-    `;
-    params = [normalizedEmail];
-  }
-
-  db.query(sql, params, (err, rows) => {
-    if (err) {
-      console.error('Error fetching user notifications:', err);
-      return res.status(500).json({ msg: 'Server error' });
+    if (type === 'sent') {
+      // Notifications sent BY the user (to admins)
+      sql = `
+        SELECT 
+          id, subject, body, status, read_status, created_at, sent_at,
+          sender_id, sender_email, sender_name, sender_type,
+          recipient_id, recipient_email, recipient_name, recipient_type
+        FROM notifications 
+        WHERE LOWER(TRIM(sender_email)) = ?
+          AND sender_type = 'user'
+          AND recipient_type = 'admin'
+        ORDER BY created_at DESC
+      `;
+      params = [normalizedEmail];
+    } else {
+      // Notifications sent TO the user (from admins) - default
+      sql = `
+        SELECT 
+          id, subject, body, status, read_status, created_at, sent_at,
+          sender_id, sender_email, sender_name, sender_type,
+          recipient_id, recipient_email, recipient_name, recipient_type
+        FROM notifications 
+        WHERE LOWER(TRIM(recipient_email)) = ?
+          AND recipient_type = 'user'
+          AND sender_type = 'admin'
+        ORDER BY created_at DESC
+      `;
+      params = [normalizedEmail];
     }
-    res.json(rows);
+
+    db.query(sql, params, (err, rows) => {
+      if (err) {
+        console.error('Error fetching user notifications:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      res.json(rows);
+    });
   });
-});
 
   // POST /api/user-notifications/send - admin sends notification to users
   router.post('/user-notifications/send', async (req, res) => {
@@ -1532,35 +1530,34 @@ router.get('/user-notifications', (req, res) => {
     }
   });
   
-// Add this to your backend notification routes
-router.put('/user-notifications/:id/read-status', (req, res) => {
-  const { id } = req.params;
-  const { readStatus } = req.body;
-  
-  console.log(`Updating user notification ${id} to status: ${readStatus}`);
-  
-  db.query(
-    'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "user"',
-    [readStatus, id],
-    (err, result) => {
-      if (err) {
-        console.error('Error updating user notification read status:', err);
-        return res.status(500).json({ msg: 'Server error' });
+  router.put('/user-notifications/:id/read-status', (req, res) => {
+    const { id } = req.params;
+    const { readStatus } = req.body;
+    
+    console.log(`Updating user notification ${id} to status: ${readStatus}`);
+    
+    db.query(
+      'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "user"',
+      [readStatus, id],
+      (err, result) => {
+        if (err) {
+          console.error('Error updating user notification read status:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        
+        if (result.affectedRows === 0) {
+          console.log(`No user notification found with ID: ${id}`);
+          return res.status(404).json({ msg: 'Notification not found' });
+        }
+        
+        console.log(`Successfully updated user notification ${id} to status: ${readStatus}`);
+        res.json({ 
+          msg: 'Read status updated successfully', 
+          readStatus: readStatus 
+        });
       }
-      
-      if (result.affectedRows === 0) {
-        console.log(`No user notification found with ID: ${id}`);
-        return res.status(404).json({ msg: 'Notification not found' });
-      }
-      
-      console.log(`Successfully updated user notification ${id} to status: ${readStatus}`);
-      res.json({ 
-        msg: 'Read status updated successfully', 
-        readStatus: readStatus 
-      });
-    }
-  );
-});
+    );
+  });
 
   // PUT /api/partner-notifications/:id/read-status - update partner notification read status
   router.put('/partner-notifications/:id/read-status', (req, res) => {
@@ -1687,161 +1684,158 @@ router.put('/user-notifications/:id/read-status', (req, res) => {
     );
   });
 
-  // Add this to your backend notification routes
-router.put('/partner-received-superadmin-notifications/:id/read-status', (req, res) => {
-  const { id } = req.params;
-  const { readStatus } = req.body;
-  
-  console.log(`Updating partner notification ${id} to status: ${readStatus}`);
-  
-  // First, check if the notification exists and is from partner to superadmin
-  db.query(
-    'SELECT * FROM notifications WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "partner"',
-    [id],
-    (err, results) => {
-      if (err) {
-        console.error('Error checking notification existence:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      console.log(`Found ${results.length} notifications with ID ${id}`);
-      
-      if (results.length === 0) {
-        console.log(`No partner notification found with ID: ${id}`);
-        return res.status(404).json({ msg: 'Notification not found' });
-      }
-      
-      // Update the read status
-      db.query(
-        'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "partner"',
-        [readStatus, id],
-        (err, result) => {
-          if (err) {
-            console.error('Error updating notification read status:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
-          
-          console.log(`Update result: affected rows = ${result.affectedRows}`);
-          
-          if (result.affectedRows === 0) {
-            console.log(`No notification updated with ID: ${id}`);
-            return res.status(404).json({ msg: 'Notification not updated' });
-          }
-          
-          console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
-          res.json({ 
-            msg: 'Read status updated successfully', 
-            readStatus: readStatus 
-          });
+  router.put('/partner-received-superadmin-notifications/:id/read-status', (req, res) => {
+    const { id } = req.params;
+    const { readStatus } = req.body;
+    
+    console.log(`Updating partner notification ${id} to status: ${readStatus}`);
+    
+    // First, check if the notification exists and is from partner to superadmin
+    db.query(
+      'SELECT * FROM notifications WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "partner"',
+      [id],
+      (err, results) => {
+        if (err) {
+          console.error('Error checking notification existence:', err);
+          return res.status(500).json({ msg: 'Server error' });
         }
-      );
-    }
-  );
-});
+        
+        console.log(`Found ${results.length} notifications with ID ${id}`);
+        
+        if (results.length === 0) {
+          console.log(`No partner notification found with ID: ${id}`);
+          return res.status(404).json({ msg: 'Notification not found' });
+        }
+        
+        // Update the read status
+        db.query(
+          'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "partner"',
+          [readStatus, id],
+          (err, result) => {
+            if (err) {
+              console.error('Error updating notification read status:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log(`Update result: affected rows = ${result.affectedRows}`);
+            
+            if (result.affectedRows === 0) {
+              console.log(`No notification updated with ID: ${id}`);
+              return res.status(404).json({ msg: 'Notification not updated' });
+            }
+            
+            console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
+            res.json({ 
+              msg: 'Read status updated successfully', 
+              readStatus: readStatus 
+            });
+          }
+        );
+      }
+    );
+  });
 
-  // Add this to your backend notification routes
-router.put('/admin-received-superadmin-notifications/:id/read-status', (req, res) => {
-  const { id } = req.params;
-  const { readStatus } = req.body;
-  
-  console.log(`Updating admin notification ${id} to status: ${readStatus}`);
-  
-  // First, check if the notification exists and is from admin to superadmin
-  db.query(
-    'SELECT * FROM notifications WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "admin"',
-    [id],
-    (err, results) => {
-      if (err) {
-        console.error('Error checking notification existence:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      console.log(`Found ${results.length} notifications with ID ${id}`);
-      
-      if (results.length === 0) {
-        console.log(`No admin notification found with ID: ${id}`);
-        return res.status(404).json({ msg: 'Notification not found' });
-      }
-      
-      // Update the read status
-      db.query(
-        'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "admin"',
-        [readStatus, id],
-        (err, result) => {
-          if (err) {
-            console.error('Error updating notification read status:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
-          
-          console.log(`Update result: affected rows = ${result.affectedRows}`);
-          
-          if (result.affectedRows === 0) {
-            console.log(`No notification updated with ID: ${id}`);
-            return res.status(404).json({ msg: 'Notification not updated' });
-          }
-          
-          console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
-          res.json({ 
-            msg: 'Read status updated successfully', 
-            readStatus: readStatus 
-          });
+  router.put('/admin-received-superadmin-notifications/:id/read-status', (req, res) => {
+    const { id } = req.params;
+    const { readStatus } = req.body;
+    
+    console.log(`Updating admin notification ${id} to status: ${readStatus}`);
+    
+    // First, check if the notification exists and is from admin to superadmin
+    db.query(
+      'SELECT * FROM notifications WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "admin"',
+      [id],
+      (err, results) => {
+        if (err) {
+          console.error('Error checking notification existence:', err);
+          return res.status(500).json({ msg: 'Server error' });
         }
-      );
-    }
-  );
-});
+        
+        console.log(`Found ${results.length} notifications with ID ${id}`);
+        
+        if (results.length === 0) {
+          console.log(`No admin notification found with ID: ${id}`);
+          return res.status(404).json({ msg: 'Notification not found' });
+        }
+        
+        // Update the read status
+        db.query(
+          'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "superadmin" AND sender_type = "admin"',
+          [readStatus, id],
+          (err, result) => {
+            if (err) {
+              console.error('Error updating notification read status:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log(`Update result: affected rows = ${result.affectedRows}`);
+            
+            if (result.affectedRows === 0) {
+              console.log(`No notification updated with ID: ${id}`);
+              return res.status(404).json({ msg: 'Notification not updated' });
+            }
+            
+            console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
+            res.json({ 
+              msg: 'Read status updated successfully', 
+              readStatus: readStatus 
+            });
+          }
+        );
+      }
+    );
+  });
 
-  // Add this to your backend notification routes
-router.put('/user-notifications/:id/read-status', (req, res) => {
-  const { id } = req.params;
-  const { readStatus } = req.body;
-  
-  console.log(`Updating user notification ${id} to status: ${readStatus}`);
-  
-  // First, check if the notification exists and is for a user
-  db.query(
-    'SELECT * FROM notifications WHERE id = ? AND recipient_type = "user"',
-    [id],
-    (err, results) => {
-      if (err) {
-        console.error('Error checking notification existence:', err);
-        return res.status(500).json({ msg: 'Server error' });
-      }
-      
-      console.log(`Found ${results.length} notifications with ID ${id}`);
-      
-      if (results.length === 0) {
-        console.log(`No user notification found with ID: ${id}`);
-        return res.status(404).json({ msg: 'Notification not found' });
-      }
-      
-      // Update the read status
-      db.query(
-        'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "user"',
-        [readStatus, id],
-        (err, result) => {
-          if (err) {
-            console.error('Error updating notification read status:', err);
-            return res.status(500).json({ msg: 'Server error' });
-          }
-          
-          console.log(`Update result: affected rows = ${result.affectedRows}`);
-          
-          if (result.affectedRows === 0) {
-            console.log(`No notification updated with ID: ${id}`);
-            return res.status(404).json({ msg: 'Notification not updated' });
-          }
-          
-          console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
-          res.json({ 
-            msg: 'Read status updated successfully', 
-            readStatus: readStatus 
-          });
+  router.put('/user-notifications/:id/read-status', (req, res) => {
+    const { id } = req.params;
+    const { readStatus } = req.body;
+    
+    console.log(`Updating user notification ${id} to status: ${readStatus}`);
+    
+    // First, check if the notification exists and is for a user
+    db.query(
+      'SELECT * FROM notifications WHERE id = ? AND recipient_type = "user"',
+      [id],
+      (err, results) => {
+        if (err) {
+          console.error('Error checking notification existence:', err);
+          return res.status(500).json({ msg: 'Server error' });
         }
-      );
-    }
-  );
-});
+        
+        console.log(`Found ${results.length} notifications with ID ${id}`);
+        
+        if (results.length === 0) {
+          console.log(`No user notification found with ID: ${id}`);
+          return res.status(404).json({ msg: 'Notification not found' });
+        }
+        
+        // Update the read status
+        db.query(
+          'UPDATE notifications SET read_status = ? WHERE id = ? AND recipient_type = "user"',
+          [readStatus, id],
+          (err, result) => {
+            if (err) {
+              console.error('Error updating notification read status:', err);
+              return res.status(500).json({ msg: 'Server error' });
+            }
+            
+            console.log(`Update result: affected rows = ${result.affectedRows}`);
+            
+            if (result.affectedRows === 0) {
+              console.log(`No notification updated with ID: ${id}`);
+              return res.status(404).json({ msg: 'Notification not updated' });
+            }
+            
+            console.log(`Successfully updated notification ${id} to status: ${readStatus}`);
+            res.json({ 
+              msg: 'Read status updated successfully', 
+              readStatus: readStatus 
+            });
+          }
+        );
+      }
+    );
+  });
 
   // GET /api/debug/notification/:id - debug endpoint to check notification
   router.get('/debug/notification/:id', (req, res) => {

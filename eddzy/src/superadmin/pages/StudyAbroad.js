@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal, Breadcrumb, Pagination } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes, FaHome, FaBan } from "react-icons/fa";
+import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes, FaBan, FaHome } from "react-icons/fa";
 import "../css/StudyAbroad.css";
 import { BASE_URL } from "../../config";
 
@@ -212,7 +212,11 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/admin/study-abroad?page=${currentPage}&limit=${itemsPerPage}`);
+      const response = await fetch(`${BASE_URL}/api/admin/study-abroad?page=${currentPage}&limit=${itemsPerPage}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
       const data = await response.json();
       setPrograms(data.programs || []);
       setPagination(data.pagination || {
@@ -231,7 +235,11 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
 
   const fetchUniversities = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/admin/study-abroad-universities?page=${currentPage}&limit=${itemsPerPage}&search=${searchQuery}`);
+      const response = await fetch(`${BASE_URL}/api/admin/study-abroad-universities?page=${currentPage}&limit=${itemsPerPage}&search=${searchQuery}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
       const data = await response.json();
       setUniversities(data.universities || []);
       setPagination(data.pagination || {
@@ -414,7 +422,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
       });
       const checkJson = await checkResp.json().catch(() => null);
       if (Array.isArray(checkJson) && checkJson.length > 0) {
-        alert(`Program ID "${collegeFormData.program_id}" already exists in the system.`);
+        alert(`Program ID "${collegeFormData.program_id}" already exists in system.`);
         return;
       }
     } catch (err) {
@@ -534,7 +542,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
       }
     } catch (error) {
       console.error("Network or processing error:", error);
-      alert("A network error occurred. Please check the console for details.");
+      alert("A network error occurred. Please check console for details.");
     } finally {
       setSubmitting(false);
     }
@@ -769,10 +777,19 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     return unique.sort();
   }, [programs, formData.program_id]);
 
-  // Filter functions
+  // Separate university records from program records
+  const universityRecords = useMemo(() => {
+    return programs.filter(p => !p.course || p.course.trim() === '');
+  }, [programs]);
+
+  const programRecords = useMemo(() => {
+    return programs.filter(p => p.course && p.course.trim() !== '');
+  }, [programs]);
+
+  // Filter functions - FIXED LOGIC
   const uniqueUniversitiesFiltered = useMemo(() => {
     const unique = new Map();
-    programs
+    universityRecords
       .filter(p => 
         !searchQuery || 
         p.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -792,13 +809,13 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         }
       });
     return Array.from(unique.values());
-  }, [programs, searchQuery]);
+  }, [universityRecords, searchQuery]);
 
   const uniqueCoursesFiltered = useMemo(() => {
     const unique = new Map();
-    programs
+    programRecords
       .filter(p => 
-        p.university_name === selectedUniversity &&
+        (!selectedUniversity || p.university_name === selectedUniversity) &&
         (!selectedProgramId || p.program_id === selectedProgramId) &&
         (!searchQuery || 
           p.course.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -812,15 +829,15 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         }
       });
     return Array.from(unique.values());
-  }, [programs, selectedUniversity, selectedProgramId, searchQuery]);
+  }, [programRecords, selectedUniversity, selectedProgramId, searchQuery]);
 
   const specializationsFiltered = useMemo(() => {
     const unique = new Map();
-    programs
+    programRecords
       .filter(p => 
-        p.university_name === selectedUniversity &&
-        p.program_id === selectedProgramId &&
-        p.course === selectedCourse &&
+        (!selectedUniversity || p.university_name === selectedUniversity) &&
+        (!selectedProgramId || p.program_id === selectedProgramId) &&
+        (!selectedCourse || p.course === selectedCourse) &&
         (!searchQuery || 
           (p.specialization || '').toLowerCase().includes(searchQuery.toLowerCase())
         )
@@ -833,10 +850,10 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         }
       });
     return Array.from(unique.values());
-  }, [programs, selectedUniversity, selectedProgramId, selectedCourse, searchQuery]);
+  }, [programRecords, selectedUniversity, selectedProgramId, selectedCourse, searchQuery]);
 
   const filteredPrograms = useMemo(() => {
-    return programs.filter(p => 
+    return programRecords.filter(p => 
       (!selectedUniversity || p.university_name === selectedUniversity) &&
       (!selectedProgramId || p.program_id === selectedProgramId) &&
       (!selectedCourse || p.course === selectedCourse) &&
@@ -850,7 +867,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         p.program_id?.toLowerCase().includes(searchQuery.toLowerCase())
       )
     );
-  }, [programs, selectedUniversity, selectedProgramId, selectedCourse, selectedSpecialization, searchQuery]);
+  }, [programRecords, selectedUniversity, selectedProgramId, selectedCourse, selectedSpecialization, searchQuery]);
 
   // Pagination component
   const renderPagination = () => {
@@ -1097,7 +1114,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                       >
                         <option value="">Select a university</option>
                         {Array.from(
-                          new Map(programs.map(p => [p.university_name, p])).values()
+                          new Map(universityRecords.map(p => [p.university_name, p])).values()
                         ).map((uni) => (
                           <option key={uni.id} value={uni.id}>
                             {uni.university_name}
@@ -1796,7 +1813,26 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
 
       <Tabs
         activeKey={activeTab}
-        onSelect={(k) => setActiveTab(k)}
+        onSelect={(k) => {
+          setActiveTab(k);
+          // Clear filters when switching tabs directly (not through navigation)
+          if (k === 'courses') {
+            setSelectedUniversity(null);
+            setSelectedProgramId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          } else if (k === 'specializations') {
+            setSelectedUniversity(null);
+            setSelectedProgramId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          } else if (k === 'programs') {
+            setSelectedUniversity(null);
+            setSelectedProgramId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          }
+        }}
         className="mb-4"
       >
         {/* --- BREADCRUMBS --- */}
@@ -1899,7 +1935,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <tr key={`${cours.university_name}||${cours.program_id}||${cours.course}`}>
                     <td>{cours.course}</td>
                     <td>{cours.course_name}</td>
-                    <td>{programs.filter(p => p.university_name === cours.university_name && p.program_id === cours.program_id && p.course === cours.course && p.specialization).length}</td>
+                    <td>{programRecords.filter(p => p.university_name === cours.university_name && p.program_id === cours.program_id && p.course === cours.course && p.specialization).length}</td>
                     <td className="text-center">
                       <Button
                         variant="outline-info"
@@ -1936,7 +1972,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                 {specializationsFiltered.map((spec) => (
                   <tr key={`${spec.university_name}||${spec.program_id}||${spec.course}||${spec.specialization_name}`}>
                     <td>{spec.specialization_name}</td>
-                    <td>{programs.filter(p => p.university_name === spec.university_name && p.program_id === spec.program_id && p.course === spec.course && (p.specialization || 'General') === spec.specialization_name).length}</td>
+                    <td>{programRecords.filter(p => p.university_name === spec.university_name && p.program_id === spec.program_id && p.course === spec.course && (p.specialization || 'General') === spec.specialization_name).length}</td>
                     <td className="text-center">
                       <Button
                         variant="outline-info"

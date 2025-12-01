@@ -180,7 +180,7 @@ const CollegeForm = () => {
   const validateSscYear = (year) => {
   const currentYear = new Date().getFullYear();
   const minYear = 1980;
-  const maxYear = currentYear - 14;
+  const maxYear = currentYear - 2;
   
   if (!year) return false;
   const yearNum = parseInt(year);
