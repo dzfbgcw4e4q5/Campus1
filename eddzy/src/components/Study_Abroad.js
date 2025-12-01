@@ -26,7 +26,8 @@ export default function StudyAbroad() {
         setLoading(true);
         setError("");
         
-        const response = await fetch(`${API_BASE}/study-abroad`, {
+        // Use the same endpoint as the superadmin Study Abroad page
+        const response = await fetch(`${API_BASE}/admin/study-abroad`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -38,11 +39,37 @@ export default function StudyAbroad() {
         }
 
         const data = await response.json();
-        if (!Array.isArray(data)) {
+        console.log("API Response:", data); // Debug log to see actual response structure
+        
+        // Handle different possible response structures
+        let programsData = [];
+        if (Array.isArray(data)) {
+          // Direct array response
+          programsData = data;
+        } else if (data && Array.isArray(data.programs)) {
+          // Response with programs property
+          programsData = data.programs;
+        } else if (data && Array.isArray(data.data)) {
+          // Response with data property
+          programsData = data.data;
+        } else if (data && typeof data === 'object') {
+          // Try to find an array in the response object
+          const arrayKeys = Object.keys(data).filter(key => Array.isArray(data[key]));
+          if (arrayKeys.length > 0) {
+            programsData = data[arrayKeys[0]];
+            console.log(`Using ${arrayKeys[0]} as programs array`);
+          }
+        }
+        
+        if (!Array.isArray(programsData)) {
+          console.error("Could not extract programs array from response:", data);
           throw new Error("Invalid data format received from server");
         }
 
-        setPrograms(data);
+        // Filter out university records (those without course data)
+        const programRecords = programsData.filter(p => p.course && p.course.trim() !== '');
+        
+        setPrograms(programRecords);
       } catch (e) {
         console.error("Error fetching study abroad programs:", e);
         setError(e.message || "Failed to load study abroad programs");
@@ -96,6 +123,9 @@ export default function StudyAbroad() {
                   src={p.course_image_url || p.course_image || ""}
                   alt={p.course_name || ""}
                   className="course-img"
+                  onError={(e) => {
+                    e.target.src = "https://via.placeholder.com/300x200?text=Course+Image";
+                  }}
                 />
                 <div className="course-info">
                   <div className="course-category">Study Abroad</div>

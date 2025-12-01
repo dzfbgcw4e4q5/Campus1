@@ -114,17 +114,12 @@ export default function LPUInfo() {
           {activeSection === 'programs' && (
             <section id="programs">
               <h2 className="section-title">Diverse Programs at LPU</h2>
-              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '60px' }}>
+              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '40px' }}>
                 Explore our comprehensive range of undergraduate and postgraduate programs
               </p>
               <div className="programs-grid">
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Bachelor of Business Administration</h3>
-                  <p className="program-subtitle">Bachelor of Business Administration</p>
                   <div className="program-details">
                     <p>📄 3 years</p>
                     <p>👤 weekdays</p>
@@ -134,12 +129,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Bachelor of Computer Applications</h3>
-                  <p className="program-subtitle">Bachelor of Computer Applications</p>
                   <div className="program-details">
                     <p>📄 3 years</p>
                     <p>👤 weekdays</p>
@@ -149,12 +139,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Bachelor of Commerce</h3>
-                  <p className="program-subtitle">Bachelor of Commerce</p>
                   <div className="program-details">
                     <p>📄 3 years</p>
                     <p>👤 weekdays</p>
@@ -164,12 +149,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Bachelor of Arts</h3>
-                  <p className="program-subtitle">Bachelor of Arts</p>
                   <div className="program-details">
                     <p>📄 3 years</p>
                     <p>👤 weekdays</p>
@@ -179,12 +159,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Bachelor of Science</h3>
-                  <p className="program-subtitle">Bachelor of Science</p>
                   <div className="program-details">
                     <p>📄 3 years</p>
                     <p>👤 weekdays</p>
@@ -194,12 +169,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Master of Business Administration</h3>
-                  <p className="program-subtitle">Master of Business Administration</p>
                   <div className="program-details">
                     <p>📄 2 years</p>
                     <p>👤 both</p>
@@ -209,12 +179,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Master of Computer Applications</h3>
-                  <p className="program-subtitle">Master of Computer Applications</p>
                   <div className="program-details">
                     <p>📄 2 years</p>
                     <p>👤 both</p>
@@ -224,12 +189,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Master of Commerce</h3>
-                  <p className="program-subtitle">Master of Commerce</p>
                   <div className="program-details">
                     <p>📄 2 years</p>
                     <p>👤 both</p>
@@ -239,12 +199,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Master of Arts</h3>
-                  <p className="program-subtitle">Master of Arts</p>
                   <div className="program-details">
                     <p>📄 2 years</p>
                     <p>👤 both</p>
@@ -254,12 +209,7 @@ export default function LPUInfo() {
                 </div>
                 
                 <div className="program-card">
-                  <div className="program-header">
-                    <span className="university-code">LP</span>
-                    <h4>Lovely Professional University</h4>
-                  </div>
                   <h3 className="program-title">Master of Science</h3>
-                  <p className="program-subtitle">Master of Science</p>
                   <div className="program-details">
                     <p>📄 2 years</p>
                     <p>👤 both</p>
@@ -316,7 +266,7 @@ export default function LPUInfo() {
           {activeSection === 'placements' && (
             <section id="placements">
               <h2 className="section-title">Outstanding Placements</h2>
-              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '60px' }}>
+              <p style={{ textAlign: 'center', fontSize: '1.2rem', color: '#64748b', marginBottom: '40px' }}>
                 LPU's dedicated placement cell ensures career success with top companies
               </p>
               <div className="placements-stats">
@@ -337,7 +287,7 @@ export default function LPUInfo() {
                   <span className="stat-label">Recruiters</span>
                 </div>
               </div>
-              <div style={{ textAlign: 'center', marginTop: '40px' }}>
+              <div style={{ textAlign: 'center', marginTop: '30px' }}>
                 <p style={{ fontSize: '1.1rem', color: '#64748b' }}>
                   Top Recruiters: Microsoft, Google, Amazon, Cognizant, Infosys, TCS, Accenture, KPMG, ICICI Bank, and more
                 </p>
@@ -369,7 +319,7 @@ export default function LPUInfo() {
       {/* Admissions Info */}
       <section id="admissions">
         <h2 className="section-title">Admission Process</h2>
-        <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto 60px' }}>
+        <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto 40px' }}>
           <p style={{ fontSize: '1.2rem', color: '#64748b' }}>
             Simple 3-Step Process: Apply Online → Appear for LPUNEST (Scholarship Test) → Confirm Seat with Fee Payment. Sessions: Jan, May, Aug. Fees: Affordable with easy EMI options.
           </p>

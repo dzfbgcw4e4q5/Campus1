@@ -13,7 +13,7 @@
 /* Hero Section - Enhanced with LPU Online Style */
 .lpu-hero-section {
   position: relative;
-  background: linear-gradient(rgba(110, 72, 170, 0.1), rgba(157, 80, 187, 0.1)), 
+  background: linear-gradient(rgba(255, 107, 53, 0.1), rgba(255, 140, 66, 0.1)), 
               url('../../public/Lovely_Professional_University.jpg') center/cover no-repeat fixed;
   height: 90vh;
   min-height: 700px;
@@ -37,7 +37,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, rgba(110, 72, 170, 0.05) 0%, rgba(157, 80, 187, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(255, 107, 53, 0.05) 0%, rgba(255, 140, 66, 0.05) 100%);
 }
 
 .lpu-main-title {
@@ -138,7 +138,7 @@
   transform: translateX(-50%);
   width: 50px;
   height: 3px;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   border-radius: 2px;
 }
 
@@ -156,7 +156,7 @@
 
 /* Sections - Enhanced Spacing & Layouts */
 section {
-  padding: 80px 0;
+  padding: 50px 0;
   width: 100%;
 }
 
@@ -164,7 +164,7 @@ section {
   font-size: 3.2rem;
   font-weight: 700;
   text-align: center;
-  margin-bottom: 80px;
+  margin-bottom: 60px;
   color: #1e293b;
   position: relative;
 }
@@ -177,21 +177,40 @@ section {
   transform: translateX(-50%);
   width: 80px;
   height: 4px;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   border-radius: 2px;
+}
+
+/* Why Choose LPU Section */
+#why-lpu {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f1f5f9 100%);
+  padding: 80px 0;
+  border-radius: 25px;
+  margin: 40px 0;
 }
 
 /* Enhanced Cards Grid - 4x2 Layout */
 .grid-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 40px;
+  gap: 25px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 20px 0 20px;
 }
 
 /* Responsive adjustments for 4x2 grid */
 @media (max-width: 1200px) {
   .grid-4 {
     grid-template-columns: repeat(3, 1fr);
+    max-width: 900px;
+  }
+}
+
+@media (max-width: 900px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 600px;
   }
 }
 
@@ -210,7 +229,7 @@ section {
 .info-card {
   background: white;
   border-radius: 20px;
-  padding: 40px 35px;
+  padding: 25px 20px;
   text-align: center;
   box-shadow: 0 15px 40px rgba(0,0,0,0.08);
   border: 1px solid #e2e8f0;
@@ -226,7 +245,7 @@ section {
   left: 0;
   right: 0;
   height: 5px;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
 }
 
 .info-card:hover {
@@ -235,26 +254,26 @@ section {
 }
 
 .card-icon {
-  font-size: 3rem;
-  margin-bottom: 20px;
+  font-size: 2.2rem;
+  margin-bottom: 15px;
   display: block;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .info-card h3 {
-  font-size: 1.6rem;
-  margin: 20px 0 20px;
+  font-size: 1.3rem;
+  margin: 15px 0 15px;
   color: #1e293b;
   font-weight: 600;
 }
 
 .info-card p {
   color: #64748b;
-  font-size: 1.1rem;
-  line-height: 1.8;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 /* Programs Section - 5x2 Grid Layout */
@@ -262,7 +281,7 @@ section {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 25px;
-  margin-top: 60px;
+  margin-top: 40px;
 }
 
 .lpu-tab-wrapper {
@@ -282,7 +301,7 @@ section {
   border-radius: 999px;
   border: 1px solid #d1c4f6;
   background: white;
-  color: #6e48aa;
+  color: #ff6b35;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -290,15 +309,15 @@ section {
 }
 
 .lpu-tab-button:hover {
-  box-shadow: 0 12px 30px rgba(110, 72, 170, 0.2);
+  box-shadow: 0 12px 30px rgba(255, 107, 53, 0.2);
   transform: translateY(-4px);
 }
 
 .lpu-tab-button.active {
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   color: white;
   border-color: transparent;
-  box-shadow: 0 20px 40px rgba(110, 72, 170, 0.35);
+  box-shadow: 0 20px 40px rgba(255, 107, 53, 0.35);
 }
 
 .lpu-tab-panels {
@@ -348,7 +367,7 @@ section {
 .program-icon {
   width: 80px;
   height: 80px;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -374,7 +393,7 @@ section {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 30px;
-  margin-top: 60px;
+  margin-top: 40px;
 }
 
 /* Responsive adjustments for facilities grid */
@@ -425,12 +444,12 @@ section {
   justify-content: center;
   gap: 60px;
   flex-wrap: wrap;
-  margin-top: 60px;
+  margin-top: 40px;
 }
 
 .placement-stat {
   text-align: center;
-  background: linear-gradient(135deg, #6e48aa, #9d50bb);
+  background: linear-gradient(135deg, #ff6b35, #ff8c42);
   color: white;
   padding: 30px 40px;
   border-radius: 20px;
@@ -452,68 +471,69 @@ section {
 /* Testimonials - Carousel Style but Static */
 .testimonials-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-  gap: 40px;
-  margin-top: 60px;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 30px;
+  margin-top: 40px;
 }
 
 .testimonial-card {
   background: linear-gradient(135deg, #ffffff 0%, #f8f5ff 100%);
   border-radius: 20px;
-  padding: 40px;
-  box-shadow: 0 15px 40px rgba(110, 72, 170, 0.15);
+  padding: 30px 25px;
+  box-shadow: 0 15px 40px rgba(255, 107, 53, 0.15);
   text-align: center;
   position: relative;
-  border: 2px solid #6e48aa;
-  border-left: 8px solid #9d50bb;
+  border: 2px solid #ff6b35;
+  border-left: 8px solid #ff8c42;
   transition: all 0.3s ease;
 }
 
 .testimonial-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 25px 50px rgba(110, 72, 170, 0.25);
+  box-shadow: 0 25px 50px rgba(255, 107, 53, 0.25);
   background: linear-gradient(135deg, #ffffff 0%, #f0e8ff 100%);
 }
 
 .testimonial-quote {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   font-style: italic;
   color: #4a5568;
-  margin-bottom: 30px;
-  line-height: 1.8;
+  margin-bottom: 20px;
+  line-height: 1.6;
   position: relative;
 }
 
 .testimonial-quote::before {
   content: '"';
-  font-size: 4rem;
-  color: #9d50bb;
+  font-size: 3rem;
+  color: #ff8c42;
   position: absolute;
-  top: -20px;
-  left: -10px;
+  top: -15px;
+  left: -8px;
   font-family: Georgia, serif;
   opacity: 0.3;
 }
 
 .testimonial-author {
   font-weight: 600;
-  color: #6e48aa;
-  font-size: 1.1rem;
-  padding-top: 20px;
+  color: #ff6b35;
+  font-size: 1rem;
+  padding-top: 15px;
   border-top: 1px solid #e2e8f0;
-  margin-top: 20px;
+  margin-top: 15px;
 }
 
 /* CTA Section - Enhanced with More Impact */
 .lpu-enrollment-cta {
-  background: linear-gradient(135deg, #6e48aa 0%, #9d50bb 100%);
+  background: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
   color: white;
   border-radius: 25px;
-  padding: 100px 0;
+  padding: 100px 0 120px 0;
   text-align: center;
   width: 100%;
   position: relative;
   overflow: hidden;
+  margin-bottom: 40px;
 }
 
 .lpu-enrollment-cta::before {
@@ -545,7 +565,7 @@ section {
 
 .explore-now-btn {
   background: white;
-  color: #6e48aa;
+  color: #ff6b35;
   padding: 20px 60px;
   border: none;
   border-radius: 50px;
