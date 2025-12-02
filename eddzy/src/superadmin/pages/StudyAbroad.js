@@ -1397,23 +1397,25 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         </Modal.Header>
         <Modal.Body className="modal-body-scrollable">
           <Form onSubmit={handleSubmit}>
-            <h4 className="section-title">Program Basics</h4>
+            {/* Select University Section - Now included in Edit Modal */}
+            <h4 className="section-title">University Name</h4>
             <Row className="mb-4">
-              <Col md={6}>
+              <Col md={12}>
                 <Form.Group controlId="university_name">
                   <Form.Label>University Name <span className="text-danger">*</span></Form.Label>
                   <Form.Control 
                     type="text" 
-                    placeholder="e.g., Harvard University" 
                     name="university_name" 
                     value={formData.university_name} 
-                    onChange={handleChange} 
-                    isInvalid={!!errors.university_name}
-                    required
+                    disabled
+                    className="bg-light"
                   />
-                  <Form.Control.Feedback type="invalid">{errors.university_name}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
+            </Row>
+
+            <h4 className="section-title">Program Basics</h4>
+            <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="course">
                   <Form.Label>Course <span className="text-danger">*</span></Form.Label>
@@ -1429,9 +1431,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <Form.Control.Feedback type="invalid">{errors.course}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
-            </Row>
-            <Row className="mb-4">
-              <Col md={4}>
+              <Col md={6}>
                 <Form.Group controlId="course_name">
                   <Form.Label>Course Name <span className="text-danger">*</span></Form.Label>
                   <Form.Control 
@@ -1446,65 +1446,9 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <Form.Control.Feedback type="invalid">{errors.course_name}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
-              <Col md={4}>
-                <Form.Group controlId="program_id">
-                  <Form.Label>Program ID <span className="text-danger">*</span></Form.Label>
-                  <div className="mb-2">
-                    <Form.Check
-                      inline
-                      type="radio"
-                      id="program-id-mode-create"
-                      name="program_id_mode"
-                      label="Create new"
-                      checked={programIdMode === 'create'}
-                      onChange={() => setProgramIdMode('create')}
-                      required
-                    />
-                    <Form.Check
-                      inline
-                      type="radio"
-                      id="program-id-mode-select"
-                      name="program_id_mode"
-                      label="Select existing"
-                      checked={programIdMode === 'select'}
-                      onChange={() => setProgramIdMode('select')}
-                      required
-                    />
-                  </div>
-                  {programIdMode === 'create' ? (
-                    <Form.Control
-                      type="text"
-                      placeholder="e.g., PROG-123"
-                      name="program_id"
-                      value={formData.program_id}
-                      onChange={handleChange}
-                      isInvalid={!!errors.program_id}
-                      required
-                    />
-                  ) : (
-                    <Form.Select
-                      name="program_id"
-                      value={formData.program_id || ''}
-                      onChange={handleProgramIdChange}
-                      disabled={!existingProgramIds.length}
-                      isInvalid={!!errors.program_id}
-                      required
-                    >
-                      <option value="">{existingProgramIds.length ? 'Select an existing ID' : 'No IDs available'}</option>
-                      {existingProgramIds.map((id) => (
-                        <option key={id} value={id}>{id}</option>
-                      ))}
-                    </Form.Select>
-                  )}
-                  <Form.Control.Feedback type="invalid">{errors.program_id}</Form.Control.Feedback>
-                  {errors.program_id === 'Program ID already exists under a different university' && (
-                    <div className="text-danger mt-1">
-                      This Program ID is already in use by a different university.
-                    </div>
-                  )}
-                </Form.Group>
-              </Col>
-              <Col md={4}>
+            </Row>
+            <Row className="mb-4">
+              <Col md={6}>
                 <Form.Group controlId="specialization">
                   <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
                   <Form.Control 
@@ -1519,8 +1463,6 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <Form.Control.Feedback type="invalid">{errors.specialization}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
-            </Row>
-            <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="eligibility">
                   <Form.Label>Eligibility <span className="text-danger">*</span></Form.Label>
@@ -1536,6 +1478,8 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <Form.Control.Feedback type="invalid">{errors.eligibility}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
+            </Row>
+            <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="language">
                   <Form.Label>Language <span className="text-danger">*</span></Form.Label>
@@ -1547,8 +1491,6 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <Form.Control.Feedback type="invalid">{errors.language}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
-            </Row>
-            <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="deadline">
                   <Form.Label>Application Deadline <span className="text-danger">*</span></Form.Label>
@@ -1561,77 +1503,6 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     required
                   />
                   <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group controlId="status">
-                  <Form.Label>Status <span className="text-danger">*</span></Form.Label>
-                  <Form.Select name="status" value={formData.status} onChange={handleChange} isInvalid={!!errors.status} required>
-                    <option value="Active">Active</option>
-                    <option value="On Hold">On Hold</option>
-                  </Form.Select>
-                  <Form.Control.Feedback type="invalid">{errors.status}</Form.Control.Feedback>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <h4 className="section-title">Contacts</h4>
-            <Row className="mb-4">
-              <Col md={4}>
-                <Form.Group controlId="contact_no">
-                  <Form.Label>Contact No <span className="text-danger">*</span></Form.Label>
-                  <Form.Control 
-                    type="text" 
-                    placeholder="Primary contact" 
-                    name="contact_no" 
-                    value={formData.contact_no} 
-                    onChange={handleChange} 
-                    onBlur={handleBlur}
-                    isInvalid={!!errors.contact_no}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.contact_no}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid 10-digit phone number
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="whatsapp_no">
-                  <Form.Label>WhatsApp No <span className="text-danger">*</span></Form.Label>
-                  <Form.Control 
-                    type="text"
-                    placeholder="Support WhatsApp" 
-                    name="whatsapp_no" 
-                    value={formData.whatsapp_no} 
-                    onChange={handleChange} 
-                    onBlur={handleBlur}
-                    isInvalid={!!errors.whatsapp_no}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.whatsapp_no}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid 10-digit WhatsApp number
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
-                <Form.Group controlId="email">
-                  <Form.Label>Email <span className="text-danger">*</span></Form.Label>
-                  <Form.Control 
-                    type="email" 
-                    placeholder="e.g., contact@university.edu" 
-                    name="email" 
-                    value={formData.email} 
-                    onChange={handleChange} 
-                    onBlur={handleBlur}
-                    isInvalid={!!errors.email}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">
-                    Enter a valid email address (e.g., name@domain.com)
-                  </Form.Text>
                 </Form.Group>
               </Col>
             </Row>
@@ -1798,6 +1669,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
         </Modal.Body>
       </Modal>
 
+
       <Form.Group className="mb-4 search-bar">
         <Form.Label className="visually-hidden">Search Programs</Form.Label>
         <div className="input-group">
@@ -1855,8 +1727,6 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <th>Program ID</th>
                   <th>Email</th>
                   <th>Contact</th>
-                  <th>Programs</th>
-                  <th>Active</th>
                   <th>On Hold</th>
                   <th className="text-center">Actions</th>
                 </tr>
@@ -1869,12 +1739,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     <td>{uni.email || '-'}</td>
                     <td>{uni.contact_no || '-'}</td>
                     <td>{uni.program_count}</td>
-                    <td>
-                      <Badge bg="success">{uni.active_count}</Badge>
-                    </td>
-                    <td>
-                      <Badge bg="warning">{uni.on_hold_count}</Badge>
-                    </td>
+
                     <td className="text-center">
                       <Button variant="outline-primary" size="sm" onClick={() => handleEditCollege(uni)} className="me-2">
                         <FaEdit className="me-1" /> Edit

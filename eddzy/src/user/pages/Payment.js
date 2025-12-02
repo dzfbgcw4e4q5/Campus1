@@ -326,6 +326,13 @@ const Payment = () => {
         ...prev,
         [field]: numberOnly
       }));
+    } else if (field === 'city_id' || field === 'state_id' || field === 'country_id') {
+      // Only allow alphabetic characters, spaces, hyphens, and apostrophes
+      const alphabeticOnly = value.replace(/[^a-zA-Z\s\-']/g, '');
+      setEditProfileData(prev => ({
+        ...prev,
+        [field]: alphabeticOnly
+      }));
     } else {
       setEditProfileData(prev => ({
         ...prev,
@@ -785,6 +792,7 @@ const Payment = () => {
                             style={styles.formInput}
                             value={editProfileData.city_id}
                             onChange={(e) => handleInputChange('city_id', e.target.value)}
+                            placeholder="Alphabetic characters only"
                           />
                         </div>
                         <div style={styles.formGroup}>
@@ -794,6 +802,7 @@ const Payment = () => {
                             style={styles.formInput}
                             value={editProfileData.state_id}
                             onChange={(e) => handleInputChange('state_id', e.target.value)}
+                            placeholder="Alphabetic characters only"
                           />
                         </div>
                         <div style={styles.formGroup}>
@@ -803,6 +812,7 @@ const Payment = () => {
                             style={styles.formInput}
                             value={editProfileData.country_id}
                             onChange={(e) => handleInputChange('country_id', e.target.value)}
+                            placeholder="Alphabetic characters only"
                           />
                         </div>
                         <div style={styles.formGroup}>

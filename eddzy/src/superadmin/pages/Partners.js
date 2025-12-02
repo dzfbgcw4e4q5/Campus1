@@ -1487,8 +1487,7 @@ const handleInputChange = (e) => {
                         <tr>
                           <th>Transaction ID</th>
                           <th>Partner</th>
-                          <th>Partner Email</th>
-                          <th>Partner Ref ID</th>
+
                           <th>Month</th>
                           <th>Method</th>
                           <th className="text-end">Total Amount</th>
@@ -1503,8 +1502,7 @@ const handleInputChange = (e) => {
                           <tr key={payment.id}>
                             <td className="text-truncate" style={{ maxWidth: '100px' }}>{payment.transaction_id}</td>
                             <td>{payment.partner_name || 'N/A'}</td>
-                            <td className="text-truncate" style={{ maxWidth: '100px' }}>{payment.partner_email || 'N/A'}</td>
-                            <td>{payment.partner_referral_id || 'N/A'}</td>
+
                             <td>{payment.month}</td>
                             <td>{payment.method}</td>
                             <td className="text-end">₹{payment.amount}</td>
@@ -1630,11 +1628,17 @@ const handleInputChange = (e) => {
       </Modal>
 
       {/* Edit Partner Modal */}
-      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="xl" scrollable>
-        <Modal.Header closeButton>
+      <Modal 
+        show={showEditModal} 
+        onHide={() => setShowEditModal(false)} 
+        size="xl" 
+        className="partner-edit-modal"
+        dialogClassName="modal-dialog-scrollable"
+      >
+        <Modal.Header closeButton className="sticky-header">
           <Modal.Title>Edit Partner</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="modal-body-scrollable">
           <Form onSubmit={updatePartner}>
             <Tabs defaultActiveKey="basic" id="partner-edit-tabs">
               {/* Basic Information Tab */}
@@ -2100,32 +2104,37 @@ const handleInputChange = (e) => {
                 )}
               </Tab>
             </Tabs>
-            
-            <Modal.Footer>
-              <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={editLoading}>
-                {editLoading ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" className="me-2" />
-                    Updating...
-                  </>
-                ) : (
-                  'Save Changes'
-                )}
-              </Button>
-            </Modal.Footer>
           </Form>
         </Modal.Body>
+        <Modal.Footer className="sticky-footer">
+          <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={editLoading}>
+            {editLoading ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" className="me-2" />
+                Updating...
+              </>
+            ) : (
+              'Save Changes'
+            )}
+          </Button>
+        </Modal.Footer>
       </Modal>
 
       {/* Payment Modal */}
-      <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} size="lg" className="payment-modal">
-        <Modal.Header closeButton>
+      <Modal 
+        show={showPaymentModal} 
+        onHide={() => setShowPaymentModal(false)} 
+        size="lg" 
+        className="payment-modal"
+        dialogClassName="modal-dialog-scrollable"
+      >
+        <Modal.Header closeButton className="sticky-header">
           <Modal.Title>{isEditingPayment ? 'Edit Payment' : 'Add Payment'}</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="modal-body-scrollable">
           <Form onSubmit={savePayment}>
             <Row className="mb-4">
               <Col md={12}>
@@ -2335,33 +2344,38 @@ const handleInputChange = (e) => {
                   )}
                 </Col>
               </Row>
-            )}
-            
-            <Modal.Footer>
-              <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={paymentLoading}>
-                {paymentLoading ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" className="me-2" />
-                    {isEditingPayment ? 'Updating...' : 'Adding...'}
-                  </>
-                ) : (
-                  isEditingPayment ? 'Update Payment' : 'Add Payment'
-                )}
-              </Button>
-            </Modal.Footer>
+            )} 
           </Form>
         </Modal.Body>
+        <Modal.Footer className="sticky-footer">
+          <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={paymentLoading}>
+            {paymentLoading ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" className="me-2" />
+                {isEditingPayment ? 'Updating...' : 'Adding...'}
+              </>
+            ) : (
+              isEditingPayment ? 'Update Payment' : 'Add Payment'
+            )}
+          </Button>
+        </Modal.Footer>
       </Modal>
 
       {/* Partner View Modal */}
-      <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="xl" className="partner-view-modal">
-        <Modal.Header closeButton>
+      <Modal 
+        show={showViewModal} 
+        onHide={() => setShowViewModal(false)} 
+        size="xl" 
+        className="partner-view-modal"
+        dialogClassName="modal-dialog-scrollable"
+      >
+        <Modal.Header closeButton className="sticky-header">
           <Modal.Title>Partner Details: {viewingPartner?.name}</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="modal-body-scrollable">
           {partnerLoading ? (
             <div className="text-center py-4">
               <Spinner animation="border" />

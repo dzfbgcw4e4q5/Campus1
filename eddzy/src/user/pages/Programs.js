@@ -97,20 +97,57 @@ const Programs = () => {
     };
     loadPrograms();
   }, []);
-  useEffect(() => {
-    if (tab === "abroad") {
-      setAbroadLoading(true);
-      setAbroadError("");
-      fetch(`${API_BASE}/study-abroad`)
-        .then(res => {
-          if (!res.ok) throw new Error("Failed to load study abroad courses");
-          return res.json();
-        })
-        .then(data => setAbroadPrograms(data))
-        .catch(e => setAbroadError(e.message || "Failed to load study abroad courses"))
-        .finally(() => setAbroadLoading(false));
-    }
-  }, [tab]);
+// REPLACE WITH THIS useEffect BLOCK
+useEffect(() => {
+  if (tab === "abroad") {
+    setAbroadLoading(true);
+    setAbroadError("");
+    
+    // Use the same endpoint and logic as your Study_Abroad.js component
+    fetch(`${API_BASE}/admin/study-abroad`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      }
+    })
+    .then(res => {
+      if (!res.ok) throw new Error("Failed to load study abroad courses");
+      return res.json();
+    })
+    .then(data => {
+      // Handle different possible response structures
+      let programsData = [];
+      if (Array.isArray(data)) {
+        // Direct array response
+        programsData = data;
+      } else if (data && Array.isArray(data.programs)) {
+        // Response with programs property
+        programsData = data.programs;
+      } else if (data && Array.isArray(data.data)) {
+        // Response with data property
+        programsData = data.data;
+      }
+      
+      // Ensure we always have an array to prevent the .map() error
+      if (!Array.isArray(programsData)) {
+        console.error("Could not extract programs array from response:", data);
+        setAbroadPrograms([]); // Set to empty array on failure
+        return;
+      }
+
+      // Filter out university records (those without course data)
+      const programRecords = programsData.filter(p => p.course && p.course.trim() !== '');
+      
+      setAbroadPrograms(programRecords);
+    })
+    .catch(e => {
+      console.error("Error fetching study abroad programs:", e);
+      setAbroadError(e.message || "Failed to load study abroad courses");
+      setAbroadPrograms([]); // Set to empty array on error
+    })
+    .finally(() => setAbroadLoading(false));
+  }
+}, [tab]);
   // Fetch applied institute IDs for logged-in student
   useEffect(() => {
     const fetchApplied = async () => {
@@ -616,16 +653,7 @@ const Programs = () => {
                         </span>
                       )}
                     </div>
-                    <div style={styles.specializationsSection}>
-                      <h3 style={styles.specializationsTitle}>Specializations:</h3>
-                      <div style={styles.specializationsList}>
-                        {getSpecializations(program.title).map((spec, index) => (
-                          <span key={index} style={styles.specializationTag}>
-                            {spec}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+
                     <div style={styles.programActions}>
                       <button 
                         style={styles.applyButton} 

@@ -475,7 +475,7 @@ const AddProgram = () => {
                               <td className="text-center align-middle">
                                 <div className="d-flex gap-2 justify-content-center">
                                   <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openUserEdit(user)}>
-                                    Edit
+                                    View
                                   </Button>
                                   <Button size="sm" variant="outline-danger" className="px-3" onClick={() => handleUserDelete(user)}>
                                     Delete
@@ -495,293 +495,323 @@ const AddProgram = () => {
         </Col>
       </Row>
 
-      {/* Create/Edit Modal */}
-      <Modal show={showModal} onHide={closeModal} centered size="lg" className="add-program-modal">
-        <Form onSubmit={handleSubmit} noValidate>
-          <Modal.Header closeButton className="border-bottom-0 pb-0">
-            <Modal.Title className="fw-bold">{isEditing ? "Edit Institute" : "Add Institute"}</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="p-4">
-            {formErrors.submit && (
-              <Alert variant="danger" className="mb-3">
-                {formErrors.submit}
-              </Alert>
-            )}
-            <Row className="g-4">
-              <Col md={8}>
-                <Form.Group className="mb-3">
-                  <Form.Label className="fw-medium">Title <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    name="title"
-                    value={form.title}
-                    onChange={handleChange}
-                    isInvalid={!!formErrors.title}
-                    placeholder="Institute title"
-                    className="rounded-3"
-                  />
-                  <Form.Control.Feedback type="invalid" className="d-block">{formErrors.title}</Form.Control.Feedback>
-                </Form.Group>
-
-                <Form.Group className="mb-3">
-                  <Form.Label className="fw-medium">Description</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    name="description"
-                    value={form.description}
-                    onChange={handleChange}
-                    placeholder="Description"
-                    className="rounded-3"
-                  />
-                </Form.Group>
-
-                <Row className="g-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Duration (hours)</Form.Label>
-                      <Form.Control
-                        name="duration_hours"
-                        value={form.duration_hours}
-                        onChange={handleChange}
-                        placeholder="e.g. 45"
-                        maxLength={2}
-                      />
-                      <Form.Control.Feedback type="invalid" className="d-block">{formErrors.duration_hours}</Form.Control.Feedback>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Order Index</Form.Label>
-                      <Form.Control
-                        name="order_index"
-                        type="number"
-                        value={form.order_index}
-                        onChange={handleChange}
-                        isInvalid={!!formErrors.order_index}
-                        placeholder="Sort order"
-                        className="rounded-3"
-                      />
-                      <Form.Control.Feedback type="invalid" className="d-block">{formErrors.order_index}</Form.Control.Feedback>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="g-3 mt-2">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Schedule</Form.Label>
-                      <Form.Select name="schedule" value={form.schedule} onChange={handleChange} className="rounded-3">
-                        {schedules.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Mode</Form.Label>
-                      <Form.Select name="mode" value={form.mode} onChange={handleChange} className="rounded-3">
-                        {modes.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="g-3 mt-2">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Price Amount</Form.Label>
-                      <InputGroup className="rounded-3 overflow-hidden">
-                        <InputGroup.Text className="bg-light border-end-0">
-                          {form.currency === "USD" ? "$" : form.currency === "EUR" ? "€" : form.currency === "GBP" ? "£" : form.currency === "JPY" ? "¥" : "₹"}
-                        </InputGroup.Text>
-                          <Form.Control
-                            name="price_amount"
-                            value={form.price_amount}
-                            onChange={handleChange}
-                            placeholder="e.g. 1999.00"
-                          />
-                        <Form.Control.Feedback type="invalid" className="d-block">{formErrors.price_amount}</Form.Control.Feedback>
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-medium">Currency</Form.Label>
-                      <Form.Select name="currency" value={form.currency} onChange={handleChange} className="rounded-3">
-                        <option value="INR">INR - Indian Rupee</option>
-                        <option value="USD">USD - US Dollar</option>
-                        <option value="EUR">EUR - Euro</option>
-                        <option value="GBP">GBP - British Pound</option>
-                        <option value="JPY">JPY - Japanese Yen</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-              </Col>
-
-              <Col md={4} className="d-flex flex-column">
-                <Form.Group className="mb-3">
-                  <Form.Label className="fw-medium">Image (optional)</Form.Label>
-                  <Form.Control type="file" accept="image/*" onChange={handleImageChange} className="rounded-3" />
-                  {formErrors.image_base64 && (
-                    <div className="text-danger small mt-1">{formErrors.image_base64}</div>
-                  )}
-                  {isEditing && (
-                    <Form.Text className="text-muted">
-                      Only select a new image if you want to change the existing one.
-                    </Form.Text>
-                  )}
-                </Form.Group>
-                <div className="image-preview-wrapper flex-grow-1 d-flex align-items-start justify-content-center mt-3">
-                  {imagePreview ? (
-                    <img src={imagePreview} alt="preview" className="image-preview rounded shadow" style={{ maxWidth: "100%", maxHeight: "300px", objectFit: "contain" }} />
-                  ) : (
-                    <div className="image-preview placeholder bg-light d-flex align-items-center justify-content-center rounded shadow" style={{ width: "200px", height: "200px" }}>
-                      <span className="text-muted">No Image Selected</span>
-                    </div>
-                  )}
-                </div>
-              </Col>
-            </Row>
-          </Modal.Body>
-          <Modal.Footer className="border-top pt-3">
-            <Button variant="secondary" onClick={closeModal} disabled={submitting} className="px-4 rounded-3">
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={submitting}>
-              {submitting ? (
-                <>
-                  <Spinner size="sm" className="me-2" animation="border" /> Saving...
-                </>
-              ) : isEditing ? (
-                "Update"
-              ) : (
-                "Create"
+        {/* Create/Edit Institute Modal */}
+        <Modal 
+          show={showModal} 
+          onHide={closeModal} 
+          centered 
+          size="lg" 
+          className="add-program-modal"
+          dialogClassName="modal-dialog-scrollable"
+        >
+          <Form onSubmit={handleSubmit} noValidate>
+            <Modal.Header 
+              closeButton 
+              className="border-bottom-0 pb-0 sticky-header"
+              style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#fff' }}
+            >
+              <Modal.Title className="fw-bold">{isEditing ? "Edit Institute" : "Add Institute"}</Modal.Title>
+            </Modal.Header>
+            
+            <Modal.Body className="p-4 modal-body-scrollable" style={{ maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' }}>
+              {formErrors.submit && (
+                <Alert variant="danger" className="mb-3">
+                  {formErrors.submit}
+                </Alert>
               )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+              <Row className="g-4">
+                <Col md={8}>
+                  <Form.Group className="mb-3">
+                    <Form.Label className="fw-medium">Title <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      name="title"
+                      value={form.title}
+                      onChange={handleChange}
+                      isInvalid={!!formErrors.title}
+                      placeholder="Institute title"
+                      className="rounded-3"
+                    />
+                    <Form.Control.Feedback type="invalid" className="d-block">{formErrors.title}</Form.Control.Feedback>
+                  </Form.Group>
 
-      {/* User Edit Modal */}
-      <Modal show={showUserModal} onHide={closeUserModal} centered size="md" className="add-program-modal">
-        <Form onSubmit={handleUserSubmit} noValidate>
-          <Modal.Header closeButton className="border-bottom-0 pb-0">
-            <Modal.Title className="fw-bold">Edit User</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="p-4">
-            {userFormErrors.submit && (
-              <Alert variant="danger" className="mb-3">
-                {userFormErrors.submit}
-              </Alert>
-            )}
-            <Form.Group className="mb-3">
-              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                name="name"
-                value={userForm.name || ""}
-                onChange={handleUserChange}
-                isInvalid={!!userFormErrors.name}
-                placeholder="Name"
-                className="rounded-3"
-                readOnly
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.name}</Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Email <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                name="email"
-                value={userForm.email || ""}
-                onChange={handleUserChange}
-                isInvalid={!!userFormErrors.email}
-                placeholder="Email"
-                className="rounded-3"
-                readOnly
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.email}</Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Phone <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                name="phone"
-                value={userForm.phone || ""}
-                onChange={handleUserChange}
-                isInvalid={!!userFormErrors.phone}
-                placeholder="Phone"
-                className="rounded-3"
-                readOnly
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.phone}</Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Current Company</Form.Label>
-              <Form.Control
-                name="current_company"
-                value={userForm.current_company || ""}
-                onChange={handleUserChange}
-                placeholder="Current Company"
-                className="rounded-3"
-                readOnly
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Previous Company</Form.Label>
-              <Form.Control
-                name="previous_company"
-                value={userForm.previous_company || ""}
-                onChange={handleUserChange}
-                placeholder="Previous Company"
-                className="rounded-3"
-                readOnly
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Skills</Form.Label>
-              <Form.Control
-                name="skills"
-                value={userForm.skills || ""}
-                onChange={handleUserChange}
-                placeholder="Skills"
-                className="rounded-3"
-                readOnly
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Notice Period</Form.Label>
-              <Form.Control
-                name="notice_period"
-                value={userForm.notice_period || ""}
-                onChange={handleUserChange}
-                placeholder="Notice Period"
-                className="rounded-3"
-                readOnly
-              />
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer className="border-top pt-3">
-            <Button variant="secondary" onClick={closeUserModal} disabled={userSubmitting} className="px-4 rounded-3">
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={userSubmitting}>
-              {userSubmitting ? (
-                <>
-                  <Spinner size="sm" className="me-2" animation="border" /> Saving...
-                </>
-              ) : (
-                "Update"
+                  <Form.Group className="mb-3">
+                    <Form.Label className="fw-medium">Description</Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={3}
+                      name="description"
+                      value={form.description}
+                      onChange={handleChange}
+                      placeholder="Description"
+                      className="rounded-3"
+                    />
+                  </Form.Group>
+
+                  <Row className="g-3">
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Duration (hours)</Form.Label>
+                        <Form.Control
+                          name="duration_hours"
+                          value={form.duration_hours}
+                          onChange={handleChange}
+                          placeholder="e.g. 45"
+                          maxLength={2}
+                        />
+                        <Form.Control.Feedback type="invalid" className="d-block">{formErrors.duration_hours}</Form.Control.Feedback>
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Order Index</Form.Label>
+                        <Form.Control
+                          name="order_index"
+                          type="number"
+                          value={form.order_index}
+                          onChange={handleChange}
+                          isInvalid={!!formErrors.order_index}
+                          placeholder="Sort order"
+                          className="rounded-3"
+                        />
+                        <Form.Control.Feedback type="invalid" className="d-block">{formErrors.order_index}</Form.Control.Feedback>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+
+                  <Row className="g-3 mt-2">
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Schedule</Form.Label>
+                        <Form.Select name="schedule" value={form.schedule} onChange={handleChange} className="rounded-3">
+                          {schedules.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Mode</Form.Label>
+                        <Form.Select name="mode" value={form.mode} onChange={handleChange} className="rounded-3">
+                          {modes.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+
+                  <Row className="g-3 mt-2">
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Price Amount</Form.Label>
+                        <InputGroup className="rounded-3 overflow-hidden">
+                          <InputGroup.Text className="bg-light border-end-0">
+                            {form.currency === "USD" ? "$" : form.currency === "EUR" ? "€" : form.currency === "GBP" ? "£" : form.currency === "JPY" ? "¥" : "₹"}
+                          </InputGroup.Text>
+                            <Form.Control
+                              name="price_amount"
+                              value={form.price_amount}
+                              onChange={handleChange}
+                              placeholder="e.g. 1999.00"
+                            />
+                          <Form.Control.Feedback type="invalid" className="d-block">{formErrors.price_amount}</Form.Control.Feedback>
+                        </InputGroup>
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-medium">Currency</Form.Label>
+                        <Form.Select name="currency" value={form.currency} onChange={handleChange} className="rounded-3">
+                          <option value="INR">INR - Indian Rupee</option>
+                          <option value="USD">USD - US Dollar</option>
+                          <option value="EUR">EUR - Euro</option>
+                          <option value="GBP">GBP - British Pound</option>
+                          <option value="JPY">JPY - Japanese Yen</option>
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                </Col>
+
+                <Col md={4} className="d-flex flex-column">
+                  <Form.Group className="mb-3">
+                    <Form.Label className="fw-medium">Image (optional)</Form.Label>
+                    <Form.Control type="file" accept="image/*" onChange={handleImageChange} className="rounded-3" />
+                    {formErrors.image_base64 && (
+                      <div className="text-danger small mt-1">{formErrors.image_base64}</div>
+                    )}
+                    {isEditing && (
+                      <Form.Text className="text-muted">
+                        Only select a new image if you want to change the existing one.
+                      </Form.Text>
+                    )}
+                  </Form.Group>
+                  <div className="image-preview-wrapper flex-grow-1 d-flex align-items-start justify-content-center mt-3">
+                    {imagePreview ? (
+                      <img src={imagePreview} alt="preview" className="image-preview rounded shadow" style={{ maxWidth: "100%", maxHeight: "300px", objectFit: "contain" }} />
+                    ) : (
+                      <div className="image-preview placeholder bg-light d-flex align-items-center justify-content-center rounded shadow" style={{ width: "200px", height: "200px" }}>
+                        <span className="text-muted">No Image Selected</span>
+                      </div>
+                    )}
+                  </div>
+                </Col>
+              </Row>
+            </Modal.Body>
+            <Modal.Footer 
+              className="border-top pt-3 sticky-footer"
+              style={{ position: 'sticky', bottom: 0, zIndex: 10, backgroundColor: '#fff' }}
+            >
+              <Button variant="secondary" onClick={closeModal} disabled={submitting} className="px-4 rounded-3">
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <Spinner size="sm" className="me-2" animation="border" /> Saving...
+                  </>
+                ) : isEditing ? (
+                  "Update"
+                ) : (
+                  "Create"
+                )}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        </Modal>
+
+        {/* User Edit Modal */}
+        <Modal 
+          show={showUserModal} 
+          onHide={closeUserModal} 
+          centered 
+          size="md" 
+          className="add-program-modal"
+          dialogClassName="modal-dialog-scrollable"
+        >
+          <Form onSubmit={handleUserSubmit} noValidate>
+            <Modal.Header 
+              closeButton 
+              className="border-bottom-0 pb-0 sticky-header"
+              style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#fff' }}
+            >
+              <Modal.Title className="fw-bold">Edit User</Modal.Title>
+            </Modal.Header>
+            
+            <Modal.Body className="p-4 modal-body-scrollable" style={{ maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' }}>
+              {userFormErrors.submit && (
+                <Alert variant="danger" className="mb-3">
+                  {userFormErrors.submit}
+                </Alert>
               )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+              <Form.Group className="mb-3">
+                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  name="name"
+                  value={userForm.name || ""}
+                  onChange={handleUserChange}
+                  isInvalid={!!userFormErrors.name}
+                  placeholder="Name"
+                  className="rounded-3"
+                  readOnly
+                />
+                <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.name}</Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Email <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  name="email"
+                  value={userForm.email || ""}
+                  onChange={handleUserChange}
+                  isInvalid={!!userFormErrors.email}
+                  placeholder="Email"
+                  className="rounded-3"
+                  readOnly
+                />
+                <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.email}</Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Phone <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  name="phone"
+                  value={userForm.phone || ""}
+                  onChange={handleUserChange}
+                  isInvalid={!!userFormErrors.phone}
+                  placeholder="Phone"
+                  className="rounded-3"
+                  readOnly
+                />
+                <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.phone}</Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Current Company</Form.Label>
+                <Form.Control
+                  name="current_company"
+                  value={userForm.current_company || ""}
+                  onChange={handleUserChange}
+                  placeholder="Current Company"
+                  className="rounded-3"
+                  readOnly
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Previous Company</Form.Label>
+                <Form.Control
+                  name="previous_company"
+                  value={userForm.previous_company || ""}
+                  onChange={handleUserChange}
+                  placeholder="Previous Company"
+                  className="rounded-3"
+                  readOnly
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Skills</Form.Label>
+                <Form.Control
+                  name="skills"
+                  value={userForm.skills || ""}
+                  onChange={handleUserChange}
+                  placeholder="Skills"
+                  className="rounded-3"
+                  readOnly
+                />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Notice Period</Form.Label>
+                <Form.Control
+                  name="notice_period"
+                  value={userForm.notice_period || ""}
+                  onChange={handleUserChange}
+                  placeholder="Notice Period"
+                  className="rounded-3"
+                  readOnly
+                />
+              </Form.Group>
+            </Modal.Body>
+            <Modal.Footer 
+              className="border-top pt-3 sticky-footer"
+              style={{ position: 'sticky', bottom: 0, zIndex: 10, backgroundColor: '#fff' }}
+            >
+              <Button variant="secondary" onClick={closeUserModal} disabled={userSubmitting} className="px-4 rounded-3">
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={userSubmitting}>
+                {userSubmitting ? (
+                  <>
+                    <Spinner size="sm" className="me-2" animation="border" /> Saving...
+                  </>
+                ) : (
+                  "Update"
+                )}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        </Modal>
     </Container>
   );
 };

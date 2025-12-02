@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import Footer from "./Footer";
 import Program from "./Programs";
 import "./Home.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate,useLocation } from "react-router-dom";
+
 
 export const PROGRAMS = [
   "Top Programs",
@@ -45,6 +46,8 @@ const StatsCounter = ({ target }) => {
 
 export default function Home() {
     const navigate = useNavigate();
+    const [showRegisterModal, setShowRegisterModal] = useState(false);
+    const location = useLocation();
 
     const handlePartnerClick = (slug) => {
     navigate(`/university-info/${slug}`);
@@ -81,6 +84,24 @@ const partnerLogos = [
     }, intervalMs);
     return () => clearInterval(timer);
   }, [images.length]);
+
+  useEffect(() => {
+  // Don't show modal if user is logged in or on auth pages
+  const isAuthenticated = !!localStorage.getItem('token');
+  const isAuthPage = location.pathname === '/student-login' || location.pathname === '/student-register';
+  
+  if (!isAuthenticated && !isAuthPage) {
+    // Show modal immediately on first visit
+    setShowRegisterModal(true);
+    
+    // Set up interval to show modal every 5 minutes
+    const interval = setInterval(() => {
+      setShowRegisterModal(true);
+    }, 300000); // 5 minutes in milliseconds
+    
+    return () => clearInterval(interval);
+  }
+}, [location.pathname]);
 
   return (
     <div className="page-scroll">
@@ -162,6 +183,46 @@ const partnerLogos = [
           <img src="/index/Sykes.png" alt="Sykes" className="company-logo" />
         </div>
       </section>
+
+      {/* Registration Modal */}
+      {showRegisterModal && (
+        <div className="registration-modal-overlay">
+          <div className="registration-modal">
+            <div className="registration-modal-header">
+              <h5>Register Now</h5>
+              <button 
+                type="button" 
+                className="close-button" 
+                onClick={() => setShowRegisterModal(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="registration-modal-body">
+              <p>Create an account to access all features and get the best experience.</p>
+            </div>
+            <div className="registration-modal-footer">
+              <button 
+                type="button" 
+                className="btn btn-secondary" 
+                onClick={() => setShowRegisterModal(false)}
+              >
+                Close
+              </button>
+              <button 
+                type="button" 
+                className="btn btn-primary" 
+                onClick={() => {
+                  setShowRegisterModal(false);
+                  navigate('/student-register');
+                }}
+              >
+                Register Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

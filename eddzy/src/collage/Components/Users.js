@@ -95,8 +95,8 @@ function Users() {
     'StateId',
     'CountryId',
     'Pincode',
-    'Latitude',
-    'Longitude',
+    // 'Latitude',
+    // 'Longitude',
     // Contact Info fields
     'Phone2',
     'FatherName',
@@ -217,7 +217,7 @@ if (dobValue) {
             Dob: dobValue || '',
             Nationality: s.Nationality || s.nationality || '',
             Religion: s.Religion || s.religion || '',
-            Cast: s.Cast || s.caste || '',
+            Caste: s.Cast || s.caste || '',
             FatherName: s.FatherName || s.father_name || '',
             FatherOccupation: s.FatherOccupation || s.father_occupation || '',
             FatherPhone: s.FatherPhone || s.father_phone || '',
@@ -243,8 +243,8 @@ if (dobValue) {
             PgYear: s.PgYear || s.pg_year || '',
             PgPercentage: s.PgPercentage || s.pg_percentage || '',
             PgInstitution: s.PgInstitution || s.pg_institution || '',
-            latitude: s.latitude || '',
-            longitude: s.longitude || '',
+            // latitude: s.latitude || '',
+            // longitude: s.longitude || '',
             Approval: s.Approval || s.approval || '',
             CreatedBy: s.CreatedBy || s.created_by || '',
             ModifiedBy: s.ModifiedBy || s.modified_by || '',
@@ -541,12 +541,12 @@ if (dobValue) {
         updateData.pg_institution = updateData.PgInstitution;
         delete updateData.PgInstitution;
       }
-      if (updateData.latitude !== undefined) {
-        updateData.latitude = updateData.latitude;
-      }
-      if (updateData.longitude !== undefined) {
-        updateData.longitude = updateData.longitude;
-      }
+      // if (updateData.latitude !== undefined) {
+      //   updateData.latitude = updateData.latitude;
+      // }
+      // if (updateData.longitude !== undefined) {
+      //   updateData.longitude = updateData.longitude;
+      // }
       if (updateData.Approval !== undefined) {
         updateData.approval = updateData.Approval;
         delete updateData.Approval;
@@ -1036,145 +1036,149 @@ if (dobValue) {
               if (!editMode) setSelectedUser(null);
             }}>
               <div className="user-details-card" onClick={e => e.stopPropagation()}>
-                <button className="close-details-btn" onClick={() => {
-                  if (!editMode) setSelectedUser(null);
-                }}>
-                  &times;
-                </button>
-                <div className={`user-details-title ${editMode ? 'edit-mode' : ''}`}>
-                  User Details - {selectedUser.Fname} {selectedUser.Lname}
-                  {editMode ? " (Edit Mode)" : ""}
+                <div className="user-details-header">
+                  <button className="close-details-btn" onClick={() => {
+                    if (!editMode) setSelectedUser(null);
+                  }}>
+                    &times;
+                  </button>
+                  <div className={`user-details-title ${editMode ? 'edit-mode' : ''}`}>
+                    User Details - {selectedUser.Fname} {selectedUser.Lname}
+                    {editMode ? " (Edit Mode)" : ""}
+                  </div>
+                  
+                  {/* Edit/Save/Cancel buttons */}
+                  <div className="user-details-actions">
+                    {!editMode ? (
+                      <button className="user-edit-btn" onClick={handleEditClick}>
+                        <i className="fa-solid fa-edit"></i> Edit
+                      </button>
+                    ) : (
+                      <>
+                        <button className="user-save-btn" onClick={handleSaveClick}>
+                          <i className="fa-solid fa-save"></i> Save
+                        </button>
+                        <button className="user-cancel-btn" onClick={handleCancelClick}>
+                          <i className="fa-solid fa-times"></i> Cancel
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
                 
-                {/* Edit/Save/Cancel buttons */}
-                <div className="user-details-actions">
-                  {!editMode ? (
-                    <button className="user-edit-btn" onClick={handleEditClick}>
-                      <i className="fa-solid fa-edit"></i> Edit
-                    </button>
-                  ) : (
-                    <>
-                      <button className="user-save-btn" onClick={handleSaveClick}>
-                        <i className="fa-solid fa-save"></i> Save
-                      </button>
-                      <button className="user-cancel-btn" onClick={handleCancelClick}>
-                        <i className="fa-solid fa-times"></i> Cancel
-                      </button>
-                    </>
-                  )}
-                </div>
-                
-                <div className="user-details-sections">
-                  {/* Basic Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Basic Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("ID", selectedUser.id, "id")}
-                      {renderEditableField("Roll No", selectedUser.RollNo || '-', "RollNo")}
-                      {renderEditableField("College ID", selectedUser.ColgId, "ColgId")}
-                      {renderEditableField("Course ID", selectedUser.CourseId, "CourseId")}
-                      {renderEditableField("Category ID", selectedUser.CatId, "CatId")}
-                      {renderEditableField("Name", `${selectedUser.Fname} ${selectedUser.Mname} ${selectedUser.Lname}`, "DisplayName")}
-                      {renderEditableField("First Name", selectedUser.Fname, "Fname")}
-                      {renderEditableField("Middle Name", selectedUser.Mname, "Mname")}
-                      {renderEditableField("Last Name", selectedUser.Lname, "Lname")}
-                      {renderEditableField("Gender", selectedUser.Gender, "Gender")}
-                      {renderEditableField("DOB", selectedUser.Dob, "Dob", "date")}
-                      {renderEditableField("Nationality", selectedUser.Nationality, "Nationality")}
-                      {renderEditableField("Religion", selectedUser.Religion, "Religion")}
-                      {renderEditableField("Cast", selectedUser.Cast, "Cast")}
-                      {renderEditableField("Status", selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold", "Status")}
-                      {renderEditableField("Approval", selectedUser.Approval, "Approval")}
-                      {/* {renderEditableField("Created By", selectedUser.CreatedBy, "CreatedBy")} */}
-                      {/* {renderEditableField("Modified By", selectedUser.ModifiedBy, "ModifiedBy")} */}
-                      {renderEditableField("Created Date", selectedUser.CreatedDate, "CreatedDate", "date")}
-                      {renderEditableField("Modified Date", selectedUser.ModifiedDate, "ModifiedDate", "date")}
-                      {/* {renderEditableField("Created Time", selectedUser.CreatedTime, "CreatedTime")} */}
+                <div className="user-details-content">
+                  <div className="user-details-sections">
+                    {/* Basic Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Basic Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("ID", selectedUser.id, "id")}
+                        {renderEditableField("Roll No", selectedUser.RollNo || '-', "RollNo")}
+                        {renderEditableField("College ID", selectedUser.ColgId, "ColgId")}
+                        {renderEditableField("Course ID", selectedUser.CourseId, "CourseId")}
+                        {renderEditableField("Category ID", selectedUser.CatId, "CatId")}
+                        {renderEditableField("Name", `${selectedUser.Fname} ${selectedUser.Mname} ${selectedUser.Lname}`, "DisplayName")}
+                        {renderEditableField("First Name", selectedUser.Fname, "Fname")}
+                        {renderEditableField("Middle Name", selectedUser.Mname, "Mname")}
+                        {renderEditableField("Last Name", selectedUser.Lname, "Lname")}
+                        {renderEditableField("Gender", selectedUser.Gender, "Gender")}
+                        {renderEditableField("DOB", selectedUser.Dob, "Dob", "date")}
+                        {renderEditableField("Nationality", selectedUser.Nationality, "Nationality")}
+                        {renderEditableField("Religion", selectedUser.Religion, "Religion")}
+                        {renderEditableField("Caste", selectedUser.Cast, "Cast")}
+                        {renderEditableField("Status", selectedUser.Status === 1 ? "Active" : selectedUser.Status === 0 ? "Blocked" : "On Hold", "Status")}
+                        {renderEditableField("Approval", selectedUser.Approval, "Approval")}
+                        {/* {renderEditableField("Created By", selectedUser.CreatedBy, "CreatedBy")} */}
+                        {/* {renderEditableField("Modified By", selectedUser.ModifiedBy, "ModifiedBy")} */}
+                        {renderEditableField("Created Date", selectedUser.CreatedDate, "CreatedDate", "date")}
+                        {renderEditableField("Modified Date", selectedUser.ModifiedDate, "ModifiedDate", "date")}
+                        {/* {renderEditableField("Created Time", selectedUser.CreatedTime, "CreatedTime")} */}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Contact Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Contact Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("Email", selectedUser.EmailId, "EmailId")}
-                      {renderEditableField("Phone", selectedUser.Phone, "Phone")}
-                      {renderEditableField("Phone2", selectedUser.Phone2, "Phone2")}
-                      {renderEditableField("Father Name", selectedUser.FatherName, "FatherName")}
-                      {renderEditableField("Father Occupation", selectedUser.FatherOccupation, "FatherOccupation")}
-                      {renderEditableField("Father Phone", selectedUser.FatherPhone, "FatherPhone")}
-                      {renderEditableField("Contact Person Name", selectedUser.ContactPersonName, "ContactPersonName")}
-                      {renderEditableField("Designation", selectedUser.Designation, "Designation")}
+                    
+                    {/* Contact Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Contact Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("Email", selectedUser.EmailId, "EmailId")}
+                        {renderEditableField("Phone", selectedUser.Phone, "Phone")}
+                        {renderEditableField("Phone2", selectedUser.Phone2, "Phone2")}
+                        {renderEditableField("Father Name", selectedUser.FatherName, "FatherName")}
+                        {renderEditableField("Father Occupation", selectedUser.FatherOccupation, "FatherOccupation")}
+                        {renderEditableField("Father Phone", selectedUser.FatherPhone, "FatherPhone")}
+                        {renderEditableField("Contact Person Name", selectedUser.ContactPersonName, "ContactPersonName")}
+                        {renderEditableField("Designation", selectedUser.Designation, "Designation")}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Address Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Address Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("Address", selectedUser.Address, "Address")}
-                      {renderEditableField("Address2", selectedUser.Address2, "Address2")}
-                      {renderEditableField("City ID", selectedUser.CityId, "CityId")}
-                      {renderEditableField("State ID", selectedUser.StateId, "StateId")}
-                      {renderEditableField("Country ID", selectedUser.CountryId, "CountryId")}
-                      {renderEditableField("Pincode", selectedUser.Pincode, "Pincode")}
-                      {renderEditableField("Latitude", selectedUser.latitude, "latitude")}
-                      {renderEditableField("Longitude", selectedUser.longitude, "longitude")}
+                    
+                    {/* Address Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Address Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("Address", selectedUser.Address, "Address")}
+                        {renderEditableField("Address2", selectedUser.Address2, "Address2")}
+                        {renderEditableField("City ID", selectedUser.CityId, "CityId")}
+                        {renderEditableField("State ID", selectedUser.StateId, "StateId")}
+                        {renderEditableField("Country ID", selectedUser.CountryId, "CountryId")}
+                        {renderEditableField("Pincode", selectedUser.Pincode, "Pincode")}
+                        {/* {renderEditableField("Latitude", selectedUser.latitude, "latitude")}
+                        {renderEditableField("Longitude", selectedUser.longitude, "longitude")} */}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Academic Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Academic Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("Degree Courses", selectedUser.DegreeCourses, "DegreeCourses")}
-                      {renderEditableField("Course Fees", selectedUser.CourseFees, "CourseFees", "number")}
-                      {renderEditableField("Period", selectedUser.Period, "Period")}
-                      {renderEditableField("Paid Status", selectedUser.PaidStatus, "PaidStatus")}
-                      {renderEditableField("ColgId2", selectedUser.ColgId2, "ColgId2")}
-                      {renderEditableField("CourseId2", selectedUser.CourseId2, "CourseId2")}
-                      {renderEditableField("PartnerId", selectedUser.PartnerId, "PartnerId")}
-                      {renderEditableField("UniversityId", selectedUser.UniversityId, "UniversityId")}
+                    
+                    {/* Academic Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Academic Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("Degree Courses", selectedUser.DegreeCourses, "DegreeCourses")}
+                        {renderEditableField("Course Fees", selectedUser.CourseFees, "CourseFees", "number")}
+                        {renderEditableField("Period", selectedUser.Period, "Period")}
+                        {renderEditableField("Paid Status", selectedUser.PaidStatus, "PaidStatus")}
+                        {renderEditableField("ColgId2", selectedUser.ColgId2, "ColgId2")}
+                        {renderEditableField("CourseId2", selectedUser.CourseId2, "CourseId2")}
+                        {renderEditableField("PartnerId", selectedUser.PartnerId, "PartnerId")}
+                        {renderEditableField("UniversityId", selectedUser.UniversityId, "UniversityId")}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* SSC Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">SSC Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("SSC Year", selectedUser.SscYear, "SscYear")}
-                      {renderEditableField("SSC Percentage", selectedUser.SscPercentage, "SscPercentage")}
-                      {renderEditableField("SSC Institution", selectedUser.SscInstitution, "SscInstitution")}
+                    
+                    {/* SSC Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">SSC Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("SSC Year", selectedUser.SscYear, "SscYear")}
+                        {renderEditableField("SSC Percentage", selectedUser.SscPercentage, "SscPercentage")}
+                        {renderEditableField("SSC Institution", selectedUser.SscInstitution, "SscInstitution")}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* HSSC Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">HSSC Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("HSSC Year", selectedUser.HsscYear, "HsscYear")}
-                      {renderEditableField("HSSC Percentage", selectedUser.HsscPercentage, "HsscPercentage")}
-                      {renderEditableField("HSSC Institution", selectedUser.HsscInstitution, "HsscInstitution")}
+                    
+                    {/* HSSC Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">HSSC Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("HSSC Year", selectedUser.HsscYear, "HsscYear")}
+                        {renderEditableField("HSSC Percentage", selectedUser.HsscPercentage, "HsscPercentage")}
+                        {renderEditableField("HSSC Institution", selectedUser.HsscInstitution, "HsscInstitution")}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Graduation Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Graduation Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("Grad Year", selectedUser.GradYear, "GradYear")}
-                      {renderEditableField("Grad Percentage", selectedUser.GradPercentage, "GradPercentage")}
-                      {renderEditableField("Grad Institution", selectedUser.GradInstitution, "GradInstitution")}
+                    
+                    {/* Graduation Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Graduation Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("Grad Year", selectedUser.GradYear, "GradYear")}
+                        {renderEditableField("Grad Percentage", selectedUser.GradPercentage, "GradPercentage")}
+                        {renderEditableField("Grad Institution", selectedUser.GradInstitution, "GradInstitution")}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Post Graduation Info */}
-                  <div className="user-details-section">
-                    <div className="user-details-section-title">Post Graduation Info</div>
-                    <div className="user-details-grid">
-                      {renderEditableField("PG Year", selectedUser.PgYear, "PgYear")}
-                      {renderEditableField("PG Percentage", selectedUser.PgPercentage, "PgPercentage")}
-                      {renderEditableField("PG Institution", selectedUser.PgInstitution, "PgInstitution")}
+                    
+                    {/* Post Graduation Info */}
+                    <div className="user-details-section">
+                      <div className="user-details-section-title">Post Graduation Info</div>
+                      <div className="user-details-grid">
+                        {renderEditableField("PG Year", selectedUser.PgYear, "PgYear")}
+                        {renderEditableField("PG Percentage", selectedUser.PgPercentage, "PgPercentage")}
+                        {renderEditableField("PG Institution", selectedUser.PgInstitution, "PgInstitution")}
+                      </div>
                     </div>
                   </div>
                 </div>

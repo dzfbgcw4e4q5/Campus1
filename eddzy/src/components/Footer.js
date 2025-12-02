@@ -102,7 +102,7 @@ const handleSocialClick = (platform) => {
               <p>Flat No: 405, Adithya Trade Center</p>
               <p>Ameerpet</p>
               <p>+(91) 8055566600</p>
-              <p>info@edtecs.com</p>
+              <p>info@campus1.com</p>
               <div className="f-social-links">
                 <SocialLink 
                   platform="facebook" 

@@ -1225,6 +1225,7 @@ module.exports = (db) => {
   });
 
   // POST /api/partner-notifications/send - send notification to partners
+// POST /api/partner-notifications/send - send notification to partners
   router.post('/partner-notifications/send', async (req, res) => {
     const { partners, subject, body, sender_id: bodySenderId, sender_email: bodySenderEmail, sender_name: bodySenderName, sender_type: bodySenderType } = req.body;
     
@@ -1239,20 +1240,34 @@ module.exports = (db) => {
       const senderName = bodySenderName || 'Superadmin';
       const senderType = bodySenderType || 'superadmin';
 
-      // Get partner details for selected partners
-      const partnerIds = partners.map(p => p.value);
-      const sql = 'SELECT id, name, email FROM partners WHERE id IN (?)';
-      const selectedPartners = await new Promise((resolve, reject) => {
-        db.query(sql, [partnerIds], (err, results) => {
-          if (err) reject(err);
-          else resolve(results);
-        });
-      });
-      
-      if (selectedPartners.length === 0) {
-        return res.status(400).json({ msg: 'No valid partners found' });
+      // Normalize partners array: accept either [{value: id}] or [id]
+      console.log('partner-notifications/send - incoming partners payload:', partners);
+      const partnerIds = partners
+        .map(p => {
+          if (p == null) return null;
+          if (typeof p === 'object') return p.value ?? p.id ?? p._id ?? null;
+          // primitive (number or string id)
+          return p;
+        })
+        .filter(id => id !== null && id !== undefined && String(id).trim() !== '');
+
+      if (partnerIds.length === 0) {
+        return res.status(400).json({ msg: 'No valid partners found in request payload' });
       }
-      
+
+      // Get partner details for selected partners
+       const sql = 'SELECT id, name, email FROM partners WHERE id IN (?)';
+       const selectedPartners = await new Promise((resolve, reject) => {
+         db.query(sql, [partnerIds], (err, results) => {
+           if (err) reject(err);
+           else resolve(results);
+         });
+       });
+       
+       if (selectedPartners.length === 0) {
+         return res.status(400).json({ msg: 'No valid partners found' });
+       }
+       
       // Send emails and store notifications
       const results = [];
       for (const partner of selectedPartners) {

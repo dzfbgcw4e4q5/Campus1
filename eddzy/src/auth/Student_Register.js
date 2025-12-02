@@ -313,7 +313,7 @@ const StudentRegister = () => {
     
     try {
       // Call the send-otp endpoint again
-      const response = await axios.post(`${BASE_URL}/api/auth/send-otp`, {
+      const response = await axios.post(`${BASE_URL}/api/auth/student-send-otp`, {
         email: formData.email
       });
       
@@ -637,8 +637,7 @@ const StudentRegister = () => {
                 </div>
               )}
               
-              {/* Password Requirements */}
-              <div className="password-requirements">
+              {/* <div className="password-requirements">
                 <p>Password must contain:</p>
                 <ul className="requirements-list">
                   <li className={passwordRequirements.length ? 'requirement-met' : ''}>
@@ -662,7 +661,7 @@ const StudentRegister = () => {
                     At least one special character (!@#$%^&*)
                   </li>
                 </ul>
-              </div>
+              </div> */}
               
               <div className="password-strength">
                 <div className="strength-bar">

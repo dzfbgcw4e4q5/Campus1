@@ -63,13 +63,7 @@ module.exports = (db) => {
               console.error('Error fetching admins:', err);
               return res.status(500).json({ msg: 'Error fetching admins' });
             }
-            
-            // Get faculty count for this college
-            db.query('SELECT COUNT(*) as partners FROM enroll WHERE (degree_courses LIKE "%faculty%" OR degree_courses LIKE "%teacher%" OR degree_courses LIKE "%professor%") AND colg_id = ?', [colg_id], (err, partnerResult) => {
-              if (err) {
-                console.error('Error fetching faculty:', err);
-                partnerResult = [{ partners: 0 }];
-              }
+          
               
               // Get students count for this college
               db.query('SELECT COUNT(*) as students FROM enroll WHERE (degree_courses LIKE "%bachelor%" OR degree_courses LIKE "%master%" OR degree_courses LIKE "%diploma%" OR degree_courses LIKE "%certificate%") AND colg_id = ?', [colg_id], (err, studentResult) => {
@@ -83,13 +77,11 @@ module.exports = (db) => {
                   { label: "Total Users", value: totalResult[0].total },
                   { label: "Active Users", value: activeResult[0].active },
                   { label: "Admins", value: adminResult[0].admins },
-                  { label: "Partners", value: partnerResult[0].partners },
                   { label: "Students", value: studentResult[0].students },
                 ];
                 
                 res.json(summary);
               });
-            });
           });
         });
       });
@@ -140,8 +132,8 @@ router.get('/programs-summary', (req, res) => {
             // Combine results
             const summary = [
               { label: "Total Programs", value: totalResult[0].total },
-              { label: "Undergraduate", value: undergradResult[0].undergraduate },
-              { label: "Postgraduate", value: postgradResult[0].postgraduate },
+              { label: "UG", value: undergradResult[0].undergraduate },
+              { label: "PG", value: postgradResult[0].postgraduate },
               { label: "Diploma", value: diplomaResult[0].diploma },
             ];
             

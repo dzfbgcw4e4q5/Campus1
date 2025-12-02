@@ -187,6 +187,27 @@ const CollegeForm = () => {
   return yearNum >= minYear && yearNum <= maxYear;
 };
 
+
+// New function to validate date of birth
+  const validateDateOfBirth = (dob) => {
+    if (!dob) return false;
+    
+    const birthDate = new Date(dob);
+    const today = new Date();
+    
+    // Calculate age
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    // Adjust age if birthday hasn't occurred yet this year
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    // Return true if age is 16 or more
+    return age >= 16;
+  };
+
 const validateSscPercentage = (percentage) => {
   if (!percentage) return false;
   const percentageNum = parseFloat(percentage);
@@ -220,6 +241,12 @@ const validateSscPercentage = (percentage) => {
   if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
     newErrors.SscPercentage = 'SSC Percentage must be between 0 and 100';
   }
+
+  // Add validation for date of birth
+    if (values.Dob && !validateDateOfBirth(values.Dob)) {
+      newErrors.Dob = 'You must be at least 16 years old';
+    }
+
 
 
     setErrors(newErrors);
@@ -353,6 +380,9 @@ const validateSscPercentage = (percentage) => {
           validationHint = `Must be between 1980 and ${currentYear - 14}`;
         } else if (name === 'SscPercentage') {
           validationHint = 'Must be between 0 and 100';
+        }
+        else if (name === 'Dob') {
+          validationHint = 'You must be at least 16 years old';
         }
       return (
           <div className="form-group">

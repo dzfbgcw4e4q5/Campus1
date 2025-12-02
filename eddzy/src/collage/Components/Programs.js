@@ -58,6 +58,7 @@ function Programs() {
   const [deletingProgramId, setDeletingProgramId] = useState(null);
   const [newSubject, setNewSubject] = useState('');
   const [editNewSubject, setEditNewSubject] = useState('');
+  const [imageChanged, setImageChanged] = useState(false);
 
   // Content management states (unchanged)
   const [showContentModal, setShowContentModal] = useState(false);
@@ -540,32 +541,48 @@ function Programs() {
     }
   };
 
-  // Update the handleEditClick function to properly handle the image
   const handleEditClick = (program) => {
-    if (program.status !== 'On Hold') {
-      console.log('Editing program with ID:', program.id);
-      
-      setEditFormData({
-        id: program.id,
-        title: program.title,
-        specialization: program.specialization,
-        description: program.description,
-        duration: program.duration,
-        mode: program.mode,
-        fees: program.fees,
-        price_period: program.price_period,
-        image: program.image, // Ensure this is the URL string, not a blob
-        totalSeats: program.totalSeats,
-        filledSeats: program.filledSeats,
-        subjects: program.subjects || [],
-        applicationEndDate: program.deadline || '',
-        educationLevel: program.educationLevel || 'Undergraduate',
-      });
-      setEditImageFile(null); // Reset to null, will only be set when a new file is selected
-      setShowEditCustomSpecialization(!specializations.includes(program.specialization));
-      setShowEditModal(true);
+  if (program.status !== 'On Hold') {
+    console.log('Editing program with ID:', program.id);
+    
+    // Parse subjects properly - handle both string and array formats
+    let subjects = [];
+    if (program.subjects) {
+      if (Array.isArray(program.subjects)) {
+        subjects = program.subjects;
+      } else if (typeof program.subjects === 'string') {
+        try {
+          subjects = JSON.parse(program.subjects);
+        } catch (e) {
+          console.error('Error parsing subjects:', e);
+          subjects = [];
+        }
+      }
     }
-  };
+    
+    setEditFormData({
+      id: program.id,
+      title: program.title,
+      specialization: program.specialization,
+      description: program.description,
+      duration: program.duration,
+      mode: program.mode,
+      fees: program.fees,
+      price_period: program.price_period,
+      image: program.image, // Ensure this is the URL string, not a blob
+      totalSeats: program.totalSeats,
+      filledSeats: program.filledSeats,
+      subjects: subjects, // Use the properly parsed array
+      applicationEndDate: program.deadline || '',
+      educationLevel: program.education_level || 'Undergraduate',
+    });
+    setEditImageFile(null); // Reset to null, will only be set when a new file is selected
+    setShowEditCustomSpecialization(!specializations.includes(program.specialization));
+    setShowEditModal(true);
+    setImageChanged(false); // Reset image changed flag when opening edit modal
+  }
+};
+
 
   const handleCloseModal = () => {
     setShowEditModal(false);
@@ -2129,40 +2146,27 @@ function Programs() {
                   />
                 <small className="field-hint">Course cannot be changed after creation</small>
               </div>
+              <div className="form-field">
+                    <label>EDUCATION LEVEL <span className="required-field">*</span></label>
+                    <input
+                      type="text"
+                      name="educationLevel"
+                      value={editFormData.educationLevel}
+                      readOnly
+                      className="disabled-field"
+                    />
+                    <small className="field-hint">Education level cannot be changed after creation</small>
+                  </div>
               <div className="form-group">
-                <label>Education Level</label>
-                <select
-                  name="educationLevel"
-                  value={editFormData.educationLevel}
-                  onChange={handleEditInputChange}
-                  required
-                >
-                  <option value="Undergraduate">Undergraduate</option>
-                  <option value="Postgraduate">Postgraduate</option>
-                  <option value="Diploma">Diploma</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Specialization</label>
-                <select
-                  name="specialization"
-                  value={showEditCustomSpecialization ? 'Other' : editFormData.specialization}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === 'Other') {
-                      setShowEditCustomSpecialization(true);
-                      setEditFormData({...editFormData, specialization: ''});
-                    } else {
-                      setShowEditCustomSpecialization(false);
-                      setEditFormData({...editFormData, specialization: value});
-                    }
-                  }}
-                  required
-                >
-                  <option value="">Select Specialization</option>
-                  {specializations.map(spec => <option key={spec} value={spec}>{spec}</option>)}
-                  <option value="Other">Other (Add New)</option>
-                </select>
+                <label>Specialization <span className="required-field">*</span></label>
+                    <input
+                      type="text"
+                      name="specialization"
+                      value={editFormData.specialization}
+                      readOnly
+                      className="disabled-field"
+                    />
+                    <small className="field-hint">Specialization cannot be changed after creation</small>
                 {showEditCustomSpecialization && (
                   <input
                     type="text"
@@ -2291,26 +2295,44 @@ function Programs() {
                 </ul>
               </div>
               
-              <div className="form-group">
-                <label>Program Image</label>
-                <input
-                  type="file"
-                  name="image"
-                  accept="image/*"
-                  onChange={handleEditImageChange}
-                  required
-                />
-                {editFormData.image && (
-                  <div className="image-preview">
-                    <img 
-                      src={editImageFile ? URL.createObjectURL(editImageFile) : editFormData.image} 
-                      alt="Program preview" 
-                      onError={(e) => {
-                        e.target.src = `https://via.placeholder.com/150?text=${encodeURIComponent(editFormData.title || 'Program')}`;
-                      }}
-                    />
+              <div className="form-section">
+                <h3 className="section-heading">Program Image</h3>
+                <div className="form-row">
+                  <div className="form-field full-width">
+                    <label>Program Image</label>
+                    <div className="image-upload-container">
+                      <input
+                        type="file"
+                        name="image"
+                        accept="image/*"
+                        onChange={handleEditImageChange}
+                      />
+                      {editImageFile ? (
+                        <div className="image-preview">
+                          <img 
+                            src={URL.createObjectURL(editImageFile)} 
+                            alt="Program preview" 
+                          />
+                        </div>
+                      ) : editFormData.image ? (
+                        <div className="image-preview">
+                          <img 
+                            src={editFormData.image} 
+                            alt="Program preview" 
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                    {editImageFile && (
+                      <div className="file-info">New image selected: {editImageFile.name}</div>
+                    )}
+                    {imageChanged && (
+                      <div className="image-change-notice">
+                        <span className="text-warning">Image has been changed. Click Save to apply changes.</span>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
               <div className="modal-actions">
                 <button type="submit" disabled={loading}>
