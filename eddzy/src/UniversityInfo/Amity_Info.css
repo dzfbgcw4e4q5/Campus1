@@ -212,8 +212,10 @@ body {
   font-size: 4.5rem;
   font-weight: 800;
   background: linear-gradient(135deg, #c41e3a, #fcd34d);
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  color: transparent;
   display: block;
 }
 

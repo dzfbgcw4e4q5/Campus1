@@ -5,7 +5,7 @@ import {
   faUser, faEnvelope, faLock, faEye, faEyeSlash, 
   faExclamationCircle, faCheckCircle, faExclamationTriangle, faPhone, faIdCard, faPaperPlane
 } from '@fortawesome/free-solid-svg-icons';
-import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
+import { faGoogle } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
 import './Student_Register.css';
 import { BASE_URL } from "../config";
@@ -20,7 +20,7 @@ const StudentRegister = () => {
     password: '',
     confirmPassword: '',
     agreeTerms: false,
-    referralId: '' // New referral ID field
+    referralId: ''
   });
   
   // UI state
@@ -37,7 +37,7 @@ const StudentRegister = () => {
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] = useState(false);
   const [showOtpInput, setShowOtpInput] = useState(false);
-  const [referralStatus, setReferralStatus] = useState(null); // 'valid', 'invalid', 'checking'
+  const [referralStatus, setReferralStatus] = useState(null);
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -53,7 +53,6 @@ const StudentRegister = () => {
     }
   }, [location.search]);
 
-  // Check referral status when referral ID changes
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (formData.referralId && formData.referralId.length >= 6) {
@@ -77,29 +76,16 @@ const StudentRegister = () => {
     return strength;
   };
 
-  const getPasswordRequirements = (password) => {
-    return {
-      length: password.length >= 8,
-      lowercase: /[a-z]/.test(password),
-      uppercase: /[A-Z]/.test(password),
-      digit: /[0-9]/.test(password),
-      special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
-    };
-  };
-
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     
-    // Validation for first name and last name - only alphabets and spaces allowed
     if (name === 'firstName' || name === 'lastName') {
-      // Only allow alphabets (both cases) and spaces
       const filteredValue = value.replace(/[^a-zA-Z\s]/g, '');
       setFormData(prev => ({
         ...prev,
         [name]: filteredValue
       }));
     } else if (name === 'email') {
-      // Convert email to lowercase for consistency
       setFormData(prev => ({
         ...prev,
         [name]: value.toLowerCase()
@@ -130,7 +116,7 @@ const StudentRegister = () => {
 
   const validateEmail = () => {
     const newErrors = {};
-    const email = formData.email.toLowerCase(); // Convert to lowercase for validation
+    const email = formData.email.toLowerCase();
     
     if (!email) {
       newErrors.email = 'Email is required';
@@ -147,13 +133,13 @@ const StudentRegister = () => {
     if (!formData.firstName.trim()) {
       newErrors.firstName = 'First name is required';
     } else if (!/^[a-zA-Z\s]+$/.test(formData.firstName)) {
-      newErrors.firstName = 'First name can only contain letters and spaces';
+      newErrors.firstName = 'Only letters and spaces allowed';
     }
     
     if (!formData.lastName.trim()) {
       newErrors.lastName = 'Last name is required';
     } else if (!/^[a-zA-Z\s]+$/.test(formData.lastName)) {
-      newErrors.lastName = 'Last name can only contain letters and spaces';
+      newErrors.lastName = 'Only letters and spaces allowed';
     }
     
     if (!formData.email) {
@@ -161,37 +147,37 @@ const StudentRegister = () => {
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Email is invalid';
     } else if (!emailVerified) {
-      newErrors.email = 'Please verify your email address';
+      newErrors.email = 'Please verify your email';
     }
     
     if (!formData.mobileNumber.trim()) {
       newErrors.mobileNumber = 'Mobile number is required';
     } else if (!/^[0-9]{10}$/.test(formData.mobileNumber)) {
-      newErrors.mobileNumber = 'Mobile number must be 10 digits';
+      newErrors.mobileNumber = 'Must be 10 digits';
     }
     
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = 'At least 8 characters';
     } else if (!/[a-z]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one lowercase letter';
+      newErrors.password = 'Need lowercase letter';
     } else if (!/[A-Z]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one uppercase letter';
+      newErrors.password = 'Need uppercase letter';
     } else if (!/[0-9]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one digit';
+      newErrors.password = 'Need a digit';
     } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one special character';
+      newErrors.password = 'Need special character';
     }
     
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
+      newErrors.confirmPassword = 'Confirm your password';
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
     
     if (!formData.agreeTerms) {
-      newErrors.agreeTerms = 'You must agree to the terms and conditions';
+      newErrors.agreeTerms = 'You must agree to terms';
     }
     
     return newErrors;
@@ -209,11 +195,10 @@ const StudentRegister = () => {
         setErrors(prev => ({ ...prev, referralId: '' }));
       } else {
         setReferralStatus('invalid');
-        setErrors(prev => ({ ...prev, referralId: 'This referral ID is not active' }));
+        setErrors(prev => ({ ...prev, referralId: 'Referral ID is not active' }));
       }
     } catch (error) {
       if (error.response?.status === 404) {
-        // Referral ID doesn't exist - this is okay since it's optional
         setReferralStatus(null);
         setErrors(prev => ({ ...prev, referralId: '' }));
       } else {
@@ -227,7 +212,6 @@ const StudentRegister = () => {
   const handleVerifyEmail = async (e) => {
     e.preventDefault();
     
-    // Validate only the email field
     const emailErrors = validateEmail();
     if (Object.keys(emailErrors).length > 0) {
       setErrors(emailErrors);
@@ -238,20 +222,18 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
-      // First check if email exists in other tables
       const checkResponse = await axios.get(`${BASE_URL}/api/auth/check-email-existence`, {
         params: { email: formData.email }
       });
       
       if (checkResponse.data.exists) {
         setErrors({ 
-          email: `This email is already registered as a ${checkResponse.data.role}. Please use a different email.` 
+          email: `Email already registered as ${checkResponse.data.role}` 
         });
         setEmailVerificationLoading(false);
         return;
       }
       
-      // If email doesn't exist, proceed to send OTP
       const response = await axios.post(`${BASE_URL}/api/auth/student-send-otp`, {
         email: formData.email
       });
@@ -259,18 +241,18 @@ const StudentRegister = () => {
       if (response.data.emailSent) {
         setEmailVerificationLoading(false);
         setShowOtpInput(true);
-        setOtpMessage(`A verification code has been sent to ${formData.email}. Please enter it below.`);
+        setOtpMessage(`Verification code sent to ${formData.email}`);
         setEmailSent(true);
       } else {
-        throw new Error(response.data.msg || 'Failed to send verification code');
+        throw new Error(response.data.msg || 'Failed to send code');
       }
     } catch (error) {
       if (error.response?.status === 409) {
         setErrors({ 
-          email: error.response.data.msg || 'This email is already registered. Please use a different email.' 
+          email: error.response.data.msg || 'Email already registered' 
         });
       } else {
-        setErrors({ general: error.response?.data?.msg || 'Failed to send verification code. Please try again.' });
+        setErrors({ general: error.response?.data?.msg || 'Failed to send code' });
       }
       setEmailVerificationLoading(false);
     }
@@ -278,7 +260,7 @@ const StudentRegister = () => {
 
   const handleVerifyOtp = async () => {
     if (!otp) {
-      setErrors({ otp: 'Please enter the verification code' });
+      setErrors({ otp: 'Enter verification code' });
       return;
     }
     
@@ -286,7 +268,6 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
-      // Call the verify-otp endpoint
       const response = await axios.post(`${BASE_URL}/api/auth/student-verify-otp`, {
         email: formData.email,
         otp: otp
@@ -298,7 +279,7 @@ const StudentRegister = () => {
         setOtp('');
         setOtpLoading(false);
       } else {
-        setErrors({ otp: 'Invalid or expired verification code' });
+        setErrors({ otp: 'Invalid or expired code' });
         setOtpLoading(false);
       }
     } catch (error) {
@@ -312,17 +293,16 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
-      // Call the send-otp endpoint again
       const response = await axios.post(`${BASE_URL}/api/auth/student-send-otp`, {
         email: formData.email
       });
       
       if (response.data.emailSent) {
         setOtpLoading(false);
-        setOtpMessage('A new verification code has been sent to your email.');
+        setOtpMessage('New verification code sent');
         setEmailSent(true);
       } else {
-        throw new Error(response.data.msg || 'Failed to resend verification code');
+        throw new Error(response.data.msg || 'Failed to resend code');
       }
     } catch (error) {
       setErrors({ general: error.response?.data?.msg || 'Failed to resend OTP' });
@@ -343,7 +323,6 @@ const StudentRegister = () => {
     setErrors({});
     
     try {
-      // Call the register endpoint with all form data
       const response = await axios.post(`${BASE_URL}/api/auth/register`, {
         username: `${formData.firstName} ${formData.lastName}`.trim(),
         email: formData.email,
@@ -376,7 +355,7 @@ const StudentRegister = () => {
         }, 2000);
       }
     } catch (error) {
-      if (error.response?.data?.msg === 'The referral ID is not active. Please use an active referral ID.') {
+      if (error.response?.data?.msg === 'Referral ID is not active') {
         setErrors({ referralId: error.response.data.msg });
         setReferralStatus('invalid');
       } else {
@@ -395,20 +374,17 @@ const StudentRegister = () => {
     setShowConfirmPassword(!showConfirmPassword);
   };
 
-  // Get password requirements status
-  const passwordRequirements = getPasswordRequirements(formData.password);
-
   return (
     <section className="auth-section">
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-header">
             <h1>Student Registration</h1>
-            <p>Create your account and start your learning journey.</p>
+            <p>Create your account to start learning</p>
           </div>
           
           <form className="auth-form" onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="name-fields-grid">
               <div className="form-group">
                 <label className="form-label" htmlFor="firstName">First Name</label>
                 <div className="input-with-icon">
@@ -422,7 +398,7 @@ const StudentRegister = () => {
                     value={formData.firstName}
                     onChange={handleInputChange}
                     className={`form-input ${errors.firstName ? 'form-error' : formData.firstName ? 'form-success' : ''}`}
-                    placeholder="Enter your first name"
+                    placeholder="First name"
                     required
                   />
                 </div>
@@ -433,6 +409,7 @@ const StudentRegister = () => {
                   </div>
                 )}
               </div>
+              
               <div className="form-group">
                 <label className="form-label" htmlFor="lastName">Last Name</label>
                 <div className="input-with-icon">
@@ -446,7 +423,7 @@ const StudentRegister = () => {
                     value={formData.lastName}
                     onChange={handleInputChange}
                     className={`form-input ${errors.lastName ? 'form-error' : formData.lastName ? 'form-success' : ''}`}
-                    placeholder="Enter your last name"
+                    placeholder="Last name"
                     required
                   />
                 </div>
@@ -460,7 +437,7 @@ const StudentRegister = () => {
             </div>
             
             <div className="form-group">
-              <label className="form-label" htmlFor="email">Email Address</label>
+              <label className="form-label" htmlFor="email">Email</label>
               <div className="email-verification-container">
                 <div className="input-with-icon">
                   <div className="form-icon">
@@ -473,7 +450,7 @@ const StudentRegister = () => {
                     value={formData.email}
                     onChange={handleInputChange}
                     className={`form-input ${errors.email ? 'form-error' : emailVerified ? 'form-success' : formData.email ? 'form-success' : ''}`}
-                    placeholder="Enter your email address"
+                    placeholder="Email address"
                     required
                   />
                 </div>
@@ -491,9 +468,7 @@ const StudentRegister = () => {
                       <FontAwesomeIcon icon={faCheckCircle} /> Verified
                     </>
                   ) : (
-                    <>
-                      <FontAwesomeIcon icon={faPaperPlane} /> Verify
-                    </>
+                    'Verify'
                   )}
                 </button>
               </div>
@@ -505,7 +480,6 @@ const StudentRegister = () => {
                 </div>
               )}
               
-              {/* OTP Input Box - shown when verify button is clicked */}
               {showOtpInput && !emailVerified && (
                 <div className="otp-input-container">
                   <div className="otp-header">
@@ -525,7 +499,7 @@ const StudentRegister = () => {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value)}
                       className={`form-input ${errors.otp ? 'form-error' : ''}`}
-                      placeholder="Enter 6-digit code"
+                      placeholder="6-digit code"
                       maxLength={6}
                     />
                     <button 
@@ -561,7 +535,7 @@ const StudentRegister = () => {
                   value={formData.mobileNumber}
                   onChange={handleInputChange}
                   className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
-                  placeholder="Enter your mobile number"
+                  placeholder="Mobile number"
                   required
                 />
               </div>
@@ -573,7 +547,6 @@ const StudentRegister = () => {
               )}
             </div>
             
-            {/* Referral ID Field with Validation */}
             <div className="form-group">
               <label className="form-label" htmlFor="referralId">Referral ID (Optional)</label>
               <div className="input-with-icon">
@@ -587,13 +560,8 @@ const StudentRegister = () => {
                   value={formData.referralId}
                   onChange={handleInputChange}
                   className={`form-input ${errors.referralId ? 'form-error' : referralStatus === 'valid' ? 'form-success' : ''}`}
-                  placeholder="Enter referral ID if you have one"
+                  placeholder="Referral ID"
                 />
-                {referralStatus === 'checking' && (
-                  <div className="input-spinner">
-                    <div className="spinner"></div>
-                  </div>
-                )}
               </div>
               {errors.referralId && (
                 <div className="error-message">
@@ -607,7 +575,6 @@ const StudentRegister = () => {
                   Valid referral ID
                 </div>
               )}
-              
             </div>
             
             <div className="form-group">
@@ -623,7 +590,7 @@ const StudentRegister = () => {
                   value={formData.password}
                   onChange={handleInputChange}
                   className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength === 100 ? 'form-success' : ''}`}
-                  placeholder="Create a strong password"
+                  placeholder="Create password"
                   required
                 />
                 <button type="button" className="password-toggle" onClick={togglePassword}>
@@ -637,32 +604,6 @@ const StudentRegister = () => {
                 </div>
               )}
               
-              {/* <div className="password-requirements">
-                <p>Password must contain:</p>
-                <ul className="requirements-list">
-                  <li className={passwordRequirements.length ? 'requirement-met' : ''}>
-                    <FontAwesomeIcon icon={passwordRequirements.length ? faCheckCircle : faExclamationCircle} />
-                    At least 8 characters
-                  </li>
-                  <li className={passwordRequirements.lowercase ? 'requirement-met' : ''}>
-                    <FontAwesomeIcon icon={passwordRequirements.lowercase ? faCheckCircle : faExclamationCircle} />
-                    At least one lowercase letter (a-z)
-                  </li>
-                  <li className={passwordRequirements.uppercase ? 'requirement-met' : ''}>
-                    <FontAwesomeIcon icon={passwordRequirements.uppercase ? faCheckCircle : faExclamationCircle} />
-                    At least one uppercase letter (A-Z)
-                  </li>
-                  <li className={passwordRequirements.digit ? 'requirement-met' : ''}>
-                    <FontAwesomeIcon icon={passwordRequirements.digit ? faCheckCircle : faExclamationCircle} />
-                    At least one digit (0-9)
-                  </li>
-                  <li className={passwordRequirements.special ? 'requirement-met' : ''}>
-                    <FontAwesomeIcon icon={passwordRequirements.special ? faCheckCircle : faExclamationCircle} />
-                    At least one special character (!@#$%^&*)
-                  </li>
-                </ul>
-              </div> */}
-              
               <div className="password-strength">
                 <div className="strength-bar">
                   <div 
@@ -675,12 +616,6 @@ const StudentRegister = () => {
                     style={{ width: `${passwordStrength}%` }}
                   ></div>
                 </div>
-                <span className="strength-text">
-                  {passwordStrength <= 20 ? 'Very Weak' :
-                   passwordStrength <= 40 ? 'Weak' :
-                   passwordStrength <= 60 ? 'Fair' :
-                   passwordStrength <= 80 ? 'Strong' : 'Very Strong'}
-                </span>
               </div>
             </div>
             
@@ -697,7 +632,7 @@ const StudentRegister = () => {
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
                   className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
-                  placeholder="Confirm your password"
+                  placeholder="Confirm password"
                   required
                 />
                 <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
@@ -742,7 +677,7 @@ const StudentRegister = () => {
             {isSuccess && (
               <div className="success-message">
                 <FontAwesomeIcon icon={faCheckCircle} />
-                Registration successful! Redirecting to login...
+                Registration successful! Redirecting...
               </div>
             )}
             
@@ -763,10 +698,6 @@ const StudentRegister = () => {
             <button className="social-button btn-google">
               <FontAwesomeIcon icon={faGoogle} />
               Continue with Google
-            </button>
-            <button className="social-button btn-facebook">
-              <FontAwesomeIcon icon={faFacebookF} />
-              Continue with Facebook
             </button>
           </div>
           

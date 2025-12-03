@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal, Pagination } from "react-bootstrap";
+import { Table, Button, Form, Row, Col, Card, Tabs, Tab, FormControl, Badge, Modal, Breadcrumb, Pagination } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes, FaBan } from "react-icons/fa";
+import { FaBook, FaGraduationCap, FaSearch, FaUniversity, FaPlus, FaEdit, FaPauseCircle, FaPlayCircle, FaTimes, FaBan, FaHome, FaKey, } from "react-icons/fa";
 import "../css/CoursesPage.css";
 import { BASE_URL } from "../../config";
 
@@ -20,9 +20,221 @@ const validateEmail = (email) => {
   return emailRegex.test(email);
 };
 
+// Check for duplicate contact number in database
+const checkDuplicateContact = async (contact_no, exclude_id = null) => {
+  if (!contact_no || !validatePhoneNumber(contact_no)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/programs/check-contact?contact_no=${encodeURIComponent(contact_no)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate contact:', error);
+    return false;
+  }
+};
+
+// Check for duplicate WhatsApp number in database
+const checkDuplicateWhatsApp = async (whatsapp_no, exclude_id = null) => {
+  if (!whatsapp_no || !validatePhoneNumber(whatsapp_no)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/programs/check-whatsapp?whatsapp_no=${encodeURIComponent(whatsapp_no)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate WhatsApp:', error);
+    return false;
+  }
+};
+
+// Check for duplicate email in database
+const checkDuplicateEmail = async (email, exclude_id = null) => {
+  if (!email || !validateEmail(email)) return false;
+  
+  try {
+    let url = `${BASE_URL}/api/programs/check-email?email=${encodeURIComponent(email)}`;
+    if (exclude_id) {
+      url += `&exclude_id=${exclude_id}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.exists;
+  } catch (error) {
+    console.error('Error checking duplicate email:', error);
+    return false;
+  }
+};
+
 const College = ({ setCollegesListForParent }) => {
   const navigate = useNavigate();
   
+  // Modal states
+  const [showCollegeModal, setShowCollegeModal] = useState(false);
+  const [showProgramModal, setShowProgramModal] = useState(false);
+  const [activeTab, setActiveTab] = useState("colleges");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedUniversity, setSelectedUniversity] = useState(null);
+  const [selectedColgId, setSelectedColgId] = useState(null);
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  
+  // Form data
+  const emptyCollegeForm = {
+    university_name: "",
+    colg_id: "",
+    contact_no: "",
+    whatsapp_no: "",
+    email: "",
+    status: "Active",
+    university_logo: null,
+    university_logo_url: null
+  };
+  
+  const emptyProgramForm = {
+    id: null,
+    university_name: "",
+    colg_id: "",
+    contact_no: "",
+    whatsapp_no: "",
+    email: "",
+    course: "",
+    course_name: "",
+    specialization: "",
+    eligibility: "",
+    language: "ENGLISH",
+    customLanguage: "",
+    duration_value: "",
+    duration_unit: "months",
+    schedule_type: "weekdays",
+    mode_of_program: "offline",
+    price_amount: "",
+    price_period: "per_year",
+    currency: "INR",
+    course_image: null,
+    course_image_url: null,
+    university_logo_url: null,
+    deadline: "",
+    description: "",
+    status: "Active",
+    total_seats: "",
+    subjects: ""
+  };
+  
+  const [collegeFormData, setCollegeFormData] = useState(emptyCollegeForm);
+  const [programFormData, setProgramFormData] = useState(emptyProgramForm);
+  
+  // Editing states
+  const [isEditingCollege, setIsEditingCollege] = useState(false);
+  const [isEditingProgram, setIsEditingProgram] = useState(false);
+  
+  // Error states
+  const [collegeErrors, setCollegeErrors] = useState({});
+  const [programErrors, setProgramErrors] = useState({});
+  
+  // Submitting states
+  const [submittingCollege, setSubmittingCollege] = useState(false);
+  const [submittingProgram, setSubmittingProgram] = useState(false);
+  
+  // Data state
+  const [programs, setPrograms] = useState([]);
+  const [allCourses, setAllCourses] = useState([]);
+  const [allSpecializations, setAllSpecializations] = useState([]);
+  
+  // Live validation helpers
+  const [touched, setTouched] = useState({});
+  const debounceTimers = useRef({});
+  
+  // Pagination state
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0,
+    itemsPerPage: 10
+  });
+
+  useEffect(() => {
+    return () => {
+      Object.values(debounceTimers.current).forEach(t => clearTimeout(t));
+    };
+  }, []);
+
+  // Validate single field
+  const validateField = (name, value, formType = 'college') => {
+    let msg = "";
+
+    if (!value || String(value).trim() === "") {
+      msg = "Required";
+    }
+
+    if (!msg) {
+      if (name === "email") {
+        if (!validateEmail(value)) msg = "Invalid email format";
+      } else if (name === "contact_no" || name === "whatsapp_no") {
+        const cleaned = String(value).replace(/\D/g, "");
+        if (cleaned.length !== 10) msg = "Phone must be exactly 10 digits";
+      }
+    }
+
+    if (formType === 'college') {
+      setCollegeErrors(prev => ({ ...prev, [name]: msg }));
+    } else {
+      setProgramErrors(prev => ({ ...prev, [name]: msg }));
+    }
+
+    if (!msg && (name === "email" || name === "contact_no" || name === "whatsapp_no")) {
+      if (debounceTimers.current[name]) clearTimeout(debounceTimers.current[name]);
+      debounceTimers.current[name] = setTimeout(async () => {
+        try {
+          if (name === "email") {
+            const exists = await checkDuplicateEmail(value, programFormData.id);
+            setProgramErrors(prev => ({ ...prev, email: exists ? "Email already exists in another program" : "" }));
+          } else if (name === "contact_no") {
+            const exists = await checkDuplicateContact(value, programFormData.id);
+            setProgramErrors(prev => ({ ...prev, contact_no: exists ? "Contact number already exists in another program" : "" }));
+          } else if (name === "whatsapp_no") {
+            const exists = await checkDuplicateWhatsApp(value, programFormData.id);
+            setProgramErrors(prev => ({ ...prev, whatsapp_no: exists ? "WhatsApp number already exists in another program" : "" }));
+          }
+        } catch (e) {
+          console.error("Async validation error:", e);
+        }
+      }, 600);
+    }
+  };
+
+  useEffect(() => {
+    const isAuthenticated = !!localStorage.getItem('adminToken');
+    if (!isAuthenticated) {
+      navigate('/superadmin/login');
+      return;
+    }
+    
+    const fetchData = async () => {
+      await fetchPrograms();
+      const courses = await fetchAllCourses();
+      const specializations = await fetchAllSpecializations();
+      setAllCourses(courses);
+      setAllSpecializations(specializations);
+    };
+    
+    fetchData();
+  }, [navigate, currentPage]);
+  
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery]);
+
   const fetchAllCourses = async () => {
     try {
       const response = await fetch(`${BASE_URL}/api/admin/all-courses`, {
@@ -60,109 +272,85 @@ const College = ({ setCollegesListForParent }) => {
       return [];
     }
   };
-  const [allCourses, setAllCourses] = useState([]);
-  const [allSpecializations, setAllSpecializations] = useState([]);
 
-  useEffect(() => {
-    const isAuthenticated = !!localStorage.getItem('adminToken');
-    if (!isAuthenticated) {
-      navigate('/superadmin/login');
-      return;
-    }
-    
-    const fetchData = async () => {
-      await fetchPrograms();
-      const courses = await fetchAllCourses();
-      const specializations = await fetchAllSpecializations();
-      setAllCourses(courses);
-      setAllSpecializations(specializations);
-    };
-    
-    fetchData();
-  }, [navigate]);
-  
-  // Modal states
-  const [showCollegeModal, setShowCollegeModal] = useState(false);
-  const [showProgramModal, setShowProgramModal] = useState(false);
-  const [activeTab, setActiveTab] = useState("colleges");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedUniversity, setSelectedUniversity] = useState(null);
-  const [selectedColgId, setSelectedColgId] = useState(null);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-  
-  const [collegeFormData, setCollegeFormData] = useState({
-    university_name: "",
-    colg_id: "",
-    contact_no: "",
-    whatsapp_no: "",
-    email: "",
-    status: "Active",
-    university_logo: null,
-    university_logo_url: null
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordFormData, setPasswordFormData] = useState({
+    colg_id: '',
+    newPassword: '',
+    confirmPassword: ''
   });
-  
-  const [programFormData, setProgramFormData] = useState({
-    id: null,
-    university_name: "",
-    colg_id: "",
-    contact_no: "",
-    whatsapp_no: "",
-    email: "",
-    course: "",
-    course_name: "",
-    specialization: "",
-    eligibility: "",
-    language: "ENGLISH",
-    customLanguage: "", // For custom language input
-    duration_value: "",
-    duration_unit: "months",
-    schedule_type: "weekdays",
-    mode_of_program: "offline",
-    price_amount: "",
-    price_period: "per_year",
-    currency: "INR",
-    course_image: null,
-    course_image_url: null,
-    university_logo_url: null,
-    deadline: "",
-    description: "",
-    status: "Active",
-    total_seats: "",
-    subjects: ""
-  });
-  
-  // Editing states
-  const [isEditingCollege, setIsEditingCollege] = useState(false);
-  const [isEditingProgram, setIsEditingProgram] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState({});
+  const [submittingPassword, setSubmittingPassword] = useState(false);
 
-  const [collegeErrors, setCollegeErrors] = useState({});
-  const [programErrors, setProgramErrors] = useState({});
+  // Add these functions with the other handlers
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordFormData(prev => ({ ...prev, [name]: value }));
+    if (passwordErrors[name]) setPasswordErrors(prev => ({ ...prev, [name]: '' }));
+  };
 
-  const [submittingCollege, setSubmittingCollege] = useState(false);
-  const [submittingProgram, setSubmittingProgram] = useState(false);
-  
-  // Data state
-  const [programs, setPrograms] = useState([]);
-
-  useEffect(() => {
-    const isAuthenticated = !!localStorage.getItem('adminToken');
-    if (!isAuthenticated) {
-      navigate('/superadmin/login');
-      return;
+  const validatePassword = () => {
+    const errors = {};
+    if (!passwordFormData.newPassword) {
+      errors.newPassword = 'New password is required';
+    } else if (passwordFormData.newPassword.length < 6) {
+      errors.newPassword = 'Password must be at least 6 characters';
     }
-    fetchPrograms();
-  }, [navigate]);
+    if (!passwordFormData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password';
+    } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
+    }
+    setPasswordErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab, searchQuery]);
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!validatePassword()) return;
+
+    setSubmittingPassword(true);
+    try {
+      const response = await fetch(`${BASE_URL}/api/change-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({
+          colg_id: passwordFormData.colg_id,
+          newPassword: passwordFormData.newPassword
+        })
+      });
+
+      if (response.ok) {
+        alert('Password updated successfully!');
+        setShowPasswordModal(false);
+      } else {
+        const err = await response.json().catch(() => ({ msg: 'Failed to update password' }));
+        alert(err.msg || 'Failed to update password');
+      }
+    } catch (error) {
+      console.error('Error updating password:', error);
+      alert('An error occurred while updating password.');
+    } finally {
+      setSubmittingPassword(false);
+    }
+  };
+
+  const handleChangePasswordClick = (colgId) => {
+    setPasswordFormData({
+      colg_id: colgId,
+      newPassword: '',
+      confirmPassword: ''
+    });
+    setPasswordErrors({});
+    setShowPasswordModal(true);
+  };
 
   const fetchPrograms = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/api/admin/programs`, {
+      const response = await fetch(`${BASE_URL}/api/admin/programs?page=${currentPage}&limit=${itemsPerPage}`, {
         headers: {
           "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
         }
@@ -171,9 +359,15 @@ const College = ({ setCollegesListForParent }) => {
         throw new Error('Failed to fetch programs');
       }
       const data = await response.json();
-      setPrograms(data);
+      setPrograms(data.programs || data || []);
+      setPagination(data.pagination || {
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 0,
+        itemsPerPage: 10
+      });
       if (setCollegesListForParent) {
-        setCollegesListForParent(data);
+        setCollegesListForParent(data.programs || data || []);
       }
     } catch (error) {
       console.error("Error fetching programs:", error);
@@ -258,6 +452,14 @@ const College = ({ setCollegesListForParent }) => {
     if (programErrors.colg_id) setProgramErrors((prev) => ({ ...prev, colg_id: '' }));
   };
 
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    if (name === "email" || name === "contact_no" || name === "whatsapp_no") {
+      validateField(name, value, 'program');
+    }
+  };
+
   // Validation functions
   const validateCollege = () => {
     const req = ['university_name', 'colg_id', 'contact_no', 'whatsapp_no', 'email', 'status'];
@@ -328,7 +530,7 @@ const College = ({ setCollegesListForParent }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const validateProgram = () => {
+  const validateProgram = async () => {
     const req = [
       'colg_id', 'course', 'course_name', 'specialization', 'eligibility', 'language',
       'duration_value', 'duration_unit', 'schedule_type', 'mode_of_program',
@@ -365,6 +567,18 @@ const College = ({ setCollegesListForParent }) => {
     if (programFormData.whatsapp_no && !validatePhoneNumber(programFormData.whatsapp_no)) {
       newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
     }
+    
+    // Check for duplicates in the database
+    if (programFormData.email && await checkDuplicateEmail(programFormData.email, programFormData.id)) {
+      newErrors.email = 'Email already exists in another program';
+    }
+    if (programFormData.contact_no && await checkDuplicateContact(programFormData.contact_no, programFormData.id)) {
+      newErrors.contact_no = 'Contact number already exists in another program';
+    }
+    if (programFormData.whatsapp_no && await checkDuplicateWhatsApp(programFormData.whatsapp_no, programFormData.id)) {
+      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
+    }
+    
     setProgramErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -411,7 +625,14 @@ const College = ({ setCollegesListForParent }) => {
 
   const handleProgramSubmit = async (e) => {
     e.preventDefault();
-    if (!validateProgram()) return;
+    
+    const isValid = await validateProgram();
+    if (!isValid) {
+      console.error("Client-side validation failed. Errors:", programErrors);
+      alert("Please fix validation errors in the form.");
+      return;
+    }
+    
     setSubmittingProgram(true);
     try {
       const data = new FormData();
@@ -438,7 +659,6 @@ const College = ({ setCollegesListForParent }) => {
         }
       }
 
-      // Original endpoint URLs (unchanged)
       const url = isEditingProgram ? `${BASE_URL}/api/programs/${programFormData.id}` : `${BASE_URL}/api/programs`;
       const method = isEditingProgram ? "PUT" : "POST";
 
@@ -509,7 +729,7 @@ const College = ({ setCollegesListForParent }) => {
       currency: program.currency,
       course_image: null,
       course_image_url: program.course_image,
-      deadline: program.deadline || "",
+      deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
       description: program.description || "",
       status: program.status || "Active",
       total_seats: program.total_seats || "",
@@ -521,51 +741,14 @@ const College = ({ setCollegesListForParent }) => {
 
   // Reset functions
   const resetCollege = () => {
-    setCollegeFormData({
-      university_name: "",
-      colg_id: "",
-      contact_no: "",
-      whatsapp_no: "",
-      email: "",
-      status: "Active",
-      university_logo: null,
-      university_logo_url: null
-    });
+    setCollegeFormData(emptyCollegeForm);
     setCollegeErrors({});
     setIsEditingCollege(false);
     setShowCollegeModal(false);
   };
 
   const resetProgram = () => {
-    setProgramFormData({
-      id: null,
-      university_name: "",
-      colg_id: "",
-      contact_no: "",
-      whatsapp_no: "",
-      email: "",
-      course: "",
-      course_name: "",
-      specialization: "",
-      eligibility: "",
-      language: "ENGLISH",
-      customLanguage: "",
-      duration_value: "",
-      duration_unit: "months",
-      schedule_type: "weekdays",
-      mode_of_program: "offline",
-      price_amount: "",
-      price_period: "per_year",
-      currency: "INR",
-      course_image: null,
-      course_image_url: null,
-      university_logo_url: null,
-      deadline: "",
-      description: "",
-      status: "Active",
-      total_seats: "",
-      subjects: ""
-    });
+    setProgramFormData(emptyProgramForm);
     setProgramErrors({});
     setIsEditingProgram(false);
     setShowProgramModal(false);
@@ -593,6 +776,23 @@ const College = ({ setCollegesListForParent }) => {
     setSelectedColgId(colgId);
     setSelectedSpecialization(specialization ?? null);
     setActiveTab("programs");
+  };
+  
+  const handleBreadcrumbClick = (level) => {
+    if (level === 'colleges') {
+      setSelectedUniversity(null);
+      setSelectedColgId(null);
+      setSelectedCourse(null);
+      setSelectedSpecialization(null);
+      setActiveTab("colleges");
+    } else if (level === 'courses') {
+      setSelectedCourse(null);
+      setSelectedSpecialization(null);
+      setActiveTab("courses");
+    } else if (level === 'specializations') {
+      setSelectedSpecialization(null);
+      setActiveTab("specializations");
+    }
   };
 
   // Status toggle handlers
@@ -715,63 +915,88 @@ const College = ({ setCollegesListForParent }) => {
     return programFormData.course_image_url || null;
   }, [programFormData.course_image, programFormData.course_image_url]);
 
-  // Data processing
-  const existingCollegeIds = useMemo(() => {
-    const ids = programs.map(p => p.colg_id).filter(Boolean);
-    const unique = Array.from(new Set(ids));
-    if (programFormData.colg_id && !unique.includes(programFormData.colg_id)) unique.push(programFormData.colg_id);
-    return unique.sort();
-  }, [programs, programFormData.colg_id]);
-
-  const filteredPrograms = useMemo(() => {
-    const q = String(searchQuery || '').trim().toLowerCase();
-    return programs.filter(program =>
-      (!selectedUniversity || program.university_name === selectedUniversity) &&
-      (!selectedColgId || String(program.colg_id || '') === String(selectedColgId || '')) &&
-      (!selectedCourse || program.course === selectedCourse) &&
-      (!selectedSpecialization || String(program.specialization || '') === String(selectedSpecialization || '')) &&
-      (
-        String(program.university_name || '').toLowerCase().includes(q) ||
-        String(program.course_name || '').toLowerCase().includes(q) ||
-        String(program.email || '').toLowerCase().includes(q)
-      )
-    );
-  }, [programs, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
- 
-  const uniqueColleges = useMemo(() => {
-    const map = new Map();
-    programs.forEach(p => {
-      const key = `${p.university_name}||${p.colg_id || ''}`;
-      if (!map.has(key)) {
-        map.set(key, { key, university_name: p.university_name, colg_id: p.colg_id || '', program: p });
+  // Separate colleges and programs
+  const colleges = useMemo(() => {
+    // Create a map to store unique colleges
+    const collegeMap = new Map();
+    
+    // First, add all colleges (records without courses)
+    programs.filter(p => !p.course || p.course.trim() === '').forEach(college => {
+      if (!collegeMap.has(college.colg_id)) {
+        collegeMap.set(college.colg_id, {
+          ...college,
+          hasCourses: false,
+          courseCount: 0
+        });
       }
     });
-    return Array.from(map.values());
+    
+    // Then, add colleges from programs (records with courses)
+    programs.filter(p => p.course && p.course.trim() !== '').forEach(program => {
+      if (collegeMap.has(program.colg_id)) {
+        // Update existing college
+        const college = collegeMap.get(program.colg_id);
+        college.hasCourses = true;
+        college.courseCount += 1;
+      } else {
+        // Add new college from program
+        collegeMap.set(program.colg_id, {
+          id: program.id,
+          university_name: program.university_name,
+          colg_id: program.colg_id,
+          contact_no: program.contact_no,
+          whatsapp_no: program.whatsapp_no,
+          email: program.email,
+          status: program.status,
+          university_logo: program.university_logo,
+          hasCourses: true,
+          courseCount: 1
+        });
+      }
+    });
+    
+    return Array.from(collegeMap.values());
   }, [programs]);
- 
-  const uniqueCollegesFiltered = useMemo(() => {
+
+  // Filter colleges based on search query
+  const filteredColleges = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
-    return uniqueColleges.filter(c =>
+    return colleges.filter(c =>
       String(c.university_name || '').toLowerCase().includes(q) ||
       String(c.colg_id || '').toLowerCase().includes(q) ||
-      String(c.program && c.program.email || '').toLowerCase().includes(q)
+      String(c.email || '').toLowerCase().includes(q)
     );
-  }, [uniqueColleges, searchQuery]);
- 
+  }, [colleges, searchQuery]);
+
+  // Get all unique college IDs for dropdown
+  const existingCollegeIds = useMemo(() => {
+    const ids = colleges.map(c => c.colg_id).filter(Boolean);
+    const unique = Array.from(new Set(ids));
+    if (collegeFormData.colg_id && !unique.includes(collegeFormData.colg_id)) unique.push(collegeFormData.colg_id);
+    return unique.sort();
+  }, [colleges, collegeFormData.colg_id]);
+
+  // Create a map of college data for quick lookup
   const collegeMap = useMemo(() => {
     const map = new Map();
-    uniqueColleges.forEach(c => {
-      if (c.colg_id) map.set(c.colg_id, c.program);
+    colleges.forEach(c => {
+      if (c.colg_id) map.set(c.colg_id, c);
     });
     return map;
-  }, [uniqueColleges]);
- 
+  }, [colleges]);
+
+  // Get programs (records with courses)
+  const programRecords = useMemo(() => {
+    return programs.filter(p => p.course && p.course.trim() !== '');
+  }, [programs]);
+
+  // Get unique courses
   const uniqueCourses = useMemo(() => {
-    let list = programs;
+    let list = programRecords;
     
     // Always filter by selectedUniversity and selectedColgId if they are set
     if (selectedUniversity || selectedColgId) {
-      list = programs.filter(p =>
+      list = programRecords.filter(p =>
         (!selectedUniversity || p.university_name === selectedUniversity) &&
         (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || ''))
       );
@@ -800,8 +1025,9 @@ const College = ({ setCollegesListForParent }) => {
     
     return Array.from(map.values())
       .sort((a, b) => a.university_name.localeCompare(b.university_name) || a.course.localeCompare(b.course));
-  }, [programs, selectedUniversity, selectedColgId]);
- 
+  }, [programRecords, selectedUniversity, selectedColgId]);
+
+  // Filter courses based on search query
   const uniqueCoursesFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
     return uniqueCourses.filter(c =>
@@ -811,33 +1037,35 @@ const College = ({ setCollegesListForParent }) => {
       String(c.colg_id || '').toLowerCase().includes(q)
     );
   }, [uniqueCourses, searchQuery]);
- 
+
+  // Get specializations for selected college and course
   const specializationsForSelected = useMemo(() => {
-     const list = programs.filter(p =>
-       (!selectedUniversity || p.university_name === selectedUniversity) &&
-       (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
-       (!selectedCourse || p.course === selectedCourse)
-     );
-     const map = new Map();
-     list.forEach(p => {
-       const name = p.specialization || '';
-       const uni = p.university_name;
-       const colg = p.colg_id || '';
-       const key = `${uni}||${colg}||${name}`;
-       if (!map.has(key)) {
-         map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
-       }
-       map.get(key).count += 1;
-     });
-     return Array.from(map.values()).sort((a, b) => {
-       const u = String(a.university_name).localeCompare(String(b.university_name));
-       if (u !== 0) return u;
-       const c = String(a.colg_id).localeCompare(String(b.colg_id));
-       if (c !== 0) return c;
-       return String(a.name).localeCompare(String(b.name));
-     });
-   }, [programs, selectedUniversity, selectedColgId, selectedCourse]);
- 
+    const list = programRecords.filter(p =>
+      (!selectedUniversity || p.university_name === selectedUniversity) &&
+      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
+      (!selectedCourse || p.course === selectedCourse)
+    );
+    const map = new Map();
+    list.forEach(p => {
+      const name = p.specialization || '';
+      const uni = p.university_name;
+      const colg = p.colg_id || '';
+      const key = `${uni}||${colg}||${name}`;
+      if (!map.has(key)) {
+        map.set(key, { name, university_name: uni, colg_id: colg, count: 0 });
+      }
+      map.get(key).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const u = String(a.university_name).localeCompare(String(b.university_name));
+      if (u !== 0) return u;
+      const c = String(a.colg_id).localeCompare(String(b.colg_id));
+      if (c !== 0) return c;
+      return String(a.name).localeCompare(String(b.name));
+    });
+  }, [programRecords, selectedUniversity, selectedColgId, selectedCourse]);
+
+  // Filter specializations based on search query
   const specializationsFiltered = useMemo(() => {
     const q = String(searchQuery || '').trim().toLowerCase();
     return specializationsForSelected.filter(s =>
@@ -846,6 +1074,24 @@ const College = ({ setCollegesListForParent }) => {
       String(s.colg_id || '').toLowerCase().includes(q)
     );
   }, [specializationsForSelected, searchQuery]);
+
+  // Filter programs based on selected filters and search query
+  const filteredPrograms = useMemo(() => {
+    return programRecords.filter(p => 
+      (!selectedUniversity || p.university_name === selectedUniversity) &&
+      (!selectedColgId || String(p.colg_id || '') === String(selectedColgId || '')) &&
+      (!selectedCourse || p.course === selectedCourse) &&
+      (!selectedSpecialization || (p.specialization || 'General') === selectedSpecialization) &&
+      (!searchQuery || 
+        p.university_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.course.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.specialization || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.course_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.colg_id?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    );
+  }, [programRecords, selectedUniversity, selectedColgId, selectedCourse, selectedSpecialization, searchQuery]);
 
   // Pagination
   const getCurrentPageData = (data) => {
@@ -927,9 +1173,39 @@ const College = ({ setCollegesListForParent }) => {
 
       <Tabs
         activeKey={activeTab}
-        onSelect={(k) => setActiveTab(k)}
+        onSelect={(k) => {
+          setActiveTab(k);
+          // Clear filters when switching tabs directly (not through navigation)
+          if (k === 'courses') {
+            setSelectedUniversity(null);
+            setSelectedColgId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          } else if (k === 'specializations') {
+            setSelectedUniversity(null);
+            setSelectedColgId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          } else if (k === 'programs') {
+            setSelectedUniversity(null);
+            setSelectedColgId(null);
+            setSelectedCourse(null);
+            setSelectedSpecialization(null);
+          }
+        }}
         className="mb-4"
       >
+        {/* --- BREADCRUMBS --- */}
+        {(selectedUniversity || selectedCourse) && (
+          <Breadcrumb className="mb-3">
+            <Breadcrumb.Item onClick={() => handleBreadcrumbClick('colleges')}><FaHome /> Colleges</Breadcrumb.Item>
+            {selectedUniversity && <Breadcrumb.Item onClick={() => handleBreadcrumbClick('courses')}>Courses</Breadcrumb.Item>}
+            {selectedCourse && <Breadcrumb.Item onClick={() => handleBreadcrumbClick('specializations')}>Specializations</Breadcrumb.Item>}
+            {selectedSpecialization && <Breadcrumb.Item active>Programs</Breadcrumb.Item>}
+          </Breadcrumb>
+        )}
+
+        {/* --- COLLEGES TAB --- */}
         <Tab eventKey="colleges" title={<><FaUniversity className="me-2" /> Colleges</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -939,64 +1215,124 @@ const College = ({ setCollegesListForParent }) => {
                   <th>University Name</th>
                   <th>College ID</th>
                   <th>Email</th>
+                  <th>Courses</th>
                   <th>Status</th>
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {getCurrentPageData(uniqueCollegesFiltered).map((group) => (
-                  <tr key={group.key}>
-                    <td>{group.program.id}</td>
-                    <td>{group.university_name}</td>
-                    <td>{group.colg_id}</td>
-                    <td>{group.program.email || '-'}</td>
+                {getCurrentPageData(filteredColleges).map((college) => (
+                  <tr key={college.colg_id}>
+                    <td>{college.id}</td>
+                    <td>{college.university_name}</td>
+                    <td>{college.colg_id}</td>
+                    <td>{college.email || '-'}</td>
                     <td>
-                      <Badge bg={group.program.status === "Active" ? "success" : "warning"}>
-                        {group.program.status}
+                      {college.hasCourses ? (
+                        <Badge bg="info">{college.courseCount} course{college.courseCount !== 1 ? 's' : ''}</Badge>
+                      ) : (
+                        <Badge bg="secondary">No courses</Badge>
+                      )}
+                    </td>
+                    <td>
+                      <Badge bg={college.status === "Active" ? "success" : "warning"}>
+                        {college.status}
                       </Badge>
                     </td>
                     <td className="text-center">
-                      <Button variant="outline-primary" size="sm" onClick={() => handleEditCollege(group.program)} className="me-2">
-                        <FaEdit className="me-1" /> Edit
-                      </Button>
-                      <Button
-                        variant="outline-info"
-                        size="sm"
-                        onClick={() => handleViewCourses(group.university_name, group.colg_id)}
+                      {/* Edit Button */}
+                      <Button 
+                        variant="outline-primary" 
+                        size="sm" 
+                        onClick={() => handleEditCollege(college)} 
                         className="me-2"
+                        title="Edit College"
                       >
-                        <FaBook className="me-1" /> Courses
+                        <FaEdit />
                       </Button>
-                      {group.program.status === "Active" ? (
+
+                      {/* View or Add Course Button (Conditional) */}
+                      {college.hasCourses ? (
                         <Button
-                          variant="outline-warning"
+                          variant="outline-info"
                           size="sm"
-                          onClick={() => handleHoldCollege(group.colg_id, group.university_name)}
+                          onClick={() => handleViewCourses(college.university_name, college.colg_id)}
+                          className="me-2"
+                          title="View Courses"
                         >
-                          <FaBan className="me-1" /> Hold
+                          <FaBook />
                         </Button>
                       ) : (
                         <Button
                           variant="outline-success"
                           size="sm"
-                          onClick={() => handleUnholdCollege(group.colg_id, group.university_name)}
+                          onClick={() => {
+                            // Pre-fill the program form with college details
+                            setProgramFormData({
+                              ...emptyProgramForm,
+                              university_name: college.university_name,
+                              colg_id: college.colg_id,
+                              contact_no: college.contact_no,
+                              whatsapp_no: college.whatsapp_no,
+                              email: college.email
+                            });
+                            setShowProgramModal(true);
+                          }}
+                          className="me-2"
+                          title="Add Course"
                         >
-                          <FaPlayCircle className="me-1" /> Activate
+                          <FaPlus />
                         </Button>
                       )}
+
+                      {/* Hold or Activate Button (Conditional) */}
+                      {college.status === "Active" ? (
+                        <Button
+                          variant="outline-warning"
+                          size="sm"
+                          className="me-2"
+                          onClick={() => handleHoldCollege(college.colg_id, college.university_name)}
+                          title="Hold College"
+                        >
+                          <FaPauseCircle />
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline-success"
+                          size="sm"
+                          className="me-2"
+                          onClick={() => handleUnholdCollege(college.colg_id, college.university_name)}
+                          title="Activate College"
+                        >
+                          <FaPlayCircle />
+                        </Button>
+                      )}
+
+                      {/* Change Password Button */}
+                      <Button 
+                        variant="outline-secondary" 
+                        size="sm" 
+                        onClick={() => handleChangePasswordClick(college.colg_id)} 
+                        className="me-2"
+                        title="Change Password"
+                      >
+                        <FaKey />
+                      </Button>
                     </td>
                   </tr>
                 ))}
-                {!uniqueCollegesFiltered.length && (
+                {!filteredColleges.length && (
                   <tr>
-                    <td colSpan={6} className="text-center text-muted">No colleges found.</td>
+                    <td colSpan={7} className="text-center text-muted">No colleges found.</td>
                   </tr>
                 )}
               </tbody>
             </Table>
-            {renderPagination(uniqueCollegesFiltered.length)}
+            {renderPagination(filteredColleges.length)}
           </Card>
         </Tab>
+
+        {/* --- COURSES TAB --- */}
         <Tab eventKey="courses" title={<><FaBook className="me-2" /> Courses</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -1039,6 +1375,8 @@ const College = ({ setCollegesListForParent }) => {
             {renderPagination(uniqueCoursesFiltered.length)}
           </Card>
         </Tab>
+
+        {/* --- SPECIALIZATIONS TAB --- */}
         <Tab eventKey="specializations" title={<><FaGraduationCap className="me-2" /> Specializations</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -1079,6 +1417,8 @@ const College = ({ setCollegesListForParent }) => {
             {renderPagination(specializationsFiltered.length)}
           </Card>
         </Tab>
+
+        {/* --- PROGRAMS TAB --- */}
         <Tab eventKey="programs" title={<><FaEdit className="me-2" /> Programs</>}>
           <Card className="shadow-sm border-0">
             <Table striped hover responsive className="mb-0">
@@ -1323,7 +1663,6 @@ const College = ({ setCollegesListForParent }) => {
                     isInvalid={!!programErrors.course_name}
                   />
                   <Form.Control.Feedback type="invalid">{programErrors.course_name}</Form.Control.Feedback>
-                  {/* <Form.Text className="text-muted">Course name is automatically populated based on course selection</Form.Text> */}
                 </Form.Group>
               </Col>
             </Row>
@@ -1558,21 +1897,45 @@ const College = ({ setCollegesListForParent }) => {
               <Form.Control.Feedback type="invalid">{programErrors.deadline}</Form.Control.Feedback>
             </Form.Group>
             <h4 className="section-title">Images</h4>
-            <Form.Group controlId="course_image" className="mb-4">
-              <Form.Label>Course Image</Form.Label>
-              <Form.Control
-                type="file"
-                name="course_image"
-                onChange={handleProgramChange}
-                accept="image/*"
-              />
-              {programCourseImgPreview && <img src={programCourseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-            </Form.Group>
+            <Row className="mb-4">
+              <Col md={6}>
+                <Form.Group controlId="course_image">
+                  <Form.Label>
+                    Course Image 
+                    {isEditingProgram && !programFormData.course_image_url && !programFormData.course_image ? <span className="text-danger">*</span> : ''}
+                  </Form.Label>
+                  <Form.Control
+                    type="file"
+                    name="course_image"
+                    onChange={handleProgramChange}
+                    accept="image/*"
+                    required={isEditingProgram ? (!programFormData.course_image_url && !programFormData.course_image) : false}
+                  />
+                  {programCourseImgPreview && <img src={programCourseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group controlId="university_logo">
+                  <Form.Label>
+                    University Logo 
+                    {isEditingProgram && !programFormData.university_logo_url && !programFormData.university_logo ? <span className="text-danger">*</span> : ''}
+                  </Form.Label>
+                  <Form.Control
+                    type="file"
+                    name="university_logo"
+                    onChange={handleProgramChange}
+                    accept="image/*"
+                    required={isEditingProgram ? (!programFormData.university_logo_url && !programFormData.university_logo) : false}
+                  />
+                  {programFormData.university_logo_url && <img src={programFormData.university_logo_url} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                </Form.Group>
+              </Col>
+            </Row>
             <h4 className="section-title">Description & Subjects</h4>
             <Row className="mb-4">
               <Col md={6}>
                 <Form.Group controlId="description">
-                  <Form.Label>Description <span className="text-danger">*</span></Form.Label>
+                  <Form.Label>Program Description <span className="text-danger">*</span></Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={5}
@@ -1580,10 +1943,11 @@ const College = ({ setCollegesListForParent }) => {
                     value={programFormData.description}
                     onChange={handleProgramChange}
                     maxLength={2000}
+                    placeholder="Highlights, curriculum overview, outcomes, etc."
                     isInvalid={!!programErrors.description}
                   />
                   <Form.Control.Feedback type="invalid">{programErrors.description}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">{(programFormData.description || '').length}/2000 characters</Form.Text>
+                  <Form.Text className="text-muted">{String(programFormData.description || '').length}/2000 characters</Form.Text>
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -1611,6 +1975,49 @@ const College = ({ setCollegesListForParent }) => {
           </Button>
           <Button variant="primary" onClick={handleProgramSubmit} disabled={submittingProgram}>
             {submittingProgram ? 'Submitting...' : (isEditingProgram ? 'Update Program' : 'Add Program')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+            {/* Password Change Modal */}
+      <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Change Admin Password</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handlePasswordSubmit}>
+            <Form.Group controlId="newPassword" className="mb-3">
+              <Form.Label>New Password <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="password"
+                name="newPassword"
+                value={passwordFormData.newPassword}
+                onChange={handlePasswordChange}
+                isInvalid={!!passwordErrors.newPassword}
+              />
+              <Form.Control.Feedback type="invalid">{passwordErrors.newPassword}</Form.Control.Feedback>
+              <Form.Text className="text-muted">Password must be at least 6 characters</Form.Text>
+            </Form.Group>
+            
+            <Form.Group controlId="confirmPassword" className="mb-3">
+              <Form.Label>Confirm New Password <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="password"
+                name="confirmPassword"
+                value={passwordFormData.confirmPassword}
+                onChange={handlePasswordChange}
+                isInvalid={!!passwordErrors.confirmPassword}
+              />
+              <Form.Control.Feedback type="invalid">{passwordErrors.confirmPassword}</Form.Control.Feedback>
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowPasswordModal(false)} disabled={submittingPassword}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handlePasswordSubmit} disabled={submittingPassword}>
+            {submittingPassword ? 'Updating...' : 'Update Password'}
           </Button>
         </Modal.Footer>
       </Modal>

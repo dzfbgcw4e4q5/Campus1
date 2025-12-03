@@ -1,21 +1,177 @@
 // Amity_Info.jsx - ULTRA PREMIUM 2025 REDESIGN (Header & Footer 100% Original)
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaAward, FaUsers, FaGraduationCap,
   FaCheckCircle, FaLaptopCode, FaRocket, FaGlobe, FaUserGraduate, FaTrophy, FaBuilding
 } from 'react-icons/fa';
 import Footer from '../components/Footer';
-import './Amity_Info.css';  // This now matches the CSS filename
+import { BASE_URL } from '../config'; // Import BASE_URL from config
+import './Amity_Info.css';
 
 export default function Amity_Info() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [programs, setPrograms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Use the same API base as in your Programs.js
+  const API_BASE = `${BASE_URL}/api`;
 
   useEffect(() => {
     const tab = new URLSearchParams(location.search).get('tab') || 'overview';
     setActiveTab(tab);
   }, [location.search]);
+
+  useEffect(() => {
+    if (activeTab === 'programs') {
+      fetchAmityPrograms();
+    }
+  }, [activeTab]);
+
+  const fetchAmityPrograms = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      // Fetch programs for Amity University - using the same pattern as Programs.js
+      const queryParams = new URLSearchParams();
+      queryParams.append('university_name', 'Amity University');
+      
+      console.log('Fetching Amity programs from:', `${API_BASE}/programs?${queryParams}`);
+      
+      const response = await fetch(`${API_BASE}/programs?${queryParams}`);
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('Amity programs received:', data.length);
+      
+      // Filter out "On Hold" programs and ensure we have active programs
+      const activePrograms = data.filter(program => program.status === "Active");
+      console.log('Active Amity programs:', activePrograms.length);
+      
+      setPrograms(activePrograms);
+      
+    } catch (err) {
+      console.error('Error fetching Amity programs:', err);
+      setError(err.message || 'Failed to load programs. Please try again.');
+      
+      // Fallback to dummy data if API fails (for testing)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using fallback dummy data for Amity programs');
+        setPrograms(getDummyAmityPrograms());
+        setError('');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fallback dummy data for Amity University
+  const getDummyAmityPrograms = () => {
+    return [
+      {
+        id: 1,
+        course_name: "Master of Business Administration",
+        course: "MBA",
+        duration_value: "2",
+        duration_unit: "years",
+        schedule_type: "Weekdays",
+        mode_of_program: "Hybrid",
+        price_amount: "420000",
+        currency: "INR",
+        price_period: "per_year",
+        specialization: "Marketing",
+        language: "English"
+      },
+      {
+        id: 2,
+        course_name: "Bachelor of Computer Applications",
+        course: "BCA",
+        duration_value: "3",
+        duration_unit: "years",
+        schedule_type: "Weekdays",
+        mode_of_program: "Offline",
+        price_amount: "170000",
+        currency: "INR",
+        price_period: "per_year",
+        specialization: "Software Development",
+        language: "English"
+      },
+      {
+        id: 3,
+        course_name: "Bachelor of Business Administration",
+        course: "BBA",
+        duration_value: "3",
+        duration_unit: "years",
+        schedule_type: "Weekdays",
+        mode_of_program: "Offline",
+        price_amount: "190000",
+        currency: "INR",
+        price_period: "per_year",
+        specialization: "Finance",
+        language: "English"
+      },
+      {
+        id: 4,
+        course_name: "Master of Computer Applications",
+        course: "MCA",
+        duration_value: "2",
+        duration_unit: "years",
+        schedule_type: "Both",
+        mode_of_program: "Hybrid",
+        price_amount: "360000",
+        currency: "INR",
+        price_period: "per_year",
+        specialization: "Data Science",
+        language: "English"
+      },
+      {
+        id: 5,
+        course_name: "Bachelor of Commerce",
+        course: "B.Com",
+        duration_value: "3",
+        duration_unit: "years",
+        schedule_type: "Weekdays",
+        mode_of_program: "Offline",
+        price_amount: "150000",
+        currency: "INR",
+        price_period: "per_year",
+        specialization: "Accounting",
+        language: "English"
+      }
+    ];
+  };
+
+  const formatPrice = (amount, currency, period) => {
+  if (!amount) return 'Price on request';
+  const formatted = Number(amount).toLocaleString();
+  const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+  const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
+  return `${currencySymbol} ${formatted}${periodText}`;
+};
+
+
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation(); // Prevent card click
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
+  const handleDetails = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: FaBuilding },
@@ -99,46 +255,389 @@ export default function Amity_Info() {
           </section>
         )}
 
-        {activeTab === 'programs' && (
-          <section className="section-glass">
-            <h2>Programs</h2>
-            <div className="programs-detailed-grid">
-              {[
-                { name: "Bachelor of Business Administration", duration: "3 years", schedule: "weekdays", mode: "offline", price: "₹ 190000.00/per_year" },
-                { name: "Bachelor of Computer Applications", duration: "3 years", schedule: "weekdays", mode: "offline", price: "₹ 170000.00/per_year" },
-                { name: "Bachelor of Commerce", duration: "3 years", schedule: "weekdays", mode: "offline", price: "₹ 150000.00/per_year" },
-                { name: "Bachelor of Arts", duration: "3 years", schedule: "weekdays", mode: "offline", price: "₹ 130000.00/per_year" },
-                { name: "Bachelor of Science", duration: "3 years", schedule: "weekdays", mode: "offline", price: "₹ 160000.00/per_year" },
-                { name: "Master of Business Administration", duration: "2 years", schedule: "both", mode: "hybrid", price: "₹ 420000.00/per_year" },
-                { name: "Master of Computer Applications", duration: "2 years", schedule: "both", mode: "hybrid", price: "₹ 360000.00/per_year" },
-                { name: "Master of Commerce", duration: "2 years", schedule: "both", mode: "hybrid", price: "₹ 300000.00/per_year" },
-                { name: "Master of Arts", duration: "2 years", schedule: "both", mode: "hybrid", price: "₹ 240000.00/per_year" },
-                { name: "Master of Science", duration: "2 years", schedule: "both", mode: "hybrid", price: "₹ 340000.00/per_year" }
-              ].map((program, index) => (
-                <div key={index} className="program-detailed-card">
-                  <div className="program-name">{program.name}</div>
-                  <div className="program-details">
-                    <div className="detail-item">
-                      <span className="detail-icon">📄</span>
-                      <span>{program.duration}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-icon">👤</span>
-                      <span>{program.schedule}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-icon">💻</span>
-                      <span>{program.mode}</span>
-                    </div>
-                    <div className="detail-item price">
-                      <span>{program.price}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+       {activeTab === 'programs' && (
+  <section className="section-glass">
+    <h2>Programs</h2>
+    
+    {loading ? (
+      <div style={{ textAlign: 'center', padding: '40px', color: 'white' }}>
+        <div style={{ 
+          display: 'inline-block',
+          width: '50px',
+          height: '50px',
+          border: '3px solid rgba(255,255,255,0.3)',
+          borderTop: '3px solid #fcd34d',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite',
+          marginBottom: '20px'
+        }}></div>
+        <p>Loading Amity University programs...</p>
+      </div>
+    ) : error ? (
+      <div style={{ textAlign: 'center', padding: '40px', color: '#ff6b6b' }}>
+        <p>{error}</p>
+        <button 
+          onClick={fetchAmityPrograms}
+          style={{
+            marginTop: '20px',
+            padding: '10px 20px',
+            background: '#c41e3a',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    ) : programs.length === 0 ? (
+      <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(255,255,255,0.7)' }}>
+        <p>No programs currently available for Amity University.</p>
+        <button 
+          onClick={() => navigate('/programs')}
+          style={{
+            marginTop: '20px',
+            padding: '10px 20px',
+            background: '#c41e3a',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          Browse All Programs
+        </button>
+      </div>
+    ) : (
+      <>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+          gap: '18px 12px',
+          maxWidth: '1200px',
+          margin: '0 auto',
+          justifyContent: 'start',
+          alignItems: 'stretch',
+          padding: '20px'
+        }}>{programs.map((program, index) => (
+  <div 
+    key={program.id || index} 
+    style={{
+      background: '#fff',
+      borderRadius: '12px',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+      display: 'flex',
+      flexDirection: 'column',
+      padding: '15px',
+      textAlign: 'center',
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+      width: '100%', // Full width of grid cell
+      maxWidth: '320px', // Increased width
+      margin: '0 auto',
+      height: 'auto', // Let content determine height
+      minHeight: '450px', // Reduced from 520px
+      maxHeight: '480px', // Set maximum height
+      cursor: 'pointer',
+      overflow: 'hidden' // Prevent content overflow
+    }}
+    onClick={() => handleProgramClick(program)}
+    onMouseEnter={(e) => {
+      e.currentTarget.style.transform = 'translateY(-8px)';
+      e.currentTarget.style.boxShadow = '0 12px 30px rgba(0,0,0,0.14)';
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.transform = 'translateY(0)';
+      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+    }}
+  >
+    {/* Course Image Section - Reduced height */}
+    <div style={{
+      position: 'relative',
+      borderRadius: '8px',
+      overflow: 'visible',
+      height: '140px', // Reduced from 160px
+      backgroundColor: '#f9f9f9',
+      marginBottom: '50px' // Reduced from 60px
+    }}>
+      {program.course_image ? (
+        <img
+          src={program.course_image}
+          alt={program.course_name}
+          style={{ 
+            width: '100%', 
+            height: '100%', 
+            objectFit: 'contain', 
+            borderRadius: '8px' 
+          }}
+        />
+      ) : (
+        <div style={{ 
+          width: '100%', 
+          height: '100%', 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center',
+          backgroundColor: '#f9f9f9',
+          borderRadius: '8px'
+        }}>
+          <span style={{ color: '#999', fontSize: '14px' }}>No Image Available</span>
+        </div>
+      )}
+      
+      {/* Logo Container - Adjusted position */}
+      <div style={{
+        position: 'absolute',
+        top: '100%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: '80px', // Slightly larger
+        height: '80px',
+        borderRadius: '50%',
+        background: '#fff',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 2,
+        border: '3px solid #f0f0f0',
+      }}>
+        <img
+          src="https://upload.wikimedia.org/wikipedia/en/f/ff/Amity_University_logo.png"
+          alt="Amity University Logo"
+          style={{
+            width: '72px',
+            height: '72px',
+            borderRadius: '50%',
+            objectFit: 'contain',
+          }}
+        />
+      </div>
+    </div>
+    
+    {/* University Name - Reduced height */}
+    <div style={{
+      height: '40px', // Reduced from 44px
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: '0', // Removed top margin since logo is now centered
+      marginBottom: '8px',
+      padding: '0 4px'
+    }}>
+      <div style={{
+        textAlign: 'center',
+        fontWeight: 'bold',
+        letterSpacing: '0.5px',
+        fontSize: '14px',
+        textTransform: 'uppercase',
+        color: '#0074d9',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        margin: 0,
+        lineHeight: '1.2',
+        width: '100%'
+      }}>
+        Amity University
+      </div>
+    </div>
+    
+    {/* Course Title - Reduced height */}
+    <div style={{
+      height: '50px', // Reduced from 60px
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: '6px', // Reduced
+      padding: '0 4px'
+    }}>
+      <h4 style={{
+        color: '#002147',
+        fontSize: '16px', // Slightly smaller
+        fontWeight: 600,
+        lineHeight: '1.3',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        margin: 0,
+      }}>
+        {program.course_name || program.course}
+      </h4>
+    </div>
+    
+    {/* Degree/Program - Reduced height */}
+    <div style={{
+      height: '22px', // Reduced from 24px
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: '8px',
+    }}>
+      <p style={{
+        fontSize: '13px', // Slightly smaller
+        color: '#444',
+        fontWeight: 500,
+        margin: 0,
+      }}>
+        {program.course || program.degree}
+      </p>
+    </div>
+    
+    {/* Course Meta Info - More compact */}
+    <div style={{
+      flex: 1,
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      minHeight: '140px', // Ensure minimum height
+    }}>
+      <div style={{
+        fontSize: '12px', // Smaller font
+        color: '#555',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(2, 1fr)',
+        gap: '8px',
+        justifyContent: 'center',
+        marginBottom: '12px',
+        lineHeight: '1.4',
+        padding: '0 4px'
+      }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          📄 {program.duration_value} {program.duration_unit}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          👤 {program.schedule_type || 'N/A'}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          💻 {program.mode_of_program || 'N/A'}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          ₹ {formatPrice(program.price_amount, program.currency, program.price_period)}
+        </span>
+        {program.specialization && (
+          <span style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '4px',
+            gridColumn: 'span 2', // Make specialization span full width
+            justifyContent: 'center',
+            marginTop: '4px'
+          }}>
+            🎯 {program.specialization}
+          </span>
         )}
+      </div>
+    </div>
+    
+    {/* Action Buttons - Adjusted padding */}
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      gap: '10px', // Slightly smaller gap
+      marginTop: 'auto',
+      paddingTop: '10px',
+      borderTop: '1px solid #f0f0f0'
+    }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+        <button 
+          onClick={(e) => handleApplyClick(program, e)}
+          style={{
+            background: '#000',
+            color: 'white',
+            padding: '10px 14px', // Reduced padding
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '13px', // Smaller font
+            fontWeight: '600',
+            cursor: 'pointer',
+            transition: 'background 0.3s ease',
+            flex: 1,
+            minHeight: '40px', // Reduced height
+            width: '100%'
+          }}
+          onMouseEnter={(e) => e.target.style.background = '#333'}
+          onMouseLeave={(e) => e.target.style.background = '#000'}
+        >
+          Apply
+        </button>
+      </div>
+      
+      <div style={{ width: '10px' }} /> {/* Reduced gap */}
+      
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+        <button 
+          onClick={() => handleDetails(program)}
+          style={{
+            background: '#20ad96',
+            color: 'white',
+            padding: '10px 14px', // Reduced padding
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '13px', // Smaller font
+            fontWeight: '600',
+            cursor: 'pointer',
+            transition: 'background 0.3s ease',
+            flex: 1,
+            minHeight: '40px', // Reduced height
+            width: '100%'
+          }}
+          onMouseEnter={(e) => e.target.style.background = '#1c8c7a'}
+          onMouseLeave={(e) => e.target.style.background = '#20ad96'}
+        >
+          Details
+        </button>
+      </div>
+    </div>
+  </div>
+))}
+        </div>
+        
+        {/* View All Programs Button */}
+        <div style={{ textAlign: 'center', marginTop: '40px' }}>
+          <button 
+            onClick={() => navigate('/programs?university_name=Amity University')}
+            style={{
+              background: 'linear-gradient(135deg, #c41e3a, #fcd34d)',
+              color: 'white',
+              border: 'none',
+              padding: '16px 40px',
+              borderRadius: '50px',
+              fontSize: '1.1rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.3s',
+              boxShadow: '0 8px 25px rgba(196, 30, 58, 0.4)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'translateY(-5px)';
+              e.target.style.boxShadow = '0 12px 35px rgba(196, 30, 58, 0.6)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = '0 8px 25px rgba(196, 30, 58, 0.4)';
+            }}
+          >
+            View All Amity University Programs
+          </button>
+        </div>
+      </>
+    )}
+    
+    {/* Add CSS for spinner animation */}
+    <style>{`
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    `}</style>
+  </section>
+)}
+
 
         {activeTab === 'online-mba' && (
           <section className="section-dark">

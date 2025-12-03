@@ -203,82 +203,211 @@
   margin-bottom: 20px;
 }
 
-/* Programs Section - Circular Cards */
+/* ===== PROGRAMS SECTION STYLING ===== */
 .programs-section {
   margin-top: 60px;
 }
 
 .programs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 30px;
-  margin-top: 40px;
+  width:100%;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  max-width: 1500px;
+  margin: 0 auto;
+  justify-content: start;
+  align-items: stretch;
+  padding: 0 20px;
 }
 
-.program-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 50%;
-  width: 280px;
-  height: 280px;
+.program-card-item {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   display: flex;
   flex-direction: column;
+  padding: 16px;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid #e8e8e8;
+  height: 100%;
+  width:100%;
+  min-height: 560px;
+}
+
+.program-card-item:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.14);
+}
+
+.program-course-image {
+  position: relative;
+  border-radius: 8px;
+  overflow: visible;
+  margin-bottom: 60px;
+  height: 180px;
+  background-color: #f9f9f9;
+}
+
+.program-course-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.program-logo-container {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 2;
+  border: 3px solid #f0f0f0;
+}
+
+.program-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #c41e3a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+/* .program-university-name-container {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+} */
+
+.program-university-name {
   text-align: center;
-  padding: 30px;
-  border: 3px solid rgba(14, 165, 233, 0.3);
-  transition: all 0.4s ease;
-  box-shadow: 0 10px 30px rgba(14, 165, 233, 0.2);
-  position: relative;
-  overflow: hidden;
-}
-
-.program-card::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: conic-gradient(from 0deg, transparent, rgba(14, 165, 233, 0.1), transparent);
-  animation: rotate 8s linear infinite;
-  z-index: -1;
-}
-
-@keyframes rotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.program-card:hover {
-  transform: translateY(-15px) scale(1.05);
-  box-shadow: 0 25px 50px rgba(14, 165, 233, 0.4);
-  border-color: #0EA5E9;
-}
-
-.program-icon {
-  font-size: 3rem;
-  margin-bottom: 15px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
-  position: relative;
-  z-index: 1;
-}
-
-.program-card h3 {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #1E3A8A;
-  margin-bottom: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.program-card p {
+  font-weight: bold;
+  letter-spacing: 0.5px;
   font-size: 14px;
-  color: #64748B;
-  line-height: 1.5;
-  position: relative;
-  z-index: 1;
+  text-transform: uppercase;
+  color: #0074d9;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  line-height: 1.2;
+  width: 100%;
+}
+
+.program-course-title-container {
+  height: 50px;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.program-card-item h4 {
+  color: #002147;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.program-degree-container {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.program-degree {
+  font-size: 14px;
+  color: #444;
+  font-weight: 500;
+  margin: 0;
+}
+
+.program-course-meta-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.program-course-meta {
+  font-size: 13px;
+  color: #555;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 16px;
+  line-height: 1.4;
+}
+
+.program-card-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.program-apply-btn {
+  background: #000;
+  color: white;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  flex: 1;
+  min-height: 44px;
+}
+
+.program-apply-btn:hover {
+  background: #333;
+}
+
+.program-details-btn {
+  background: #20ad96;
+  color: white;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  flex: 1;
+  min-height: 44px;
+}
+
+.program-details-btn:hover {
+  background: #1c8c7a;
 }
 
 /* Achievements Timeline - Unique Flowing Design */
@@ -829,7 +958,7 @@
   }
 
   .program-card {
-    width: 100%;
+    width: 1200px;
     height: auto;
     border-radius: 20px;
     padding: 25px;

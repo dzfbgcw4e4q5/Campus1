@@ -11,7 +11,7 @@ import {
   faExclamationTriangle,
   faArrowLeft 
 } from '@fortawesome/free-solid-svg-icons';
-import { faGoogle, faFacebookF } from '@fortawesome/free-brands-svg-icons';
+import { faGoogle } from '@fortawesome/free-brands-svg-icons';
 import axios from 'axios';
 import './Student_Login.css';
 import { BASE_URL } from "../config";
@@ -704,10 +704,6 @@ const StudentLogin = () => {
                 <button className="social-button btn-google">
                   <FontAwesomeIcon icon={faGoogle} />
                   Continue with Google
-                </button>
-                <button className="social-button btn-facebook">
-                  <FontAwesomeIcon icon={faFacebookF} />
-                  Continue with Facebook
                 </button>
               </div>
               <div className="auth-footer">

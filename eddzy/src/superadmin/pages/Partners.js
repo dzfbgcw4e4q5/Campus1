@@ -51,6 +51,7 @@ const Partners = () => {
   // Add state for referral ID validation
   const [referralIdValidating, setReferralIdValidating] = useState(false);
   const [referralIdError, setReferralIdError] = useState('');
+  const [transactionIdError, setTransactionIdError] = useState('');
 
   // Payment form state
   const [paymentForm, setPaymentForm] = useState({
@@ -449,6 +450,13 @@ const Partners = () => {
     return months.indexOf(monthName) + 1;
   };
 
+  const checkTransactionIdDuplicate = (transactionId, excludeId = null) => {
+  if (!transactionId) return false;
+  return payments.some(payment => 
+    payment.transaction_id === transactionId && payment.id !== excludeId
+  );
+};
+
   const copyToClipboard = () => {
     navigator.clipboard.writeText(referralLink);
     setCopied(true);
@@ -713,6 +721,9 @@ const handleInputChange = (e) => {
       ...paymentForm,
       [name]: value
     });
+    if (name === 'transactionId') {
+      setTransactionIdError('');
+    }
   };
 
   const resetPaymentForm = () => {
@@ -734,6 +745,7 @@ const handleInputChange = (e) => {
     setPaidAmount('');
     setBalanceAmount(0);
     setPaymentPartnerStudents([]);
+    setTransactionIdError('');
   };
 
   const handleAddPayment = () => {
@@ -821,6 +833,7 @@ const handleInputChange = (e) => {
     
     setIsEditingPayment(true);
     setShowPaymentModal(true);
+    setTransactionIdError('');
   };
 
   const handleDeletePayment = async (paymentId) => {
@@ -951,6 +964,13 @@ const handleInputChange = (e) => {
 
   const savePayment = async (e) => {
     e.preventDefault();
+
+      if (checkTransactionIdDuplicate(paymentForm.transactionId, isEditingPayment ? editingPayment.id : null)) {
+        setTransactionIdError('Transaction ID already exists');
+        return;
+      } else {
+        setTransactionIdError('');
+      }
     setPaymentLoading(true);
 
     try {
@@ -2110,7 +2130,7 @@ const handleInputChange = (e) => {
           <Button variant="secondary" onClick={() => setShowEditModal(false)}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={editLoading}>
+          <Button variant="primary" onClick={updatePartner} disabled={editLoading}>
             {editLoading ? (
               <>
                 <Spinner as="span" animation="border" size="sm" className="me-2" />
@@ -2219,7 +2239,11 @@ const handleInputChange = (e) => {
                     value={paymentForm.transactionId}
                     onChange={handlePaymentInputChange}
                     required
+                    isInvalid={!!transactionIdError}  // Add this line
                   />
+                  <Form.Control.Feedback type="invalid">
+                    {transactionIdError}
+                  </Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group className="mb-3">
                   <Form.Label>Account Name</Form.Label>
@@ -2351,7 +2375,7 @@ const handleInputChange = (e) => {
           <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={paymentLoading}>
+          <Button variant="primary" onClick={savePayment} disabled={paymentLoading}>
             {paymentLoading ? (
               <>
                 <Spinner as="span" animation="border" size="sm" className="me-2" />

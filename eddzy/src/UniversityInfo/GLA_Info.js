@@ -1,13 +1,22 @@
-// src/UniversityInfo/GLA_Info.js
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaGraduationCap } from "react-icons/fa";
 import Footer from "../components/Footer";
 import "./GLA_Info.css";
+import { BASE_URL } from '../config';
+
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
+const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 export default function GLA_Info() {
   const navigate = useNavigate();
   const statsRef = useRef(null);
+  
+  // API states
+  const [programs, setPrograms] = useState([]);
+  const [programsLoading, setProgramsLoading] = useState(true);
+  const [programsError, setProgramsError] = useState("");
 
   // Animated Counter Effect
   useEffect(() => {
@@ -45,7 +54,74 @@ export default function GLA_Info() {
     return () => observer.disconnect();
   }, []);
 
+  // Fetch GLA programs
+  useEffect(() => {
+    const fetchGLAPrograms = async () => {
+      setProgramsLoading(true);
+      setProgramsError("");
+      try {
+        const universityName = 'GLA University';
+        console.log('Fetching GLA programs from:', `${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+        
+        const response = await fetch(`${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+        
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('GLA programs received:', data.length);
+        
+        // Filter out "On Hold" programs and ensure we have active programs
+        const activePrograms = data.filter(program => program.status === "Active");
+        console.log('Active GLA programs:', activePrograms.length);
+        
+        setPrograms(activePrograms);
+        
+      } catch (err) {
+        console.error('Error fetching GLA programs:', err);
+        setProgramsError(err.message || 'Failed to load programs. Please try again.');
+        
+        // Fallback to dummy data if API fails (for testing)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Using fallback dummy data for GLA programs');
+          // setPrograms(getDummyGLAPrograms());
+          setProgramsError('');
+        }
+      } finally {
+        setProgramsLoading(false);
+      }
+    };
+    
+    fetchGLAPrograms();
+  }, []);
 
+
+
+  // Format price for display
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+    const periodText = period ? `/${period}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  // Handle program click
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  // Handle apply click
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation();
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
 
   const handleExplorePrograms = () => {
     navigate('/programs?university_name=GLA University');
@@ -111,28 +187,119 @@ export default function GLA_Info() {
           Explore diverse, industry-ready academic programs that empower your future.
         </p>
 
-        <div className="gla-programs-grid">
-          {[
-            ["Bachelor of Business Administration", "3 years", "weekdays", "offline", "₹ 150000.00/per_year"],
-            ["Bachelor of Computer Applications", "3 years", "weekdays", "offline", "₹ 130000.00/per_year"],
-            ["Bachelor of Commerce", "3 years", "weekdays", "offline", "₹ 110000.00/per_year"],
-            ["Bachelor of Arts", "3 years", "weekdays", "offline", "₹ 90000.00/per_year"],
-            ["Bachelor of Science", "3 years", "weekdays", "offline", "₹ 100000.00/per_year"],
-            ["Master of Business Administration", "2 years", "both", "hybrid", "₹ 340000.00/per_year"],
-            ["Master of Computer Applications", "2 years", "both", "hybrid", "₹ 280000.00/per_year"],
-            ["Master of Commerce", "2 years", "both", "hybrid", "₹ 240000.00/per_year"],
-            ["Master of Arts", "2 years", "both", "hybrid", "₹ 180000.00/per_year"],
-            ["Master of Science", "2 years", "both", "hybrid", "₹ 260000.00/per_year"],
-          ].map(([program, duration, mode, type, fee], i) => (
-            <div className="gla-card" key={i}>
-              <h4>{program}</h4>
-              <p>📄 {duration}</p>
-              <p>👤 {mode}</p>
-              <p>💻 {type}</p>
-              <p>{fee}</p>
-            </div>
-          ))}
-        </div>
+        {programsLoading ? (
+          <div style={{ textAlign: 'center', padding: '40px' }}>
+            <div style={{ 
+              display: 'inline-block',
+              width: '50px',
+              height: '50px',
+              border: '3px solid rgba(0,0,0,0.1)',
+              borderTop: '3px solid #c41e3a',
+              borderRadius: '50%',
+              animation: 'spin 1s linear infinite',
+              marginBottom: '20px'
+            }}></div>
+            <p>Loading GLA University programs...</p>
+          </div>
+        ) : programsError ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#ff6b6b' }}>
+            <p>{programsError}</p>
+            <button 
+              onClick={() => window.location.reload()}
+              style={{
+                marginTop: '20px',
+                padding: '10px 20px',
+                background: '#c41e3a',
+                color: 'white',
+                border: 'none',
+                borderRadius: '5px',
+                cursor: 'pointer'
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        ) : programs.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(0,0,0,0.5)' }}>
+            <p>No programs currently available for GLA University.</p>
+            <button 
+              onClick={() => navigate('/programs')}
+              style={{
+                marginTop: '20px',
+                padding: '10px 20px',
+                background: '#c41e3a',
+                color: 'white',
+                border: 'none',
+                borderRadius: '5px',
+                cursor: 'pointer'
+              }}
+            >
+              Browse All Programs
+            </button>
+          </div>
+        ) : (
+          <div className="gla-programs-grid">
+            {programs.map((program, i) => (
+              <div className="gla-card" key={i}>
+                <div className="gla-program-image">
+                  <img
+                    src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=400&q=60"
+                    alt={program.course_name}
+                  />
+                  <div className="gla-logo-container">
+                    <div className="gla-logo">GLA</div>
+                  </div>
+                </div>
+{/*                 
+                <div className="gla-university-name-container">
+                  <div className="gla-university-name">GLA UNIVERSITY</div>
+                </div> */}
+                
+                <div className="gla-course-title-container">
+                  <h4>{program.course_name || program.course}</h4>
+                </div>
+                
+                <div className="gla-degree-container">
+                  <p className="gla-degree">{program.course}</p>
+                </div>
+                
+                <div className="gla-course-meta-container">
+                  <div className="gla-course-meta">
+                    <span>📄 {program.duration_value} {program.duration_unit}</span>
+                    <span>👤 {program.schedule_type}</span>
+                    <span>💻 {program.mode_of_program}</span>
+                    <div>
+                    <span>{formatPrice(program.price_amount, program.currency, program.price_period)}</span>
+                  </div>
+                  </div>
+                </div>
+                
+                <div className="gla-card-buttons">
+                  <button
+                    className="gla-apply-btn"
+                    onClick={(e) => handleApplyClick(program, e)}
+                  >
+                    Apply
+                  </button>
+                  <button
+                    className="gla-details-btn"
+                    onClick={() => handleProgramClick(program)}
+                  >
+                    Details
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {/* Add CSS for spinner animation */}
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
       </section>
 
       {/* ===== RESEARCH & INNOVATION ===== */}
@@ -162,8 +329,6 @@ export default function GLA_Info() {
           </div>
         </div>
       </section>
-
-
 
       {/* ===== STUDENT SUCCESS STORIES ===== */}
       <section className="gla-section gla-success-stories">
@@ -248,8 +413,6 @@ export default function GLA_Info() {
           </div>
         </div>
       </section>
-
-
 
       {/* ===== RANKINGS & ACCREDITATIONS ===== */}
       <section className="gla-section gla-rankings">
@@ -369,6 +532,22 @@ export default function GLA_Info() {
           </button>
         </div>
       </section>
+
+      {/* Floating Apply Button */}
+      <button
+        className="floating-apply"
+        onClick={() => {
+          const isLoggedIn = !!localStorage.getItem('token');
+          if (isLoggedIn) {
+            navigate("/enroll", { state: { university: 'GLA University' } });
+          } else {
+            navigate("/student-login");
+          }
+        }}
+        title="Apply Now"
+      >
+        📝
+      </button>
 
       <Footer />
     </div>

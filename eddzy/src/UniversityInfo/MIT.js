@@ -6,7 +6,6 @@ import { BASE_URL } from "../config";
 
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
-const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 const MIT = () => {
   const [items, setItems] = useState([]);
@@ -40,6 +39,28 @@ const MIT = () => {
     };
     loadData();
   }, []);
+
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+    const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation(); // Prevent card click
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
 
   return (
     <div className="mit-container">
@@ -84,50 +105,92 @@ const MIT = () => {
                   </div>
                 </section>
 
+                {/* Programs Section with Screenshot UI */}
                 <section className="programs-section">
                   <h2>Academic Programs</h2>
-                  <div className="programs-grid">
-                    {programs.length > 0 ? (
-                      programs.map((program, index) => {
-                        // Map program types to icons
-                        const getProgramIcon = (course) => {
-                          if (course.toLowerCase().includes('b.tech') || course.toLowerCase().includes('engineering')) return '⚙️';
-                          if (course.toLowerCase().includes('mba') || course.toLowerCase().includes('bba')) return '💼';
-                          if (course.toLowerCase().includes('m.tech')) return '🔧';
-                          if (course.toLowerCase().includes('mca')) return '🖥️';
-                          if (course.toLowerCase().includes('design') || course.toLowerCase().includes('fashion')) return '🎨';
-                          if (course.toLowerCase().includes('law')) return '⚖️';
-                          return '🎓';
-                        };
-
-                        return (
-                          <div key={program.id || index} className="program-card">
-                            <div className="program-icon">{getProgramIcon(program.course)}</div>
-                            <h3>{program.course_name}</h3>
-                            <p>{program.description || `${program.course} program designed for comprehensive skill development and career excellence.`}</p>
-                            <div className="program-meta">
-                              <span>Duration: {program.duration_value} {program.duration_unit}</span>
-                              <span>Mode: {program.mode_of_program === 'online' ? 'Online' : 'Offline'}</span>
+                  
+                  {programs.length > 0 ? (
+                    <div className="screenshot-programs-grid">
+                      {programs.map((program, index) => (
+                        <div 
+                          key={program.id || index} 
+                          className="screenshot-program-card"
+                          onClick={() => handleProgramClick(program)}
+                        >
+                          {/* University Info Row */}
+                          <div className="university-info-row">
+                            <div className="university-image-placeholder">
+                              <div className="no-image-text">No Image Available</div>
                             </div>
-                            {program.price_amount && (
-                              <div className="program-price">
-                                <span className="price-amount">
-                                  {program.currency} {program.price_amount.toLocaleString()}
-                                </span>
-                                <span className="price-period">per {program.price_period.replace('_', ' ')}</span>
-                              </div>
-                            )}
+                            <div className="university-text-info">
+                              <div className="university-abbreviation">MWPU</div>
+                              <div className="university-fullname">MIT WORLD PEACE UNIVERSITY</div>
+                            </div>
                           </div>
-                        );
-                      })
-                    ) : (
-                      <div className="no-programs">
-                        <p>No programs available at the moment. Please check back later.</p>
-                      </div>
-                    )}
-                  </div>
+                          
+                          {/* Program Details */}
+                          <div className="program-details-section">
+                            <h3 className="program-name">{program.course_name || program.course}</h3>
+                            <div className="program-degree-type">{program.course || program.degree}</div>
+                            
+                            {/* Program Meta Info */}
+                            <div className="program-meta-grid">
+                              <div className="meta-item">
+                                <span className="meta-label">{program.duration_value} {program.duration_unit}</span>
+                              </div>
+                              <div className="meta-item">
+                                <span className="meta-label">{program.schedule_type || 'weekdays'}</span>
+                              </div>
+                              <div className="meta-item">
+                                <span className="meta-label">{program.mode_of_program === 'online' ? 'Online' : 
+                                  program.mode_of_program === 'hybrid' ? 'Hybrid' : 'Offline'}</span>
+                              </div>
+                            </div>
+                            
+                            {/* Price Info */}
+                            <div className="price-info">
+                              {formatPrice(program.price_amount, program.currency, program.price_period)}
+                            </div>
+                          </div>
+                          
+                          {/* Action Buttons */}
+                          <div className="action-buttons-row">
+                            <button 
+                              className="btn-apply-screenshot"
+                              onClick={(e) => handleApplyClick(program, e)}
+                            >
+                              Apply
+                            </button>
+                            <button 
+                              className="btn-details-screenshot"
+                              onClick={() => handleProgramClick(program)}
+                            >
+                              Details
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="no-programs">
+                      <p>No programs available at the moment. Please check back later.</p>
+                    </div>
+                  )}
+
+                  {/* View All Programs Button */}
+                  {programs.length > 0 && (
+                    <div className="view-all-container">
+                      <button 
+                        className="view-all-btn"
+                        onClick={() => navigate('/programs?university_name=MIT')}
+                      >
+                        View All MIT WPU Programs
+                      </button>
+                    </div>
+                  )}
                 </section>
 
+                {/* Rest of the sections */}
                 <section className="features-section">
                   <h2>Why Choose MIT-WPU?</h2>
                   <div className="features-container">
@@ -168,80 +231,6 @@ const MIT = () => {
                   </div>
                 </section>
 
-                <section className="stats-section">
-                  <h2>MIT-WPU by Numbers</h2>
-                  <div className="stats-container">
-                    <div className="stat-item">
-                      <div className="stat-number">12K+</div>
-                      <div className="stat-label">Students Enrolled</div>
-                    </div>
-                    <div className="stat-item">
-                      <div className="stat-number">400+</div>
-                      <div className="stat-label">Expert Faculty</div>
-                    </div>
-                    <div className="stat-item">
-                      <div className="stat-number">90%</div>
-                      <div className="stat-label">Placement Rate</div>
-                    </div>
-                    <div className="stat-item">
-                      <div className="stat-number">80+</div>
-                      <div className="stat-label">Programs Offered</div>
-                    </div>
-                    <div className="stat-item">
-                      <div className="stat-number">40+</div>
-                      <div className="stat-label">Years of Excellence</div>
-                    </div>
-                    <div className="stat-item">
-                      <div className="stat-number">500+</div>
-                      <div className="stat-label">Industry Partners</div>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="testimonials-section">
-                  <h2>Student Success Stories</h2>
-                  <div className="testimonials-container">
-                    <div className="testimonial-card">
-                      <div className="testimonial-quote">"MIT-WPU transformed my career aspirations into reality. The perfect blend of theoretical knowledge and practical exposure, combined with excellent faculty guidance, helped me secure a position at a leading tech company. The university's focus on holistic development is truly remarkable."</div>
-                      <div className="testimonial-author">- Rohan Sharma, B.Tech Computer Science Graduate, Software Engineer at Infosys</div>
-                    </div>
-                    <div className="testimonial-card">
-                      <div className="testimonial-quote">"The MBA program at MIT-WPU exceeded my expectations. The industry-relevant curriculum, guest lectures from corporate leaders, and the strong placement support helped me transition from a technical role to a management position. The learning experience was world-class."</div>
-                      <div className="testimonial-author">- Priya Desai, MBA Graduate, Product Manager at Tata Consultancy Services</div>
-                    </div>
-                    <div className="testimonial-card">
-                      <div className="testimonial-quote">"MIT-WPU's design program provided me with the perfect platform to unleash my creativity. The state-of-the-art facilities, industry collaborations, and mentorship from renowned designers helped me build a successful career in fashion design. I'm grateful for this transformative experience."</div>
-                      <div className="testimonial-author">- Aarav Patel, Fashion Design Graduate, Designer at Raymond Group</div>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="innovation-section">
-                  <h2>Innovation & Research Excellence</h2>
-                  <div className="innovation-grid">
-                    <div className="innovation-card">
-                      <div className="innovation-icon">🚀</div>
-                      <h3>Startup Incubation Center</h3>
-                      <p>MIT-WPU's incubation center provides mentorship, funding, and resources to transform student ideas into successful startups. Over 50+ startups have been incubated since inception.</p>
-                    </div>
-                    <div className="innovation-card">
-                      <div className="innovation-icon">🔬</div>
-                      <h3>Advanced Research Labs</h3>
-                      <p>Cutting-edge research facilities in AI, Robotics, Biotechnology, Renewable Energy, and Data Science drive innovation and breakthrough discoveries.</p>
-                    </div>
-                    <div className="innovation-card">
-                      <div className="innovation-icon">🤝</div>
-                      <h3>Industry Collaborations</h3>
-                      <p>Strategic partnerships with Fortune 500 companies including Tata, Reliance, Mahindra, and international corporations for joint research and development.</p>
-                    </div>
-                    <div className="innovation-card">
-                      <div className="innovation-icon">🌐</div>
-                      <h3>Global Partnerships</h3>
-                      <p>International collaborations with universities in USA, UK, Germany, and Singapore for student exchange programs and joint academic initiatives.</p>
-                    </div>
-                  </div>
-                </section>
-
                 <section className="explore-section">
                   <div className="explore-container">
                     <h2>Ready to Begin Your Journey at MIT-WPU?</h2>
@@ -260,7 +249,6 @@ const MIT = () => {
           </>
         )}
       </div>
-
 
       <Footer />
     </div>

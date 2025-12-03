@@ -3,6 +3,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaFlask, FaUsers, FaGlobe, FaLaptop, FaDumbbell, FaHeartbeat, FaUtensils, FaBed, FaBriefcase, FaBus } from 'react-icons/fa';
 import Footer from '../components/Footer';
 import './Upes.css';
+import { BASE_URL } from '../config';
+
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
+const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 export default function UPES_Info() {
    const navigate = useNavigate();
@@ -11,6 +16,11 @@ export default function UPES_Info() {
    const [hoveredCard, setHoveredCard] = useState(null);
    const [activeSection, setActiveSection] = useState(0);
    const [activePopup, setActivePopup] = useState(null);
+   
+   // API states for programs
+   const [programs, setPrograms] = useState([]);
+   const [programsLoading, setProgramsLoading] = useState(false);
+   const [programsError, setProgramsError] = useState("");
 
   useEffect(() => {
       const params = new URLSearchParams(location.search);
@@ -19,6 +29,75 @@ export default function UPES_Info() {
         setActiveSection(parseInt(section));
       }
     }, [location.search]);
+
+  // Fetch UPES programs when the popup is opened
+  useEffect(() => {
+    if (activePopup === 'programs') {
+      fetchUPESPrograms();
+    }
+  }, [activePopup]);
+
+  const fetchUPESPrograms = async () => {
+    setProgramsLoading(true);
+    setProgramsError("");
+    try {
+      // Fetch programs for UPES using the dedicated endpoint
+      const universityName = 'UPES';
+      console.log('Fetching UPES programs from:', `${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      const response = await fetch(`${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('UPES programs received:', data.length);
+      
+      // Filter out "On Hold" programs and ensure we have active programs
+      const activePrograms = data.filter(program => program.status === "Active");
+      console.log('Active UPES programs:', activePrograms.length);
+      
+      setPrograms(activePrograms);
+      
+    } catch (err) {
+      console.error('Error fetching UPES programs:', err);
+      setProgramsError(err.message || 'Failed to load programs. Please try again.');
+      
+      // Fallback to dummy data if API fails (for testing)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using fallback dummy data for UPES programs');
+        // setPrograms(getDummyUPESPrograms());
+        setProgramsError('');
+      }
+    } finally {
+      setProgramsLoading(false);
+    }
+  };
+  // Format price for display
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+    const periodText = period ? `/${period}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  // Handle program click
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  // Handle apply click
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation();
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
 
   const universityData = {
     name: 'University of Petroleum and Energy Studies',
@@ -260,9 +339,6 @@ export default function UPES_Info() {
         </div>
       </div>
 
-
-
-
       {/* International Partners */}
       <div className="upes-partners-section">
         <div className="upes-container">
@@ -370,31 +446,85 @@ export default function UPES_Info() {
             {activePopup === 'programs' && (
               <div className="upes-modal-body">
                 <h2>Academic Programs</h2>
-                <div className="upes-programs-modal-list">
-                  {[
-                    { name: 'Master of Business Administration', short: 'MBA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '400000' },
-                    { name: 'Master of Computer Applications', short: 'MCA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '350000' },
-                    { name: 'Master of Commerce', short: 'M.Com', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '300000' },
-                    { name: 'Master of Arts', short: 'MA', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '220000' },
-                    { name: 'Master of Science', short: 'M.Sc', duration: '2 years', schedule: 'both', mode: 'hybrid', price: '320000' },
-                    { name: 'Bachelor of Business Administration', short: 'BBA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '200000' },
-                    { name: 'Bachelor of Computer Applications', short: 'BCA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '180000' },
-                    { name: 'Bachelor of Commerce', short: 'B.Com', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '160000' },
-                    { name: 'Bachelor of Arts', short: 'BA', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '140000' },
-                    { name: 'Bachelor of Science', short: 'B.Sc', duration: '3 years', schedule: 'weekdays', mode: 'offline', price: '150000' }
-                  ].map((program, idx) => (
-                    <div key={idx} className="upes-program-card">
-                      <h4 className="upes-program-name">{program.name}</h4>
-                      <div className="upes-program-short">{program.short}</div>
-                      <div className="upes-program-details">
-                        <div>📄 {program.duration}</div>
-                        <div>👤 {program.schedule}</div>
-                        <div>💻 {program.mode}</div>
-                        <div>₹ {program.price}/per_year</div>
+                
+                {programsLoading ? (
+                  <div className="upes-loading-container">
+                    <div className="upes-spinner"></div>
+                    <p>Loading UPES programs...</p>
+                  </div>
+                ) : programsError ? (
+                  <div className="upes-error-container">
+                    <p>{programsError}</p>
+                    <button 
+                      onClick={() => setActivePopup(null)}
+                      className="upes-close-button"
+                    >
+                      Close
+                    </button>
+                  </div>
+                ) : programs.length === 0 ? (
+                  <div className="upes-no-programs-container">
+                    <p>No programs currently available for UPES.</p>
+                    <button 
+                      onClick={() => navigate('/programs')}
+                      className="upes-browse-button"
+                    >
+                      Browse All Programs
+                    </button>
+                  </div>
+                ) : (
+                  <div className="upes-programs-modal-list">
+                    {programs.map((program, idx) => (
+                      <div key={idx} className="upes-program-card">
+                        <div className="upes-program-image">
+                          <img
+                            src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=400&q=60"
+                            alt={program.course_name}
+                          />
+                          <div className="upes-program-logo-container">
+                            <div className="upes-program-logo">UPES</div>
+                          </div>
+                        </div>
+                        
+                        {/* <div className="upes-university-name-container">
+                          <div className="upes-university-name">UPES</div>
+                        </div> */}
+                        
+                        <div className="upes-course-title-container">
+                          <h4>{program.course_name || program.course}</h4>
+                        </div>
+                        
+                        <div className="upes-degree-container">
+                          <p className="upes-degree">{program.course}</p>
+                        </div>
+                        
+                        <div className="upes-course-meta-container">
+                          <div className="upes-course-meta">
+                            <span>📄 {program.duration_value} {program.duration_unit}</span>
+                            <span>👤 {program.schedule_type}</span>
+                            <span>💻 {program.mode_of_program}</span>
+                            <span>{formatPrice(program.price_amount, program.currency, program.price_period)}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="upes-program-buttons">
+                          <button
+                            className="upes-apply-btn"
+                            onClick={(e) => handleApplyClick(program, e)}
+                          >
+                            Apply
+                          </button>
+                          <button
+                            className="upes-details-btn"
+                            onClick={() => handleProgramClick(program)}
+                          >
+                            Details
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -436,6 +566,22 @@ export default function UPES_Info() {
           </div>
         </div>
       )}
+
+      {/* Floating Apply Button */}
+      <button
+        className="floating-apply"
+        onClick={() => {
+          const isLoggedIn = !!localStorage.getItem('token');
+          if (isLoggedIn) {
+            navigate("/enroll", { state: { institute: universityData } });
+          } else {
+            navigate("/student-login");
+          }
+        }}
+        title="Apply Now"
+      >
+        📝
+      </button>
 
       <Footer />
     </div>

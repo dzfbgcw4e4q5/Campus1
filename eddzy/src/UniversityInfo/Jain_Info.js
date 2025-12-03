@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaUsers, FaGlobe, FaTrophy } from 'react-icons/fa';
 import Footer from '../components/Footer';
+import { BASE_URL } from '../config';
 import './Jain_Info.css';
 
 export default function Jain_Info() {
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const universityData = {
     name: 'Jain University',
@@ -68,16 +72,7 @@ export default function Jain_Info() {
       'https://www.eddzy.com/uploads/avro-logo.png',
       'https://www.eddzy.com/uploads/bsnl-logo.png'
     ],
-    programs: [
-      { name: 'Bachelor of Engineering (B.E.)', duration: '4 Years', fields: ['Computer Science', 'Electronics', 'Mechanical', 'Civil'] },
-      { name: 'Master of Technology (M.Tech)', duration: '2 Years', fields: ['Computer Science', 'Electronics', 'Mechanical'] },
-      { name: 'Bachelor of Business Administration (BBA)', duration: '3 Years', fields: ['General', 'Finance', 'HR'] },
-      { name: 'Master of Business Administration (MBA)', duration: '2 Years', fields: ['General', 'Finance', 'IT'] },
-      { name: 'Bachelor of Science (B.Sc)', duration: '3 Years', fields: ['Physics', 'Chemistry', 'Biology', 'Computer Science'] },
-      { name: 'Master of Science (M.Sc)', duration: '2 Years', fields: ['Physics', 'Chemistry', 'Mathematics'] },
-      { name: 'Bachelor of Arts (B.A.)', duration: '3 Years', fields: ['Economics', 'History', 'Psychology'] },
-      { name: 'Bachelor of Laws (LLB)', duration: '3/5 Years', fields: ['General'] }
-    ],
+    programs: [],
     facilities: [
       {
         icon: '📚',
@@ -134,6 +129,112 @@ export default function Jain_Info() {
       { number: '15,000+', label: 'Students' },
       { number: '80+', label: 'Programs' }
     ]
+  };
+
+  const [programs, setPrograms] = useState([]);
+  const [loadingPrograms, setLoadingPrograms] = useState(false);
+  const [programsError, setProgramsError] = useState('');
+
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  useEffect(() => {
+    const universityName = universityData.name || 'Jain University';
+    const slugFromState = (location.state && location.state.universitySlug) || '';
+
+    const slugifyLocal = (name = '') =>
+      name.toString().toLowerCase().trim()
+        .replace(/[&]/g, 'and')
+        .replace(/[^a-z0-9-\s]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .replace(/-+/g, '-');
+
+    const matchesUniversity = (programObj) => {
+      if (!programObj || !programObj.university_name) return false;
+      const pn = (programObj.university_name || '').toString().toLowerCase();
+      const candidates = [
+        universityName.toString().toLowerCase(),
+        universityData.shortName ? universityData.shortName.toString().toLowerCase() : '',
+        slugFromState.replace(/-/g, ' ')
+      ].filter(Boolean);
+      if (slugifyLocal(programObj.university_name) === slugFromState) return true;
+      return candidates.some(c => c && (pn.includes(c) || c.includes(pn)));
+    };
+
+    const fetchPrograms = async () => {
+      setLoadingPrograms(true);
+      setProgramsError('');
+      try {
+        // First try: query by university_name
+        const params = new URLSearchParams();
+        params.append('university_name', universityName);
+        params.append('status', 'Active');
+        const url = `${BASE_URL}/api/programs?${params.toString()}`;
+        const res = await fetch(url, { headers: { 'Content-Type': 'application/json', ...getAuthHeaders() } });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const active = data.filter(p => !p.status || p.status === 'Active');
+            setPrograms(active);
+            setLoadingPrograms(false);
+            return;
+          }
+        }
+
+        // Fallback: fetch all active programs and filter client-side
+        const fallbackRes = await fetch(`${BASE_URL}/api/programs?status=Active`, { headers: getAuthHeaders() });
+        if (!fallbackRes.ok) {
+          throw new Error(`Fallback fetch failed (${fallbackRes.status})`);
+        }
+        const allData = await fallbackRes.json();
+        const filtered = Array.isArray(allData) ? allData.filter(matchesUniversity) : [];
+        setPrograms(filtered);
+        if (filtered.length === 0) {
+          setProgramsError('No programs found for this university.');
+        }
+      } catch (err) {
+        console.error('Jain_Info: error fetching programs', err);
+        setProgramsError('Failed to load programs. Please try again later.');
+      } finally {
+        setLoadingPrograms(false);
+      }
+    };
+
+    fetchPrograms();
+  }, [location.state]);
+
+  const isLoggedIn = !!localStorage.getItem('token');
+  const handleApply = (program) => {
+    if (isLoggedIn) {
+      navigate('/enroll', { state: { program } });
+    } else {
+      navigate('/student-login');
+    }
+  };
+  const handleDetails = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  // New helpers to match Amity styling/behavior
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === 'INR' ? '₹' : (currency || '₹');
+    const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  const handleApplyClick = (program, e) => {
+    e && e.stopPropagation();
+    handleApply(program);
   };
 
   return (
@@ -212,7 +313,7 @@ export default function Jain_Info() {
         </div>
       </div>
 
-      {/* Programs Section */}
+      {/* Programs Section - replaced with Amity style grid/cards */}
       <div className="jain-programs-section">
         <div className="container">
           <div className="programs-header">
@@ -220,66 +321,206 @@ export default function Jain_Info() {
             <p className="programs-subtitle">Comprehensive range of undergraduate and postgraduate programs</p>
           </div>
 
-          <div className="programs-pathways">
-            <div className="pathway undergraduate-path">
-              <div className="pathway-header">
-                <div className="pathway-icon">🎓</div>
-                <h3>Undergraduate Programs</h3>
-              </div>
-              <div className="pathway-programs">
-                {universityData.programs.filter(p => p.name.includes('Bachelor')).map((program, idx) => (
-                  <div key={idx} className="program-path-card">
-                    <div className="program-path-header">
-                      <h4>{program.name}</h4>
-                      <span className="path-duration">{program.duration}</span>
+          {loadingPrograms ? (
+            <div style={{ textAlign: 'center', padding: 40 }}>
+              <div style={{
+                display: 'inline-block',
+                width: 50,
+                height: 50,
+                border: '3px solid rgba(0,0,0,0.08)',
+                borderTop: '3px solid #fcd34d',
+                borderRadius: '50%',
+                animation: 'spin 1s linear infinite',
+                marginBottom: 12
+              }}></div>
+              <div>Loading programs...</div>
+            </div>
+          ) : programsError ? (
+            <div style={{ textAlign: 'center', padding: 40, color: 'red' }}>
+              <p>{programsError}</p>
+              <button
+                onClick={() => {
+                  // simple retry by re-running effect: navigate to same route state to trigger useEffect
+                  // or refetch by calling fetch logic - quick approach: reload location.state
+                  window.location.reload();
+                }}
+                style={{
+                  marginTop: 16,
+                  padding: '10px 18px',
+                  background: '#c41e3a',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: 'pointer'
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          ) : programs.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: 20 }}>
+              No programs available for {universityData.name}.
+            </div>
+          ) : (
+            <>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: '18px 12px',
+                maxWidth: 1200,
+                margin: '0 auto',
+                padding: 20,
+                alignItems: 'stretch'
+              }}>
+                {programs.map((program, index) => (
+                  <div
+                    key={program.id || index}
+                    onClick={() => handleProgramClick(program)}
+                    style={{
+                      background: '#fff',
+                      borderRadius: 12,
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      padding: 15,
+                      textAlign: 'center',
+                      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                      cursor: 'pointer',
+                      overflow: 'hidden',
+                      minHeight: 420,
+                      maxHeight: 480
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-8px)';
+                      e.currentTarget.style.boxShadow = '0 12px 30px rgba(0,0,0,0.14)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+                    }}
+                  >
+                    <div style={{
+                      position: 'relative',
+                      borderRadius: 8,
+                      overflow: 'visible',
+                      height: 140,
+                      backgroundColor: '#f9f9f9',
+                      marginBottom: 50
+                    }}>
+                      {program.course_image ? (
+                        <img src={program.course_image} alt={program.course_name} style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 8 }} />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8 }}>
+                          <span style={{ color: '#999', fontSize: 14 }}>No Image Available</span>
+                        </div>
+                      )}
+
+                      <div style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        width: 80,
+                        height: 80,
+                        borderRadius: '50%',
+                        background: '#fff',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 2,
+                        border: '3px solid #f0f0f0'
+                      }}>
+                        <img src={universityData.logo} alt={universityData.name} style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'contain' }} />
+                      </div>
                     </div>
-                    <div className="program-path-fields">
-                      {program.fields.map((field, fieldIdx) => (
-                        <span key={fieldIdx} className="path-field">{field}</span>
-                      ))}
+
+                    <div style={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8, padding: '0 4px' }}>
+                      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 14, color: '#0074d9', textTransform: 'uppercase', width: '100%' }}>
+                        {universityData.shortName || universityData.name}
+                      </div>
+                    </div>
+
+                    <div style={{ height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 6, padding: '0 4px' }}>
+                      <h4 style={{ color: '#002147', fontSize: 16, fontWeight: 600, margin: 0, lineHeight: '1.3', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {program.course_name || program.course}
+                      </h4>
+                    </div>
+
+                    <div style={{ height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                      <p style={{ fontSize: 13, color: '#444', fontWeight: 500, margin: 0 }}>
+                        {program.course || program.degree || (program.education_level || '')}
+                      </p>
+                    </div>
+
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 140 }}>
+                      <div style={{ fontSize: 12, color: '#555', display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 12, lineHeight: '1.4', padding: '0 4px' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>📄 {program.duration_value || program.duration || ''} {program.duration_unit || ''}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>👤 {program.schedule_type || program.schedule || 'N/A'}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>💻 {program.mode_of_program || program.mode || 'N/A'}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{formatPrice(program.price_amount || program.fee, program.currency, program.price_period)}</span>
+                        {program.specialization && (
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, gridColumn: 'span 2', justifyContent: 'center', marginTop: 4 }}>
+                            🎯 {program.specialization}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f0f0f0' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+                        <button onClick={(e) => handleApplyClick(program, e)} style={{
+                          background: '#000',
+                          color: 'white',
+                          padding: '10px 14px',
+                          border: 'none',
+                          borderRadius: 8,
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          flex: 1,
+                          minHeight: 40,
+                          width: '100%'
+                        }}>Apply</button>
+                      </div>
+
+                      <div style={{ width: 10 }} />
+
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+                        <button onClick={(e) => { e.stopPropagation(); handleDetails(program); }} style={{
+                          background: '#20ad96',
+                          color: 'white',
+                          padding: '10px 14px',
+                          border: 'none',
+                          borderRadius: 8,
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          flex: 1,
+                          minHeight: 40,
+                          width: '100%'
+                        }}>Details</button>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
 
-            <div className="pathway postgraduate-path">
-              <div className="pathway-header">
-                <div className="pathway-icon">🎯</div>
-                <h3>Postgraduate Programs</h3>
+              <div style={{ textAlign: 'center', marginTop: 40 }}>
+                <button onClick={() => navigate(`/programs?university_name=${encodeURIComponent(universityData.name)}`)} style={{
+                  background: 'linear-gradient(135deg,#c41e3a,#fcd34d)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '12px 28px',
+                  borderRadius: 50,
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}>
+                  View All {universityData.name} Programs
+                </button>
               </div>
-              <div className="pathway-programs">
-                {universityData.programs.filter(p => p.name.includes('Master')).map((program, idx) => (
-                  <div key={idx} className="program-path-card">
-                    <div className="program-path-header">
-                      <h4>{program.name}</h4>
-                      <span className="path-duration">{program.duration}</span>
-                    </div>
-                    <div className="program-path-fields">
-                      {program.fields.map((field, fieldIdx) => (
-                        <span key={fieldIdx} className="path-field">{field}</span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="programs-stats-bar">
-            <div className="stat-bar-item">
-              <div className="stat-bar-value">80+</div>
-              <div className="stat-bar-label">Programs Offered</div>
-            </div>
-            <div className="stat-bar-item">
-              <div className="stat-bar-value">4</div>
-              <div className="stat-bar-label">Years Average</div>
-            </div>
-            <div className="stat-bar-item">
-              <div className="stat-bar-value">15+</div>
-              <div className="stat-bar-label">Specializations</div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -360,6 +601,11 @@ export default function Jain_Info() {
       </div>
 
       <Footer />
+
+      {/* spinner keyframes (local) */}
+      <style>{`
+        @keyframes spin { 0%{transform:rotate(0)}100%{transform:rotate(360deg)} }
+      `}</style>
     </div>
   );
 }

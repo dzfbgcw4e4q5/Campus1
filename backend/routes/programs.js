@@ -1479,6 +1479,221 @@ router.get('/programs', (req, res) => {
     });
   });
 
+  // Add this to your admin routes file
+router.put('/change-password', async (req, res) => {
+  try {
+    const { colg_id, newPassword } = req.body;
+    
+    if (!colg_id || !newPassword) {
+      return res.status(400).json({ msg: 'College ID and new password are required' });
+    }
+    
+    if (newPassword.length < 6) {
+      return res.status(400).json({ msg: 'Password must be at least 6 characters' });
+    }
+    
+    // Hash the password
+    const bcrypt = require('bcryptjs');
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+    
+    // Update the admin password
+    db.query(
+      'UPDATE admin SET password = ? WHERE colg_id = ?',
+      [hashedPassword, colg_id],
+      (err, result) => {
+        if (err) {
+          console.error('Error updating password:', err);
+          return res.status(500).json({ msg: 'Server error' });
+        }
+        
+        if (result.affectedRows === 0) {
+          return res.status(404).json({ msg: 'Admin not found for this college' });
+        }
+        
+        res.json({ msg: 'Password updated successfully' });
+      }
+    );
+  } catch (error) {
+    console.error('Error in change-password endpoint:', error);
+    res.status(500).json({ msg: 'Server error' });
+  }
+});
+
+// Fetch programs for a specific university
+router.get('/programs/university/:university_name', (req, res) => {
+  const { university_name } = req.params;
+  const { 
+    course, 
+    specialization, 
+    mode_of_program, 
+    schedule_type, 
+    duration_unit, 
+    price_period, 
+    eligibility, 
+    language, 
+    deadline, 
+    colg_id, 
+    email,
+    referral_id,
+    education_level 
+  } = req.query;
+  
+  let query = 'SELECT * FROM programs';
+  const params = [];
+  let conditions = [];
+  
+  conditions.push('status = "Active"');
+  if (referral_id && referral_id.trim() !== '') {
+    getCollegeIdsForReferral(referral_id, (err, collegeIds) => {
+      if (err) {
+        console.error('Error getting college IDs for referral:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (collegeIds.length > 0) {
+        conditions.push('colg_id IN (?)');
+        params.push(collegeIds);
+      } else {
+        conditions.push('1=0');
+        console.log(`No college IDs found for referral_id: ${referral_id}. Adding condition 1=0 to return no results.`);
+      }
+      
+      applyOtherFilters();
+    });
+  } else {
+    applyOtherFilters();
+  }
+  
+  function applyOtherFilters() {
+    // Add university name filter from URL parameter
+    if (university_name) {
+      conditions.push('university_name LIKE ?');
+      params.push(`%${university_name}%`);
+    }
+    
+    if (course) {
+      conditions.push('course = ?');
+      params.push(course);
+    }
+    if (specialization) {
+      conditions.push('specialization LIKE ?');
+      params.push(`%${specialization}%`);
+    }
+    if (mode_of_program) {
+      conditions.push('mode_of_program = ?');
+      params.push(mode_of_program);
+    }
+    if (schedule_type) {
+      conditions.push('schedule_type = ?');
+      params.push(schedule_type);
+    }
+    if (duration_unit) {
+      conditions.push('duration_unit = ?');
+      params.push(duration_unit);
+    }
+    if (price_period) {
+      conditions.push('price_period = ?');
+      params.push(price_period);
+    }
+    if (eligibility) {
+      conditions.push('eligibility LIKE ?');
+      params.push(`%${eligibility}%`);
+    }
+    if (language) {
+      conditions.push('language = ?');
+      params.push(language);
+    }
+    if (deadline) {
+      conditions.push('deadline = ?');
+      params.push(deadline);
+    }
+    if (colg_id) {
+      conditions.push('colg_id = ?');
+      params.push(colg_id);
+    }
+    if (email) {
+      conditions.push('email LIKE ?');
+      params.push(`%${email}%`);
+    }
+    if (education_level) {
+      conditions.push('education_level = ?');
+      params.push(education_level);
+    }
+    
+    if (conditions.length > 0) {
+      query += ' WHERE ' + conditions.join(' AND ');
+    }
+    
+    db.query(query, params, (err, results) => {
+      if (err) {
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      const universityLogos = {};
+      
+      // First pass: collect all available university logos
+      results.forEach(program => {
+        if (program.university_logo && program.university_logo.length > 0 && 
+            program.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
+          if (!universityLogos[program.university_name]) {
+            universityLogos[program.university_name] = `data:image/jpeg;base64,${program.university_logo.toString('base64')}`;
+          }
+        }
+      });
+      const universitiesWithoutLogos = [...new Set(results
+        .filter(program => !universityLogos[program.university_name])
+        .map(program => program.university_name))];
+      
+      if (universitiesWithoutLogos.length > 0) {
+        const logoQuery = `
+          SELECT DISTINCT university_name, university_logo 
+          FROM programs 
+          WHERE university_name IN (?) AND university_logo IS NOT NULL AND university_logo != ''
+        `;
+        
+        db.query(logoQuery, [universitiesWithoutLogos], (err, logoResults) => {
+          if (err) {
+            console.error('Error fetching university logos:', err);
+          } else {
+            logoResults.forEach(row => {
+              if (row.university_logo && row.university_logo.length > 0 && 
+                  row.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
+                universityLogos[row.university_name] = `data:image/jpeg;base64,${row.university_logo.toString('base64')}`;
+              }
+            });
+          }
+          processProgramsWithLogos(results, universityLogos, res);
+        });
+      } else {
+        processProgramsWithLogos(results, universityLogos, res);
+      }
+    });
+  }
+});
+
+function processProgramsWithLogos(results, universityLogos, res) {
+  const programs = results.map(program => {
+    const programData = {
+      ...program,
+      course_image: program.course_image && program.course_image.length > 0 ? 
+        `data:image/jpeg;base64,${program.course_image.toString('base64')}` : null,
+    };
+    
+    // Use the program's own logo if available, otherwise use the university logo from the map
+    if (program.university_logo && program.university_logo.length > 0 && 
+        program.university_logo.toString('base64').replace(/[^a-zA-Z0-9]/g, '').length > 10) {
+      programData.university_logo = `data:image/jpeg;base64,${program.university_logo.toString('base64')}`;
+    } else if (universityLogos[program.university_name]) {
+      programData.university_logo = universityLogos[program.university_name];
+    } else {
+      programData.university_logo = null;
+    }
+    
+    return programData;
+  });
+  
+  res.json(programs);
+}
 
   return router;
 };

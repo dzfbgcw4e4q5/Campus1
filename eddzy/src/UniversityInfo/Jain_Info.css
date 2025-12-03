@@ -17,6 +17,7 @@
   --shadow-medium: 0 10px 15px rgba(0, 0, 0, 0.1);
   --shadow-large: 0 20px 25px rgba(0, 0, 0, 0.15);
   --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  padding-top: 65px;
 }
 
 .jain-landing-page {
@@ -28,26 +29,26 @@
 }
 
 /* Hero Section */
-.jain-hero {
+.jain-landing-page .jain-hero {
   position: relative;
   height: 100vh;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  color: white;
+  color: rgb(27, 23, 23);
 }
 
-.hero-overlay {
+.jain-landing-page .hero-overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
+  background: rgba(0, 0, 0, 0.4);
   z-index: 1;
 }
 
-.hero-content {
+.jain-landing-page .hero-content {
   position: relative;
   z-index: 2;
   height: 100%;
@@ -57,7 +58,7 @@
   padding: 2rem;
 }
 
-.hero-branding {
+.jain-landing-page .hero-branding {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -66,12 +67,12 @@
   max-width: 800px;
 }
 
-.hero-logo-container {
+.jain-landing-page .hero-logo-container {
   display: inline-block;
   position: relative;
 }
 
-.hero-logo {
+.jain-landing-page .hero-logo {
   width: 150px;
   height: 150px;
   border-radius: 50%;
@@ -80,7 +81,7 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
-.logo-glow {
+.jain-landing-page .logo-glow {
   position: absolute;
   top: -10px;
   left: -10px;
@@ -97,11 +98,11 @@
   50% { transform: scale(1.1); opacity: 0.8; }
 }
 
-.hero-text-content {
+.jain-landing-page .hero-text-content {
   text-align: center;
 }
 
-.hero-title {
+.jain-landing-page .hero-title {
   font-size: 3.5rem;
   font-weight: 800;
   margin: 0 0 1rem 0;
@@ -112,25 +113,25 @@
   text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
 }
 
-.hero-subtitle {
+.jain-landing-page .hero-subtitle {
   font-size: 1.3rem;
   margin: 0 0 2rem 0;
   opacity: 0.95;
   font-weight: 400;
 }
 
-.hero-stats {
+.jain-landing-page .hero-stats {
   display: flex;
   justify-content: center;
   gap: 3rem;
   margin-top: 2rem;
 }
 
-.hero-stat {
+.jain-landing-page .hero-stat {
   text-align: center;
 }
 
-.stat-number {
+.jain-landing-page .stat-number {
   display: block;
   font-size: 2.5rem;
   font-weight: 800;
@@ -138,28 +139,28 @@
   text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
 }
 
-.stat-label {
+.jain-landing-page .stat-label {
   font-size: 0.9rem;
   font-weight: 600;
-  color: white;
+  color: rgb(0, 0, 0);
   margin-top: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
 /* Section Styles */
-.container {
+.jain-landing-page .container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 2rem;
 }
 
-.section-header {
+.jain-landing-page .section-header {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.section-header h2 {
+.jain-landing-page .section-header h2 {
   font-size: 2.5rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -170,7 +171,7 @@
   background-clip: text;
 }
 
-.section-header p {
+.jain-landing-page .section-header p {
   font-size: 1.1rem;
   color: var(--text-medium);
   margin: 0;
@@ -178,17 +179,17 @@
 }
 
 /* About Section */
-.jain-about-section {
+.jain-landing-page .jain-about-section {
   padding: 5rem 0;
   background: var(--bg-white);
 }
 
-.about-hero-content {
+.jain-landing-page .about-hero-content {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.about-intro h2 {
+.jain-landing-page .about-intro h2 {
   font-size: 2.8rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -199,14 +200,14 @@
   background-clip: text;
 }
 
-.about-tagline {
+.jain-landing-page .about-tagline {
   font-size: 1.2rem;
   color: var(--text-medium);
   margin: 0 0 2rem 0;
   font-weight: 500;
 }
 
-.about-story p {
+.jain-landing-page .about-story p {
   font-size: 1.1rem;
   line-height: 1.8;
   color: var(--text-medium);
@@ -215,14 +216,14 @@
   margin: 0 auto;
 }
 
-.about-journey {
+.jain-landing-page .about-journey {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3rem;
   margin-bottom: 4rem;
 }
 
-.journey-card {
+.jain-landing-page .journey-card {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.05) 0%, rgba(218, 165, 32, 0.05) 100%);
   padding: 3rem 2rem;
   border-radius: 20px;
@@ -230,9 +231,15 @@
   text-align: center;
   position: relative;
   overflow: hidden;
+  transition: var(--transition);
 }
 
-.journey-card::before {
+.jain-landing-page .journey-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-medium);
+}
+
+.jain-landing-page .journey-card::before {
   content: '';
   position: absolute;
   top: 0;
@@ -242,31 +249,31 @@
   background: linear-gradient(90deg, var(--primary-red), var(--secondary-gold));
 }
 
-.vision-path::before {
+.jain-landing-page .vision-path::before {
   background: linear-gradient(90deg, var(--secondary-gold), var(--primary-red));
 }
 
-.journey-icon {
+.jain-landing-page .journey-icon {
   font-size: 3rem;
   margin-bottom: 1.5rem;
   display: block;
 }
 
-.journey-card h3 {
+.jain-landing-page .journey-card h3 {
   font-size: 1.5rem;
   color: var(--primary-red);
   margin: 0 0 1.5rem 0;
   font-weight: 700;
 }
 
-.journey-card p {
+.jain-landing-page .journey-card p {
   margin: 0;
   color: var(--text-medium);
   line-height: 1.7;
   font-size: 1rem;
 }
 
-.excellence-showcase h3 {
+.jain-landing-page .excellence-showcase h3 {
   font-size: 2rem;
   color: var(--text-dark);
   margin: 0 0 3rem 0;
@@ -274,16 +281,15 @@
   text-align: center;
 }
 
-.excellence-timeline {
+.jain-landing-page .excellence-timeline {
   display: flex;
   justify-content: center;
   gap: 2rem;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding: 1rem 0;
 }
 
-.timeline-milestone {
+.jain-landing-page .timeline-milestone {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -293,9 +299,15 @@
   border: 2px solid rgba(218, 165, 32, 0.2);
   box-shadow: var(--shadow-light);
   min-width: 250px;
+  transition: var(--transition);
 }
 
-.milestone-marker {
+.jain-landing-page .timeline-milestone:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-medium);
+}
+
+.jain-landing-page .milestone-marker {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -309,7 +321,7 @@
   flex-shrink: 0;
 }
 
-.milestone-content p {
+.jain-landing-page .milestone-content p {
   margin: 0;
   color: var(--text-dark);
   font-weight: 600;
@@ -317,17 +329,17 @@
 }
 
 /* Programs Section */
-.jain-programs-section {
+.jain-landing-page .jain-programs-section {
   padding: 5rem 0;
   background: var(--bg-gradient);
 }
 
-.programs-header {
+.jain-landing-page .programs-header {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.programs-header h2 {
+.jain-landing-page .programs-header h2 {
   font-size: 2.8rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -338,29 +350,35 @@
   background-clip: text;
 }
 
-.programs-subtitle {
+.jain-landing-page .programs-subtitle {
   font-size: 1.2rem;
   color: var(--text-medium);
   margin: 0;
   font-weight: 500;
 }
 
-.programs-pathways {
+.jain-landing-page .programs-pathways {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
   margin-bottom: 4rem;
 }
 
-.pathway {
+.jain-landing-page .pathway {
   background: var(--bg-white);
   border-radius: 20px;
   padding: 3rem 2rem;
   box-shadow: var(--shadow-medium);
   border: 2px solid rgba(139, 0, 0, 0.1);
+  transition: var(--transition);
 }
 
-.pathway-header {
+.jain-landing-page .pathway:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-large);
+}
+
+.jain-landing-page .pathway-header {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -369,7 +387,7 @@
   border-bottom: 3px solid var(--secondary-gold);
 }
 
-.pathway-icon {
+.jain-landing-page .pathway-icon {
   font-size: 2.5rem;
   width: 60px;
   height: 60px;
@@ -381,20 +399,20 @@
   color: white;
 }
 
-.pathway-header h3 {
+.jain-landing-page .pathway-header h3 {
   font-size: 1.6rem;
   color: var(--primary-red);
   margin: 0;
   font-weight: 700;
 }
 
-.pathway-programs {
+.jain-landing-page .pathway-programs {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.program-path-card {
+.jain-landing-page .program-path-card {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.02) 0%, rgba(218, 165, 32, 0.02) 100%);
   border: 1px solid rgba(139, 0, 0, 0.08);
   border-radius: 12px;
@@ -402,20 +420,20 @@
   transition: var(--transition);
 }
 
-.program-path-card:hover {
+.jain-landing-page .program-path-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-light);
   border-color: var(--secondary-gold);
 }
 
-.program-path-header {
+.jain-landing-page .program-path-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1rem;
 }
 
-.program-path-header h4 {
+.jain-landing-page .program-path-header h4 {
   font-size: 1.1rem;
   color: var(--text-dark);
   margin: 0;
@@ -424,7 +442,7 @@
   margin-right: 1rem;
 }
 
-.path-duration {
+.jain-landing-page .path-duration {
   font-size: 0.8rem;
   color: var(--text-medium);
   font-weight: 600;
@@ -435,13 +453,13 @@
   white-space: nowrap;
 }
 
-.program-path-fields {
+.jain-landing-page .program-path-fields {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.path-field {
+.jain-landing-page .path-field {
   background: var(--primary-red);
   color: white;
   padding: 0.3rem 0.7rem;
@@ -451,50 +469,47 @@
   border: 1px solid rgba(139, 0, 0, 0.2);
 }
 
-.programs-stats-bar {
-  display: flex;
-  justify-content: center;
-  gap: 4rem;
-  padding: 3rem;
-  background: var(--bg-white);
-  border-radius: 20px;
-  box-shadow: var(--shadow-light);
-}
-
-.stat-bar-item {
-  text-align: center;
-  min-width: 120px;
-}
-
-.stat-bar-value {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--primary-red);
-  margin-bottom: 0.5rem;
-  display: block;
-}
-
-.stat-bar-label {
-  font-size: 0.9rem;
-  color: var(--text-medium);
+.jain-landing-page .cta-btn {
+  background: linear-gradient(135deg, var(--primary-red), var(--secondary-gold));
+  color: white;
+  border: none;
+  padding: 0.5rem 1.2rem;
+  border-radius: 8px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.9rem;
+}
+
+.jain-landing-page .cta-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.jain-landing-page .cta-btn.outline {
+  background: transparent;
+  color: var(--primary-red);
+  border: 2px solid var(--primary-red);
+}
+
+.jain-landing-page .cta-btn.outline:hover {
+  background: var(--primary-red);
+  color: white;
 }
 
 /* Facilities Section */
-.jain-facilities-section {
+.jain-landing-page .jain-facilities-section {
   padding: 5rem 0;
   background: var(--bg-white);
 }
 
-.facilities-grid {
+.jain-landing-page .facilities-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2rem;
 }
 
-.facility-card {
+.jain-landing-page .facility-card {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.05) 0%, rgba(218, 165, 32, 0.05) 100%);
   padding: 2.5rem;
   border-radius: 16px;
@@ -503,44 +518,44 @@
   transition: var(--transition);
 }
 
-.facility-card:hover {
+.jain-landing-page .facility-card:hover {
   transform: translateY(-8px);
   box-shadow: var(--shadow-large);
   border-color: var(--secondary-gold);
 }
 
-.facility-icon {
+.jain-landing-page .facility-icon {
   font-size: 3rem;
   color: var(--primary-red);
   margin-bottom: 1.5rem;
 }
 
-.facility-card h4 {
+.jain-landing-page .facility-card h4 {
   font-size: 1.3rem;
   color: var(--text-dark);
   margin: 0 0 1rem 0;
   font-weight: 700;
 }
 
-.facility-card p {
+.jain-landing-page .facility-card p {
   margin: 0;
   color: var(--text-medium);
   line-height: 1.6;
 }
 
 /* Achievements Section */
-.jain-achievements-section {
+.jain-landing-page .jain-achievements-section {
   padding: 5rem 0;
   background: var(--bg-gradient);
 }
 
-.achievements-grid {
+.jain-landing-page .achievements-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
 }
 
-.achievement-item {
+.jain-landing-page .achievement-item {
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -552,43 +567,43 @@
   box-shadow: var(--shadow-light);
 }
 
-.achievement-item:hover {
+.jain-landing-page .achievement-item:hover {
   transform: translateX(8px);
   box-shadow: var(--shadow-large);
   border-color: var(--secondary-gold);
 }
 
-.achievement-star {
+.jain-landing-page .achievement-star {
   color: var(--secondary-gold);
   font-size: 2rem;
   flex-shrink: 0;
 }
 
-.achievement-item span {
+.jain-landing-page .achievement-item span {
   font-size: 1.1rem;
   color: var(--text-dark);
   font-weight: 600;
 }
 
 /* Contact Section */
-.jain-contact-section {
+.jain-landing-page .jain-contact-section {
   padding: 5rem 0;
   background: linear-gradient(135deg, var(--primary-red) 0%, var(--secondary-gold) 100%);
   color: white;
 }
 
-.contact-content h2 {
+.jain-landing-page .contact-content h2 {
   color: white;
   margin-bottom: 3rem;
 }
 
-.contact-grid {
+.jain-landing-page .contact-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 2rem;
 }
 
-.contact-item {
+.jain-landing-page .contact-item {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
@@ -596,246 +611,224 @@
   background: rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   backdrop-filter: blur(10px);
+  transition: var(--transition);
 }
 
-.contact-item svg {
+.jain-landing-page .contact-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-3px);
+}
+
+.jain-landing-page .contact-item svg {
   font-size: 1.5rem;
   color: var(--accent-gold);
   flex-shrink: 0;
   margin-top: 0.2rem;
 }
 
-.contact-item strong {
+.jain-landing-page .contact-item strong {
   display: block;
   color: white;
   margin-bottom: 0.5rem;
   font-weight: 600;
 }
 
-.contact-item p {
+.jain-landing-page .contact-item p {
   margin: 0;
   color: rgba(255, 255, 255, 0.9);
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
-  .hero-content {
+  .jain-landing-page .hero-content {
     padding: 1.5rem;
   }
 
-  .hero-branding {
+  .jain-landing-page .hero-branding {
     gap: 1.5rem;
   }
 
-  .hero-logo {
+  .jain-landing-page .hero-logo {
     width: 120px;
     height: 120px;
   }
 
-  .hero-title {
+  .jain-landing-page .hero-title {
     font-size: 2.5rem;
   }
 
-  .hero-subtitle {
+  .jain-landing-page .hero-subtitle {
     font-size: 1.1rem;
   }
 
-  .hero-stats {
+  .jain-landing-page .hero-stats {
     gap: 2rem;
   }
 
-  .stat-number {
+  .jain-landing-page .stat-number {
     font-size: 2rem;
   }
 
-  .stat-label {
+  .jain-landing-page .stat-label {
     font-size: 0.8rem;
   }
 
-  .about-hero-content {
+  .jain-landing-page .about-hero-content {
     text-align: center;
   }
 
-  .about-journey {
+  .jain-landing-page .about-journey {
     grid-template-columns: 1fr;
     gap: 2rem;
   }
 
-  .excellence-timeline {
+  .jain-landing-page .excellence-timeline {
     flex-wrap: wrap;
     gap: 1rem;
     justify-content: flex-start;
   }
 
-  .timeline-milestone {
+  .jain-landing-page .timeline-milestone {
     min-width: 200px;
     flex: 1;
   }
 
-  .programs-pathways {
+  .jain-landing-page .programs-pathways {
     grid-template-columns: 1fr;
     gap: 3rem;
   }
 
-  .pathway {
+  .jain-landing-page .pathway {
     padding: 2rem 1.5rem;
   }
 
-  .pathway-header {
+  .jain-landing-page .pathway-header {
     margin-bottom: 2rem;
   }
 
-  .pathway-icon {
+  .jain-landing-page .pathway-icon {
     width: 50px;
     height: 50px;
     font-size: 2rem;
   }
 
-  .programs-stats-bar {
-    flex-direction: column;
-    gap: 2rem;
-    padding: 2rem;
-  }
-
-  .stat-bar-item {
-    min-width: auto;
-  }
-
-  .section-header h2 {
-    font-size: 2rem;
-  }
-
-  .facilities-grid {
+  .jain-landing-page .facilities-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .programs-grid,
-  .achievements-grid {
+  .jain-landing-page .achievements-grid {
     grid-template-columns: 1fr;
   }
 
-  .contact-grid {
+  .jain-landing-page .contact-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 480px) {
-  .jain-hero {
+  .jain-landing-page .jain-hero {
     height: 90vh;
   }
 
-  .hero-content {
+  .jain-landing-page .hero-content {
     padding: 1rem;
   }
 
-  .hero-branding {
+  .jain-landing-page .hero-branding {
     gap: 1rem;
   }
 
-  .hero-logo {
+  .jain-landing-page .hero-logo {
     width: 100px;
     height: 100px;
   }
 
-  .hero-title {
+  .jain-landing-page .hero-title {
     font-size: 2rem;
   }
 
-  .hero-subtitle {
+  .jain-landing-page .hero-subtitle {
     font-size: 1rem;
   }
 
-  .hero-stats {
+  .jain-landing-page .hero-stats {
     flex-direction: column;
     gap: 1.5rem;
   }
 
-  .stat-number {
+  .jain-landing-page .stat-number {
     font-size: 1.8rem;
   }
 
-  .stat-label {
+  .jain-landing-page .stat-label {
     font-size: 0.7rem;
   }
 
-  .container {
+  .jain-landing-page .container {
     padding: 0 1rem;
   }
 
-  .section-header {
+  .jain-landing-page .section-header {
     margin-bottom: 3rem;
   }
 
-  .section-header h2 {
-    font-size: 1.8rem;
-  }
-
-  .about-intro h2 {
+  .jain-landing-page .section-header h2 {
     font-size: 2rem;
   }
 
-  .about-tagline {
+  .jain-landing-page .about-intro h2 {
+    font-size: 2rem;
+  }
+
+  .jain-landing-page .about-tagline {
     font-size: 1rem;
   }
 
-
-  .journey-card {
+  .jain-landing-page .journey-card {
     padding: 2rem 1.5rem;
   }
 
-  .journey-icon {
+  .jain-landing-page .journey-icon {
     font-size: 2.5rem;
   }
 
-  .timeline-milestone {
+  .jain-landing-page .timeline-milestone {
     padding: 1rem 1.5rem;
   }
 
-  .programs-header h2 {
+  .jain-landing-page .programs-header h2 {
     font-size: 2rem;
   }
 
-  .programs-subtitle {
+  .jain-landing-page .programs-subtitle {
     font-size: 1rem;
   }
 
-  .pathway {
+  .jain-landing-page .pathway {
     padding: 1.5rem 1rem;
   }
 
-  .pathway-header h3 {
+  .jain-landing-page .pathway-header h3 {
     font-size: 1.4rem;
   }
 
-  .program-path-header {
+  .jain-landing-page .program-path-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.5rem;
   }
 
-  .program-path-header h4 {
+  .jain-landing-page .program-path-header h4 {
     margin-right: 0;
     margin-bottom: 0.5rem;
   }
 
-  .path-field {
+  .jain-landing-page .path-field {
     font-size: 0.65rem;
     padding: 0.25rem 0.6rem;
   }
 
-  .programs-stats-bar {
-    padding: 1.5rem;
-  }
-
-  .stat-bar-value {
-    font-size: 2rem;
-  }
-
-  .stat-bar-label {
-    font-size: 0.8rem;
-  }
-
-  .facilities-grid {
+  .jain-landing-page .facilities-grid {
     grid-template-columns: 1fr;
   }
 }

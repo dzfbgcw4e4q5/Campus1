@@ -12,6 +12,10 @@ const Manipal = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [programs, setPrograms] = useState([]);
+  const [programsLoading, setProgramsLoading] = useState(true);
+  const [programsError, setProgramsError] = useState("");
+  const [hoveredIndex, setHoveredIndex] = useState(null);
   const navigate = useNavigate();
   const manipal = items && items.find(i => i.title && i.title.toLowerCase().includes('manipal'));
 
@@ -32,6 +36,69 @@ const Manipal = () => {
     };
     load();
   }, []);
+
+  useEffect(() => {
+    fetchManipalPrograms();
+  }, []);
+
+  const fetchManipalPrograms = async () => {
+    setProgramsLoading(true);
+    setProgramsError("");
+    try {
+      // Fetch programs for Manipal University using the new dedicated endpoint
+      const universityName = 'Online Manipal';
+      console.log('Fetching Manipal programs from:', `${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      const response = await fetch(`${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('Manipal programs received:', data.length);
+      
+      // Filter out "On Hold" programs and ensure we have active programs
+      const activePrograms = data.filter(program => program.status === "Active");
+      console.log('Active Manipal programs:', activePrograms.length);
+      
+      setPrograms(activePrograms);
+      
+    } catch (err) {
+      console.error('Error fetching Manipal programs:', err);
+      setProgramsError(err.message || 'Failed to load programs. Please try again.');
+      
+      // Fallback to dummy data if API fails (for testing)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using fallback dummy data for Manipal programs');
+        // setPrograms(getDummyManipalPrograms());
+        setProgramsError('');
+      }
+    } finally {
+      setProgramsLoading(false);
+    }
+  };
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+    const periodText = period ? `/${period}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation(); // Prevent card click
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
 
   return (
     <div className="manipal-container">
@@ -70,40 +137,160 @@ const Manipal = () => {
                   </div>
                 </section>
 
+                {/* New Programs Section */}
                 <section className="programs-section">
                   <h2>Academic Programs</h2>
-                  <div className="programs-grid">
-                    <div className="program-card">
-                      <div className="program-icon">🏥</div>
-                      <h3>Medical Sciences</h3>
-                      <p>MBBS, BDS, Nursing, Pharmacy, and Allied Health Sciences programs</p>
+                  
+                  {programsLoading ? (
+                    <div style={{ textAlign: 'center', padding: '40px' }}>
+                      <div style={{ 
+                        display: 'inline-block',
+                        width: '50px',
+                        height: '50px',
+                        border: '3px solid rgba(0,0,0,0.1)',
+                        borderTop: '3px solid #c41e3a',
+                        borderRadius: '50%',
+                        animation: 'spin 1s linear infinite',
+                        marginBottom: '20px'
+                      }}></div>
+                      <p>Loading Manipal University programs...</p>
                     </div>
-                    <div className="program-card">
-                      <div className="program-icon">⚙️</div>
-                      <h3>Engineering</h3>
-                      <p>Computer Science, Mechanical, Electrical, Civil, and Biotechnology Engineering</p>
+                  ) : programsError ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: '#ff6b6b' }}>
+                      <p>{programsError}</p>
+                      <button 
+                        onClick={fetchManipalPrograms}
+                        style={{
+                          marginTop: '20px',
+                          padding: '10px 20px',
+                          background: '#c41e3a',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '5px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Retry
+                      </button>
                     </div>
-                    <div className="program-card">
-                      <div className="program-icon">💼</div>
-                      <h3>Management</h3>
-                      <p>MBA, BBA, and specialized programs in Finance, Marketing, and International Business</p>
+                  ) : programs.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(0,0,0,0.5)' }}>
+                      <p>No programs currently available for Manipal University.</p>
+                      <button 
+                        onClick={() => navigate('/programs')}
+                        style={{
+                          marginTop: '20px',
+                          padding: '10px 20px',
+                          background: '#c41e3a',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '5px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Browse All Programs
+                      </button>
                     </div>
-                    <div className="program-card">
-                      <div className="program-icon">🎨</div>
-                      <h3>Design & Architecture</h3>
-                      <p>Interior Design, Fashion Design, and Architecture programs</p>
-                    </div>
-                    <div className="program-card">
-                      <div className="program-icon">📚</div>
-                      <h3>Humanities & Sciences</h3>
-                      <p>Psychology, Journalism, Liberal Arts, and Pure Sciences</p>
-                    </div>
-                    <div className="program-card">
-                      <div className="program-icon">⚖️</div>
-                      <h3>Law</h3>
-                      <p>BA LLB, BBA LLB, and LLM programs</p>
-                    </div>
-                  </div>
+                  ) : (
+                    <>
+                      <div className="programs-grid">
+                        {programs.map((program, index) => (
+                          <div 
+                            key={program.id || index} 
+                            className="program-card-item"
+                            onMouseEnter={() => setHoveredIndex(index)}
+                            onMouseLeave={() => setHoveredIndex(null)}
+                          >
+                            <div className="program-course-image">
+                              <img
+                                src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=400&q=60"
+                                alt={program.course_name}
+                              />
+                              <div className="program-logo-container">
+                                <div className="program-logo">MU</div>
+                              </div>
+                            </div>
+                            
+                            <div className="program-university-name-container">
+                              {/* <div className="program-university-name">
+                                MANIPAL UNIVERSITY
+                              </div> */}
+                            </div>
+                            
+                            <div className="program-course-title-container">
+                              <h4>{program.course_name || program.course}</h4>
+                            </div>
+                            
+                            <div className="program-degree-container">
+                              <p className="program-degree">{program.course}</p>
+                            </div>
+                            
+                            <div className="program-course-meta-container">
+                              <div className="program-course-meta">
+                                <span>📄 {program.duration_value} {program.duration_unit}</span>
+                                <span>👤 {program.schedule_type}</span>
+                                <span>💻 {program.mode_of_program}</span>
+                                <span>{formatPrice(program.price_amount, program.currency, program.price_period)}</span>
+                              </div>
+                            </div>
+                            
+                            <div className="program-card-buttons">
+                              <button
+                                className="program-apply-btn"
+                                onClick={() => handleApplyClick(program, { stopPropagation: () => {} })}
+                              >
+                                Apply
+                              </button>
+                              
+                              <button
+                                className="program-details-btn"
+                                onClick={() => handleProgramClick(program)}
+                              >
+                                Details
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      {/* View All Programs Button */}
+                      <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                        <button 
+                          onClick={() => navigate('/programs?university_name=Manipal University')}
+                          style={{
+                            background: 'linear-gradient(135deg, #c41e3a, #fcd34d)',
+                            color: 'white',
+                            border: 'none',
+                            padding: '16px 40px',
+                            borderRadius: '50px',
+                            fontSize: '1.1rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            transition: 'all 0.3s',
+                            boxShadow: '0 8px 25px rgba(196, 30, 58, 0.4)'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.transform = 'translateY(-5px)';
+                            e.target.style.boxShadow = '0 12px 35px rgba(196, 30, 58, 0.6)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.transform = 'translateY(0)';
+                            e.target.style.boxShadow = '0 8px 25px rgba(196, 30, 58, 0.4)';
+                          }}
+                        >
+                          View All Manipal University Programs
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  
+                  {/* Add CSS for spinner animation */}
+                  <style>{`
+                    @keyframes spin {
+                      0% { transform: rotate(0deg); }
+                      100% { transform: rotate(360deg); }
+                    }
+                  `}</style>
                 </section>
 
                 <section className="achievements-section">
