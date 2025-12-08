@@ -204,7 +204,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     }
     fetchPrograms();
     fetchUniversities();
-  }, [navigate, currentPage]);
+  }, [navigate, currentPage,searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -343,67 +343,71 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
   };
 
   const validate = async () => {
-    const req = [
-      'university_name', 'course', 'course_name', 'program_id', 'specialization', 
-      'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit', 
-      'schedule_type', 'mode_of_program', 'price_amount', 'price_period', 
-      'currency', 'eligibility', 'language', 'deadline', 'description', 'status'
-    ];
-    
-    const newErrors = {};
-    req.forEach((k) => { 
-      if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required'; 
-    });
-    
-    if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
-    
-    const isLinkingToCollege = !!selectedCollegeForProgram;
+  const req = [
+    'university_name', 'course', 'course_name', 'program_id', 'specialization', 
+    'contact_no', 'whatsapp_no', 'email', 'duration_value', 'duration_unit', 
+    'schedule_type', 'mode_of_program', 'price_amount', 'price_period', 
+    'currency', 'eligibility', 'language', 'deadline', 'description', 'status'
+  ];
+  
+  const newErrors = {};
+  req.forEach((k) => { 
+    if (!formData[k] || String(formData[k]).trim() === '') newErrors[k] = 'Required'; 
+  });
+  
+  if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
+  
+  const isLinkingToCollege = !!selectedCollegeForProgram;
 
-    if (!isLinkingToCollege) {
-      if (formData.email && !validateEmail(formData.email)) {
-        newErrors.email = 'Invalid email format';
-      } else if (formData.email && await checkDuplicateEmail(formData.email, formData.id)) {
-        newErrors.email = 'Email already exists in another program';
-      }
-      
-      if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
-        newErrors.contact_no = 'Phone number must be exactly 10 digits';
-      } else if (formData.contact_no && await checkDuplicateContact(formData.contact_no, formData.id)) {
-        newErrors.contact_no = 'Contact number already exists in another program';
-      }
-      
-      if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
-        newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
-      } else if (formData.whatsapp_no && await checkDuplicateWhatsApp(formData.whatsapp_no, formData.id)) {
-        newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
-      }
-    } else {
-      if (formData.email && !validateEmail(formData.email)) {
-        newErrors.email = 'Invalid email format';
-      }
-      if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
-        newErrors.contact_no = 'Phone number must be exactly 10 digits';
-      }
-      if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
-        newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
-      }
+  // FIX: Skip duplicate checks when editing an existing program
+  if (!isEditing && !isLinkingToCollege) {
+    if (formData.email && !validateEmail(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    } else if (formData.email && await checkDuplicateEmail(formData.email, formData.id)) {
+      newErrors.email = 'Email already exists in another program';
     }
     
+    if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
+      newErrors.contact_no = 'Phone number must be exactly 10 digits';
+    } else if (formData.contact_no && await checkDuplicateContact(formData.contact_no, formData.id)) {
+      newErrors.contact_no = 'Contact number already exists in another program';
+    }
+    
+    if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
+      newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
+    } else if (formData.whatsapp_no && await checkDuplicateWhatsApp(formData.whatsapp_no, formData.id)) {
+      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
+    }
+  } else {
+    // Only validate format, not duplicates, for editing or linking to college
+    if (formData.email && !validateEmail(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+    if (formData.contact_no && !validatePhoneNumber(formData.contact_no)) {
+      newErrors.contact_no = 'Phone number must be exactly 10 digits';
+    }
+    if (formData.whatsapp_no && !validatePhoneNumber(formData.whatsapp_no)) {
+      newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
+    }
+  }
+  
+  // FIX: Only check for duplicate program if we're creating a new program (not editing)
+  if (!isEditing) {
     if (formData.program_id && formData.university_name) {
       const isDuplicate = programs.some(program => 
         program.program_id === formData.program_id && 
-        program.university_name !== formData.university_name &&
-        (!isEditing || program.id !== formData.id)
+        program.university_name !== formData.university_name
       );
       
       if (isDuplicate) {
         newErrors.program_id = 'Program ID already exists under a different university';
       }
     }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  }
+  
+  setErrors(newErrors);
+  return Object.keys(newErrors).length === 0;
+};
 
   const readFileAsBase64 = (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -412,10 +416,12 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     reader.readAsDataURL(file);
   });
 
-  const handleCollegeSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateCollege()) return;
+ const handleCollegeSubmit = async (e) => {
+  e.preventDefault();
+  if (!validateCollege()) return;
 
+  // Only check for duplicate program_id when creating a new university (not editing)
+  if (!isEditingCollege) {
     try {
       const checkResp = await fetch(`${BASE_URL}/api/admin/study-abroad?program_id=${encodeURIComponent(collegeFormData.program_id)}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` }
@@ -428,173 +434,228 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     } catch (err) {
       console.warn('Could not validate program_id existence before submit', err);
     }
+  }
 
-    const payload = {
-      university_name: collegeFormData.university_name,
-      program_id: collegeFormData.program_id,
-      contact_no: collegeFormData.contact_no,
-      whatsapp_no: collegeFormData.whatsapp_no,
-      email: collegeFormData.email || '',
-      status: collegeFormData.status,
-      university_logo: null
-    };
-    
-    if (collegeFormData.university_logo instanceof File) {
-      try {
-        const dataUrl = await readFileAsBase64(collegeFormData.university_logo);
-        payload.university_logo = dataUrl;
-      } catch (err) {
-        console.error('Error reading logo file:', err);
-        alert('Failed to read logo file. Please try again.');
-        return;
-      }
-    }
-
-    try {
-      setSubmittingCollege(true);
-      const response = await fetch(`${BASE_URL}/api/study-abroad/college`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (response.ok) {
-        alert("University added successfully!");
-        setCollegeFormData(emptyCollegeForm);
-        setShowCollegeModal(false);
-        fetchPrograms();
-        fetchUniversities();
-      } else {
-        let err;
-        try {
-          err = await response.json();
-        } catch (_) {
-          err = { msg: `Failed (${response.status})` };
-        }
-        console.error('Failed to save program', response.status, err);
-        alert(err.msg || err.message || `Failed (${response.status}) to save program. See console for details.`);
-      }
-    } catch (error) {
-      console.error("Error processing request:", error);
-      alert("An error occurred.");
-    } finally {
-      setSubmittingCollege(false);
-    }
+  const payload = {
+    university_name: collegeFormData.university_name,
+    program_id: collegeFormData.program_id,
+    contact_no: collegeFormData.contact_no,
+    whatsapp_no: collegeFormData.whatsapp_no,
+    email: collegeFormData.email || '',
+    status: collegeFormData.status
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const isValid = await validate();
-    if (!isValid) {
-      console.error("Client-side validation failed. Errors:", errors);
-      alert("Please fix the validation errors in the form.");
+  
+  // Only include university_logo in payload if a new file is selected
+  if (collegeFormData.university_logo instanceof File) {
+    try {
+      const dataUrl = await readFileAsBase64(collegeFormData.university_logo);
+      payload.university_logo = dataUrl;
+    } catch (err) {
+      console.error('Error reading logo file:', err);
+      alert('Failed to read logo file. Please try again.');
       return;
     }
+  }
+  
+  // Add a flag to indicate whether to keep the existing logo
+  if (isEditingCollege && !collegeFormData.university_logo) {
+    payload.keep_existing_logo = true;
+  }
 
-    const payload = { ...formData };
+  try {
+    setSubmittingCollege(true);
     
-    if (payload.course_image instanceof File) {
-      payload.course_image = await readFileAsBase64(payload.course_image);
+    let url, method;
+    if (isEditingCollege) {
+      // For editing, use the program_id directly
+      url = `${BASE_URL}/api/study-abroad/college/${encodeURIComponent(collegeFormData.program_id)}`;
+      method = "PUT";
     } else {
-      delete payload.course_image;
+      // For creating a new university
+      url = `${BASE_URL}/api/study-abroad/college`;
+      method = "POST";
     }
+    
+    const response = await fetch(url, {
+      method: method,
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload),
+    });
 
-    if (payload.university_logo instanceof File) {
-      payload.university_logo = await readFileAsBase64(payload.university_logo);
+    if (response.ok) {
+      const responseData = await response.json();
+      
+      // Show a more informative message for updates
+      if (isEditingCollege) {
+        const updatedCount = responseData.updated_count || 1;
+        alert(`University updated successfully! ${updatedCount} program(s) were updated.`);
+      } else {
+        alert("University added successfully!");
+      }
+      
+      setCollegeFormData(emptyCollegeForm);
+      setShowCollegeModal(false);
+      fetchPrograms();
+      fetchUniversities();
     } else {
+      let err;
+      try {
+        err = await response.json();
+      } catch (_) {
+        err = { msg: `Failed (${response.status})` };
+      }
+      console.error('Failed to save university', response.status, err);
+      alert(err.msg || err.message || `Failed (${response.status}) to save university. See console for details.`);
+    }
+  } catch (error) {
+    console.error("Error processing request:", error);
+    alert("An error occurred.");
+  } finally {
+    setSubmittingCollege(false);
+  }
+};
+
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  const isValid = await validate();
+  if (!isValid) {
+    console.error("Client-side validation failed. Errors:", errors);
+    alert("Please fix validation errors in the form.");
+    return;
+  }
+
+  const payload = { ...formData };
+  
+  // --- Handle Course Image ---
+  if (payload.course_image instanceof File) {
+    payload.course_image = await readFileAsBase64(payload.course_image);
+  } else {
+    // If not a new file, remove it from the payload for both create and update
+    delete payload.course_image;
+  }
+
+  // --- FIX: Handle University Logo Correctly ---
+  if (payload.university_logo instanceof File) {
+    // A new logo file was uploaded, convert it to base64
+    payload.university_logo = await readFileAsBase64(payload.university_logo);
+  } else if (isEditing) {
+    // If editing and no new file was uploaded, remove it from the payload.
+    // The backend will keep the existing logo.
+    delete payload.university_logo;
+  } else {
+    // If creating a NEW program and no new file was uploaded,
+    // we MUST include the logo from the selected university.
+    if (payload.university_logo_url) {
+      payload.university_logo = payload.university_logo_url;
+    } else {
+      // Fallback: remove it if for some reason there's no URL
       delete payload.university_logo;
     }
+  }
+  
+  // Remove fields that are not part of the payload
+  delete payload.id;
+  delete payload.course_image_url;
+  delete payload.university_logo_url;
+
+  try {
+    setSubmitting(true);
+    let url, method;
     
-    delete payload.id;
-    delete payload.course_image_url;
-    delete payload.university_logo_url;
-
-    try {
-      setSubmitting(true);
-      const url = `${BASE_URL}/api/study-abroad`;
-      const token = localStorage.getItem('adminToken');
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const responseData = await response.json();
-
-      if (response.ok) {
-        alert("Program added successfully!");
-        setFormData(emptyForm);
-        setShowProgramModal(false);
-        setSelectedCollegeForProgram(null);
-        fetchPrograms();
-        fetchUniversities();
-      } else {
-        console.error('Failed to save program. Server response:', responseData);
-        alert(`Error: ${responseData.msg || 'An unknown error occurred.'}`);
-      }
-    } catch (error) {
-      console.error("Network or processing error:", error);
-      alert("A network error occurred. Please check console for details.");
-    } finally {
-      setSubmitting(false);
+    if (isEditing) {
+      // For editing, use the PUT endpoint with the program ID
+      url = `${BASE_URL}/api/study-abroad/${formData.id}`;
+      method = 'PUT';
+    } else {
+      // For creating a new program, use the POST endpoint
+      url = `${BASE_URL}/api/study-abroad`;
+      method = 'POST';
     }
-  };
+    
+    const token = localStorage.getItem('adminToken');
+
+    const response = await fetch(url, {
+      method: method,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      alert(isEditing ? "Program updated successfully!" : "Program added successfully!");
+      setShowProgramModal(false);
+      setSelectedCollegeForProgram(null);
+      // Re-fetch data in the background (no `await`)
+      setShowModal(false);
+      fetchPrograms(); 
+      fetchUniversities();
+    } else {
+      const errorData = await response.json();
+      console.error('Failed to save program. Server response:', errorData);
+      alert(`Error: ${errorData.msg || 'An unknown error occurred.'}`);
+    }
+  } catch (error) {
+    console.error("Network or processing error:", error);
+    alert("A network error occurred. Please check console for details.");
+  } finally {
+    // Always re-enable the submit button
+    setSubmitting(false);
+  }
+};
 
   const handleEdit = (program) => {
-    setFormData({
-      id: program.id,
-      university_name: program.university_name,
-      course: program.course,
-      course_name: program.course_name,
-      program_id: program.program_id || "",
-      specialization: program.specialization || "",
-      contact_no: program.contact_no,
-      whatsapp_no: program.whatsapp_no,
-      email: program.email || "",
-      duration_value: program.duration_value,
-      duration_unit: program.duration_unit,
-      schedule_type: program.schedule_type,
-      mode_of_program: program.mode_of_program,
-      price_amount: program.price_amount,
-      price_period: program.price_period,
-      currency: program.currency,
-      course_image: null,
-      university_logo: null,
-      course_image_url: program.course_image || null,
-      university_logo_url: program.university_logo || null,
-      eligibility: program.eligibility || "",
-      language: program.language || "ENGLISH",
-      deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
-      description: program.description || "",
-      status: program.status || "Active"
-    });
-    setIsEditing(true);
-    setProgramIdMode(program.program_id ? "select" : "create");
-    setShowModal(true);
-  };
+  setFormData({
+    id: program.id,
+    university_name: program.university_name,
+    course: program.course,
+    course_name: program.course_name,
+    program_id: program.program_id || "",
+    specialization: program.specialization || "",
+    contact_no: program.contact_no,
+    whatsapp_no: program.whatsapp_no,
+    email: program.email || "",
+    duration_value: program.duration_value,
+    duration_unit: program.duration_unit,
+    schedule_type: program.schedule_type,
+    mode_of_program: program.mode_of_program,
+    price_amount: program.price_amount,
+    price_period: program.price_period,
+    currency: program.currency,
+    course_image: null,
+    university_logo: null,
+    course_image_url: program.course_image || null,
+    university_logo_url: program.university_logo || null,
+    eligibility: program.eligibility || "",
+    language: program.language || "ENGLISH",
+    deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
+    description: program.description || "",
+    status: program.status || "Active"
+  });
+  setIsEditing(true); // Make sure this is set to true
+  setProgramIdMode(program.program_id ? "select" : "create");
+  setShowModal(true);
+};
 
-  const handleEditCollege = (university) => {
-    setCollegeFormData({
-      university_name: university.university_name,
-      program_id: university.program_id,
-      contact_no: university.contact_no || "",
-      whatsapp_no: university.whatsapp_no || "",
-      email: university.email || "",
-      status: "Active",
-      university_logo: null,
-      university_logo_url: null
-    });
-    setIsEditingCollege(true);
-    setShowCollegeModal(true);
-  };
+ const handleEditCollege = (university) => {
+  setCollegeFormData({
+    university_name: university.university_name,
+    program_id: university.program_id,
+    contact_no: university.contact_no || "",
+    whatsapp_no: university.whatsapp_no || "",
+    email: university.email || "",
+    status: university.status || "Active",
+    university_logo: null,
+    university_logo_url: university.university_logo || null // Make sure this is set to the logo from the database
+  });
+  setIsEditingCollege(true);
+  setShowCollegeModal(true);
+};
 
   const handleStatusToggle = async (programId, currentStatus) => {
     const newStatus = currentStatus === "Active" ? "On Hold" : "Active";
@@ -699,6 +760,17 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
       alert("An error occurred while activating university programs.");
     }
   };
+
+  // Add this new helper function
+const resetToDefaultView = () => {
+  setActiveTab("universities");
+  setSelectedUniversity(null);
+  setSelectedProgramId(null);
+  setSelectedCourse(null);
+  setSelectedSpecialization(null);
+  setSearchQuery("");
+  setCurrentPage(1);
+};
 
   const reset = () => {
     setFormData(emptyForm);
@@ -1055,21 +1127,27 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
             </Row>
 
             <h4 className="section-title">Images</h4>
-            <Row className="mb-4">
-              <Col md={12}>
-                <Form.Group controlId="university_logo">
-                  <Form.Label>University Logo <span className="text-danger">*</span></Form.Label>
-                  <Form.Control 
-                    type="file" 
-                    name="university_logo" 
-                    onChange={handleCollegeChange} 
-                    accept="image/*" 
-                    required
-                  />
-                  {collegeLogoPreview && <img src={collegeLogoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
-                </Form.Group>
-              </Col>
-            </Row>
+              <Row className="mb-4">
+                <Col md={12}>
+                  <Form.Group controlId="university_logo">
+                    {/* FIX: Make the asterisk and 'required' prop conditional */}
+                    <Form.Label>
+                      University Logo 
+                      {!isEditingCollege && <span className="text-danger">*</span>}
+                    </Form.Label>
+                    <Form.Control 
+                      type="file" 
+                      name="university_logo" 
+                      onChange={handleCollegeChange} 
+                      accept="image/*" 
+                      // FIX: Only require the field if it's a new university
+                      required={!isEditingCollege} 
+                    />
+                    {/* This part already correctly shows the preview */}
+                    {collegeLogoPreview && <img src={collegeLogoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                  </Form.Group>
+                </Col>
+              </Row>
 
             <div className="d-flex justify-content-end gap-3">
               <Button variant="secondary" onClick={() => {
@@ -1321,32 +1399,40 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                 <Form.Group controlId="course_image">
                   <Form.Label>
                     Course Image 
-                    {isEditing && !formData.course_image_url && !formData.course_image ? <span className="text-danger">*</span> : ''}
+                    {/* SIMPLIFIED LOGIC: Only required for a NEW program */}
+                    {!isEditing && <span className="text-danger">*</span>}
                   </Form.Label>
                   <Form.Control 
                     type="file" 
                     name="course_image" 
                     onChange={handleChange} 
                     accept="image/*" 
-                    required={isEditing ? (!formData.course_image_url && !formData.course_image) : false}
+                    required={!isEditing} // <-- SIMPLIFIED
                   />
                   {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group controlId="university_logo">
-                  <Form.Label>
-                    University Logo 
-                    {isEditing && !formData.university_logo_url && !formData.university_logo ? <span className="text-danger">*</span> : ''}
-                  </Form.Label>
-                  <Form.Control 
-                    type="file" 
-                    name="university_logo" 
-                    onChange={handleChange} 
-                    accept="image/*" 
-                    required={isEditing ? (!formData.university_logo_url && !formData.university_logo) : false}
-                  />
-                  {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                <Form.Group controlId="university_logo_display">
+                  <Form.Label>University Logo</Form.Label>
+                  {selectedCollegeForProgram ? (
+                    <>
+                      <div className="border rounded p-2 bg-light d-flex align-items-center justify-content-center" style={{minHeight: '100px'}}>
+                        {logoPreview ? (
+                          <img src={logoPreview} alt="University Logo" className="img-fluid" style={{ maxHeight: '200px' }} />
+                        ) : (
+                          <span className="text-muted">No logo available for this university</span>
+                        )}
+                      </div>
+                      <Form.Text className="text-muted">
+                        This is the logo for {selectedCollegeForProgram.university_name}.
+                      </Form.Text>
+                    </>
+                  ) : (
+                    <div className="border rounded p-2 bg-light d-flex align-items-center justify-content-center" style={{minHeight: '100px'}}>
+                      <span className="text-muted">Please select a university above</span>
+                    </div>
+                  )}
                 </Form.Group>
               </Col>
             </Row>
@@ -1608,32 +1694,32 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                 <Form.Group controlId="course_image">
                   <Form.Label>
                     Course Image 
-                    {isEditing && !formData.course_image_url && !formData.course_image ? <span className="text-danger">*</span> : ''}
+                    {/* SIMPLIFIED LOGIC: Only required for a NEW program */}
+                    {!isEditing && <span className="text-danger">*</span>}
                   </Form.Label>
                   <Form.Control 
                     type="file" 
                     name="course_image" 
                     onChange={handleChange} 
                     accept="image/*" 
-                    required={isEditing ? (!formData.course_image_url && !formData.course_image) : false}
+                    required={!isEditing} // <-- SIMPLIFIED
                   />
                   {courseImgPreview && <img src={courseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group controlId="university_logo">
-                  <Form.Label>
-                    University Logo 
-                    {isEditing && !formData.university_logo_url && !formData.university_logo ? <span className="text-danger">*</span> : ''}
-                  </Form.Label>
-                  <Form.Control 
-                    type="file" 
-                    name="university_logo" 
-                    onChange={handleChange} 
-                    accept="image/*" 
-                    required={isEditing ? (!formData.university_logo_url && !formData.university_logo) : false}
-                  />
-                  {logoPreview && <img src={logoPreview} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                <Form.Group controlId="university_logo_display">
+                  <Form.Label>University Logo</Form.Label>
+                  <div className="border rounded p-2 bg-light d-flex align-items-center justify-content-center" style={{minHeight: '100px'}}>
+                    {logoPreview ? (
+                      <img src={logoPreview} alt="University Logo" className="img-fluid" style={{ maxHeight: '200px' }} />
+                    ) : (
+                      <span className="text-muted">No logo available</span>
+                    )}
+                  </div>
+                  <Form.Text className="text-muted">
+                    To change the university logo, please edit the university from the "Universities" tab.
+                  </Form.Text>
                 </Form.Group>
               </Col>
             </Row>
@@ -1727,7 +1813,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                   <th>Program ID</th>
                   <th>Email</th>
                   <th>Contact</th>
-                  <th>On Hold</th>
+                  {/* <th>On Hold</th> */}
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
@@ -1738,7 +1824,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                     <td>{uni.program_id}</td>
                     <td>{uni.email || '-'}</td>
                     <td>{uni.contact_no || '-'}</td>
-                    <td>{uni.program_count}</td>
+                    {/* <td>{uni.program_count}</td> */}
 
                     <td className="text-center">
                       <Button variant="outline-primary" size="sm" onClick={() => handleEditCollege(uni)} className="me-2">
@@ -1750,7 +1836,7 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
                         onClick={() => handleViewCourses(uni.university_name, uni.program_id)}
                         className="me-2"
                       >
-                        <FaBook className="me-1" /> Programs
+                        <FaBook className="me-1" /> Courses
                       </Button>
                       {uni.active_count > 0 ? (
                         <Button

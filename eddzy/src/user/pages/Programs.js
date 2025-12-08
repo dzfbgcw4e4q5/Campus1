@@ -28,15 +28,13 @@ const Programs = () => {
   // Add this state to track successful application
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   // Apply form state (copied and adapted from institue_apply.js)
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    current_company: "",
-    previous_company: "",
-    skills: "",
-    notice_period: "",
-  });
+ const [form, setForm] = useState({
+  name: "",
+  email: "",
+  phone: "",
+  education: "",  // ADDED: Education field
+  skills: "",
+});
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [applyError, setApplyError] = useState("");
@@ -300,15 +298,12 @@ useEffect(() => {
       setMsg("Application submitted successfully!");
       addAppliedId(selectedInstitute.id); // reflect in UI
       setForm({
-        name: "",
-        email: "",
-        phone: "",
-        current_company: "",
-        previous_company: "",
-        skills: "",
-        notice_period: "",
-      });
-      
+  name: "",
+  email: "",
+  phone: "",
+  education: "",  // Reset education field
+  skills: "",
+});
       // Close modal & show success
       setTimeout(() => {
         setShowApply(false);
@@ -1026,118 +1021,97 @@ useEffect(() => {
           </div>
         </div>
       )}
+{/* Apply Modal (content adapted from institue_apply.js) */}
+{showApply && selectedInstitute && (
+  <div style={modalOverlay} onClick={() => setShowApply(false)}>
+    <div style={modalContent} onClick={(e) => e.stopPropagation()}>
+      <button style={closeButton} onClick={() => setShowApply(false)}>&times;</button>
+      <div style={applyStyles.container}>
+        <div style={applyStyles.header}>
+          <button style={applyStyles.back} onClick={() => setShowApply(false)}>← Back</button>
+        </div>
 
-      {/* Apply Modal (content adapted from institue_apply.js) */}
-      {showApply && selectedInstitute && (
-        <div style={modalOverlay} onClick={() => setShowApply(false)}>
-          <div style={modalContent} onClick={(e) => e.stopPropagation()}>
-            <button style={closeButton} onClick={() => setShowApply(false)}>&times;</button>
-            <div style={applyStyles.container}>
-              <div style={applyStyles.header}>
-                <button style={applyStyles.back} onClick={() => setShowApply(false)}>← Back</button>
+        <div style={applyStyles.card}>
+          {selectedInstitute ? (
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>{selectedInstitute.title}</div>
+              <div style={{ color: "#6b7280" }}>{selectedInstitute.description || ""}</div>
+            </div>
+          ) : null}
+
+          <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
+          <form onSubmit={onSubmit}>
+            <div style={applyStyles.grid}>
+              <div>
+                <div style={applyStyles.label}>Name</div>
+                <input
+                  required
+                  name="name"
+                  value={form.name}
+                  onChange={onChange}
+                  placeholder="Your full name"
+                  style={applyStyles.input}
+                />
               </div>
-
-              <div style={applyStyles.card}>
-                {selectedInstitute ? (
-                  <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 18, fontWeight: 700 }}>{selectedInstitute.title}</div>
-                    <div style={{ color: "#6b7280" }}>{selectedInstitute.description || ""}</div>
-                  </div>
-                ) : null}
-
-                <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
-                <form onSubmit={onSubmit}>
-                  <div style={applyStyles.grid}>
-                    <div>
-                      <div style={applyStyles.label}>Name</div>
-                      <input
-                        required
-                        name="name"
-                        value={form.name}
-                        onChange={onChange}
-                        placeholder="Your full name"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                    <div>
-                      <div style={applyStyles.label}>Email</div>
-                      <input
-                        required
-                        type="email"
-                        name="email"
-                        value={form.email}
-                        onChange={onChange}
-                        placeholder="you@example.com"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                    <div>
-                      <div style={applyStyles.label}>Phone</div>
-                      <input
-                        required
-                        name="phone"
-                        value={form.phone}
-                        onChange={onChange}
-                        placeholder="9876543210"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                    <div>
-                      <div style={applyStyles.label}>Currently Working At</div>
-                      <input
-                        name="current_company"
-                        value={form.current_company}
-                        onChange={onChange}
-                        placeholder="Company name"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                    <div>
-                      <div style={applyStyles.label}>Previously Worked</div>
-                      <input
-                        name="previous_company"
-                        value={form.previous_company}
-                        onChange={onChange}
-                        placeholder="Previous company"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                    <div style={applyStyles.full}>
-                      <div style={applyStyles.label}>Skills</div>
-                      <textarea
-                        name="skills"
-                        value={form.skills}
-                        onChange={onChange}
-                        placeholder="List your key skills"
-                        style={applyStyles.textarea}
-                      />
-                    </div>
-                    <div>
-                      <div style={applyStyles.label}>Notice Period</div>
-                      <input
-                        name="notice_period"
-                        value={form.notice_period}
-                        onChange={onChange}
-                        placeholder="e.g., 15 days / 30 days / Immediate"
-                        style={applyStyles.input}
-                      />
-                    </div>
-                  </div>
-
-                  <div style={applyStyles.actions}>
-                    <button type="submit" style={applyStyles.submit} disabled={submitting}>
-                      {submitting ? "Submitting..." : "Submit Application"}
-                    </button>
-                    <button type="button" style={applyStyles.back} onClick={() => setShowApply(false)}>Cancel</button>
-                  </div>
-                  {msg && <div style={applyStyles.alertOk}>{msg}</div>}
-                  {applyError && <div style={applyStyles.alertErr}>{applyError}</div>}
-                </form>
+              <div>
+                <div style={applyStyles.label}>Email</div>
+                <input
+                  required
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={onChange}
+                  placeholder="you@example.com"
+                  style={applyStyles.input}
+                />
+              </div>
+              <div>
+                <div style={applyStyles.label}>Phone</div>
+                <input
+                  required
+                  name="phone"
+                  value={form.phone}
+                  onChange={onChange}
+                  placeholder="9876543210"
+                  style={applyStyles.input}
+                />
+              </div>
+              <div>
+                <div style={applyStyles.label}>Education</div>
+                <input
+                  name="education"
+                  value={form.education}
+                  onChange={onChange}
+                  placeholder="e.g., B.Tech in Computer Science, MBA, etc."
+                  style={applyStyles.input}
+                />
+              </div>
+              <div style={applyStyles.full}>
+                <div style={applyStyles.label}>Skills</div>
+                <textarea
+                  name="skills"
+                  value={form.skills}
+                  onChange={onChange}
+                  placeholder="List your key skills (separate by commas)"
+                  style={applyStyles.textarea}
+                />
               </div>
             </div>
-          </div>
+
+            <div style={applyStyles.actions}>
+              <button type="submit" style={applyStyles.submit} disabled={submitting}>
+                {submitting ? "Submitting..." : "Submit Application"}
+              </button>
+              <button type="button" style={applyStyles.back} onClick={() => setShowApply(false)}>Cancel</button>
+            </div>
+            {msg && <div style={applyStyles.alertOk}>{msg}</div>}
+            {applyError && <div style={applyStyles.alertErr}>{applyError}</div>}
+          </form>
         </div>
-      )}
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 };

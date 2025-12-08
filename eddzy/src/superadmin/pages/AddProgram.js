@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Container,
@@ -391,7 +392,7 @@ const AddProgram = () => {
                                 {row.image_url ? (
                                   <img
                                     src={toAbsolute(row.image_url)}
-                                    alt="" // Removed title from alt attribute
+                                    alt=""
                                     className="thumb rounded"
                                     style={{ width: "50px", height: "50px", objectFit: "cover" }}
                                   />
@@ -455,9 +456,9 @@ const AddProgram = () => {
                             <th style={{ width: "15%" }}>Email</th>
                             <th style={{ width: "10%" }}>Phone</th>
                             <th style={{ width: "15%" }}>Institute</th>
-                            <th style={{ width: "10%" }}>Current Company</th>
-                            <th style={{ width: "10%" }}>Skills</th>
-                            <th style={{ width: "10%" }}>Notice Period</th>
+                            <th style={{ width: "15%" }}>Education</th>
+                            <th style={{ width: "15%" }}>Skills</th>
+                            <th style={{ width: "15%" }}>Applied Date</th>
                             <th className="text-center" style={{ width: "10%" }}>Actions</th>
                           </tr>
                         </thead>
@@ -469,9 +470,11 @@ const AddProgram = () => {
                               <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.email}</td>
                               <td>{user.phone}</td>
                               <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.institute_title || "-"}</td>
-                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.current_company || "-"}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.education || "-"}</td>
                               <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>{user.skills || "-"}</td>
-                              <td>{user.notice_period || "-"}</td>
+                              <td style={{ wordWrap: "break-word", whiteSpace: "normal", maxWidth: "150px" }}>
+                                {user.created_at ? new Date(user.created_at).toLocaleDateString() : "-"}
+                              </td>
                               <td className="text-center align-middle">
                                 <div className="d-flex gap-2 justify-content-center">
                                   <Button size="sm" variant="outline-primary" className="px-3" onClick={() => openUserEdit(user)}>
@@ -700,7 +703,7 @@ const AddProgram = () => {
               className="border-bottom-0 pb-0 sticky-header"
               style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#fff' }}
             >
-              <Modal.Title className="fw-bold">Edit User</Modal.Title>
+              <Modal.Title className="fw-bold">View User Application</Modal.Title>
             </Modal.Header>
             
             <Modal.Body className="p-4 modal-body-scrollable" style={{ maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' }}>
@@ -749,23 +752,23 @@ const AddProgram = () => {
                 <Form.Control.Feedback type="invalid" className="d-block">{userFormErrors.phone}</Form.Control.Feedback>
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>Current Company</Form.Label>
+                <Form.Label>Applied Institute</Form.Label>
                 <Form.Control
-                  name="current_company"
-                  value={userForm.current_company || ""}
+                  name="institute_title"
+                  value={userForm.institute_title || ""}
                   onChange={handleUserChange}
-                  placeholder="Current Company"
+                  placeholder="Institute"
                   className="rounded-3"
                   readOnly
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>Previous Company</Form.Label>
+                <Form.Label>Education</Form.Label>
                 <Form.Control
-                  name="previous_company"
-                  value={userForm.previous_company || ""}
+                  name="education"
+                  value={userForm.education || ""}
                   onChange={handleUserChange}
-                  placeholder="Previous Company"
+                  placeholder="Education"
                   className="rounded-3"
                   readOnly
                 />
@@ -773,6 +776,8 @@ const AddProgram = () => {
               <Form.Group className="mb-3">
                 <Form.Label>Skills</Form.Label>
                 <Form.Control
+                  as="textarea"
+                  rows={3}
                   name="skills"
                   value={userForm.skills || ""}
                   onChange={handleUserChange}
@@ -782,12 +787,12 @@ const AddProgram = () => {
                 />
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>Notice Period</Form.Label>
+                <Form.Label>Applied Date</Form.Label>
                 <Form.Control
-                  name="notice_period"
-                  value={userForm.notice_period || ""}
+                  name="created_at"
+                  value={userForm.created_at ? new Date(userForm.created_at).toLocaleString() : ""}
                   onChange={handleUserChange}
-                  placeholder="Notice Period"
+                  placeholder="Applied Date"
                   className="rounded-3"
                   readOnly
                 />
@@ -798,16 +803,7 @@ const AddProgram = () => {
               style={{ position: 'sticky', bottom: 0, zIndex: 10, backgroundColor: '#fff' }}
             >
               <Button variant="secondary" onClick={closeUserModal} disabled={userSubmitting} className="px-4 rounded-3">
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" className="btn-submit px-4 rounded-3" disabled={userSubmitting}>
-                {userSubmitting ? (
-                  <>
-                    <Spinner size="sm" className="me-2" animation="border" /> Saving...
-                  </>
-                ) : (
-                  "Update"
-                )}
+                Close
               </Button>
             </Modal.Footer>
           </Form>

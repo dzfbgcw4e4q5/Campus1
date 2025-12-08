@@ -210,7 +210,13 @@ const fetchFilterOptions = async () => {
     ]);
     
     setUniversities(uniData);
-    setCourses(courseData);
+    
+    // NEW: Filter out courses with empty names
+    const validCourses = courseData.filter(course => 
+      course && course.trim() !== ''
+    );
+    setCourses(validCourses);
+    
     setSpecializations(specData);
     
     // Only set error if all requests failed with actual errors (not just empty data)
@@ -296,7 +302,13 @@ const fetchDependentFilterOptions = async () => {
     ]);
     
     setUniversities(uniData);
-    setCourses(courseData);
+    
+    // NEW: Filter out courses with empty names
+    const validCourses = courseData.filter(course => 
+      course && course.trim() !== ''
+    );
+    setCourses(validCourses);
+    
     setSpecializations(specData);
     
     // Only set error if all requests failed with actual errors (not just empty data)
@@ -352,19 +364,24 @@ const fetchPrograms = async () => {
     
     // Filter out "On Hold" programs for user views
     const activePrograms = data.filter(program => program.status === "Active");
-    console.log('Active programs after filtering:', activePrograms.length);
     
-    setPrograms(activePrograms);
+    // NEW: Filter out programs with empty or null course names
+    const validPrograms = activePrograms.filter(program => 
+      program.course_name && program.course_name.trim() !== ''
+    );
+    
+    console.log('Valid programs after filtering:', validPrograms.length);
+    
+    setPrograms(validPrograms);
     
     // Check if partner has no colleges
     if (studentReferralId &&
         isLoggedIn &&
-        activePrograms.length === 0 &&
+        validPrograms.length === 0 &&
         !selectedUniversity &&
         !selectedCourse &&
         !selectedSpecialization) {
       setNoCollegesForPartner(true);
-      
     }
   } catch (error) {
     console.error('Error fetching programs:', error);

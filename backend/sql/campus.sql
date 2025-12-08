@@ -669,26 +669,3 @@ CREATE TABLE IF NOT EXISTS `video_completions` (
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
--- Modify the mode_of_program ENUM to have capitalized values
-ALTER TABLE programs
-MODIFY mode_of_program ENUM('Online','Offline','Hybrid')
-CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Offline';
-
--- Change email column collation to case-sensitive (utf8mb4_bin)
-ALTER TABLE superadmin
-MODIFY email VARCHAR(255)
-COLLATE utf8mb4_bin
-NOT NULL;
-
-ALTER TABLE students
-MODIFY email VARCHAR(255)
-COLLATE utf8mb4_bin
-NOT NULL;
-
-ALTER TABLE partners
-MODIFY email VARCHAR(255)
-COLLATE utf8mb4_bin
-NOT NULL;
-
-ALTER TABLE admin
-MODIFY COLUMN email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL;

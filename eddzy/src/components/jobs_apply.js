@@ -1,3 +1,5 @@
+
+
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../config";
@@ -16,6 +18,9 @@ export default function JobsApply() {
     years_experience: "",
     education: "",
     skills: "",
+    current_company: "",
+    previous_company: "",
+    notice_period: "",
   });
   const [resume, setResume] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -99,6 +104,9 @@ export default function JobsApply() {
       fd.append("years_experience", form.years_experience);
       fd.append("education", form.education);
       fd.append("skills", form.skills);
+      fd.append("current_company", form.current_company);
+      fd.append("previous_company", form.previous_company);
+      fd.append("notice_period", form.notice_period);
       if (resume) fd.append("resume", resume);
 
       const res = await fetch(`${API_BASE}/jobs?action=apply&id=${job.id}`, {
@@ -119,7 +127,10 @@ export default function JobsApply() {
         ...prev,
         years_experience: "",
         education: "",
-        skills: ""
+        skills: "",
+        current_company: "",
+        previous_company: "",
+        notice_period: ""
       }));
       setResume(null);
       
@@ -269,6 +280,36 @@ export default function JobsApply() {
                 value={form.years_experience} 
                 onChange={onChange} 
                 placeholder="e.g., 2" 
+                style={styles.input} 
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Current Company</div>
+              <input 
+                name="current_company" 
+                value={form.current_company} 
+                onChange={onChange} 
+                placeholder="e.g., Google" 
+                style={styles.input} 
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Previous Company</div>
+              <input 
+                name="previous_company" 
+                value={form.previous_company} 
+                onChange={onChange} 
+                placeholder="e.g., Microsoft" 
+                style={styles.input} 
+              />
+            </div>
+            <div>
+              <div style={styles.label}>Notice Period (Days)</div>
+              <input 
+                name="notice_period" 
+                value={form.notice_period} 
+                onChange={onChange} 
+                placeholder="e.g., 30, 60, 90" 
                 style={styles.input} 
               />
             </div>

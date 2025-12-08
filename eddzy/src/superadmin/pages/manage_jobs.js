@@ -19,17 +19,8 @@ const defaultJob = {
   education: "",
 };
 
-const defaultUser = {
-  name: "",
-  email: "",
-  phone: "",
-  years_experience: "",
-  education: "",
-  skills: "",
-};
-
 // User Detail Modal Component
-const UserDetailModal = ({ show, user, jobDetails, onClose }) => {
+const UserDetailModal = ({ show, user, jobDetails, onClose, jobDetailsLoading }) => {
   const [showAllUserSkills, setShowAllUserSkills] = useState(false);
   const [showAllJobSkills, setShowAllJobSkills] = useState(false);
 
@@ -108,6 +99,30 @@ const UserDetailModal = ({ show, user, jobDetails, onClose }) => {
                   <span className="text-muted">years</span>
                 </p>
               </div>
+
+              {/* Current Company */}
+              <div className="mb-3">
+                <h6 className="text-muted mb-1">Current Company</h6>
+                <p className="mb-0">{user.current_company || "Not specified"}</p>
+              </div>
+              
+              {/* Previous Company */}
+              <div className="mb-3">
+                <h6 className="text-muted mb-1">Previous Company</h6>
+                <p className="mb-0">{user.previous_company || "Not specified"}</p>
+              </div>
+              
+              {/* Notice Period */}
+              <div className="mb-3">
+                <h6 className="text-muted mb-1">Notice Period</h6>
+                <p className="mb-0">
+                  {user.notice_period ? (
+                    <Badge bg="warning" text="dark">
+                      {user.notice_period} days
+                    </Badge>
+                  ) : "Not specified"}
+                </p>
+              </div>
               
               <div className="mb-3">
                 <h6 className="text-muted mb-1">Education</h6>
@@ -169,137 +184,160 @@ const UserDetailModal = ({ show, user, jobDetails, onClose }) => {
           </div>
           
           {/* Job Details Section */}
-          <div className="col-lg-7 p-4 p-md-5">
-            <div className="d-flex align-items-center mb-4">
-              <div className="bg-primary rounded-circle p-3 me-3">
-                <FaBriefcase className="text-white fs-5" />
+          <div className="col-lg-7 d-flex flex-column">
+            {/* Fixed Header */}
+            <div className="p-4 pb-3 border-bottom">
+              <div className="d-flex align-items-center">
+                <div className="bg-primary rounded-circle p-3 me-3">
+                  <FaBriefcase className="text-white fs-5" />
+                </div>
+                <h5 className="text-primary mb-0">Applied Position</h5>
               </div>
-              <h5 className="text-primary mb-0">Applied Position</h5>
             </div>
             
-            <Card className="border-0 shadow-sm mb-4">
-              <Card.Header className="bg-gradient-primary text-white border-0">
-                <h4 className="mb-0">{jobDetails?.title || user.job_title || "Position Details"}</h4>
-              </Card.Header>
-              <Card.Body className="p-4">
-                <Row className="mb-4">
-                  <Col md={6} className="mb-3 mb-md-0">
-                    <h6 className="text-muted mb-1">Company</h6>
-                    <p className="fw-bold mb-0">{jobDetails?.company || "Not specified"}</p>
-                  </Col>
-                  <Col md={6}>
-                    <h6 className="text-muted mb-1">Location</h6>
-                    <p className="fw-bold mb-0">{jobDetails?.location || "Not specified"}</p>
-                  </Col>
-                </Row>
-                
-                <Row className="mb-4">
-                  <Col md={6} className="mb-3 mb-md-0">
-                    <h6 className="text-muted mb-1">Experience Required</h6>
-                    <p className="mb-0">
-                      <Badge bg="info" className="me-2">
-                        {jobDetails?.experience || "Not specified"}
-                      </Badge>
-                    </p>
-                  </Col>
-                  <Col md={6}>
-                    <h6 className="text-muted mb-1">Job Type</h6>
-                    <p className="mb-0">
-                      <Badge bg="success">
-                        {jobDetails?.type || "Not specified"}
-                      </Badge>
-                    </p>
-                  </Col>
-                </Row>
-                
-                <div className="mb-4">
-                  <h6 className="text-muted mb-2">Education Required</h6>
-                  <p className="mb-0">{jobDetails?.education || "Not specified"}</p>
+            {/* Scrollable Content */}
+            <div className="flex-grow-1 overflow-auto p-4">
+              {jobDetailsLoading ? (
+                <div className="text-center py-5">
+                  <Spinner animation="border" className="me-2" />
+                  <span>Loading job details...</span>
                 </div>
-                
-                <div className="mb-4">
-                  <h6 className="text-muted mb-2">Job Description</h6>
-                  <p className="mb-0">{jobDetails?.description || "No description available"}</p>
-                </div>
-                
-                {/* Updated section for application URLs - showing as plain text links */}
-                <div className="mb-4">
-                  <h6 className="text-muted mb-2">Application Links</h6>
-                  <div className="d-flex flex-column gap-2">
-                    {jobDetails?.apply_url && (
-                      <div>
-                        <small className="text-muted me-2">Apply URL:</small>
-                        <a 
-                          href={jobDetails.apply_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary text-break"
-                        >
-                          {jobDetails.apply_url}
-                        </a>
+              ) : jobDetails ? (
+                <Card className="border-0 shadow-sm mb-4">
+                  <Card.Header className="bg-gradient-primary text-white border-0">
+                    <h4 className="mb-0">{jobDetails.title || user.job_title || "Position Details"}</h4>
+                  </Card.Header>
+                  <Card.Body className="p-4">
+                    <Row className="mb-4">
+                      <Col md={6} className="mb-3 mb-md-0">
+                        <h6 className="text-muted mb-1">Company</h6>
+                        <p className="fw-bold mb-0">{jobDetails.company || "Not specified"}</p>
+                      </Col>
+                      <Col md={6}>
+                        <h6 className="text-muted mb-1">Location</h6>
+                        <p className="fw-bold mb-0">{jobDetails.location || "Not specified"}</p>
+                      </Col>
+                    </Row>
+                    
+                    <Row className="mb-4">
+                      <Col md={6} className="mb-3 mb-md-0">
+                        <h6 className="text-muted mb-1">Experience Required</h6>
+                        <p className="mb-0">
+                          <Badge bg="info" className="me-2">
+                            {jobDetails.experience || "Not specified"}
+                          </Badge>
+                        </p>
+                      </Col>
+                      <Col md={6}>
+                        <h6 className="text-muted mb-1">Job Type</h6>
+                        <p className="mb-0">
+                          <Badge bg="success">
+                            {jobDetails.type || "Not specified"}
+                          </Badge>
+                        </p>
+                      </Col>
+                    </Row>
+                    
+                    <div className="mb-4">
+                      <h6 className="text-muted mb-2">Education Required</h6>
+                      <p className="mb-0">{jobDetails.education || "Not specified"}</p>
+                    </div>
+                    
+                    <div className="mb-4">
+                      <h6 className="text-muted mb-2">Job Description</h6>
+                      <p className="mb-0">{jobDetails.description || "No description available"}</p>
+                    </div>
+                    
+                    <div className="mb-4">
+                      <h6 className="text-muted mb-2">Application Links</h6>
+                      <div className="d-flex flex-column gap-2">
+                        {jobDetails.apply_url && (
+                          <div>
+                            <small className="text-muted me-2">Apply URL:</small>
+                            <a 
+                              href={jobDetails.apply_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary text-break"
+                            >
+                              {jobDetails.apply_url}
+                            </a>
+                          </div>
+                        )}
+                        {jobDetails.details_url && (
+                          <div>
+                            <small className="text-muted me-2">Details URL:</small>
+                            <a 
+                              href={jobDetails.details_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-info text-break"
+                            >
+                              {jobDetails.details_url}
+                            </a>
+                          </div>
+                        )}
+                        {!jobDetails.apply_url && !jobDetails.details_url && (
+                          <span className="text-muted">No URLs available</span>
+                        )}
                       </div>
-                    )}
-                    {jobDetails?.details_url && (
-                      <div>
-                        <small className="text-muted me-2">Details URL:</small>
-                        <a 
-                          href={jobDetails.details_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-info text-break"
-                        >
-                          {jobDetails.details_url}
-                        </a>
+                    </div>
+                    
+                    <div className="mb-4">
+                      <h6 className="text-muted mb-2">Required Skills</h6>
+                      <div className="d-flex flex-wrap gap-2 mb-2">
+                        {displayedJobSkills.length > 0 ? 
+                          displayedJobSkills.map((skill, idx) => (
+                            <Badge key={idx} bg="warning" text="dark" className="skill-badge">
+                              {skill}
+                            </Badge>
+                          )) : 
+                          <span className="text-muted">Not specified</span>
+                        }
                       </div>
-                    )}
-                    {!jobDetails?.apply_url && !jobDetails?.details_url && (
-                      <span className="text-muted">No URLs available</span>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="mb-4">
-                  <h6 className="text-muted mb-2">Required Skills</h6>
-                  <div className="d-flex flex-wrap gap-2 mb-2">
-                    {displayedJobSkills.length > 0 ? 
-                      displayedJobSkills.map((skill, idx) => (
-                        <Badge key={idx} bg="warning" text="dark" className="skill-badge">
-                          {skill}
-                        </Badge>
-                      )) : 
-                      <span className="text-muted">Not specified</span>
-                    }
-                  </div>
-                  {hasMoreJobSkills && (
-                    <Button 
-                      variant="link" 
-                      className="p-0 mt-2 btn-sm text-primary fw-bold"
-                      onClick={() => setShowAllJobSkills(!showAllJobSkills)}
-                    >
-                      {showAllJobSkills ? "Show Less" : `Show More (${jobSkills.length - 10} more)`}
-                    </Button>
-                  )}
-                </div>
-                
-                <div>
-                  <h6 className="text-muted mb-2">Responsibilities</h6>
-                  {jobDetails?.responsibilities ? (
-                    <ul className="mb-0">
-                      {jobDetails.responsibilities.split('\n').map((item, idx) => (
-                        <li key={idx}>{item.replace(/^- /, '')}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-muted mb-0">No responsibilities listed</p>
-                  )}
-                </div>
-              </Card.Body>
-            </Card>
-            
-            <div className="text-center mt-4">
-              <small className="text-muted">
-                Applied on: {user.applied_at ? new Date(user.applied_at).toLocaleString() : "Unknown"}
-              </small>
+                      {hasMoreJobSkills && (
+                        <Button 
+                          variant="link" 
+                          className="p-0 mt-2 btn-sm text-primary fw-bold"
+                          onClick={() => setShowAllJobSkills(!showAllJobSkills)}
+                        >
+                          {showAllJobSkills ? "Show Less" : `Show More (${jobSkills.length - 10} more)`}
+                        </Button>
+                      )}
+                    </div>
+                    
+                    <div>
+                      <h6 className="text-muted mb-2">Responsibilities</h6>
+                      {jobDetails.responsibilities ? (
+                        <ul className="mb-0">
+                          {jobDetails.responsibilities.split('\n').map((item, idx) => (
+                            <li key={idx}>{item.replace(/^- /, '')}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-muted mb-0">No responsibilities listed</p>
+                      )}
+                    </div>
+                  </Card.Body>
+                </Card>
+              ) : (
+                <Card className="border-0 shadow-sm mb-4">
+                  <Card.Header className="bg-gradient-primary text-white border-0">
+                    <h4 className="mb-0">{user.job_title || "Position Details"}</h4>
+                  </Card.Header>
+                  <Card.Body className="p-4">
+                    <div className="text-center py-4">
+                      <p className="text-muted">Job details not available</p>
+                    </div>
+                  </Card.Body>
+                </Card>
+              )}
+              
+              <div className="text-center mt-4">
+                <small className="text-muted">
+                  Applied on: {user.applied_at ? new Date(user.applied_at).toLocaleString() : "Unknown"}
+                </small>
+              </div>
             </div>
           </div>
         </div>
@@ -329,11 +367,6 @@ export default function ManageJobs() {
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState("");
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
-  const [userForm, setUserForm] = useState(defaultUser);
-  const [userFormErrors, setUserFormErrors] = useState({});
-  const [userSaving, setUserSaving] = useState(false);
   
   // New state for user detail modal
   const [selectedUser, setSelectedUser] = useState(null);
@@ -373,6 +406,17 @@ export default function ManageJobs() {
       const res = await fetch(`${API_BASE}/job-users`);
       if (!res.ok) throw new Error("Failed to load users");
       const data = await res.json();
+      
+      // Debug: Check if the fields exist
+      console.log("Fetched users data:", data);
+      if (data.length > 0) {
+        console.log("First user object:", data[0]);
+        console.log("First user fields:", Object.keys(data[0]));
+        console.log("First user has current_company?", 'current_company' in data[0], data[0].current_company);
+        console.log("First user has previous_company?", 'previous_company' in data[0], data[0].previous_company);
+        console.log("First user has notice_period?", 'notice_period' in data[0], data[0].notice_period);
+      }
+      
       setUsers(data);
     } catch (e) {
       setUsersError(e.message || "Failed to load users");
@@ -382,14 +426,20 @@ export default function ManageJobs() {
   };
 
   const fetchJobDetails = async (jobId) => {
+    if (!jobId) {
+      console.error("No job ID provided");
+      setSelectedJobDetails(null);
+      return;
+    }
     setJobDetailsLoading(true);
     try {
       const res = await fetch(`${API_BASE}/jobs?action=details&id=${jobId}`);
       if (!res.ok) throw new Error("Failed to load job details");
       const data = await res.json();
+      console.log("Fetched job details:", data); // Debug log
       setSelectedJobDetails(data);
     } catch (e) {
-      console.error(e);
+      console.error("Error fetching job details:", e);
       setSelectedJobDetails(null);
     } finally {
       setJobDetailsLoading(false);
@@ -499,74 +549,11 @@ export default function ManageJobs() {
       alert(e.message || "Failed to delete job");
     }
   };
-
-  const openUserEdit = (user) => {
-    setEditingUser(user);
-    setUserForm({ ...user });
-    setShowUserModal(true);
-    setUserFormErrors({});
-  };
-  
-  const closeUserModal = () => {
-    if (userSaving) return;
-    setShowUserModal(false);
-    setEditingUser(null);
-    setUserForm(defaultUser);
-    setUserFormErrors({});
-  };
-  
-  const handleUserChange = (e) => {
-    const { name, value } = e.target;
-    setUserForm((f) => ({ ...f, [name]: value }));
-  };
-  
-  const validateUserForm = () => {
-    const errs = {};
-    if (!userForm.name?.trim()) errs.name = "Name required";
-    if (!userForm.email?.trim()) errs.email = "Email required";
-    if (!userForm.phone?.trim()) errs.phone = "Phone required";
-    return errs;
-  };
-  
-  const saveUser = async (e) => {
-    e.preventDefault();
-    const errs = validateUserForm();
-    if (Object.keys(errs).length) {
-      setUserFormErrors(errs);
-      return;
-    }
-    setUserSaving(true);
-    try {
-      const url = `${API_BASE}/job-users/${editingUser.id}`;
-      const res = await fetch(url, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userForm),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      setShowUserModal(false);
-      await fetchUsers();
-    } catch (e) {
-      setUserFormErrors((prev) => ({ ...prev, submit: e.message || "Failed to update" }));
-    } finally {
-      setUserSaving(false);
-    }
-  };
-  
-  const deleteUser = async (user) => {
-    if (!window.confirm(`Delete user: ${user.name}?`)) return;
-    try {
-      const url = `${API_BASE}/job-users/${user.id}`;
-      const res = await fetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete");
-      await fetchUsers();
-    } catch (e) {
-      alert(e.message || "Delete failed");
-    }
-  };
   
   // New function to open user detail modal
   const openUserDetail = async (user) => {
+    console.log("Opening user detail for:", user);
+    console.log("User job_id:", user.job_id); // Debug log
     setSelectedUser(user);
     setShowUserDetailModal(true);
     
@@ -574,6 +561,7 @@ export default function ManageJobs() {
     if (user.job_id) {
       await fetchJobDetails(user.job_id);
     } else {
+      console.log("No job_id found for user"); // Debug log
       setSelectedJobDetails(null);
     }
   };
@@ -813,7 +801,7 @@ export default function ManageJobs() {
                         <th>Name</th>
                         <th>Email</th>
                         <th>Job Title</th>
-                        {/* <th className="text-center">Actions</th> */}
+                        <th className="text-center">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -827,14 +815,11 @@ export default function ManageJobs() {
                           <td className="fw-bold">{user.name}</td>
                           <td>{user.email}</td>
                           <td>{user.job_title || "-"}</td>
-                          {/* <td className="text-center" onClick={(e) => e.stopPropagation()}>
-                            <button className="btn btn-sm btn-outline-primary me-2" onClick={() => openUserEdit(user)}>
-                              <FaEdit />
+                          <td className="text-center" onClick={(e) => e.stopPropagation()}>
+                            <button className="btn btn-sm btn-outline-primary" onClick={() => openUserDetail(user)}>
+                              <FaEye />
                             </button>
-                            <button className="btn btn-sm btn-outline-danger" onClick={() => deleteUser(user)}>
-                              <FaTrash />
-                            </button>
-                          </td> */}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -849,55 +834,9 @@ export default function ManageJobs() {
             show={showUserDetailModal} 
             user={selectedUser} 
             jobDetails={selectedJobDetails}
+            jobDetailsLoading={jobDetailsLoading}
             onClose={closeUserDetailModal} 
           />
-          
-          {/* User Edit Modal */}
-          <Modal show={showUserModal} onHide={closeUserModal} centered size="md">
-            <form onSubmit={saveUser} noValidate>
-              <Modal.Header closeButton className="bg-primary text-white">
-                <Modal.Title>Edit User</Modal.Title>
-              </Modal.Header>
-              <Modal.Body>
-                {userFormErrors.submit && (
-                  <div className="alert alert-danger mb-3">{userFormErrors.submit}</div>
-                )}
-                <div className="mb-3">
-                  <label className="form-label">Name *</label>
-                  <input name="name" value={userForm.name || ""} onChange={handleUserChange} className="form-control" />
-                  {userFormErrors.name && <div className="text-danger small mt-1">{userFormErrors.name}</div>}
-                </div>
-                <div className="mb-3">
-                  <label className="form-label">Email *</label>
-                  <input name="email" value={userForm.email || ""} onChange={handleUserChange} className="form-control" />
-                  {userFormErrors.email && <div className="text-danger small mt-1">{userFormErrors.email}</div>}
-                </div>
-                <div className="mb-3">
-                  <label className="form-label">Phone *</label>
-                  <input name="phone" value={userForm.phone || ""} onChange={handleUserChange} className="form-control" />
-                  {userFormErrors.phone && <div className="text-danger small mt-1">{userFormErrors.phone}</div>}
-                </div>
-                <div className="mb-3">
-                  <label className="form-label">Years of Experience</label>
-                  <input name="years_experience" value={userForm.years_experience || ""} onChange={handleUserChange} className="form-control" />
-                </div>
-                <div className="mb-3">
-                  <label className="form-label">Education</label>
-                  <input name="education" value={userForm.education || ""} onChange={handleUserChange} className="form-control" />
-                </div>
-                <div className="mb-3">
-                  <label className="form-label">Skills</label>
-                  <input name="skills" value={userForm.skills || ""} onChange={handleUserChange} className="form-control" />
-                </div>
-              </Modal.Body>
-              <Modal.Footer>
-                <button className="btn btn-secondary" onClick={closeUserModal} disabled={userSaving} type="button">Cancel</button>
-                <button className="btn btn-primary" type="submit" disabled={userSaving}>
-                  {userSaving ? "Saving..." : "Update"}
-                </button>
-              </Modal.Footer>
-            </form>
-          </Modal>
         </Tab>
       </Tabs>
       
@@ -917,6 +856,12 @@ export default function ManageJobs() {
         }
         .info-card:hover {
           transform: translateY(-2px);
+        }
+        .cursor-pointer {
+          cursor: pointer;
+        }
+        .cursor-pointer:hover {
+          background-color: #f8f9fa;
         }
         @media (max-width: 768px) {
           .modal-90w {

@@ -131,7 +131,7 @@ function Programs() {
       if (!response.ok) throw new Error('Failed to fetch courses');
       const data = await response.json();
       // Extract just the course names for the dropdown
-      const courseNames = data.map(course => course.course_name);
+      const courseNames = data.map(course => course.course_name).filter(name => name !== null && name !== "");
       setCourses(courseNames);
     } catch (error) {
       console.error('Error fetching courses:', error);
@@ -149,7 +149,7 @@ function Programs() {
       });
       if (!response.ok) throw new Error('Failed to fetch specializations');
       const data = await response.json();
-      setSpecializations(data);
+      setSpecializations(data.filter(spec => spec !== null && spec !== ""));
     } catch (error) {
       console.error('Error fetching specializations:', error);
       setError('Failed to load specializations: ' + error.message);
@@ -211,9 +211,28 @@ function Programs() {
             }
             return t || '';
           };
+
+
+          // Normalize education level from backend
+        const normalizeEducationLevel = (level) => {
+          if (!level) return 'Undergraduate';
           
+          // Convert to lowercase for comparison
+          const lowerLevel = level.toLowerCase();
+          
+          // Map various possible values to standard values
+          if (lowerLevel === 'undergraduate' || lowerLevel === 'ug') return 'Undergraduate';
+          if (lowerLevel === 'postgraduate' || lowerLevel === 'pg') return 'Postgraduate';
+          if (lowerLevel === 'diploma') return 'Diploma';
+          
+          // Default to the original value if no match
+          return level;
+        };
+          
+          // In the loadPrograms function, update how subjects are normalized:
+          // In the loadPrograms function, update how subjects are normalized:
           return {
-            id: p.id, // Use the actual ID from the database
+            id: p.id,
             title: p.course_name || [p.course, p.specialization].filter(Boolean).join(' - ') || 'Program',
             course: p.course || '',
             specialization: p.specialization || '',
@@ -228,9 +247,47 @@ function Programs() {
             currency: p.currency || '₹',
             price_period: p.price_period || 'total',
             university_name: p.university_name || '',
-            subjects: p.subjects ? (Array.isArray(p.subjects) ? p.subjects : JSON.parse(p.subjects)) : [],
+            // Fix for subjects normalization - handle the double-stringified format
+            subjects: p.subjects ? 
+              (() => {
+                try {
+                  // First, try to parse as is
+                  let parsed = JSON.parse(p.subjects);
+                  
+                  // If it's still a string, parse again
+                  if (typeof parsed === 'string') {
+                    parsed = JSON.parse(parsed);
+                  }
+                  
+                  // If it's an array of strings with escaped quotes, handle that
+                  if (Array.isArray(parsed)) {
+                    return parsed.map(s => {
+                      if (typeof s === 'string') {
+                        // Remove escaped quotes if present
+                        return s.replace(/^"|"$/g, '');
+                      }
+                      return s;
+                    });
+                  }
+                  
+                  return parsed;
+                } catch (e) {
+                  console.error('Error parsing subjects:', e);
+                  // Try a more aggressive parsing approach for the specific format
+                  try {
+                    // Match strings inside quotes
+                    const matches = p.subjects.match(/"([^"]+)"/g);
+                    if (matches) {
+                      return matches.map(match => match.replace(/"/g, ''));
+                    }
+                  } catch (e2) {
+                    console.error('Error in fallback parsing:', e2);
+                  }
+                  return [];
+                }
+              })() : [],
             deadline: p.deadline || null,
-            educationLevel: p.education_level || 'Undergraduate',
+            educationLevel: normalizeEducationLevel(p.education_level),
           };
         })
       );
@@ -303,20 +360,50 @@ function Programs() {
     let processedValue = value;
     
     if (name === 'duration') {
-      // Ensure duration is positive number
-      processedValue = Math.max(1, parseInt(value) || 1);
+      // Allow empty input during typing
+      if (value === '') {
+        processedValue = '';
+      } else {
+        // Ensure duration is between 1 and 60
+        const numValue = parseInt(value);
+        if (!isNaN(numValue)) {
+          processedValue = Math.min(60, Math.max(1, numValue));
+        } else {
+          processedValue = '';
+        }
+      }
     }
     
     if (name === 'fees') {
-      // Ensure fees is non-negative
-      processedValue = Math.max(0, parseFloat(value) || 0);
+      // Allow empty input during typing
+      if (value === '') {
+        processedValue = '';
+      } else {
+        // Ensure fees is non-negative
+        const numValue = parseFloat(value);
+        if (!isNaN(numValue)) {
+          processedValue = Math.max(0, numValue);
+        } else {
+          processedValue = '';
+        }
+      }
     }
     
     if (name === 'totalSeats') {
-      // Ensure total seats is positive
-      processedValue = Math.max(1, parseInt(value) || 1);
+      // Allow empty input during typing
+      if (value === '') {
+        processedValue = '';
+      } else {
+        // Ensure total seats is between 1 and 1000
+        const numValue = parseInt(value);
+        if (!isNaN(numValue)) {
+          processedValue = Math.min(1000, Math.max(1, numValue));
+        } else {
+          processedValue = '';
+        }
+      }
       // Auto-adjust filled seats if they exceed new total
-      if (formData.filledSeats > processedValue) {
+      if (processedValue !== '' && formData.filledSeats > processedValue) {
         setFormData(prev => ({
           ...prev,
           [name]: processedValue,
@@ -329,11 +416,68 @@ function Programs() {
     setFormData({ ...formData, [name]: processedValue });
   };
 
-  const handleEditInputChange = (e) => {
-    const { name, value } = e.target;
-    setEditFormData({ ...editFormData, [name]: value });
-  };
-
+const handleEditInputChange = (e) => {
+  const { name, value } = e.target;
+  
+  // Special validation for specific fields
+  let processedValue = value;
+  
+  if (name === 'duration') {
+    // Allow empty input during typing
+    if (value === '') {
+      processedValue = '';
+    } else {
+      // Ensure duration is between 1 and 60
+      const numValue = parseInt(value);
+      if (!isNaN(numValue)) {
+        processedValue = Math.min(60, Math.max(1, numValue));
+      } else {
+        processedValue = '';
+      }
+    }
+  }
+  
+  if (name === 'fees') {
+    // Allow empty input during typing
+    if (value === '') {
+      processedValue = '';
+    } else {
+      // Ensure fees is non-negative
+      const numValue = parseFloat(value);
+      if (!isNaN(numValue)) {
+        processedValue = Math.max(0, numValue);
+      } else {
+        processedValue = '';
+      }
+    }
+  }
+  
+  if (name === 'totalSeats') {
+    // Allow empty input during typing
+    if (value === '') {
+      processedValue = '';
+    } else {
+      // Ensure total seats is between 1 and 1000
+      const numValue = parseInt(value);
+      if (!isNaN(numValue)) {
+        processedValue = Math.min(1000, Math.max(1, numValue));
+      } else {
+        processedValue = '';
+      }
+    }
+    // Auto-adjust filled seats if they exceed new total
+    if (processedValue !== '' && editFormData.filledSeats > processedValue) {
+      setEditFormData(prev => ({
+        ...prev,
+        [name]: processedValue,
+        filledSeats: processedValue
+      }));
+      return;
+    }
+  }
+  
+  setEditFormData({ ...editFormData, [name]: processedValue });
+};
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -347,6 +491,7 @@ function Programs() {
     if (file) {
       setEditImageFile(file);
       setEditFormData({ ...editFormData, image: URL.createObjectURL(file) });
+      setImageChanged(true);
     }
   };
 
@@ -390,199 +535,219 @@ function Programs() {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    
-    // Validate mandatory fields
-    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
-    const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
-    
-    if (missingFields.length > 0) {
-      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+  e.preventDefault();
+  setError("");
+  
+  // Validate mandatory fields
+  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
+  const missingFields = mandatoryFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
+  
+  if (missingFields.length > 0) {
+    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+    return;
+  }
+  
+  const formDataSend = new FormData();
+  // Set both course and course_name to the title value
+  formDataSend.append('course_name', formData.title);
+  formDataSend.append('course', formData.title); // Same as course_name
+  
+  formDataSend.append('specialization', formData.specialization);
+  formDataSend.append('description', formData.description);
+  formDataSend.append('duration_value', formData.duration);
+  formDataSend.append('duration_unit', 'months');
+  formDataSend.append('schedule_type', 'weekdays');
+  formDataSend.append('mode_of_program', formData.mode);
+  formDataSend.append('price_amount', formData.fees);
+  formDataSend.append('price_period', formData.price_period);
+  formDataSend.append('currency', 'INR');
+  formDataSend.append('status', 'Active');
+  formDataSend.append('total_seats', formData.totalSeats);
+  // Ensure subjects are properly stringified without extra escaping
+  formDataSend.append('subjects', JSON.stringify(formData.subjects));
+  formDataSend.append('deadline', formData.applicationEndDate);
+  formDataSend.append('education_level', formData.educationLevel);
+  
+  if (imageFile) {
+    formDataSend.append('course_image', imageFile);
+  }
+  
+  if (!formData.id) {
+    if (!universityName || !colgId) {
+      setError('Missing university name or college ID for new program');
       return;
     }
-    
-    const formDataSend = new FormData();
-    // Set both course and course_name to the title value
-    formDataSend.append('course_name', formData.title);
-    formDataSend.append('course', formData.title); // Same as course_name
-    
-    formDataSend.append('specialization', formData.specialization);
-    formDataSend.append('description', formData.description);
-    formDataSend.append('duration_value', formData.duration);
-    formDataSend.append('duration_unit', 'months');
-    formDataSend.append('schedule_type', 'weekdays');
-    formDataSend.append('mode_of_program', formData.mode);
-    formDataSend.append('price_amount', formData.fees);
-    formDataSend.append('price_period', formData.price_period);
-    formDataSend.append('currency', 'INR');
-    formDataSend.append('status', 'Active');
-    formDataSend.append('total_seats', formData.totalSeats);
-    formDataSend.append('subjects', JSON.stringify(formData.subjects));
-    formDataSend.append('deadline', formData.applicationEndDate);
-    formDataSend.append('education_level', formData.educationLevel);
-    
-    if (imageFile) {
-      formDataSend.append('course_image', imageFile);
+    formDataSend.append('university_name', universityName);
+    formDataSend.append('colg_id', colgId);
+    formDataSend.append('contact_no', '0000000000');
+    formDataSend.append('whatsapp_no', '0000000000');
+    formDataSend.append('eligibility', 'Graduate');
+    formDataSend.append('language', 'English');
+  }
+  
+  const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
+  const method = formData.id ? 'PUT' : 'POST';
+  
+  try {
+    const response = await fetch(url, { method, body: formDataSend });
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.msg || 'Operation failed');
     }
-    
-    if (!formData.id) {
-      if (!universityName || !colgId) {
-        setError('Missing university name or college ID for new program');
-        return;
-      }
-      formDataSend.append('university_name', universityName);
-      formDataSend.append('colg_id', colgId);
-      formDataSend.append('contact_no', '0000000000');
-      formDataSend.append('whatsapp_no', '0000000000');
-      formDataSend.append('eligibility', 'Graduate');
-      formDataSend.append('language', 'English');
-    }
-    
-    const url = formData.id ? `${API_BASE_URL}/api/programs/${formData.id}` : `${API_BASE_URL}/api/programs`;
-    const method = formData.id ? 'PUT' : 'POST';
-    
-    try {
-      const response = await fetch(url, { method, body: formDataSend });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.msg || 'Operation failed');
-      }
-      loadPrograms();
-      setShowForm(false);
-      setFormData({
-        id: null,
-        title: "",
-        specialization: "",
-        description: "",
-        duration: "",
-        mode: "",
-        fees: "",
-        price_period: "total",
-        image: null,
-        totalSeats: "",
-        filledSeats: "",
-        subjects: [],
-        applicationEndDate: "",
-        educationLevel: "Undergraduate",
-      });
-      setImageFile(null);
-      setShowCustomSpecialization(false);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    
-    // Validate mandatory fields for edit
-    const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
-    const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
-    
-    if (missingFields.length > 0) {
-      setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
-      setLoading(false);
-      return;
-    }
-    
-    if (!editFormData.id) {
-      setError('Program ID is missing. Cannot update program.');
-      setLoading(false);
-      return;
-    }
-    
-    const formDataSend = new FormData();
-    formDataSend.append('course_name', editFormData.title);
-    formDataSend.append('course', editFormData.title);
-    formDataSend.append('specialization', editFormData.specialization);
-    formDataSend.append('description', editFormData.description);
-    formDataSend.append('duration_value', editFormData.duration);
-    formDataSend.append('duration_unit', 'months');
-    formDataSend.append('schedule_type', 'weekdays');
-    formDataSend.append('mode_of_program', editFormData.mode);
-    formDataSend.append('price_amount', editFormData.fees);
-    formDataSend.append('price_period', editFormData.price_period);
-    formDataSend.append('currency', 'INR');
-    formDataSend.append('status', 'Active');
-    formDataSend.append('total_seats', editFormData.totalSeats);
-    formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
-    formDataSend.append('deadline', editFormData.applicationEndDate);
-    formDataSend.append('education_level', editFormData.educationLevel);
-    
-    // Add flags to indicate whether to keep existing images
-    formDataSend.append('keep_course_image', editImageFile ? 'false' : 'true');
-    formDataSend.append('keep_university_logo', 'true'); // Always keep university logo as it's not being updated
-    
-    if (editImageFile) {
-      formDataSend.append('course_image', editImageFile);
-    }
-    
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
-        method: 'PUT',
-        body: formDataSend,
-      });
-      
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.msg || 'Update failed');
-      }
-      
-      // After successful update, refresh the programs list
-      await loadPrograms();
-      setShowEditModal(false);
-      setLoading(false);
-    } catch (err) {
-      setError(err.message);
-      setLoading(false);
-    }
-  };
-
-  const handleEditClick = (program) => {
-  if (program.status !== 'On Hold') {
-    console.log('Editing program with ID:', program.id);
-    
-    // Parse subjects properly - handle both string and array formats
-    let subjects = [];
-    if (program.subjects) {
-      if (Array.isArray(program.subjects)) {
-        subjects = program.subjects;
-      } else if (typeof program.subjects === 'string') {
-        try {
-          subjects = JSON.parse(program.subjects);
-        } catch (e) {
-          console.error('Error parsing subjects:', e);
-          subjects = [];
-        }
-      }
-    }
-    
-    setEditFormData({
-      id: program.id,
-      title: program.title,
-      specialization: program.specialization,
-      description: program.description,
-      duration: program.duration,
-      mode: program.mode,
-      fees: program.fees,
-      price_period: program.price_period,
-      image: program.image, // Ensure this is the URL string, not a blob
-      totalSeats: program.totalSeats,
-      filledSeats: program.filledSeats,
-      subjects: subjects, // Use the properly parsed array
-      applicationEndDate: program.deadline || '',
-      educationLevel: program.education_level || 'Undergraduate',
+    loadPrograms();
+    setShowForm(false);
+    setFormData({
+      id: null,
+      title: "",
+      specialization: "",
+      description: "",
+      duration: "",
+      mode: "",
+      fees: "",
+      price_period: "total",
+      image: null,
+      totalSeats: "",
+      filledSeats: "",
+      subjects: [],
+      applicationEndDate: "",
+      educationLevel: "Undergraduate",
     });
-    setEditImageFile(null); // Reset to null, will only be set when a new file is selected
-    setShowEditCustomSpecialization(!specializations.includes(program.specialization));
-    setShowEditModal(true);
-    setImageChanged(false); // Reset image changed flag when opening edit modal
+    setImageFile(null);
+    setShowCustomSpecialization(false);
+  } catch (err) {
+    setError(err.message);
   }
 };
 
+  const handleEditSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
+  
+  // Validate mandatory fields for edit
+  const mandatoryFields = ['title', 'specialization', 'duration', 'mode', 'fees', 'totalSeats', 'educationLevel'];
+  const missingFields = mandatoryFields.filter(field => !editFormData[field] || editFormData[field].toString().trim() === '');
+  
+  if (missingFields.length > 0) {
+    setError(`Please fill all mandatory fields: ${missingFields.join(', ')}`);
+    setLoading(false);
+    return;
+  }
+  
+  // Additional validation
+  if (editFormData.duration && (parseInt(editFormData.duration) < 1 || parseInt(editFormData.duration) > 60)) {
+    setError('Duration must be between 1 and 60 months');
+    setLoading(false);
+    return;
+  }
+  
+  if (editFormData.fees && parseFloat(editFormData.fees) < 0) {
+    setError('Fees must be a positive number');
+    setLoading(false);
+    return;
+  }
+  
+  if (editFormData.totalSeats && (parseInt(editFormData.totalSeats) < 1 || parseInt(editFormData.totalSeats) > 1000)) {
+    setError('Total seats must be between 1 and 1000');
+    setLoading(false);
+    return;
+  }
+  
+  if (!editFormData.id) {
+    setError('Program ID is missing. Cannot update program.');
+    setLoading(false);
+    return;
+  }
+  
+  const formDataSend = new FormData();
+  formDataSend.append('course_name', editFormData.title);
+  formDataSend.append('course', editFormData.title);
+  formDataSend.append('specialization', editFormData.specialization);
+  formDataSend.append('description', editFormData.description);
+  formDataSend.append('duration_value', editFormData.duration);
+  formDataSend.append('duration_unit', 'months');
+  formDataSend.append('schedule_type', 'weekdays');
+  formDataSend.append('mode_of_program', editFormData.mode);
+  formDataSend.append('price_amount', editFormData.fees);
+  formDataSend.append('price_period', editFormData.price_period);
+  formDataSend.append('currency', 'INR');
+  formDataSend.append('status', 'Active');
+  formDataSend.append('total_seats', editFormData.totalSeats);
+  // Ensure subjects are properly stringified without extra escaping
+  formDataSend.append('subjects', JSON.stringify(editFormData.subjects));
+  formDataSend.append('deadline', editFormData.applicationEndDate);
+  formDataSend.append('education_level', editFormData.educationLevel);
+  
+  // Add flags to indicate whether to keep existing images
+  formDataSend.append('keep_course_image', editImageFile ? 'false' : 'true');
+  formDataSend.append('keep_university_logo', 'true'); // Always keep university logo as it's not being updated
+  
+  if (editImageFile) {
+    formDataSend.append('course_image', editImageFile);
+  }
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/programs/${editFormData.id}`, {
+      method: 'PUT',
+      body: formDataSend,
+    });
+    
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.msg || 'Update failed');
+    }
+    
+    // After successful update, refresh the programs list
+    await loadPrograms();
+    setShowEditModal(false);
+    setLoading(false);
+  } catch (err) {
+    setError(err.message);
+    setLoading(false);
+  }
+};
+
+  const handleEditClick = (program) => {
+    if (program.status !== 'On Hold') {
+      console.log('Editing program with ID:', program.id);
+      
+      // Parse subjects properly - handle both string and array formats
+      let subjects = [];
+      if (program.subjects) {
+        if (Array.isArray(program.subjects)) {
+          subjects = program.subjects;
+        } else if (typeof program.subjects === 'string') {
+          try {
+            subjects = JSON.parse(program.subjects);
+          } catch (e) {
+            console.error('Error parsing subjects:', e);
+            subjects = [];
+          }
+        }
+      }
+      
+      setEditFormData({
+        id: program.id,
+        title: program.title,
+        specialization: program.specialization,
+        description: program.description,
+        duration: program.duration,
+        mode: program.mode,
+        fees: program.fees,
+        price_period: program.price_period,
+        image: program.image, // Ensure this is the URL string, not a blob
+        totalSeats: program.totalSeats,
+        filledSeats: program.filledSeats,
+        subjects: subjects, // Use the properly parsed array
+        applicationEndDate: program.deadline || '',
+        educationLevel: program.educationLevel ,
+      });
+      setEditImageFile(null); // Reset to null, will only be set when a new file is selected
+      setShowEditCustomSpecialization(!specializations.includes(program.specialization));
+      setShowEditModal(true);
+      setImageChanged(false); // Reset image changed flag when opening edit modal
+    }
+  };
 
   const handleCloseModal = () => {
     setShowEditModal(false);
@@ -717,8 +882,6 @@ function Programs() {
     }
   }, [showContentModal, selectedCourse, selectedSpecialization, colgId, fetchContent]);
 
-
-
   // File preview handlers (unchanged)
   const handleDocumentPreview = (document) => {
     const previewUrl = `${API_BASE_URL}/api/content/documents/${document.id}/preview`;
@@ -729,8 +892,6 @@ function Programs() {
     const previewUrl = `${API_BASE_URL}/api/content/materials/${material.id}/preview`;
     window.open(previewUrl, '_blank');
   };
-
-
 
   // Auto-scroll to edit form functions (unchanged)
   const handleEditVideo = (video) => {
@@ -1029,12 +1190,16 @@ function Programs() {
     }
   };
 
-  const handleContentClick = (program) => {
-    setSelectedCourse(program.course);
-    setSelectedSpecialization(program.specialization);
-    setCurrentProgramSubjects(program.subjects || []);
-    setShowContentModal(true);
-  };
+ const handleContentClick = (program) => {
+  setSelectedCourse(program.course);
+  setSelectedSpecialization(program.specialization);
+  // Normalize subjects to ensure they're strings
+  const normalizedSubjects = program.subjects ? program.subjects.map(subject => 
+    typeof subject === 'string' ? subject : (subject.name || subject)
+  ) : [];
+  setCurrentProgramSubjects(normalizedSubjects);
+  setShowContentModal(true);
+};
 
   const handleCloseContentModal = () => {
     setShowContentModal(false);
@@ -1164,11 +1329,6 @@ function Programs() {
                     value={videoSearchTerm}
                     onChange={(e) => setVideoSearchTerm(e.target.value)}
                   />
-                  <div className="input-group-append">
-                    {/* <span className="input-group-text">
-                      <FaSearch />
-                    </span> */}
-                  </div>
                 </div>
               </div>
               <div className="sort-controls">
@@ -1198,7 +1358,6 @@ function Programs() {
               <div className="video-grid">
                 {videos.map(video => (
                   <div key={video.id} className="video-card card">
-
                     <div className="card-body">
                       <h5 className="video-title">{video.title}</h5>
                       <p className="video-description">{video.description}</p>
@@ -1348,11 +1507,6 @@ function Programs() {
                     value={documentSearchTerm}
                     onChange={(e) => setDocumentSearchTerm(e.target.value)}
                   />
-                  <div className="input-group-append">
-                    <span className="input-group-text">
-                      <FaSearch />
-                    </span>
-                  </div>
                 </div>
               </div>
               <div className="sort-controls">
@@ -1544,11 +1698,6 @@ function Programs() {
                     value={materialSearchTerm}
                     onChange={(e) => setMaterialSearchTerm(e.target.value)}
                   />
-                  <div className="input-group-append">
-                    <span className="input-group-text">
-                      <FaSearch />
-                    </span>
-                  </div>
                 </div>
               </div>
               <div className="sort-controls">
@@ -1625,6 +1774,18 @@ function Programs() {
     }
   };
 
+  // Calculate min and max dates for application end date
+  const today = new Date();
+  const sixMonthsLater = new Date();
+  sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+  
+  const formatDateForInput = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   return (
     <div className="dashboard-root">
       <Sidebar />
@@ -1654,9 +1815,7 @@ function Programs() {
             <div className="filter-select-container">
               <select value={specializationFilter} onChange={(e) => setSpecializationFilter(e.target.value)} className="filter-select">
                 <option value="All">Specialization</option>
-                {specializations.map(spec => (
-                  <option key={spec} value={spec}>{spec}</option>
-                ))}
+                {specializations.filter(spec => spec !== null && spec !== "").map(spec => <option key={spec} value={spec}>{spec}</option>)}
               </select>
             </div>
             {(courseFilter !== "All" || specializationFilter !== "All") && (
@@ -1703,9 +1862,9 @@ function Programs() {
                         required
                       >
                         <option value="">Select a course</option>
-                        {courses.map(course => (
-                          <option key={course} value={course}>{course}</option>
-                        ))}
+                        {courses.filter(course => course !== null && course !== "").map(course => (
+  <option key={course} value={course}>{course}</option>
+))}
                       </select>
                       <small className="field-hint">Name of the program/course</small>
                     </div>
@@ -1763,7 +1922,6 @@ function Programs() {
                         onChange={handleInputChange}
                         placeholder="Program description including key features, objectives, and outcomes"
                         required
-                        minLength="50"
                         rows="4"
                       />
                       <small className="field-hint">Minimum 50 characters describing the program</small>
@@ -1816,8 +1974,10 @@ function Programs() {
                         name="applicationEndDate"
                         value={formData.applicationEndDate}
                         onChange={handleInputChange}
+                        min={formatDateForInput(today)}
+                        max={formatDateForInput(sixMonthsLater)}
                       />
-                      <small className="field-hint">Last date to apply for this program</small>
+                      <small className="field-hint">Last date to apply for this program (from today to 6 months)</small>
                     </div>
                   </div>
                 </div>
@@ -1829,7 +1989,7 @@ function Programs() {
                     <div className="form-field">
                       <label>Fees (₹) <span className="required-field">*</span></label>
                       <input
-                        type="number"
+                                              type="number"
                         name="fees"
                         value={formData.fees}
                         onChange={handleInputChange}
@@ -2019,18 +2179,26 @@ function Programs() {
                           <div className="seats-info-line">
                             <strong>Total Seats:</strong> {program.totalSeats} | Filled: {program.filledSeats} | Left: {seatsLeft}
                           </div>
-                          {/* Subjects Display */}
                           <div className="program-subjects">
                             <strong>Subjects:</strong>
                             <div className="subject-tags">
-                              {program.subjects.slice(0, 3).map((subject, idx) => (
-                                <span key={idx} className="subject-tag">{subject.name || subject}</span>
-                              ))}
-                              {program.subjects.length > 3 && (
-                                <span className="subject-more">+{program.subjects.length - 3} more</span>
+                              {Array.isArray(program.subjects) && program.subjects.length > 0 ? (
+                                <>
+                                  {program.subjects.slice(0, 3).map((subject, idx) => (
+                                    <span key={idx} className="subject-tag">
+                                      {typeof subject === 'object' ? (subject.name || subject) : subject}
+                                    </span>
+                                  ))}
+                                  {program.subjects.length > 3 && (
+                                    <span className="subject-more">+{program.subjects.length - 3} more</span>
+                                  )}
+                                </>
+                              ) : (
+                                <span>No subjects available</span>
                               )}
                             </div>
                           </div>
+                          
                         </div>
                       </div>
                     </div>
@@ -2194,6 +2362,7 @@ function Programs() {
                   value={editFormData.duration}
                   onChange={handleEditInputChange}
                   min="1"
+                  max="60"
                   required
                 />
               </div>
@@ -2218,6 +2387,7 @@ function Programs() {
                   value={editFormData.fees}
                   onChange={handleEditInputChange}
                   min="0"
+                  step="100"
                   required
                 />
               </div>
@@ -2242,6 +2412,7 @@ function Programs() {
                   value={editFormData.totalSeats}
                   onChange={handleEditInputChange}
                   min="1"
+                  max="1000"
                   required
                 />
               </div>
@@ -2268,6 +2439,8 @@ function Programs() {
                   name="applicationEndDate"
                   value={editFormData.applicationEndDate}
                   onChange={handleEditInputChange}
+                  min={formatDateForInput(today)}
+                  max={formatDateForInput(sixMonthsLater)}
                 />
               </div>
               
@@ -2386,8 +2559,6 @@ function Programs() {
           </div>
         </div>
       )}
-
-
     </div>
   );
 }

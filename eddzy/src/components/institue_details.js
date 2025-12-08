@@ -206,10 +206,7 @@ export default function InstitueDetails() {
                 {institute.currency === 'INR' ? '₹' : ''}{institute.price_amount ? Number(institute.price_amount).toLocaleString() : 'N/A'} {institute.currency !== 'INR' ? institute.currency : ''}
               </span>
             </div>
-            <div style={styles.metaItem}>
-              <span style={styles.metaLabel}>Language</span>
-              <span style={styles.metaValue}>{institute.language || 'N/A'}</span>
-            </div>
+
           </div>
 
           <div style={styles.descriptionCard}>
@@ -250,10 +247,7 @@ export default function InstitueDetails() {
                 <span style={styles.detailLabel}>Currency</span>
                 <span style={styles.detailValue}>{institute.currency || 'INR'}</span>
               </div>
-              <div style={styles.detailItem}>
-                <span style={styles.detailLabel}>Language</span>
-                <span style={styles.detailValue}>{institute.language || 'N/A'}</span>
-              </div>
+
             </div>
 
             <button 

@@ -8,17 +8,16 @@ export default function InstitueApply() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const institute = state?.institute || null;
-  const userProfile = state?.userProfile || null; // Get the passed userProfile
+  const userProfile = state?.userProfile || null;
 
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
-    current_company: "",
-    previous_company: "",
+    education: "",  // NEW: Education field
     skills: "",
-    notice_period: "",
   });
+  
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
@@ -26,10 +25,8 @@ export default function InstitueApply() {
   const [profileError, setProfileError] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Check if userProfile is passed and use it
   useEffect(() => {
     if (userProfile) {
-      // Use the passed profile data
       setForm(prev => ({
         ...prev,
         name: userProfile.name || "",
@@ -38,7 +35,6 @@ export default function InstitueApply() {
       }));
       setLoadingProfile(false);
     } else {
-      // Fetch profile data if not passed
       const fetchProfile = async () => {
         const token = localStorage.getItem('token');
         if (!token) {
@@ -60,7 +56,6 @@ export default function InstitueApply() {
 
           const profileData = await response.json();
           
-          // Update form with profile data
           setForm(prev => ({
             ...prev,
             name: `${profileData.fname || ''} ${profileData.lname || ''}`.trim(),
@@ -76,64 +71,62 @@ export default function InstitueApply() {
 
       fetchProfile();
     }
-  }, [userProfile]); // Only re-run if userProfile changes
+  }, [userProfile]);
 
   const onChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
-// In the onSubmit function, after successful submission:
-const onSubmit = async (e) => {
-  e.preventDefault();
-  setSubmitting(true);
-  setMsg("");
-  setError("");
-  try {
-    const payload = {
-      institute_id: institute?.id || null,
-      institute_title: institute?.title || "",
-      ...form,
-    };
-    const res = await fetch(`${API_BASE}/institue-details`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMsg("");
+    setError("");
     
-    // Show success message
-    setMsg("Application submitted successfully!");
-    setShowSuccess(true);
-    
-    // Reset form
-    setForm({
-      name: userProfile?.name || "",
-      email: userProfile?.email || "",
-      phone: userProfile?.phone || "",
-      current_company: "",
-      previous_company: "",
-      skills: "",
-      notice_period: "",
-    });
-    
-    // Redirect to institute page after 2 seconds
-    setTimeout(() => {
-      navigate('/institutes');
-    }, 2000);
-  } catch (err) {
-    if (err.message.includes('already applied')) {
-      setError("You have already applied to this institute.");
-      // Redirect to institutes page after showing error
+    try {
+      const payload = {
+        institute_id: institute?.id || null,
+        institute_title: institute?.title || "",
+        ...form,
+      };
+      
+      const res = await fetch(`${API_BASE}/institue-details`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!res.ok) throw new Error((await res.json()).msg || "Failed to submit");
+      
+      setMsg("Application submitted successfully!");
+      setShowSuccess(true);
+      
+      setForm({
+        name: userProfile?.name || "",
+        email: userProfile?.email || "",
+        phone: userProfile?.phone || "",
+        education: "",  // Reset education field
+        skills: "",
+      });
+      
       setTimeout(() => {
         navigate('/institutes');
-      }, 3000);
-    } else {
-      setError(err.message || "Submission failed");
+      }, 2000);
+      
+    } catch (err) {
+      if (err.message.includes('already applied')) {
+        setError("You have already applied to this institute.");
+        setTimeout(() => {
+          navigate('/institutes');
+        }, 3000);
+      } else {
+        setError(err.message || "Submission failed");
+      }
+    } finally {
+      setSubmitting(false);
     }
-  } finally {
-    setSubmitting(false);
-  }
-};
+  };
 
   const styles = {
     container: { maxWidth: 900, margin: "0 auto", padding: "24px" },
@@ -244,14 +237,12 @@ const onSubmit = async (e) => {
 
         <h2 style={{ margin: "8px 0 16px", fontWeight: 700 }}>Apply to Institute</h2>
         
-        {/* Loading state */}
         {loadingProfile && (
           <div style={styles.loading}>
             Loading your profile information...
           </div>
         )}
         
-        {/* Profile error state */}
         {profileError && (
           <div style={styles.alertErr}>
             {profileError}
@@ -301,22 +292,12 @@ const onSubmit = async (e) => {
               />
             </div>
             <div>
-              <div style={styles.label}>Currently Working At</div>
+              <div style={styles.label}>Education</div>
               <input
-                name="current_company"
-                value={form.current_company}
+                name="education"
+                value={form.education}
                 onChange={onChange}
-                placeholder="Company name"
-                style={styles.input}
-              />
-            </div>
-            <div>
-              <div style={styles.label}>Previously Worked</div>
-              <input
-                name="previous_company"
-                value={form.previous_company}
-                onChange={onChange}
-                placeholder="Previous company"
+                placeholder="e.g., B.Tech in Computer Science, MBA, etc."
                 style={styles.input}
               />
             </div>
@@ -326,18 +307,8 @@ const onSubmit = async (e) => {
                 name="skills"
                 value={form.skills}
                 onChange={onChange}
-                placeholder="List your key skills"
+                placeholder="List your key skills (separate by commas)"
                 style={styles.textarea}
-              />
-            </div>
-            <div>
-              <div style={styles.label}>Notice Period</div>
-              <input
-                name="notice_period"
-                value={form.notice_period}
-                onChange={onChange}
-                placeholder="e.g., 15 days / 30 days / Immediate"
-                style={styles.input}
               />
             </div>
           </div>
@@ -353,7 +324,6 @@ const onSubmit = async (e) => {
         </form>
       </div>
       
-      {/* Success Modal */}
       {showSuccess && (
         <div style={styles.successOverlay}>
           <div style={styles.successModal}>

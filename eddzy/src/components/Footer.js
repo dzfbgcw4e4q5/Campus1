@@ -64,8 +64,18 @@ const Footer = () => {
         const specializationsRes = await fetch(`${BASE_URL}/api/programs/specializations`);
         const coursesData = await coursesRes.json();
         const specializationsData = await specializationsRes.json();
-        setFooterCourses(Array.isArray(coursesData) ? coursesData : []);
-        setFooterSpecializations(Array.isArray(specializationsData) ? specializationsData : []);
+        
+        // Filter out courses with null, empty, or whitespace-only names
+        const validCourses = Array.isArray(coursesData) 
+          ? coursesData.filter(course => course && course.trim() !== '') 
+          : [];
+          
+        const validSpecializations = Array.isArray(specializationsData) 
+          ? specializationsData.filter(spec => spec && spec.trim() !== '') 
+          : [];
+        
+        setFooterCourses(validCourses);
+        setFooterSpecializations(validSpecializations);
       } catch (error) {
         console.error('Failed to fetch footer data:', error);
       }
@@ -77,19 +87,18 @@ const Footer = () => {
     navigate(path);
   };
 
-const handleSocialClick = (platform) => {
-  const links = {
-    facebook: "https://facebook.com",
-    twitter: "https://twitter.com",
-    instagram: "https://instagram.com",
-    linkedin: "https://linkedin.com"
+  const handleSocialClick = (platform) => {
+    const links = {
+      facebook: "https://facebook.com",
+      twitter: "https://twitter.com",
+      instagram: "https://instagram.com",
+      linkedin: "https://linkedin.com"
+    };
+
+    if (links[platform]) {
+      window.open(links[platform], "_blank");
+    }
   };
-
-  if (links[platform]) {
-    window.open(links[platform], "_blank");
-  }
-};
-
 
   return (
     <footer className="f-footer">
@@ -100,7 +109,7 @@ const handleSocialClick = (platform) => {
             <h4 className="f-footer-title">Contact Us</h4>
             <div className="f-address-content">
               <p>Flat No: 405, Adithya Trade Center</p>
-              <p>Ameerpet</p>
+              <p>Ameerpet, Hyderabad</p>
               <p>+(91) 8055566600</p>
               <p>info@campus1.com</p>
               <div className="f-social-links">
@@ -136,7 +145,7 @@ const handleSocialClick = (platform) => {
             </div>
           </div>
           
-          {/* Programs Section (using fetched courses) */}
+          {/* Programs Section */}
           <div className="f-footer-section">
             <h4 className="f-footer-title">Programs</h4>
             <ul className="f-footer-list">
@@ -158,7 +167,7 @@ const handleSocialClick = (platform) => {
             </ul>
           </div>
           
-          {/* Courses Section (using fetched specializations) */}
+          {/* Courses Section */}
           <div className="f-footer-section">
             <h4 className="f-footer-title">Courses</h4>
             <ul className="f-footer-list">
@@ -194,19 +203,13 @@ const handleSocialClick = (platform) => {
         
         {/* Footer Bottom */}
         <div className="f-footer-bottom">
-              <div className="f-footer-left">
-                <p>Designed and Developed by CYE Technology PVT LTD <img src='/index/cye_logo.png' alt='logo.png' className="f-footer-logo-img" 
-                style={{
-                      height: '40px',
-                      width: 'auto',
-                      marginLeft: '8px',
-                      verticalAlign: 'middle',
-                      filter: 'brightness(1.2)'
-                }}/></p>
-              </div>
-              <div className="f-footer-right">
-                <p>&copy; 2025 EDTESC. All Rights Reserved.</p>
-              </div>
+          <div className="f-footer-left">
+            <p>Designed and Developed by CYE Technology PVT LTD</p>
+            <img src='/index/cye_logo.png' alt='CYE Logo' className="f-footer-logo-img" />
+          </div>
+          <div className="f-footer-right">
+            <p>&copy; 2025 EDTESC. All Rights Reserved.</p>
+          </div>
         </div>
       </div>
     </footer>

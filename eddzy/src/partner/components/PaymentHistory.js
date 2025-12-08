@@ -33,6 +33,14 @@ const PaymentHistory = () => {
   };
 
   useEffect(() => {
+  setQuery("");
+}, [statusFilter]);
+
+useEffect(() => {
+  setQuery("");
+}, [methodFilter]);
+
+  useEffect(() => {
     const fetchPayments = async () => {
       setLoading(true);
       setError(null);
@@ -52,7 +60,7 @@ const PaymentHistory = () => {
             method: payment.method,
             status: payment.status,
             date: payment.date,
-            accountName: payment.account_name || "CYE TECHNOLOGY",
+            accountName: payment.account_name || "",
             partnerName: payment.partner_name || "N/A",
             partnerEmail: payment.partner_email || "N/A",
             month: payment.month || monthFmt.format(new Date(payment.date))

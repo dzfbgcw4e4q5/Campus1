@@ -3,15 +3,89 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaChevronRight, FaClock, FaUsers } from 'react-icons/fa';
 import Footer from '../components/Footer';
 import './DPU_Info.css';
+import { BASE_URL } from '../config';
+
+const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
+const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
+const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_ORIGIN}${u}`);
 
 export default function DPU_Info() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'programs');
+  
+  // State for API data
+  const [programs, setPrograms] = useState([]);
+  const [programsLoading, setProgramsLoading] = useState(true);
+  const [programsError, setProgramsError] = useState("");
 
   useEffect(() => {
     setSearchParams({ tab: activeTab });
   }, [activeTab, setSearchParams]);
+
+  // Fetch programs from API
+  useEffect(() => {
+    fetchDPUPrograms();
+  }, []);
+
+  const fetchDPUPrograms = async () => {
+    setProgramsLoading(true);
+    setProgramsError("");
+    try {
+      const universityName = 'Dr. DY Patil Vidyapeeth';
+      console.log('Fetching DPU programs from:', `${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      const response = await fetch(`${API_BASE}/programs/university/${encodeURIComponent(universityName)}`);
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('DPU programs received:', data.length);
+      
+      // Filter out "On Hold" programs and ensure we have active programs
+      const activePrograms = data.filter(program => program.status === "Active");
+      console.log('Active DPU programs:', activePrograms.length);
+      
+      setPrograms(activePrograms);
+      
+    } catch (err) {
+      console.error('Error fetching DPU programs:', err);
+      setProgramsError(err.message || 'Failed to load programs. Please try again.');
+      
+      // Fallback to dummy data if API fails (for testing)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using fallback dummy data for DPU programs');
+        // setPrograms(getDummyDPUPrograms());
+        setProgramsError('');
+      }
+    } finally {
+      setProgramsLoading(false);
+    }
+  };
+
+  const formatPrice = (amount, currency, period) => {
+    if (!amount) return 'Price on request';
+    const formatted = Number(amount).toLocaleString();
+    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
+    const periodText = period ? `/${period}` : '';
+    return `${currencySymbol} ${formatted}${periodText}`;
+  };
+
+  const handleProgramClick = (program) => {
+    navigate('/program-details', { state: { program } });
+  };
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation(); // Prevent card click
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate("/enroll", { state: { program } });
+    } else {
+      navigate("/student-login");
+    }
+  };
 
   const universityData = {
     name: 'Dr. DY Patil Vidyapeeth',
@@ -441,7 +515,6 @@ export default function DPU_Info() {
         </div>
       </div>
 
-
       <div className="tabs-section">
         <div className="tabs-container">
           <button 
@@ -468,35 +541,173 @@ export default function DPU_Info() {
       <div className="uni-content">
         {activeTab === 'programs' && (
           <div className="tab-content programs-tab">
-            <div className="programs-data-grid">
-              {universityData.programs.map((program, idx) => (
-                <div key={idx} className="program-data-card">
-                  <h4 className="program-university">DPU - Dr. DY Patil Vidyapeeth</h4>
-                  <h3 className="program-name">{program.name}</h3>
-                  
-                  <div className="program-details">
-                    <div className="detail-item">
-                      <span className="detail-icon">📄</span>
-                      <span className="detail-text">{program.duration}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-icon">👤</span>
-                      <span className="detail-text">{program.schedule}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-icon">💻</span>
-                      <span className="detail-text">{program.mode}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-icon">₹</span>
-                      <span className="detail-text">{program.fee}</span>
-                    </div>
-                  </div>
-                  
+            {programsLoading ? (
+              <div style={{ textAlign: 'center', padding: '40px' }}>
+                <div style={{ 
+                  display: 'inline-block',
+                  width: '50px',
+                  height: '50px',
+                  border: '3px solid rgba(0,0,0,0.1)',
+                  borderTop: '3px solid #667eea',
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite',
+                  marginBottom: '20px'
+                }}></div>
+                <p>Loading DPU programs...</p>
+              </div>
+            ) : programsError ? (
+              <div style={{ textAlign: 'center', padding: '40px', color: '#ff6b6b' }}>
+                <p>{programsError}</p>
+                <button 
+                  onClick={fetchDPUPrograms}
+                  style={{
+                    marginTop: '20px',
+                    padding: '10px 20px',
+                    background: '#667eea',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : programs.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(0,0,0,0.5)' }}>
+                <p>No programs currently available for Dr. DY Patil Vidyapeeth.</p>
+                <button 
+                  onClick={() => navigate('/programs')}
+                  style={{
+                    marginTop: '20px',
+                    padding: '10px 20px',
+                    background: '#667eea',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Browse All Programs
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="programs-data-grid">
+                  {programs.map((program, index) => (
+                    <div 
+                      key={program.id || index} 
+                      className="program-data-card"
+                      onClick={() => handleProgramClick(program)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {/* Image Section */}
+                      <div className="program-card-image">
+                        {program.course_image ? (
+                          <img src={program.course_image} alt={program.course_name} />
+                        ) : (
+                          <div className="program-card-image-placeholder">No Image Available</div>
+                        )}
+                        {/* University Logo Circle */}
+                        <div className="program-logo-circle">
+                          <img src={universityData.logo} alt={universityData.name} />
+                        </div>
+                      </div>
 
+                      {/* University Name */}
+                      <div className="program-university">
+                        {universityData.shortName} - {universityData.name}
+                      </div>
+
+                      {/* Program Title */}
+                      <h3 className="program-name">{program.course_name || program.course}</h3>
+
+                      {/* Program Degree/Type */}
+                      <div className="program-degree">
+                        {program.degree || program.course_name || ''}
+                      </div>
+
+                      {/* Program Details */}
+                      <div className="program-details">
+                        <div className="detail-item">
+                          <span className="detail-icon">📄</span>
+                          <span className="detail-text">{program.duration_value} {program.duration_unit}</span>
+                        </div>
+                        <div className="detail-item">
+                          <span className="detail-icon">👤</span>
+                          <span className="detail-text">{program.schedule_type || 'N/A'}</span>
+                        </div>
+                        <div className="detail-item">
+                          <span className="detail-icon">💻</span>
+                          <span className="detail-text">{program.mode_of_program || 'N/A'}</span>
+                        </div>
+                        <div className="detail-item">
+                          <span className="detail-icon">₹</span>
+                          <span className="detail-text">{formatPrice(program.price_amount, program.currency, program.price_period)}</span>
+                        </div>
+                      </div>
+
+                      {/* Buttons */}
+                      <div className="program-card-buttons">
+                        <button
+                          className="program-apply-btn"
+                          onClick={(e) => handleApplyClick(program, e)}
+                        >
+                          Apply
+                        </button>
+                        
+                        <button
+                          className="program-details-btn"
+                          onClick={(e) => { 
+                            e.stopPropagation(); 
+                            handleProgramClick(program); 
+                          }}
+                        >
+                          Details
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+                
+                {/* View All Programs Button */}
+                <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                  <button 
+                    onClick={() => navigate(`/programs?university_name=${encodeURIComponent('Dr. DY Patil Vidyapeeth')}`)}
+                    style={{
+                      background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                      color: 'white',
+                      border: 'none',
+                      padding: '16px 40px',
+                      borderRadius: '50px',
+                      fontSize: '1.1rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      transition: 'all 0.3s',
+                      boxShadow: '0 8px 25px rgba(102, 126, 234, 0.4)'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.transform = 'translateY(-5px)';
+                      e.target.style.boxShadow = '0 12px 35px rgba(102, 126, 234, 0.6)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.transform = 'translateY(0)';
+                      e.target.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.4)';
+                    }}
+                  >
+                    View All DPU Programs
+                  </button>
+                </div>
+              </>
+            )}
+            
+            {/* Add CSS for spinner animation */}
+            <style>{`
+              @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `}</style>
           </div>
         )}
 

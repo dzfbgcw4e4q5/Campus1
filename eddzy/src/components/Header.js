@@ -115,18 +115,24 @@ export default function Navbar() {
   };
 
   // Fetch courses
-  useEffect(() => {
-    const fetchCourses = async () => {
-      try {
-        const res = await fetch(`${BASE_URL}/api/programs/courses`);
-        const data = await res.json();
-        setCourses(Array.isArray(data) ? data : []);
-      } catch (e) {
-        console.error('Failed to load courses', e);
-      }
-    };
-    fetchCourses();
-  }, []);
+useEffect(() => {
+  const fetchCourses = async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/api/programs/courses`);
+      const data = await res.json();
+      
+      // Filter out courses with null, empty, or whitespace-only names
+      const validCourses = Array.isArray(data) 
+        ? data.filter(course => course && course.trim() !== '') 
+        : [];
+        
+      setCourses(validCourses);
+    } catch (e) {
+      console.error('Failed to load courses', e);
+    }
+  };
+  fetchCourses();
+}, []);
 
   // Close dropdowns on outside click
   useEffect(() => {

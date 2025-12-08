@@ -293,14 +293,20 @@ const College = ({ setCollegesListForParent }) => {
     const errors = {};
     if (!passwordFormData.newPassword) {
       errors.newPassword = 'New password is required';
-    } else if (passwordFormData.newPassword.length < 6) {
-      errors.newPassword = 'Password must be at least 6 characters';
+    } else if (passwordFormData.newPassword.length < 8) {
+      errors.newPassword = 'Password must be at least 8 characters';
+    } else if (!/[A-Z]/.test(passwordFormData.newPassword)) {
+      errors.newPassword = 'Password must contain at least one uppercase letter';
+    } else if (!/[!@#$%^&*(),.?":{}|<>]/.test(passwordFormData.newPassword)) {
+      errors.newPassword = 'Password must contain at least one special character';
     }
+    
     if (!passwordFormData.confirmPassword) {
       errors.confirmPassword = 'Please confirm your password';
     } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
     }
+    
     setPasswordErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -1979,48 +1985,49 @@ const College = ({ setCollegesListForParent }) => {
         </Modal.Footer>
       </Modal>
 
-            {/* Password Change Modal */}
-      <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Change Admin Password</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form onSubmit={handlePasswordSubmit}>
-            <Form.Group controlId="newPassword" className="mb-3">
-              <Form.Label>New Password <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                type="password"
-                name="newPassword"
-                value={passwordFormData.newPassword}
-                onChange={handlePasswordChange}
-                isInvalid={!!passwordErrors.newPassword}
-              />
-              <Form.Control.Feedback type="invalid">{passwordErrors.newPassword}</Form.Control.Feedback>
-              <Form.Text className="text-muted">Password must be at least 6 characters</Form.Text>
-            </Form.Group>
-            
-            <Form.Group controlId="confirmPassword" className="mb-3">
-              <Form.Label>Confirm New Password <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                type="password"
-                name="confirmPassword"
-                value={passwordFormData.confirmPassword}
-                onChange={handlePasswordChange}
-                isInvalid={!!passwordErrors.confirmPassword}
-              />
-              <Form.Control.Feedback type="invalid">{passwordErrors.confirmPassword}</Form.Control.Feedback>
-            </Form.Group>
-          </Form>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowPasswordModal(false)} disabled={submittingPassword}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handlePasswordSubmit} disabled={submittingPassword}>
-            {submittingPassword ? 'Updating...' : 'Update Password'}
-          </Button>
-        </Modal.Footer>
-      </Modal>
+           <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} centered>
+  <Modal.Header closeButton>
+    <Modal.Title>Change Admin Password</Modal.Title>
+  </Modal.Header>
+  <Modal.Body>
+    <Form onSubmit={handlePasswordSubmit}>
+      <Form.Group controlId="newPassword" className="mb-3">
+        <Form.Label>New Password <span className="text-danger">*</span></Form.Label>
+        <Form.Control
+          type="password"
+          name="newPassword"
+          value={passwordFormData.newPassword}
+          onChange={handlePasswordChange}
+          isInvalid={!!passwordErrors.newPassword}
+        />
+        <Form.Control.Feedback type="invalid">{passwordErrors.newPassword}</Form.Control.Feedback>
+        <Form.Text className="text-muted">
+          Password must be at least 8 characters with at least one uppercase letter and one special character (!@#$%^&*, etc.)
+        </Form.Text>
+      </Form.Group>
+      
+      <Form.Group controlId="confirmPassword" className="mb-3">
+        <Form.Label>Confirm New Password <span className="text-danger">*</span></Form.Label>
+        <Form.Control
+          type="password"
+          name="confirmPassword"
+          value={passwordFormData.confirmPassword}
+          onChange={handlePasswordChange}
+          isInvalid={!!passwordErrors.confirmPassword}
+        />
+        <Form.Control.Feedback type="invalid">{passwordErrors.confirmPassword}</Form.Control.Feedback>
+      </Form.Group>
+    </Form>
+  </Modal.Body>
+  <Modal.Footer>
+    <Button variant="secondary" onClick={() => setShowPasswordModal(false)} disabled={submittingPassword}>
+      Cancel
+    </Button>
+    <Button variant="primary" onClick={handlePasswordSubmit} disabled={submittingPassword}>
+      {submittingPassword ? 'Updating...' : 'Update Password'}
+    </Button>
+  </Modal.Footer>
+</Modal>
     </div>
   );
 };

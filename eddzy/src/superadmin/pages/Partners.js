@@ -67,6 +67,9 @@ const Partners = () => {
     partnerReferralId: ''
   });
 
+  // New: validation errors for payment form
+  const [paymentFormErrors, setPaymentFormErrors] = useState({});
+
   // New state for payment calculation
   const [totalPartnerAmount, setTotalPartnerAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState('');
@@ -714,17 +717,46 @@ const handleInputChange = (e) => {
     }
   };
 
-  // Payment form handlers
-  const handlePaymentInputChange = (e) => {
-    const { name, value } = e.target;
-    setPaymentForm({
-      ...paymentForm,
-      [name]: value
+const handlePaymentInputChange = (e) => {
+  const { name, value } = e.target;
+
+  setPaymentForm({
+    ...paymentForm,
+    [name]: value
+  });
+  
+  // Clear specific transactionId error when user types
+  if (name === "transactionId" && transactionIdError) {
+    setTransactionIdError('');
+  }
+
+  // Clear specific payment form field error when user types
+  if (paymentFormErrors[name]) {
+    setPaymentFormErrors(prev => {
+      const newErr = { ...prev };
+      delete newErr[name];
+      return newErr;
     });
-    if (name === 'transactionId') {
-      setTransactionIdError('');
+  }
+  
+  // Handle status change to adjust paid amount
+  if (name === "status") {
+    if (value === "Failed") {
+      // When status is failed, set paid amount to 0
+      setPaidAmount("0");
+    } else if (paidAmount === "0") {
+      // When changing from failed to another status, reset paid amount
+      setPaidAmount("");
     }
-  };
+  }
+  
+  if (name === "transactionId") {
+    if (value.trim() !== "") {
+      setTransactionIdError("");
+    }
+  }
+};
+
 
   const resetPaymentForm = () => {
     setPaymentForm({
@@ -943,8 +975,12 @@ const handleInputChange = (e) => {
       const paid = computePaidForMonth(selectedPartner, paymentForm.month, isEditingPayment ? editingPayment.id : null);
       setTotalPartnerAmount(total);
       setBalanceAmount(Math.max(0, total - paid));
-      setPaidAmount('');
-      setPaymentForm(f => ({ ...f, amount: Math.max(0, total - paid) }));
+      
+      // Only reset paid amount if it's not already set (for new payments)
+      if (!isEditingPayment && !paidAmount) {
+        setPaidAmount('');
+        setPaymentForm(f => ({ ...f, amount: Math.max(0, total - paid) }));
+      }
     } else {
       setTotalPartnerAmount(0);
       setBalanceAmount(0);
@@ -965,12 +1001,53 @@ const handleInputChange = (e) => {
   const savePayment = async (e) => {
     e.preventDefault();
 
-      if (checkTransactionIdDuplicate(paymentForm.transactionId, isEditingPayment ? editingPayment.id : null)) {
-        setTransactionIdError('Transaction ID already exists');
-        return;
-      } else {
-        setTransactionIdError('');
+    // Client-side validation before submitting
+    const errors = {};
+
+    if (!paymentForm.transactionId || paymentForm.transactionId.trim() === '') {
+      errors.transactionId = 'Transaction ID is required';
+    }
+
+    if (!paymentForm.accountName || paymentForm.accountName.trim() === '') {
+      errors.accountName = 'Account Name is required';
+    }
+
+    if (!paymentForm.month || paymentForm.month.trim() === '') {
+      errors.month = 'Please select a month';
+    }
+
+    // If status is not Failed, require a paid amount and validate range
+    if (paymentForm.status !== 'Failed') {
+      const paidVal = paidAmount !== '' ? Number(paidAmount) : NaN;
+      if (isNaN(paidVal)) {
+        errors.paidAmount = 'Paid amount is required';
+      } else if (paidVal < 0) {
+        errors.paidAmount = 'Paid amount cannot be negative';
+      } else if (typeof balanceAmount === 'number' && paidVal > (balanceAmount + 0.0001)) {
+        errors.paidAmount = `Paid amount cannot exceed balance (₹${balanceAmount})`;
       }
+    }
+
+    // If there are validation errors, show them and abort
+    if (Object.keys(errors).length > 0) {
+      setPaymentFormErrors(errors);
+
+      // Map transactionId error to existing transactionIdError state for consistent display
+      if (errors.transactionId) {
+        setTransactionIdError(errors.transactionId);
+      }
+
+      return;
+    }
+
+    // Transaction ID duplicate check
+    if (checkTransactionIdDuplicate(paymentForm.transactionId, isEditingPayment ? editingPayment.id : null)) {
+      setTransactionIdError('Transaction ID already exists');
+      return;
+    } else {
+      setTransactionIdError('');
+    }
+
     setPaymentLoading(true);
 
     try {
@@ -981,7 +1058,11 @@ const handleInputChange = (e) => {
 
       const method = isEditingPayment ? 'PUT' : 'POST';
 
-      const paidAmt = paidAmount !== '' ? Number(paidAmount) : Number(balanceAmount);
+      // For failed payments, paid amount should be 0
+      let paidAmt = 0;
+      if (paymentForm.status !== 'Failed') {
+        paidAmt = paidAmount !== '' ? Number(paidAmount) : Number(balanceAmount);
+      }
 
       const response = await fetch(url, {
         method,
@@ -2232,28 +2313,32 @@ const handleInputChange = (e) => {
               <Col md={6}>
                 <h6 className="fw-bold mb-3">Payment Details</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Transaction ID</Form.Label>
+                  <Form.Label>Transaction ID *</Form.Label>
                   <Form.Control
                     type="text"
                     name="transactionId"
                     value={paymentForm.transactionId}
                     onChange={handlePaymentInputChange}
                     required
-                    isInvalid={!!transactionIdError}  // Add this line
+                    isInvalid={!!transactionIdError || !!paymentFormErrors.transactionId}
                   />
                   <Form.Control.Feedback type="invalid">
-                    {transactionIdError}
+                    {transactionIdError || paymentFormErrors.transactionId}
                   </Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Account Name</Form.Label>
+                  <Form.Label>Account Name *</Form.Label>
                   <Form.Control
                     type="text"
                     name="accountName"
                     value={paymentForm.accountName}
                     onChange={handlePaymentInputChange}
                     required
+                    isInvalid={!!paymentFormErrors.accountName}
                   />
+                  <Form.Control.Feedback type="invalid">
+                    {paymentFormErrors.accountName}
+                  </Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group className="mb-3">
                   <Form.Label>Date</Form.Label>
@@ -2269,16 +2354,20 @@ const handleInputChange = (e) => {
               <Col md={6}>
                 <h6 className="fw-bold mb-3">Payment Information</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Month</Form.Label>
+                  <Form.Label>Month *</Form.Label>
                   <Form.Select
                     name="month"
                     value={paymentForm.month}
                     onChange={handlePaymentInputChange}
                     required
+                    isInvalid={!!paymentFormErrors.month}
                   >
                     <option value="">Select Month</option>
                     {getMonthOptions()}
                   </Form.Select>
+                  <Form.Control.Feedback type="invalid">
+                    {paymentFormErrors.month}
+                  </Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group className="mb-3">
                   <Form.Label>Payment Method</Form.Label>
@@ -2347,7 +2436,7 @@ const handleInputChange = (e) => {
                       </Col>
                       <Col md={4}>
                         <Form.Group className="mb-3">
-                          <Form.Label>Paid Amount (₹)</Form.Label>
+                          <Form.Label>Paid Amount (₹) *</Form.Label>
                           <Form.Control
                             type="number"
                             name="paidAmount"
@@ -2356,12 +2445,19 @@ const handleInputChange = (e) => {
                             min="0"
                             max={balanceAmount}
                             step="0.01"
-                            required
-                            placeholder="Enter paid amount"
+                            required={paymentForm.status !== 'Failed'}
+                            placeholder={paymentForm.status === 'Failed' ? "0 (Failed payment)" : "Enter paid amount"}
+                            disabled={paymentForm.status === 'Failed'}
+                            isInvalid={!!paymentFormErrors.paidAmount}
                           />
-                          <Form.Text className="text-muted">
-                            Maximum amount: ₹{balanceAmount}
-                          </Form.Text>
+                          <Form.Control.Feedback type="invalid">
+                            {paymentFormErrors.paidAmount}
+                          </Form.Control.Feedback>
+                          {paymentForm.status !== 'Failed' && (
+                            <Form.Text className="text-muted">
+                              Maximum amount: ₹{balanceAmount}
+                            </Form.Text>
+                          )}
                         </Form.Group>
                       </Col>
                     </Row>
