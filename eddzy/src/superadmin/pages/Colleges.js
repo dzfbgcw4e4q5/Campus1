@@ -20,7 +20,7 @@ const validateEmail = (email) => {
   return emailRegex.test(email);
 };
 
-// Check for duplicate contact number in database
+// In Colleges.js, replace these three functions:
 const checkDuplicateContact = async (contact_no, exclude_id = null) => {
   if (!contact_no || !validatePhoneNumber(contact_no)) return false;
   
@@ -30,15 +30,27 @@ const checkDuplicateContact = async (contact_no, exclude_id = null) => {
       url += `&exclude_id=${exclude_id}`;
     }
     const response = await fetch(url);
+    
+    // *** KEY FIX: Check if the response is OK before parsing JSON ***
+    if (!response.ok) {
+      // If the response is not 2xx, it's an error (like 404 Not Found or 500 Server Error).
+      // Don't try to parse it as JSON. Just return false.
+      console.error('Error checking duplicate contact - Server responded with:', response.status, response.statusText);
+      return false; 
+    }
+    
     const data = await response.json();
     return data.exists;
   } catch (error) {
-    console.error('Error checking duplicate contact:', error);
+    console.error('Network or parsing error in checkDuplicateContact:', error);
+    // Distinguish between network errors and JSON parsing errors
+    if (error instanceof SyntaxError) {
+      console.error('Failed to parse JSON response from checkDuplicateContact. The server likely returned an HTML error page.');
+    }
     return false;
   }
 };
 
-// Check for duplicate WhatsApp number in database
 const checkDuplicateWhatsApp = async (whatsapp_no, exclude_id = null) => {
   if (!whatsapp_no || !validatePhoneNumber(whatsapp_no)) return false;
   
@@ -48,15 +60,25 @@ const checkDuplicateWhatsApp = async (whatsapp_no, exclude_id = null) => {
       url += `&exclude_id=${exclude_id}`;
     }
     const response = await fetch(url);
+    
+    // *** KEY FIX: Check if the response is OK before parsing JSON ***
+    if (!response.ok) {
+      console.error('Error checking duplicate WhatsApp - Server responded with:', response.status, response.statusText);
+      return false; 
+    }
+    
     const data = await response.json();
     return data.exists;
   } catch (error) {
-    console.error('Error checking duplicate WhatsApp:', error);
+    console.error('Network or parsing error in checkDuplicateWhatsApp:', error);
+    // Distinguish between network errors and JSON parsing errors
+    if (error instanceof SyntaxError) {
+      console.error('Failed to parse JSON response from checkDuplicateWhatsApp. The server likely returned an HTML error page.');
+    }
     return false;
   }
 };
 
-// Check for duplicate email in database
 const checkDuplicateEmail = async (email, exclude_id = null) => {
   if (!email || !validateEmail(email)) return false;
   
@@ -66,12 +88,50 @@ const checkDuplicateEmail = async (email, exclude_id = null) => {
       url += `&exclude_id=${exclude_id}`;
     }
     const response = await fetch(url);
+    
+    // *** KEY FIX: Check if the response is OK before parsing JSON ***
+    if (!response.ok) {
+      console.error('Error checking duplicate email - Server responded with:', response.status, response.statusText);
+      return false; 
+    }
+    
     const data = await response.json();
     return data.exists;
   } catch (error) {
-    console.error('Error checking duplicate email:', error);
+    console.error('Network or parsing error in checkDuplicateEmail:', error);
+    // Distinguish between network errors and JSON parsing errors
+    if (error instanceof SyntaxError) {
+      console.error('Failed to parse JSON response from checkDuplicateEmail. The server likely returned an HTML error page.');
+    }
     return false;
   }
+};
+
+const validateDeadline = (deadline) => {
+  if (!deadline) return false;
+  
+  // Check if the date string is in YYYY-MM-DD format
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(deadline)) {
+    return { valid: false, message: 'Invalid date format. Use YYYY-MM-DD' };
+  }
+  
+  // Extract year and check if it's exactly 4 digits
+  const year = deadline.split('-')[0];
+  if (year.length !== 4) {
+    return { valid: false, message: 'Year must be exactly 4 digits' };
+  }
+  
+  // Check if the date is in the future
+  const deadlineDate = new Date(deadline);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Set to midnight for comparison
+  
+  if (deadlineDate <= today) {
+    return { valid: false, message: 'Deadline must be a future date' };
+  }
+  
+  return { valid: true };
 };
 
 const College = ({ setCollegesListForParent }) => {
@@ -293,20 +353,14 @@ const College = ({ setCollegesListForParent }) => {
     const errors = {};
     if (!passwordFormData.newPassword) {
       errors.newPassword = 'New password is required';
-    } else if (passwordFormData.newPassword.length < 8) {
-      errors.newPassword = 'Password must be at least 8 characters';
-    } else if (!/[A-Z]/.test(passwordFormData.newPassword)) {
-      errors.newPassword = 'Password must contain at least one uppercase letter';
-    } else if (!/[!@#$%^&*(),.?":{}|<>]/.test(passwordFormData.newPassword)) {
-      errors.newPassword = 'Password must contain at least one special character';
+    } else if (passwordFormData.newPassword.length < 6) {
+      errors.newPassword = 'Password must be at least 6 characters';
     }
-    
     if (!passwordFormData.confirmPassword) {
       errors.confirmPassword = 'Please confirm your password';
     } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
     }
-    
     setPasswordErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -381,82 +435,128 @@ const College = ({ setCollegesListForParent }) => {
     }
   };
 
-  // Form change handlers
-  const handleCollegeChange = (e) => {
-    const { name, value, files } = e.target;
-    if (files) {
-      setCollegeFormData((prev) => ({ ...prev, [name]: files[0] }));
-    } else {
-      setCollegeFormData((prev) => ({ ...prev, [name]: value }));
+const getTodayDateString = () => {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+};
+
+const handleCollegeChange = (e) => {
+  const { name, value, files, checked } = e.target;
+  
+  if (name === 'university_logo' && files) {
+    setCollegeFormData((prev) => ({ 
+      ...prev, 
+      [name]: files[0],
+      university_logo_url: null // Clear the URL when a new file is selected
+    }));
+  } else if (name === 'keep_university_logo') {
+    setCollegeFormData((prev) => ({ 
+      ...prev, 
+      [name]: checked 
+    }));
+  } else {
+    setCollegeFormData((prev) => ({ ...prev, [name]: value }));
+  }
+  
+  if (collegeErrors[name]) setCollegeErrors((prev) => ({ ...prev, [name]: '' }));
+};
+
+const handleProgramChange = (e) => {
+  const { name, value, files, checked } = e.target;
+
+  // If file input
+  if (files) {
+    setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
+    return;
+  }
+  
+  // Handle checkbox for keeping logo
+  if (name === 'keep_university_logo') {
+    setProgramFormData((prev) => ({ ...prev, [name]: checked }));
+    return;
+  }
+
+  // Alphabet-only validation for customLanguage
+  if (name === "customLanguage") {
+    const onlyLetters = /^[A-Za-z\s]*$/;
+    if (!onlyLetters.test(value)) {
+      return; // stop invalid keystroke
     }
-    if (collegeErrors[name]) setCollegeErrors((prev) => ({ ...prev, [name]: '' }));
-  };
+  }
 
-  const handleProgramChange = (e) => {
-    const { name, value, files } = e.target;
+  setProgramFormData((prev) => ({ ...prev, [name]: value }));
 
-    // If file input
-    if (files) {
-      setProgramFormData((prev) => ({ ...prev, [name]: files[0] }));
-      return;
-    }
+  // Auto populate course_name based on course selection
+  if (name === "course") {
+    const selectedCourseObj = allCourses.find(
+      (course) => course.course === value
+    );
 
-    // Alphabet-only validation for customLanguage
-    if (name === "customLanguage") {
-      const onlyLetters = /^[A-Za-z\s]*$/;
-      if (!onlyLetters.test(value)) {
-        return; // stop invalid keystroke
-      }
-    }
-
-    setProgramFormData((prev) => ({ ...prev, [name]: value }));
-
-    // Auto populate course_name based on course selection
-    if (name === "course") {
-      const selectedCourseObj = allCourses.find(
-        (course) => course.course === value
-      );
-
-      if (selectedCourseObj) {
-        setProgramFormData((prev) => ({
-          ...prev,
-          course: value,
-          course_name: selectedCourseObj.course_name,
-        }));
-      }
-    }
-
-    if (programErrors[name]) {
-      setProgramErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
-
-  const handleProgramCollegeSelect = (e) => {
-    const colgId = e.target.value;
-    setProgramFormData((prev) => ({ ...prev, colg_id: colgId }));
-    if (colgId) {
-      const rep = collegeMap.get(colgId);
-      if (rep) {
-        setProgramFormData((prev) => ({
-          ...prev,
-          colg_id: colgId,
-          university_name: rep.university_name,
-          contact_no: rep.contact_no || '',
-          whatsapp_no: rep.whatsapp_no || '',
-          email: rep.email || '',
-        }));
-      }
-    } else {
+    if (selectedCourseObj) {
       setProgramFormData((prev) => ({
         ...prev,
-        university_name: '',
-        contact_no: '',
-        whatsapp_no: '',
-        email: '',
+        course: value,
+        course_name: selectedCourseObj.course_name,
       }));
     }
-    if (programErrors.colg_id) setProgramErrors((prev) => ({ ...prev, colg_id: '' }));
-  };
+  }
+
+  if (programErrors[name]) {
+    setProgramErrors((prev) => ({ ...prev, [name]: "" }));
+  }
+};
+
+  // In Colleges.js, modify the handleProgramCollegeSelect function
+const handleProgramCollegeSelect = async (e) => {
+  const colgId = e.target.value;
+  setProgramFormData((prev) => ({ ...prev, colg_id: colgId }));
+  
+  if (colgId) {
+    const rep = collegeMap.get(colgId);
+    if (rep) {
+      setProgramFormData((prev) => ({
+        ...prev,
+        colg_id: colgId,
+        university_name: rep.university_name,
+        contact_no: rep.contact_no || '',
+        whatsapp_no: rep.whatsapp_no || '',
+        email: rep.email || '',
+      }));
+      
+      // Fetch the university logo for this college
+      try {
+        const response = await fetch(`${BASE_URL}/api/programs/college-logo/${colgId}`, {
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.logo) {
+            setProgramFormData((prev) => ({
+              ...prev,
+              university_logo_url: data.logo
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching university logo:', error);
+      }
+    }
+  } else {
+    setProgramFormData((prev) => ({
+      ...prev,
+      university_name: '',
+      contact_no: '',
+      whatsapp_no: '',
+      email: '',
+      university_logo_url: null
+    }));
+  }
+  
+  if (programErrors.colg_id) setProgramErrors((prev) => ({ ...prev, colg_id: '' }));
+};
 
   const handleBlur = (e) => {
     const { name, value } = e.target;
@@ -536,161 +636,205 @@ const College = ({ setCollegesListForParent }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const validateProgram = async () => {
-    const req = [
-      'colg_id', 'course', 'course_name', 'specialization', 'eligibility', 'language',
-      'duration_value', 'duration_unit', 'schedule_type', 'mode_of_program',
-      'price_amount', 'price_period', 'currency', 'deadline', 'description',
-      'status', 'total_seats', 'subjects'
-    ];
-    
-    // If language is "Other", add customLanguage to required fields
-    if (programFormData.language === "OTHER") {
-      req.push('customLanguage');
-    }
-    
-    const newErrors = {};
-    req.forEach((k) => {
-      let val = programFormData[k];
-      if (typeof val === 'string') val = val.trim();
-      if (!val || val === '') newErrors[k] = 'Required';
-    });
-    if (programFormData.price_amount && Number(programFormData.price_amount) <= 0) {
-      newErrors.price_amount = 'Must be > 0';
-    }
-    if (programFormData.duration_value && Number(programFormData.duration_value) <= 0) {
-      newErrors.duration_value = 'Must be > 0';
-    }
-    if (programFormData.total_seats && Number(programFormData.total_seats) < 0) {
-      newErrors.total_seats = 'Must be >= 0';
-    }
-    if (programFormData.email && !validateEmail(programFormData.email)) {
-      newErrors.email = 'Invalid email format';
-    }
-    if (programFormData.contact_no && !validatePhoneNumber(programFormData.contact_no)) {
-      newErrors.contact_no = 'Phone number must be exactly 10 digits';
-    }
-    if (programFormData.whatsapp_no && !validatePhoneNumber(programFormData.whatsapp_no)) {
-      newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
-    }
-    
-    // Check for duplicates in the database
-    if (programFormData.email && await checkDuplicateEmail(programFormData.email, programFormData.id)) {
-      newErrors.email = 'Email already exists in another program';
-    }
-    if (programFormData.contact_no && await checkDuplicateContact(programFormData.contact_no, programFormData.id)) {
-      newErrors.contact_no = 'Contact number already exists in another program';
-    }
-    if (programFormData.whatsapp_no && await checkDuplicateWhatsApp(programFormData.whatsapp_no, programFormData.id)) {
-      newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
-    }
-    
-    setProgramErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+const validateProgram = async () => {
+  const req = [
+    'colg_id', 'course', 'course_name', 'specialization', 'eligibility', 'language',
+    'duration_value', 'duration_unit', 'schedule_type', 'mode_of_program',
+    'price_amount', 'price_period', 'currency', 'deadline', 'description',
+    'status', 'total_seats', 'subjects'
+  ];
+  
+  // If language is "Other", add customLanguage to required fields
+  if (programFormData.language === "OTHER") {
+    req.push('customLanguage');
+  }
+  
+  const newErrors = {};
+  req.forEach((k) => {
+    let val = programFormData[k];
+    if (typeof val === 'string') val = val.trim();
+    if (!val || val === '') newErrors[k] = 'Required';
+  });
 
-  // Submit handlers
-  const handleCollegeSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateCollege()) return;
-    setSubmittingCollege(true);
-    try {
-      const data = new FormData();
-      Object.entries(collegeFormData).forEach(([k, v]) => {
-        if (v !== null && v !== undefined && k !== 'university_logo_url') {
-          data.append(k, v);
-        }
-      });
+  // Validate deadline with our new function
+  if (programFormData.deadline) {
+    const deadlineValidation = validateDeadline(programFormData.deadline);
+    if (!deadlineValidation.valid) {
+      newErrors.deadline = deadlineValidation.message;
+    }
+  }
 
-      const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
-      const method = isEditingCollege ? "PUT" : "POST";
+  if (programFormData.price_amount && Number(programFormData.price_amount) <= 0) {
+    newErrors.price_amount = 'Must be > 0';
+  }
+  if (programFormData.duration_value && Number(programFormData.duration_value) <= 0) {
+    newErrors.duration_value = 'Must be > 0';
+  }
+  if (programFormData.total_seats && Number(programFormData.total_seats) < 0) {
+    newErrors.total_seats = 'Must be >= 0';
+  }
+  if (programFormData.email && !validateEmail(programFormData.email)) {
+    newErrors.email = 'Invalid email format';
+  }
+  if (programFormData.contact_no && !validatePhoneNumber(programFormData.contact_no)) {
+    newErrors.contact_no = 'Phone number must be exactly 10 digits';
+  }
+  if (programFormData.whatsapp_no && !validatePhoneNumber(programFormData.whatsapp_no)) {
+    newErrors.whatsapp_no = 'WhatsApp number must be exactly 10 digits';
+  }
+  
+  // *** KEY FIX: Check for duplicates in the database ***
+  // Use Promise.all to run all checks concurrently
+  const [emailExists, contactExists, whatsappExists] = await Promise.all([
+    checkDuplicateEmail(programFormData.email, programFormData.id),
+    checkDuplicateContact(programFormData.contact_no, programFormData.id),
+    checkDuplicateWhatsApp(programFormData.whatsapp_no, programFormData.id)
+  ]);
+  
+  // *** Only set an error if a check explicitly returned true ***
+  if (emailExists) {
+    newErrors.email = 'Email already exists in another program';
+  }
+  if (contactExists) {
+    newErrors.contact_no = 'Contact number already exists in another program';
+  }
+  if (whatsappExists) {
+    newErrors.whatsapp_no = 'WhatsApp number already exists in another program';
+  }
+  
+  setProgramErrors(newErrors);
+  return Object.keys(newErrors).length === 0;
+};
 
-      const response = await fetch(url, {
-        method,
-        body: data,
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        }
-      });
 
-      if (response.ok) {
-        alert(`${isEditingCollege ? "Updated" : "Added"} college successfully!`);
-        resetCollege();
-        fetchPrograms(); // This will refresh the data
-      } else {
-        const err = await response.json().catch(() => ({ msg: 'Failed' }));
-        alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
+const handleCollegeSubmit = async (e) => {
+  e.preventDefault();
+  if (!validateCollege()) return;
+  setSubmittingCollege(true);
+  try {
+    const data = new FormData();
+    Object.entries(collegeFormData).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && k !== 'university_logo_url') {
+        data.append(k, v);
       }
-    } catch (error) {
-      console.error("Error processing request:", error);
-      alert("An error occurred.");
-    } finally {
-      setSubmittingCollege(false);
+    });
+
+    const url = isEditingCollege ? `${BASE_URL}/api/colleges/${collegeFormData.colg_id}` : `${BASE_URL}/api/colleges`;
+    const method = isEditingCollege ? "PUT" : "POST";
+
+    const response = await fetch(url, {
+      method,
+      body: data,
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+      }
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      
+      if (isEditingCollege) {
+        // Update local state with the updated programs
+        if (result.programs && result.programs.length > 0) {
+          setPrograms(prevPrograms => {
+            const updatedPrograms = [...prevPrograms];
+            
+            // Find and replace all programs with the same colg_id
+            result.programs.forEach(updatedProgram => {
+              const index = updatedPrograms.findIndex(p => p.id === updatedProgram.id);
+              if (index !== -1) {
+                updatedPrograms[index] = updatedProgram;
+              }
+            });
+            
+            return updatedPrograms;
+          });
+        }
+        
+        alert(`College updated successfully! ${result.updated_count} program(s) updated.`);
+      } else {
+        alert("College added successfully!");
+        fetchPrograms(); // Refresh data for new college
+      }
+      
+      resetCollege();
+    } else {
+      const err = await response.json().catch(() => ({ msg: 'Failed' }));
+      alert(err.msg || `Failed to ${isEditingCollege ? 'update' : 'add'} college.`);
     }
-  };
+  } catch (error) {
+    console.error("Error processing request:", error);
+    alert("An error occurred.");
+  } finally {
+    setSubmittingCollege(false);
+  }
+};
 
   const handleProgramSubmit = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
+  
+  const isValid = await validateProgram();
+  if (!isValid) {
+    console.error("Client-side validation failed. Errors:", programErrors);
+    alert("Please fix validation errors in the form.");
+    return;
+  }
+  
+  setSubmittingProgram(true);
+  try {
+    const data = new FormData();
     
-    const isValid = await validateProgram();
-    if (!isValid) {
-      console.error("Client-side validation failed. Errors:", programErrors);
-      alert("Please fix validation errors in the form.");
-      return;
-    }
+    // If language is "Other", use customLanguage value
+    const languageValue = programFormData.language === "OTHER" 
+      ? programFormData.customLanguage 
+      : programFormData.language;
     
-    setSubmittingProgram(true);
-    try {
-      const data = new FormData();
-      
-      // If language is "Other", use customLanguage value
-      const languageValue = programFormData.language === "OTHER" 
-        ? programFormData.customLanguage 
-        : programFormData.language;
-      
-      Object.entries(programFormData).forEach(([k, v]) => {
-        if (k === 'language') {
-          data.append(k, languageValue);
-        } else if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url' && k !== 'customLanguage') {
-          data.append(k, v);
-        }
-      });
-      
-      if (isEditingProgram) {
-        if (!programFormData.course_image && programFormData.course_image_url) {
-          data.append('keep_course_image', 'true');
-        }
-        if (programFormData.university_logo_url) {
-          data.append('keep_university_logo', 'true');
-        }
+    Object.entries(programFormData).forEach(([k, v]) => {
+      if (k === 'language') {
+        data.append(k, languageValue);
+      } else if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url' && k !== 'customLanguage') {
+        data.append(k, v);
       }
-
-      const url = isEditingProgram ? `${BASE_URL}/api/programs/${programFormData.id}` : `${BASE_URL}/api/programs`;
-      const method = isEditingProgram ? "PUT" : "POST";
-
-      const response = await fetch(url, {
-        method,
-        body: data,
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        }
-      });
-
-      if (response.ok) {
-        alert(`${isEditingProgram ? "Updated" : "Added"} program successfully!`);
-        resetProgram();
-        fetchPrograms();
-      } else {
-        const err = await response.json().catch(() => ({ msg: 'Failed' }));
-        alert(err.msg || 'Failed to process request.');
+    });
+    
+    // Never include university_logo in form data
+    // as it will be fetched from college
+    data.delete('university_logo');
+    
+    if (isEditingProgram) {
+      if (!programFormData.course_image && programFormData.course_image_url) {
+        data.append('keep_course_image', 'true');
       }
-    } catch (error) {
-      console.error("Error processing request:", error);
-      alert("An error occurred.");
-    } finally {
-      setSubmittingProgram(false);
+      // Always keep university logo
+      data.append('keep_university_logo', 'true');
     }
-  };
+
+    const url = isEditingProgram ? `${BASE_URL}/api/programs/${programFormData.id}` : `${BASE_URL}/api/programs`;
+    const method = isEditingProgram ? "PUT" : "POST";
+
+    const response = await fetch(url, {
+      method,
+      body: data,
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+      }
+    });
+
+    if (response.ok) {
+      alert(`${isEditingProgram ? "Updated" : "Added"} program successfully!`);
+      resetProgram();
+      fetchPrograms();
+    } else {
+      const err = await response.json().catch(() => ({ msg: 'Failed' }));
+      alert(err.msg || 'Failed to process request.');
+    }
+  } catch (error) {
+    console.error("Error processing request:", error);
+    alert("An error occurred.");
+  } finally {
+    setSubmittingProgram(false);
+  }
+};
 
   // Edit handlers
   const handleEditCollege = (program) => {
@@ -708,43 +852,66 @@ const College = ({ setCollegesListForParent }) => {
     setShowCollegeModal(true);
   };
 
-  const handleEditProgram = (program) => {
-    // Check if language is a custom value (not in the predefined list)
-    const predefinedLanguages = ["ENGLISH", "HINDI"];
-    const isCustomLanguage = !predefinedLanguages.includes(program.language);
-    
-    setProgramFormData({
-      id: program.id,
-      university_name: program.university_name,
-      colg_id: program.colg_id,
-      contact_no: program.contact_no,
-      whatsapp_no: program.whatsapp_no,
-      email: program.email || "",
-      course: program.course,
-      course_name: program.course_name,
-      specialization: program.specialization || "",
-      eligibility: program.eligibility || "",
-      language: isCustomLanguage ? "OTHER" : program.language,
-      customLanguage: isCustomLanguage ? program.language : "",
-      duration_value: program.duration_value,
-      duration_unit: program.duration_unit,
-      schedule_type: program.schedule_type,
-      mode_of_program: program.mode_of_program,
-      price_amount: program.price_amount,
-      price_period: program.price_period,
-      currency: program.currency,
-      course_image: null,
-      course_image_url: program.course_image,
-      deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
-      description: program.description || "",
-      status: program.status || "Active",
-      total_seats: program.total_seats || "",
-      subjects: Array.isArray(program.subjects) ? program.subjects.join(', ') : program.subjects || ""
-    });
-    setIsEditingProgram(true);
-    setShowProgramModal(true);
-  };
-
+  // In Colleges.js, modify the handleEditProgram function
+const handleEditProgram = async (program) => {
+  // Check if language is a custom value (not in predefined list)
+  const predefinedLanguages = ["ENGLISH", "HINDI"];
+  const isCustomLanguage = !predefinedLanguages.includes(program.language);
+  
+  // Fetch university logo for this college
+  let universityLogoUrl = program.university_logo;
+  
+  // If no logo in program data, fetch from backend
+  if (!universityLogoUrl && program.colg_id) {
+    try {
+      const response = await fetch(`${BASE_URL}/api/programs/college-logo/${program.colg_id}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        universityLogoUrl = data.logo;
+      }
+    } catch (error) {
+      console.error('Error fetching university logo:', error);
+    }
+  }
+  
+  setProgramFormData({
+    id: program.id,
+    university_name: program.university_name,
+    colg_id: program.colg_id,
+    contact_no: program.contact_no,
+    whatsapp_no: program.whatsapp_no,
+    email: program.email || "",
+    course: program.course,
+    course_name: program.course_name,
+    specialization: program.specialization || "",
+    eligibility: program.eligibility || "",
+    language: isCustomLanguage ? "OTHER" : program.language,
+    customLanguage: isCustomLanguage ? program.language : "",
+    duration_value: program.duration_value,
+    duration_unit: program.duration_unit,
+    schedule_type: program.schedule_type,
+    mode_of_program: program.mode_of_program,
+    price_amount: program.price_amount,
+    price_period: program.price_period,
+    currency: program.currency,
+    course_image: null,
+    course_image_url: program.course_image,
+    university_logo_url: universityLogoUrl,
+    deadline: program.deadline ? new Date(program.deadline).toLocaleDateString('en-CA') : "",
+    description: program.description || "",
+    status: program.status || "Active",
+    total_seats: program.total_seats || "",
+    subjects: Array.isArray(program.subjects) ? program.subjects.join(', ') : program.subjects || "",
+    keep_university_logo: true // Always keep the existing logo
+  });
+  setIsEditingProgram(true);
+  setShowProgramModal(true);
+};
   // Reset functions
   const resetCollege = () => {
     setCollegeFormData(emptyCollegeForm);
@@ -1638,7 +1805,7 @@ const College = ({ setCollegesListForParent }) => {
             <h4 className="section-title">Program Basics</h4>
             <Row className="mb-4">
               <Col md={6}>
-                <Form.Group controlId="course">
+                <Form.Group controlId="course" className="mb-4">
                   <Form.Label>Course <span className="text-danger">*</span></Form.Label>
                   <Form.Select
                     name="course"
@@ -1647,11 +1814,13 @@ const College = ({ setCollegesListForParent }) => {
                     isInvalid={!!programErrors.course}
                   >
                     <option value="">Select a course</option>
-                    {allCourses.map((course) => (
-                      <option key={course.course} value={course.course}>
-                         {course.course}
-                      </option>
-                    ))}
+                    {allCourses
+                      .filter(course => course.course && course.course_name) // Filter out colleges
+                      .map((course) => (
+                        <option key={course.course} value={course.course}>
+                          {course.course}
+                        </option>
+                      ))}
                   </Form.Select>
                   <Form.Control.Feedback type="invalid">{programErrors.course}</Form.Control.Feedback>
                 </Form.Group>
@@ -1674,7 +1843,7 @@ const College = ({ setCollegesListForParent }) => {
             </Row>
             <Row className="mb-4">
               <Col md={6}>
-                <Form.Group controlId="specialization">
+                <Form.Group controlId="specialization" className="mb-4">
                   <Form.Label>Specialization <span className="text-danger">*</span></Form.Label>
                   <Form.Select
                     name="specialization"
@@ -1683,11 +1852,13 @@ const College = ({ setCollegesListForParent }) => {
                     isInvalid={!!programErrors.specialization}
                   >
                     <option value="">Select a specialization</option>
-                    {allSpecializations.map((spec) => (
-                      <option key={spec} value={spec}>
-                        {spec}
-                      </option>
-                    ))}
+                    {allSpecializations
+                      .filter(spec => spec && typeof spec === 'string') // Filter out colleges
+                      .map((spec) => (
+                        <option key={spec} value={spec}>
+                          {spec}
+                        </option>
+                      ))}
                   </Form.Select>
                   <Form.Control.Feedback type="invalid">{programErrors.specialization}</Form.Control.Feedback>
                 </Form.Group>
@@ -1898,9 +2069,13 @@ const College = ({ setCollegesListForParent }) => {
                 name="deadline"
                 value={programFormData.deadline}
                 onChange={handleProgramChange}
+                min={new Date().toISOString().split('T')[0]} // Set minimum date to today
                 isInvalid={!!programErrors.deadline}
               />
               <Form.Control.Feedback type="invalid">{programErrors.deadline}</Form.Control.Feedback>
+              <Form.Text className="text-muted">
+                Deadline must be a future date with a 4-digit year (YYYY-MM-DD)
+              </Form.Text>
             </Form.Group>
             <h4 className="section-title">Images</h4>
             <Row className="mb-4">
@@ -1920,20 +2095,51 @@ const College = ({ setCollegesListForParent }) => {
                   {programCourseImgPreview && <img src={programCourseImgPreview} alt="Course Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
                 </Form.Group>
               </Col>
+              {/* // In the Program Modal, replace the university logo field with this: */}
+
+              {/* // In the Program Modal, replace the university logo field with this: */}
+
               <Col md={6}>
                 <Form.Group controlId="university_logo">
                   <Form.Label>
-                    University Logo 
-                    {isEditingProgram && !programFormData.university_logo_url && !programFormData.university_logo ? <span className="text-danger">*</span> : ''}
+                    University Logo
+                    {!isEditingProgram && (
+                      <span className="text-muted"> (Auto-fetched from college)</span>
+                    )}
+                    {isEditingProgram && (
+                      <span className="text-muted"> (Cannot be edited)</span>
+                    )}
                   </Form.Label>
-                  <Form.Control
-                    type="file"
-                    name="university_logo"
-                    onChange={handleProgramChange}
-                    accept="image/*"
-                    required={isEditingProgram ? (!programFormData.university_logo_url && !programFormData.university_logo) : false}
-                  />
-                  {programFormData.university_logo_url && <img src={programFormData.university_logo_url} alt="Logo Preview" className="mt-3 img-fluid rounded" style={{ maxHeight: '200px' }} />}
+                  
+                  {/* Show logo for both new and edited programs */}
+                  {programFormData.university_logo_url && (
+                    <div className="mb-3">
+                      <img 
+                        src={programFormData.university_logo_url} 
+                        alt="University Logo" 
+                        className="img-fluid rounded" 
+                        style={{ maxHeight: '200px', border: '1px solid #ddd' }} 
+                      />
+                      <Form.Text className="text-muted d-block mt-2">
+                        {isEditingProgram ? 
+                          "Logo fetched from college. This cannot be edited here." : 
+                          "Logo fetched from college. This cannot be edited when adding a program."
+                        }
+                      </Form.Text>
+                    </div>
+                  )}
+                  
+                  {/* Show "No logo available" message if no logo */}
+                  {!programFormData.university_logo_url && (
+                    <div className="mb-3 p-3 bg-light rounded text-center">
+                      <Form.Text className="text-muted">
+                        No logo available for this college
+                      </Form.Text>
+                    </div>
+                  )}
+                  
+                  {/* Never show file input for university logo */}
+                  {/* Remove this file input completely */}
                 </Form.Group>
               </Col>
             </Row>
@@ -1985,49 +2191,48 @@ const College = ({ setCollegesListForParent }) => {
         </Modal.Footer>
       </Modal>
 
-           <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} centered>
-  <Modal.Header closeButton>
-    <Modal.Title>Change Admin Password</Modal.Title>
-  </Modal.Header>
-  <Modal.Body>
-    <Form onSubmit={handlePasswordSubmit}>
-      <Form.Group controlId="newPassword" className="mb-3">
-        <Form.Label>New Password <span className="text-danger">*</span></Form.Label>
-        <Form.Control
-          type="password"
-          name="newPassword"
-          value={passwordFormData.newPassword}
-          onChange={handlePasswordChange}
-          isInvalid={!!passwordErrors.newPassword}
-        />
-        <Form.Control.Feedback type="invalid">{passwordErrors.newPassword}</Form.Control.Feedback>
-        <Form.Text className="text-muted">
-          Password must be at least 8 characters with at least one uppercase letter and one special character (!@#$%^&*, etc.)
-        </Form.Text>
-      </Form.Group>
-      
-      <Form.Group controlId="confirmPassword" className="mb-3">
-        <Form.Label>Confirm New Password <span className="text-danger">*</span></Form.Label>
-        <Form.Control
-          type="password"
-          name="confirmPassword"
-          value={passwordFormData.confirmPassword}
-          onChange={handlePasswordChange}
-          isInvalid={!!passwordErrors.confirmPassword}
-        />
-        <Form.Control.Feedback type="invalid">{passwordErrors.confirmPassword}</Form.Control.Feedback>
-      </Form.Group>
-    </Form>
-  </Modal.Body>
-  <Modal.Footer>
-    <Button variant="secondary" onClick={() => setShowPasswordModal(false)} disabled={submittingPassword}>
-      Cancel
-    </Button>
-    <Button variant="primary" onClick={handlePasswordSubmit} disabled={submittingPassword}>
-      {submittingPassword ? 'Updating...' : 'Update Password'}
-    </Button>
-  </Modal.Footer>
-</Modal>
+            {/* Password Change Modal */}
+      <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Change Admin Password</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handlePasswordSubmit}>
+            <Form.Group controlId="newPassword" className="mb-3">
+              <Form.Label>New Password <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="password"
+                name="newPassword"
+                value={passwordFormData.newPassword}
+                onChange={handlePasswordChange}
+                isInvalid={!!passwordErrors.newPassword}
+              />
+              <Form.Control.Feedback type="invalid">{passwordErrors.newPassword}</Form.Control.Feedback>
+              <Form.Text className="text-muted">Password must be at least 6 characters</Form.Text>
+            </Form.Group>
+            
+            <Form.Group controlId="confirmPassword" className="mb-3">
+              <Form.Label>Confirm New Password <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="password"
+                name="confirmPassword"
+                value={passwordFormData.confirmPassword}
+                onChange={handlePasswordChange}
+                isInvalid={!!passwordErrors.confirmPassword}
+              />
+              <Form.Control.Feedback type="invalid">{passwordErrors.confirmPassword}</Form.Control.Feedback>
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowPasswordModal(false)} disabled={submittingPassword}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handlePasswordSubmit} disabled={submittingPassword}>
+            {submittingPassword ? 'Updating...' : 'Update Password'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 };

@@ -96,16 +96,22 @@ router.post('/students/enroll', async (req, res) => {
   try {
     const b = req.body || {};
     
+    // Check if payment ID is provided (payment was successful)
+    const paymentId = b.paymentId;
+    
     // Normalize field names to handle both camelCase and snake_case
     const normalizedBody = {};
     for (const key in b) {
+      // Skip paymentId from normalization
+      if (key === 'paymentId') {
+        normalizedBody[key] = b[key];
+        continue;
+      }
       const camelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
       normalizedBody[camelKey] = b[key];
     }
     
     const body = normalizedBody;
-    
-    // Get email from request body
     const email = body.EmailId;
     
     // Check if user is eligible to enroll
@@ -113,18 +119,48 @@ router.post('/students/enroll', async (req, res) => {
     
     if (!isEligible) {
       return res.status(400).json({ 
-        msg: 'You are not eligible to enroll in a new course. Please complete your current course and wait for the duration to end.' 
+        success: false,
+        message: 'You are not eligible to enroll in a new course. Please complete your current course and wait for the duration to end.' 
       });
     }
     
-    // Continue with existing enrollment logic...
-    // Minimal validation
+    // Minimal validation (always do this)
     const required = ['Fname', 'Lname', 'Phone', 'EmailId', 'Address', 'Pincode', 'SscYear', 'SscPercentage', 'SscInstitution'];
     for (const key of required) {
       if (!body[key] || String(body[key]).trim() === '') {
-        return res.status(400).json({ msg: `${key} is required` });
+        return res.status(400).json({ 
+          success: false,
+          message: `${key} is required` 
+        });
       }
     }
+    
+    // Validate email format
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ 
+        success: false,
+        message: 'Invalid email format' 
+      });
+    }
+    
+    // Validate phone
+    if (body.Phone && !/^\+?[0-9\-\s]{7,15}$/.test(body.Phone)) {
+      return res.status(400).json({ 
+        success: false,
+        message: 'Invalid phone number' 
+      });
+    }
+    
+    // If no payment ID, just return validation success
+    if (!paymentId) {
+      return res.status(200).json({ 
+        success: true,
+        message: 'Form validated successfully. Please proceed with payment.',
+        requiresPayment: true
+      });
+    }
+    
+    // --- ONLY REACH HERE IF PAYMENT WAS SUCCESSFUL ---
     
     // Set default status to "On Hold" if not provided
     if (!body.Status || String(body.Status).trim() === '') {
@@ -132,7 +168,7 @@ router.post('/students/enroll', async (req, res) => {
     }
     
     // Save files if present
-    const prefix = (body.EmailId || 'student').replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const prefix = (email || 'student').replace(/[^a-zA-Z0-9_.-]/g, '_');
     const savedFiles = {};
     const fileFields = [
       'Photo', 'AadharCard', 'PanCard',
@@ -146,7 +182,7 @@ router.post('/students/enroll', async (req, res) => {
     }
     
     // Prepare DB values
-    const username = `${(body.Fname || '').trim()} ${(body.Lname || '').trim()}`.trim() || (body.EmailId || '').trim();
+    const username = `${(body.Fname || '').trim()} ${(body.Lname || '').trim()}`.trim() || email.trim();
     const mobile_number = (body.Phone || '').trim();
     
     // Hash password if provided, else generate one
@@ -217,7 +253,7 @@ router.post('/students/enroll', async (req, res) => {
     
     // Build insert columns and params
     const columns = [
-      'username', 'email', 'password', 'mobile_number',
+      'username', 'email', 'password', 'mobile_number', 'payment_id', 'paid_status',
       ...Object.values(map),
       'photo', 'aadhar_card', 'pan_card',
       'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
@@ -253,6 +289,8 @@ router.post('/students/enroll', async (req, res) => {
       email,
       hashedPassword,
       mobile_number,
+      paymentId,    // Add payment ID
+      'paid',       // Set paid_status to 'paid'
       ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
       savedFiles.Photo || null,
       savedFiles.AadharCard || null,
@@ -282,24 +320,32 @@ router.post('/students/enroll', async (req, res) => {
     
     const result = await insertEnrollment();
     
-    // Set initial paid_status to 'pending' if not provided
-    const paidStatus = body.PaidStatus || 'pending';
-    const updatePaidStatus = () => {
-      return new Promise((resolve, reject) => {
-        db.query('UPDATE enroll SET paid_status = ? WHERE id = ?', [paidStatus, result.insertId], (err) => {
-          if (err) return reject(err);
-          resolve();
+    // Update status to Active if roll_no is provided
+    if (body.RollNo && body.RollNo.trim() !== '') {
+      const updateStatus = () => {
+        return new Promise((resolve, reject) => {
+          db.query('UPDATE enroll SET status = "Active" WHERE id = ?', [result.insertId], (err) => {
+            if (err) return reject(err);
+            resolve();
+          });
         });
-      });
-    };
+      };
+      await updateStatus();
+    }
     
-    await updatePaidStatus();
-    
-    res.status(201).json({ msg: 'Enrollment successful', id: result.insertId });
+    res.status(201).json({ 
+      success: true,
+      message: 'Enrollment successful', 
+      id: result.insertId,
+      paymentVerified: true 
+    });
     
   } catch (e) {
     console.error('Enroll error:', e);
-    res.status(500).json({ msg: 'Server error' });
+    res.status(500).json({ 
+      success: false,
+      message: 'Server error during enrollment' 
+    });
   }
 });
   

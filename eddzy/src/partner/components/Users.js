@@ -158,7 +158,7 @@ const Users = () => {
           <table className="users-table">
             <thead>
               <tr>
-                <th>User ID</th>
+                <th>S No</th>
                 <th>Name</th>
                 <th>Email</th>
                 <th>University</th>

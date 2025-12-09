@@ -292,7 +292,6 @@ module.exports = (db) => {
     });
   });
 
-  // PUT /api/jobs/:id - update job (partial update)
   // PUT /api/job-users/:id - update job applicant
 router.put('/job-users/:id', (req, res) => {
   const { id } = req.params;
@@ -342,6 +341,34 @@ router.put('/job-users/:id', (req, res) => {
       return res.json({ msg: 'Job deleted' });
     });
   });
+
+  // In your server file (jobs.js), update the PUT endpoint
+router.put('/jobs/:id', (req, res) => {
+  const { id } = req.params;
+  const { title, location, experience, company, apply_url, details_url, role, description, skills, responsibilities, type, education } = req.body;
+
+  if (!title || !location) {
+    return res.status(400).json({ msg: 'title and location are required' });
+  }
+
+  const sql = `UPDATE jobs SET 
+    title=?, location=?, experience=?, company=?, apply_url=?, details_url=?, 
+    role=?, description=?, skills=?, responsibilities=?, type=?, education=? 
+    WHERE id=?`;
+  
+  const params = [title, location, experience, company, apply_url, details_url, role, description, skills, responsibilities, type, education, id];
+
+  db.query(sql, params, (err, result) => {
+    if (err) {
+      console.error('Error updating job:', err);
+      return res.status(500).json({ msg: 'Server error updating job' });
+    }
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ msg: 'Job not found' });
+    }
+    return res.json({ msg: 'Job updated successfully' });
+  });
+});
 
   // GET /api/job-users - list all job applicants (with job title and has_resume)
   router.get('/job-users', (req, res) => {

@@ -44,6 +44,7 @@ const UserDetailModal = ({ show, user, jobDetails, onClose, jobDetailsLoading })
       size="xl"
       className="user-detail-modal"
       dialogClassName="modal-90w"
+      scrollable
     >
       <Modal.Header closeButton className="bg-gradient-primary text-white border-0">
         <Modal.Title className="d-flex align-items-center">
@@ -184,160 +185,154 @@ const UserDetailModal = ({ show, user, jobDetails, onClose, jobDetailsLoading })
           </div>
           
           {/* Job Details Section */}
-          <div className="col-lg-7 d-flex flex-column">
-            {/* Fixed Header */}
-            <div className="p-4 pb-3 border-bottom">
-              <div className="d-flex align-items-center">
-                <div className="bg-primary rounded-circle p-3 me-3">
-                  <FaBriefcase className="text-white fs-5" />
-                </div>
-                <h5 className="text-primary mb-0">Applied Position</h5>
+          <div className="col-lg-7 p-4">
+            <div className="d-flex align-items-center mb-4">
+              <div className="bg-primary rounded-circle p-3 me-3">
+                <FaBriefcase className="text-white fs-5" />
               </div>
+              <h5 className="text-primary mb-0">Applied Position</h5>
             </div>
             
-            {/* Scrollable Content */}
-            <div className="flex-grow-1 overflow-auto p-4">
-              {jobDetailsLoading ? (
-                <div className="text-center py-5">
-                  <Spinner animation="border" className="me-2" />
-                  <span>Loading job details...</span>
-                </div>
-              ) : jobDetails ? (
-                <Card className="border-0 shadow-sm mb-4">
-                  <Card.Header className="bg-gradient-primary text-white border-0">
-                    <h4 className="mb-0">{jobDetails.title || user.job_title || "Position Details"}</h4>
-                  </Card.Header>
-                  <Card.Body className="p-4">
-                    <Row className="mb-4">
-                      <Col md={6} className="mb-3 mb-md-0">
-                        <h6 className="text-muted mb-1">Company</h6>
-                        <p className="fw-bold mb-0">{jobDetails.company || "Not specified"}</p>
-                      </Col>
-                      <Col md={6}>
-                        <h6 className="text-muted mb-1">Location</h6>
-                        <p className="fw-bold mb-0">{jobDetails.location || "Not specified"}</p>
-                      </Col>
-                    </Row>
-                    
-                    <Row className="mb-4">
-                      <Col md={6} className="mb-3 mb-md-0">
-                        <h6 className="text-muted mb-1">Experience Required</h6>
-                        <p className="mb-0">
-                          <Badge bg="info" className="me-2">
-                            {jobDetails.experience || "Not specified"}
-                          </Badge>
-                        </p>
-                      </Col>
-                      <Col md={6}>
-                        <h6 className="text-muted mb-1">Job Type</h6>
-                        <p className="mb-0">
-                          <Badge bg="success">
-                            {jobDetails.type || "Not specified"}
-                          </Badge>
-                        </p>
-                      </Col>
-                    </Row>
-                    
-                    <div className="mb-4">
-                      <h6 className="text-muted mb-2">Education Required</h6>
-                      <p className="mb-0">{jobDetails.education || "Not specified"}</p>
-                    </div>
-                    
-                    <div className="mb-4">
-                      <h6 className="text-muted mb-2">Job Description</h6>
-                      <p className="mb-0">{jobDetails.description || "No description available"}</p>
-                    </div>
-                    
-                    <div className="mb-4">
-                      <h6 className="text-muted mb-2">Application Links</h6>
-                      <div className="d-flex flex-column gap-2">
-                        {jobDetails.apply_url && (
-                          <div>
-                            <small className="text-muted me-2">Apply URL:</small>
-                            <a 
-                              href={jobDetails.apply_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary text-break"
-                            >
-                              {jobDetails.apply_url}
-                            </a>
-                          </div>
-                        )}
-                        {jobDetails.details_url && (
-                          <div>
-                            <small className="text-muted me-2">Details URL:</small>
-                            <a 
-                              href={jobDetails.details_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-info text-break"
-                            >
-                              {jobDetails.details_url}
-                            </a>
-                          </div>
-                        )}
-                        {!jobDetails.apply_url && !jobDetails.details_url && (
-                          <span className="text-muted">No URLs available</span>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <div className="mb-4">
-                      <h6 className="text-muted mb-2">Required Skills</h6>
-                      <div className="d-flex flex-wrap gap-2 mb-2">
-                        {displayedJobSkills.length > 0 ? 
-                          displayedJobSkills.map((skill, idx) => (
-                            <Badge key={idx} bg="warning" text="dark" className="skill-badge">
-                              {skill}
-                            </Badge>
-                          )) : 
-                          <span className="text-muted">Not specified</span>
-                        }
-                      </div>
-                      {hasMoreJobSkills && (
-                        <Button 
-                          variant="link" 
-                          className="p-0 mt-2 btn-sm text-primary fw-bold"
-                          onClick={() => setShowAllJobSkills(!showAllJobSkills)}
-                        >
-                          {showAllJobSkills ? "Show Less" : `Show More (${jobSkills.length - 10} more)`}
-                        </Button>
-                      )}
-                    </div>
-                    
-                    <div>
-                      <h6 className="text-muted mb-2">Responsibilities</h6>
-                      {jobDetails.responsibilities ? (
-                        <ul className="mb-0">
-                          {jobDetails.responsibilities.split('\n').map((item, idx) => (
-                            <li key={idx}>{item.replace(/^- /, '')}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-muted mb-0">No responsibilities listed</p>
-                      )}
-                    </div>
-                  </Card.Body>
-                </Card>
-              ) : (
-                <Card className="border-0 shadow-sm mb-4">
-                  <Card.Header className="bg-gradient-primary text-white border-0">
-                    <h4 className="mb-0">{user.job_title || "Position Details"}</h4>
-                  </Card.Header>
-                  <Card.Body className="p-4">
-                    <div className="text-center py-4">
-                      <p className="text-muted">Job details not available</p>
-                    </div>
-                  </Card.Body>
-                </Card>
-              )}
-              
-              <div className="text-center mt-4">
-                <small className="text-muted">
-                  Applied on: {user.applied_at ? new Date(user.applied_at).toLocaleString() : "Unknown"}
-                </small>
+            {jobDetailsLoading ? (
+              <div className="text-center py-5">
+                <Spinner animation="border" className="me-2" />
+                <span>Loading job details...</span>
               </div>
+            ) : jobDetails ? (
+              <Card className="border-0 shadow-sm mb-4">
+                <Card.Header className="bg-gradient-primary text-white border-0">
+                  <h4 className="mb-0">{jobDetails.title || user.job_title || "Position Details"}</h4>
+                </Card.Header>
+                <Card.Body className="p-4">
+                  <Row className="mb-4">
+                    <Col md={6} className="mb-3 mb-md-0">
+                      <h6 className="text-muted mb-1">Company</h6>
+                      <p className="fw-bold mb-0">{jobDetails.company || "Not specified"}</p>
+                    </Col>
+                    <Col md={6}>
+                      <h6 className="text-muted mb-1">Location</h6>
+                      <p className="fw-bold mb-0">{jobDetails.location || "Not specified"}</p>
+                    </Col>
+                  </Row>
+                  
+                  <Row className="mb-4">
+                    <Col md={6} className="mb-3 mb-md-0">
+                      <h6 className="text-muted mb-1">Experience Required</h6>
+                      <p className="mb-0">
+                        <Badge bg="info" className="me-2">
+                          {jobDetails.experience || "Not specified"}
+                        </Badge>
+                      </p>
+                    </Col>
+                    <Col md={6}>
+                      <h6 className="text-muted mb-1">Job Type</h6>
+                      <p className="mb-0">
+                        <Badge bg="success">
+                          {jobDetails.type || "Not specified"}
+                        </Badge>
+                      </p>
+                    </Col>
+                  </Row>
+                  
+                  <div className="mb-4">
+                    <h6 className="text-muted mb-2">Education Required</h6>
+                    <p className="mb-0">{jobDetails.education || "Not specified"}</p>
+                  </div>
+                  
+                  <div className="mb-4">
+                    <h6 className="text-muted mb-2">Job Description</h6>
+                    <p className="mb-0">{jobDetails.description || "No description available"}</p>
+                  </div>
+                  
+                  <div className="mb-4">
+                    <h6 className="text-muted mb-2">Application Links</h6>
+                    <div className="d-flex flex-column gap-2">
+                      {jobDetails.apply_url && (
+                        <div>
+                          <small className="text-muted me-2">Apply URL:</small>
+                          <a 
+                            href={jobDetails.apply_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary text-break"
+                          >
+                            {jobDetails.apply_url}
+                          </a>
+                        </div>
+                      )}
+                      {jobDetails.details_url && (
+                        <div>
+                          <small className="text-muted me-2">Details URL:</small>
+                          <a 
+                            href={jobDetails.details_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-info text-break"
+                          >
+                            {jobDetails.details_url}
+                          </a>
+                        </div>
+                      )}
+                      {!jobDetails.apply_url && !jobDetails.details_url && (
+                        <span className="text-muted">No URLs available</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="mb-4">
+                    <h6 className="text-muted mb-2">Required Skills</h6>
+                    <div className="d-flex flex-wrap gap-2 mb-2">
+                      {displayedJobSkills.length > 0 ? 
+                        displayedJobSkills.map((skill, idx) => (
+                          <Badge key={idx} bg="warning" text="dark" className="skill-badge">
+                            {skill}
+                          </Badge>
+                        )) : 
+                        <span className="text-muted">Not specified</span>
+                      }
+                    </div>
+                    {hasMoreJobSkills && (
+                      <Button 
+                        variant="link" 
+                        className="p-0 mt-2 btn-sm text-primary fw-bold"
+                        onClick={() => setShowAllJobSkills(!showAllJobSkills)}
+                      >
+                        {showAllJobSkills ? "Show Less" : `Show More (${jobSkills.length - 10} more)`}
+                      </Button>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <h6 className="text-muted mb-2">Responsibilities</h6>
+                    {jobDetails.responsibilities ? (
+                      <ul className="mb-0">
+                        {jobDetails.responsibilities.split('\n').map((item, idx) => (
+                          <li key={idx}>{item.replace(/^- /, '')}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted mb-0">No responsibilities listed</p>
+                    )}
+                  </div>
+                </Card.Body>
+              </Card>
+            ) : (
+              <Card className="border-0 shadow-sm mb-4">
+                <Card.Header className="bg-gradient-primary text-white border-0">
+                  <h4 className="mb-0">{user.job_title || "Position Details"}</h4>
+                </Card.Header>
+                <Card.Body className="p-4">
+                  <div className="text-center py-4">
+                    <p className="text-muted">Job details not available</p>
+                  </div>
+                </Card.Body>
+              </Card>
+            )}
+            
+            <div className="text-center mt-4">
+              <small className="text-muted">
+                Applied on: {user.applied_at ? new Date(user.applied_at).toLocaleString() : "Unknown"}
+              </small>
             </div>
           </div>
         </div>
@@ -683,35 +678,16 @@ export default function ManageJobs() {
                           <input
                           name="experience"
                           value={form.experience}
-                          placeholder="e.g., 1-3 or 1.5-2.5"
+                          placeholder="e.g., 1-3 years or 2+ years"
                           onChange={(e) => {
                             let v = e.target.value;
-
-                            // Allow ONLY digits, dot, dash, letters, spaces
-                            v = v.replace(/[^0-9a-zA-Z.\-\s]/g, "");
-
-                            // Block negative values
-                            if (v.startsWith("-")) return;
-
-                            // ❌ Block large continuous numbers like 111111, 999999
-                            if (/^\d{3,}$/.test(v)) return;
-
-                            // ❌ Block long second part after hyphen (22..., 3333...)
-                            if (/^\d{1,2}-\d{3,}$/.test(v)) return;
-
-                            // ❌ Block multiple hyphens
-                            if ((v.match(/-/g) || []).length > 1) return;
-
-                            // ❌ Block more than 2 digits before hyphen
-                            if (/^\d{3,}-/.test(v)) return;
-
-                            // ❌ Allow only ONE dot per number part (1.5 or 1.2.3 is optional)
-                            const parts = v.split("-");
-                            for (let p of parts) {
-                              if ((p.match(/\./g) || []).length > 2) return; // allow max 2 dots per part
-                              if (/^\d{3,}$/.test(p)) return; // block 111, 222
-                            }
-
+                            
+                            // Basic validation: allow numbers, hyphens, plus, and common text
+                            v = v.replace(/[^0-9+\-\syears]/gi, '');
+                            
+                            // Prevent multiple consecutive hyphens or plus signs
+                            v = v.replace(/[-+]{2,}/g, '-');
+                            
                             setForm((prev) => ({ ...prev, experience: v }));
                           }}
                           className="form-control"

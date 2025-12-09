@@ -3,6 +3,19 @@ import { useNavigate } from "react-router-dom";
 import "../Styles/Dashboard.css";
 import Sidebar from "./Sidebar";
 import { BASE_URL } from "../../config";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
 
 function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -24,52 +37,31 @@ function Dashboard() {
     return () => document.head.removeChild(link);
   }, []);
   
-  // Function to normalize strings for comparison
-  const normalizeString = (str) => {
-    return str.replace(/[^\w\s]/g, '').toLowerCase().trim();
-  };
-  
   // Fetch admin data and college name
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Get admin data from localStorage
         const adminProfile = localStorage.getItem('adminProfile');
-        console.log("Admin profile from localStorage:", adminProfile);
         
         if (adminProfile) {
           const parsedAdminData = JSON.parse(adminProfile);
-          console.log("Parsed admin data:", parsedAdminData);
           
           if (parsedAdminData && parsedAdminData.colg_id) {
             setAdminData(parsedAdminData);
             
-            // Fetch college name from programs table
-            console.log("Fetching college name for colg_id:", parsedAdminData.colg_id);
             const response = await fetch(`${BASE_URL}/api/dashboard/college-name/${parsedAdminData.colg_id}`);
             
             if (response.ok) {
               const data = await response.json();
-              console.log("College name from API:", data);
               setCollegeName(data.collegeName);
             } else {
-              console.error("Failed to fetch college name, status:", response.status);
               setCollegeName(parsedAdminData.colg_id);
             }
             
-            // Get admin email for fetching notifications
-            let adminEmail = "";
-            try {
-              adminEmail = parsedAdminData.email || "";
-            } catch (e) {
-              console.error("Error getting admin email:", e);
-            }
-            
-            // Fetch dashboard data with college ID
             const [usersResponse, programsResponse, superadminNotificationsResponse] = await Promise.all([
               fetch(`${BASE_URL}/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
               fetch(`${BASE_URL}/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch(`${BASE_URL}/api/notifications`) // Superadmin notifications - same as Notifications page
+              fetch(`${BASE_URL}/api/notifications`)
             ]);
             
             if (usersResponse.ok) {
@@ -86,12 +78,9 @@ function Dashboard() {
               throw new Error('Failed to fetch programs data');
             }
             
-            // Process superadmin notifications - same logic as Notifications page
             let superadminNotifications = [];
             if (superadminNotificationsResponse.ok) {
               const superadminNotificationsData = await superadminNotificationsResponse.json();
-              console.log("Superadmin notifications data:", superadminNotificationsData);
-              console.log("College name for comparison:", collegeName);
               
               superadminNotifications = superadminNotificationsData.map(n => ({
                 id: `superadmin-${n.id}`,
@@ -101,27 +90,21 @@ function Dashboard() {
                 sender: "Superadmin",
                 type: 'superadmin'
               }));
-              
-              console.log("All superadmin notifications:", superadminNotifications);
             }
             
-            // Sort notifications by date (newest first) and limit to 5
             const sortedNotifications = superadminNotifications
               .sort((a, b) => new Date(b.date) - new Date(a.date))
-              .slice(0, 5); // Limit to 5 most recent notifications
+              .slice(0, 5);
             
-            console.log("Final notifications to display:", sortedNotifications);
             setNotifications(sortedNotifications);
             setLoading(false);
           } else {
-            console.error("No colg_id found in admin data");
-            setCollegeName("Campus1 College");
+            setCollegeName("Campus College");
             setError("College ID not found. Please contact support.");
             setLoading(false);
           }
         } else {
-          console.error("No admin profile found in localStorage");
-          setCollegeName("Campus1 College");
+          setCollegeName("Campus College");
           setError("Admin profile not found. Please log in again.");
           setLoading(false);
         }
@@ -129,13 +112,12 @@ function Dashboard() {
         console.error('Error fetching data:', err);
         setError('Failed to load dashboard data. Please try again later.');
         
-        // Try to get college name from localStorage as fallback
         const adminProfile = localStorage.getItem('adminProfile');
         if (adminProfile) {
           const parsedAdminData = JSON.parse(adminProfile);
-          setCollegeName(parsedAdminData?.colg_id || "Campus1 College");
+          setCollegeName(parsedAdminData?.colg_id || "Campus College");
         } else {
-          setCollegeName("Campus1 College");
+          setCollegeName("Campus College");
         }
         
         setLoading(false);
@@ -150,22 +132,9 @@ function Dashboard() {
     document.querySelectorAll(".highlight").forEach((el) => el.classList.remove("highlight"));
     if (!searchTerm) return;
     const searchLower = searchTerm.trim().toLowerCase();
-    document.querySelectorAll(".dashboard-stat-label").forEach((label) => {
-      if (label.textContent.toLowerCase().includes(searchLower)) {
-        label.parentElement.classList.add("highlight");
-      }
-    });
-    document.querySelectorAll(".dashboard-program-label").forEach((label) => {
-      if (label.textContent.toLowerCase().includes(searchLower)) {
-        label.parentElement.classList.add("highlight");
-      }
-    });
-    document.querySelectorAll(".dashboard-notification-list li").forEach((notice) => {
-      const title = notice.querySelector(".dashboard-notification-title").textContent.toLowerCase();
-      const sender = notice.querySelector(".dashboard-notification-sender").textContent.toLowerCase();
-      const date = notice.querySelector(".dashboard-notification-date").textContent.toLowerCase();
-      if (title.includes(searchLower) || sender.includes(searchLower) || date.includes(searchLower)) {
-        notice.classList.add("highlight");
+    document.querySelectorAll(".stat-card").forEach((card) => {
+      if (card.textContent.toLowerCase().includes(searchLower)) {
+        card.classList.add("highlight");
       }
     });
   }, [searchTerm]);
@@ -176,13 +145,14 @@ function Dashboard() {
         <Sidebar />
         <div className="frame-root">
           <header className="main-header">
-            <h1>Dashboard</h1>
-            
+            <div className="header-left">
+              <h1>Dashboard</h1>
+            </div>
             <div className="main-actions">
-              <button onClick={() => navigate("/college/notifications")}>
+              <button onClick={() => navigate("/college/notifications")} title="Notifications">
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/college/profile")}>
+              <button onClick={() => navigate("/college/profile")} title="Profile">
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -204,13 +174,14 @@ function Dashboard() {
         <Sidebar />
         <div className="frame-root">
           <header className="main-header">
-            <h1>Dashboard</h1>
-            
+            <div className="header-left">
+              <h1>Dashboard</h1>
+            </div>
             <div className="main-actions">
-              <button onClick={() => navigate("/college/notifications")}>
+              <button onClick={() => navigate("/college/notifications")} title="Notifications">
                 <i className="fa-solid fa-bell"></i>
               </button>
-              <button onClick={() => navigate("/college/profile")}>
+              <button onClick={() => navigate("/college/profile")} title="Profile">
                 <i className="fa-solid fa-user"></i>
               </button>
             </div>
@@ -227,19 +198,63 @@ function Dashboard() {
     );
   }
   
+  // Prepare chart data
+  const userChartData = usersSummary.length > 0 ? usersSummary.map(item => ({
+    name: item.label,
+    value: parseInt(item.value) || 0
+  })) : [];
+
+  const programChartData = programsSummary.length > 0 ? programsSummary.map(item => ({
+    name: item.label,
+    value: parseInt(item.value) || 0
+  })) : [];
+
+  // Enhanced color palette
+  const PIE_COLORS = ["#0d6efd", "#6f42c1", "#20c997", "#fd7e14", "#dc3545", "#0dcaf0", "#6c757d", "#198754", "#0099ff"];
+  
+  // Icon mapping for stat cards
+  const getIconForStatCard = (index) => {
+    const icons = [
+      "fa-users",           // Total Users - Blue
+      "fa-user-check",      // Active Users - Green
+      "fa-user-shield",     // Admins - Orange
+      "fa-book",            // Program 1
+      "fa-book-open",       // Program 2
+      "fa-graduation-cap",  // Program 3
+      "fa-user-graduate",      // Program 4
+      "fa-file-alt",          // Program 5
+      "fa-flask"            // Program 6
+    ];
+    return icons[index] || "fa-cube";
+  };
+
   return (
     <div className="dashboard-root">
       <Sidebar />
       <div className="frame-root">
         {/* Header */}
         <header className="main-header">
-          <h1>Dashboard</h1>
+          <div className="header-left">
+            <h1>📊 Dashboard</h1>
+          </div>
+          
+          {/* <div className="header-center">
+            <div className="search-container">
+              <i className="fa-solid fa-magnifying-glass"></i>
+              <input 
+                type="text" 
+                placeholder="Search statistics..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div> */}
           
           <div className="main-actions">
-            <button onClick={() => navigate("/college/notifications")}>
+            <button onClick={() => navigate("/college/notifications")} title="Notifications">
               <i className="fa-solid fa-bell"></i>
             </button>
-            <button onClick={() => navigate("/college/profile")}>
+            <button onClick={() => navigate("/college/profile")} title="Profile">
               <i className="fa-solid fa-user"></i>
             </button>
           </div>
@@ -250,8 +265,8 @@ function Dashboard() {
           <div className="welcome-section">
             <div className="welcome-container">
               <div className="welcome-text">
-                <h1>Welcome to <span className="college-name">{collegeName}</span></h1>
-                <p>Manage your educational institution with ease and efficiency</p>
+                <h2>Welcome to <span className="college-name">{collegeName}</span> 🎓</h2>
+                <p>Manage your institution with ease and efficiency</p>
               </div>
               <div className="welcome-image">
                 <i className="fa-solid fa-graduation-cap"></i>
@@ -267,116 +282,207 @@ function Dashboard() {
           )}
           
           <section className="dashboard-section">
-            {/* Top Row: User Summary and Program Summary */}
-            <div className="dashboard-top-row">
-              {/* Users Summary */}
-              <div className="dashboard-users">
-                <div className="section-header">
-                  <h2>User Summary</h2>
-                  <i className="fa-solid fa-users"></i>
+            {/* Key Metrics Cards Row - 5 in first row, 4 in second */}
+            <div className="dashboard-metrics-row">
+              {usersSummary.length > 0 && usersSummary.map((item, idx) => (
+                <div className="stat-card" key={idx} title={item.label}>
+                  <div className="stat-icon">
+                    <i className={`fa-solid ${getIconForStatCard(idx)}`}></i>
+                  </div>
+                  <h6>{item.label}</h6>
+                  <h3>{item.value}</h3>
                 </div>
-                <div className="dashboard-stats">
-                  {usersSummary.length > 0 ? (
-                    usersSummary.map((item, idx) => (
-                      <div className="dashboard-stat-card" key={idx}>
-                        <span className="dashboard-stat-value">{item.value}</span>
-                        <span className="dashboard-stat-label">{item.label}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="no-data-message">
-                      <p>No user data available</p>
-                    </div>
-                  )}
+              ))}
+              {programsSummary.length > 0 && programsSummary.map((item, idx) => (
+                <div className="stat-card" key={`prog-${idx}`} title={item.label}>
+                  <div className="stat-icon">
+                    <i className={`fa-solid ${getIconForStatCard(usersSummary.length + idx)}`}></i>
+                  </div>
+                  <h6>{item.label}</h6>
+                  <h3>{item.value}</h3>
                 </div>
-              </div>
-              
-              {/* Programs Summary */}
-              <div className="dashboard-programs">
-                <div className="section-header">
-                  <h2>Programs Summary</h2>
-                  <i className="fa-solid fa-layer-group"></i>
-                </div>
-                <div className="dashboard-stats">
-                  {programsSummary.length > 0 ? (
-                    programsSummary.map((item, idx) => (
-                      <div className="dashboard-stat-card" key={idx}>
-                        <span className="dashboard-stat-value">{item.value}</span>
-                        <span className="dashboard-program-label">
-                          {item.label}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="no-data-message">
-                      <p>No program data available</p>
-                    </div>
-                  )}
-                </div>
-              </div>
+              ))}
             </div>
             
-            {/* Bottom Row: Notifications and Quick Actions */}
-            <div className="dashboard-bottom-row">
+            {/* Charts Row */}
+            <div className="dashboard-charts-row">
+              {/* Users Area Chart (Wave Graph) */}
+              {userChartData.length > 0 && (
+                <div className="dashboard-card chart-card">
+                  <div className="card-header">
+                    <div>
+                      <h3>👥 User Distribution</h3>
+                      <p className="card-subtitle">Distribution breakdown</p>
+                    </div>
+                    <i className="fa-solid fa-chart-area"></i>
+                  </div>
+                  <div className="card-content chart-content">
+                    <ResponsiveContainer width="100%" height={260}>
+                      <AreaChart data={userChartData} margin={{ top: 8, right: 20, left: 0, bottom: 20 }}>
+                        <defs>
+                          <linearGradient id="colorArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#0d6efd" stopOpacity={0.8}/>
+                            <stop offset="95%" stopColor="#0d6efd" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" vertical={false} />
+                        <XAxis 
+                          dataKey="name" 
+                          tick={{ fontSize: 13, fill: "black" }} 
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis 
+                          tick={{ fontSize: 12, fill: "black" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip 
+                          contentStyle={{ 
+                            backgroundColor: "rgba(255,255,255,0.95)", 
+                            border: "2px solid #0d6efd",
+                            borderRadius: "10px",
+                            boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
+                          }}
+                          cursor={{ stroke: '#0d6efd', strokeWidth: 2 }}
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey="value" 
+                          stroke="#0d6efd" 
+                          strokeWidth={2.5}
+                          fillOpacity={1} 
+                          fill="url(#colorArea)"
+                          dot={{ fill: '#0d6efd', r: 4, strokeWidth: 0 }}
+                          activeDot={{ r: 6, fill: '#0d6efd' }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+
+              {/* Programs Donut Pie Chart */}
+              {programChartData.length > 0 && (
+                <div className="dashboard-card chart-card">
+                  <div className="card-header">
+                    <div>
+                      <h3>📚 Programs Overview</h3>
+                      <p className="card-subtitle">Programs breakdown</p>
+                    </div>
+                    <i className="fa-solid fa-chart-pie"></i>
+                  </div>
+                  <div className="card-content pie-chart-content">
+                    <ResponsiveContainer width="100%" height={260}>
+                      <PieChart>
+                        <Pie
+                          data={programChartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={50}
+                          outerRadius={85}
+                          paddingAngle={1.5}
+                          dataKey="value"
+                          label={false}
+                        >
+                          {programChartData.map((entry, index) => (
+                            <Cell 
+                              key={`cell-${index}`} 
+                              fill={PIE_COLORS[index % PIE_COLORS.length]}
+                              opacity={0.95}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          contentStyle={{ 
+                            backgroundColor: "rgba(255,255,255,0.95)", 
+                            border: "2px solid #0d6efd",
+                            borderRadius: "10px",
+                            boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
+                          }}
+                          formatter={(value) => [`${value}`, 'Programs']}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          height={28}
+                          wrapperStyle={{ paddingTop: '12px', fontSize: '12px' }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            {/* Notifications and Quick Actions Row */}
+            <div className="dashboard-content-row">
               {/* Notifications */}
-              <div className="dashboard-notifications">
-                <div className="section-header">
-                  <h2>Notifications</h2>
+              <div className="dashboard-card notifications-card">
+                <div className="card-header">
+                  <div>
+                    <h3>🔔 Recent Notifications</h3>
+                    <p className="card-subtitle">Latest updates</p>
+                  </div>
                   <i className="fa-solid fa-bell"></i>
                 </div>
-                <ul className="dashboard-notification-list">
-                  {notifications.length > 0 ? (
-                    notifications.map((n) => (
-                      <li key={n.id}>
-                        <div className="notification-icon">
-                          <i className="fa-solid fa-user-shield"></i>
-                        </div>
-                        <div className="notification-content">
-                          <span className="dashboard-notification-title">
-                            {n.title}
-                          </span>
-                          <span className="dashboard-notification-sender">
-                            From: {n.sender}
-                          </span>
-                          <span className="dashboard-notification-date">
-                            {n.date}
-                          </span>
-                        </div>
-                        <div className="notification-chevron">
-                          {/* <i className="fa-solid fa-circle-chevron-right"></i> */}
-                        </div>
-                      </li>
-                    ))
-                  ) : (
-                    <div className="no-data-message">
-                      <p>No superadmin notifications available</p>
-                    </div>
-                  )}
-                </ul>
+                <div className="card-content notifications-content">
+                  <ul className="dashboard-notification-list">
+                    {notifications.length > 0 ? (
+                      notifications.map((n) => (
+                        <li key={n.id} className="notification-item">
+                          <div className="notification-icon">
+                            <i className="fa-solid fa-bell"></i>
+                          </div>
+                          <div className="notification-content">
+                            <span className="notification-title">{n.title}</span>
+                            <div className="notification-meta">
+                              <span className="notification-sender">{n.sender}</span>
+                              <span className="notification-date">{n.date}</span>
+                            </div>
+                          </div>
+                        </li>
+                      ))
+                    ) : (
+                      <div className="no-data-message">
+                        <p>No notifications</p>
+                      </div>
+                    )}
+                  </ul>
+                </div>
               </div>
               
               {/* Quick Actions */}
-              <div className="dashboard-actions">
-                <div className="section-header">
-                  <h2>Quick Actions</h2>
+              <div className="dashboard-card actions-card">
+                <div className="card-header">
+                  <div>
+                    <h3>⚡ Quick Actions</h3>
+                    <p className="card-subtitle">Fast access</p>
+                  </div>
                   <i className="fa-solid fa-bolt"></i>
                 </div>
-                <div className="dashboard-action-buttons">
-                  <button onClick={() => navigate("/college/users")}>
-                    <i className="fa-solid fa-users"></i> View Users
-                  </button>
-                  <button onClick={() => navigate("/college/programs")}>
-                    <i className="fa-solid fa-layer-group"></i> View Programs
-                  </button>
-                  <button onClick={() => navigate("/college/exam-papers")}>
-                    <i className="fa-solid fa-file-lines"></i> Exam Papers
-                  </button>
-                  <button onClick={() => navigate("/college/notifications")}>
-                    <i className="fa-solid fa-envelope"></i> Notifications
-                  </button>
-                  <button onClick={() => navigate("/college/contactus")}>
-                    <i className="fa-solid fa-envelope"></i> Contact Support
-                  </button>
+                <div className="card-content">
+                  <div className="dashboard-action-buttons">
+                    <button onClick={() => navigate("/college/users")} className="action-btn" title="View Users">
+                      <i className="fa-solid fa-users"></i> 
+                      <span>View Users</span>
+                    </button>
+                    <button onClick={() => navigate("/college/programs")} className="action-btn" title="View Programs">
+                      <i className="fa-solid fa-book"></i> 
+                      <span>View Programs</span>
+                    </button>
+                    <button onClick={() => navigate("/college/exam-papers")} className="action-btn" title="Exam Papers">
+                      <i className="fa-solid fa-file-lines"></i> 
+                      <span>Exam Papers</span>
+                    </button>
+                    <button onClick={() => navigate("/college/notifications")} className="action-btn" title="Notifications">
+                      <i className="fa-solid fa-envelope"></i> 
+                      <span>Notifications</span>
+                    </button>
+                    <button onClick={() => navigate("/college/contactus")} className="action-btn" title="Support">
+                      <i className="fa-solid fa-headset"></i> 
+                      <span>Contact Support</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -26,87 +26,80 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // Fetch students with deduplication
-      const studentsRes = await fetch(`${BASE_URL}/api/enroll`);
-      const studentsData = await studentsRes.json();
+const fetchData = async () => {
+  setLoading(true);
+  setError(null);
+  try {
+    // Fetch students with deduplication
+    const studentsRes = await fetch(`${BASE_URL}/api/enroll`);
+    const studentsData = await studentsRes.json();
+    
+    // Remove duplicates and filter invalid data
+    const uniqueStudentsMap = new Map();
+    const mappedStudents = studentsData.filter((item) => {
+      // Skip if essential fields are missing
+      if (!item.email || !item.fname || !item.lname) {
+        return false;
+      }
       
-      // Remove duplicates and filter invalid data
-      const uniqueStudentsMap = new Map();
-      const mappedStudents = studentsData.filter((item) => {
-        // Skip if essential fields are missing
-        if (!item.email || !item.fname || !item.lname) {
-          return false;
-        }
-        
-        const uniqueKey = `${item.email}_${item.phone}`;
-        if (uniqueStudentsMap.has(uniqueKey)) {
-          return false; // Skip duplicate
-        }
-        uniqueStudentsMap.set(uniqueKey, true);
-        return true;
-      }).map((item) => ({
-        id: item.id,
-        CustomerId: item.customer_id,
-        ColgId: item.colg_id,
-        Fname: item.fname,
-        Mname: item.mname,
-        Lname: item.lname,
-        Name: `${item.fname || ''} ${item.lname || ''}`.trim(),
-        Phone: item.phone,
-        Phone2: item.phone2,
-        EmailId: item.email,
-        CountryId: item.country_id,
-        StateId: item.state_id,
-        CityId: item.city_id,
-        Address: item.address,
-        Pincode: item.pincode,
-        Status: item.status,
-        CreatedDate: item.created_time || item.created_at || item.createdAt || item.CreatedDate,
-        ModifiedDate: item.updated_at,
-        CourseId: item.course_id,
-        CourseFees: item.course_fees,
-        Period: item.period,
-        Dob: item.dob,
-        Gender: item.gender,
-        StudChoice: item.degree_courses,
-        UniversityName: item.university_id,
-        FatherName: item.father_name,
-        FatherPhone: item.father_phone,
-      }));
-      
-      setUsers(mappedStudents.sort((a, b) => a.id - b.id));
+      const uniqueKey = `${item.email}_${item.phone}`;
+      if (uniqueStudentsMap.has(uniqueKey)) {
+        return false; // Skip duplicate
+      }
+      uniqueStudentsMap.set(uniqueKey, true);
+      return true;
+    }).map((item) => ({
+      id: item.id,
+      CustomerId: item.customer_id,
+      ColgId: item.colg_id,
+      Fname: item.fname,
+      Mname: item.mname,
+      Lname: item.lname,
+      Name: `${item.fname || ''} ${item.lname || ''}`.trim(),
+      Phone: item.phone,
+      Phone2: item.phone2,
+      EmailId: item.email,
+      CountryId: item.country_id,
+      StateId: item.state_id,
+      CityId: item.city_id,
+      Address: item.address,
+      Pincode: item.pincode,
+      Status: item.status,
+      CreatedDate: item.created_time || item.created_at || item.createdAt || item.CreatedDate,
+      ModifiedDate: item.updated_at,
+      CourseId: item.course_id,
+      CourseFees: item.course_fees,
+      Period: item.period,
+      Dob: item.dob,
+      Gender: item.gender,
+      StudChoice: item.degree_courses,
+      UniversityName: item.university_id,
+      FatherName: item.father_name,
+      FatherPhone: item.father_phone,
+    }));
+    
+    setUsers(mappedStudents.sort((a, b) => a.id - b.id));
 
-      // Fetch programs (colleges/universities) with deduplication
-      const programsRes = await fetch(`${BASE_URL}/api/admin/programs`);
-      const programsData = await programsRes.json();
-      
-      // Remove duplicates and filter invalid program data
-      const uniqueProgramsMap = new Map();
-      const uniquePrograms = programsData.filter((program) => {
-        // Skip if essential fields are missing
-        if (!program.university_name || !program.course_name || !program.colg_id) {
-          return false;
-        }
-        
-        const uniqueKey = `${program.colg_id}_${program.university_name}_${program.course_name}`;
-        if (uniqueProgramsMap.has(uniqueKey)) {
-          return false; // Skip duplicate
-        }
-        uniqueProgramsMap.set(uniqueKey, true);
-        return true;
-      });
-      
-      setCollegesList(uniquePrograms);
-    } catch (err) {
-      setError('Failed to fetch data. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Fetch programs (colleges/universities)
+    const programsRes = await fetch(`${BASE_URL}/api/admin/programs`);
+    const programsData = await programsRes.json();
+    
+    // Filter invalid program data but keep all valid programs (including those with same course but different specializations)
+    const validPrograms = programsData.filter((program) => {
+      // Skip if essential fields are missing
+      return program.university_name && program.course_name && program.colg_id;
+    });
+    
+    setCollegesList(validPrograms);
+  } catch (err) {
+    setError('Failed to fetch data. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+
 
   useEffect(() => {
     fetchData();
@@ -127,15 +120,20 @@ const Dashboard = () => {
   }
 
   // === DATA CALCULATIONS ===
-  const totalStudents = users.length;
-  const activeStudents = users.filter((u) => u.Status === "Active").length;
-  const onHoldStudents = users.filter((u) => u.Status === "On Hold").length;
-  const totalRevenue = users.reduce((sum, u) => sum + (parseFloat(u.CourseFees) || 0), 0);
-  const averageFees = totalStudents ? (totalRevenue / totalStudents).toFixed(2) : 0;
+const totalStudents = users.length;
+const activeStudents = users.filter((u) => u.Status === "Active").length;
+const onHoldStudents = users.filter((u) => u.Status === "On Hold").length;
+const totalRevenue = users.reduce((sum, u) => sum + (parseFloat(u.CourseFees) || 0), 0);
+const averageFees = totalStudents ? (totalRevenue / totalStudents).toFixed(2) : 0;
 
-  const totalUniversities = [...new Set(collegesList.map(c => c.university_name))].length;
-  const totalPrograms = collegesList.length;
-  const activePrograms = collegesList.filter((c) => c.status === "Active").length;
+// Count unique universities based on university_name
+const totalUniversities = [...new Set(collegesList.map(c => c.university_name))].length;
+
+// Count all programs (including those with same course but different specializations)
+const totalPrograms = collegesList.length;
+
+// Count active programs
+const activePrograms = collegesList.filter((c) => c.status === "Active").length;
   
   // Students by University
   const studentsByUniversity = users.reduce((acc, u) => {

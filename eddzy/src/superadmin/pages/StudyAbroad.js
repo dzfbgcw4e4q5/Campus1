@@ -196,6 +196,33 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
     }
   };
 
+  const validateDeadline = (deadline) => {
+  if (!deadline) return false;
+  
+  // Check if the date string is in YYYY-MM-DD format
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(deadline)) {
+    return { valid: false, message: 'Invalid date format. Use YYYY-MM-DD' };
+  }
+  
+  // Extract year and check if it's exactly 4 digits
+  const year = deadline.split('-')[0];
+  if (year.length !== 4) {
+    return { valid: false, message: 'Year must be exactly 4 digits' };
+  }
+  
+  // Check if the date is in the future
+  const deadlineDate = new Date(deadline);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Set to midnight for comparison
+  
+  if (deadlineDate <= today) {
+    return { valid: false, message: 'Deadline must be a future date' };
+  }
+  
+  return { valid: true };
+};
+
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
     if (!isAuthenticated) {
@@ -356,6 +383,14 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
   });
   
   if (formData.price_amount && Number(formData.price_amount) <= 0) newErrors.price_amount = 'Must be > 0';
+
+    // Validate deadline with our new function
+  if (formData.deadline) {
+    const deadlineValidation = validateDeadline(formData.deadline);
+    if (!deadlineValidation.valid) {
+      newErrors.deadline = deadlineValidation.message;
+    }
+  }
   
   const isLinkingToCollege = !!selectedCollegeForProgram;
 
@@ -1283,17 +1318,21 @@ const resetToDefaultView = () => {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group controlId="deadline">
+                <Form.Group controlId="deadline" className="mb-4">
                   <Form.Label>Application Deadline <span className="text-danger">*</span></Form.Label>
                   <Form.Control 
                     type="date" 
                     name="deadline" 
                     value={formData.deadline} 
                     onChange={handleChange} 
+                    min={new Date().toISOString().split('T')[0]} // Set minimum date to today
                     isInvalid={!!errors.deadline}
                     required
                   />
                   <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">
+                    Deadline must be a future date with a 4-digit year (YYYY-MM-DD)
+                  </Form.Text>
                 </Form.Group>
               </Col>
             </Row>
@@ -1578,17 +1617,21 @@ const resetToDefaultView = () => {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group controlId="deadline">
+                <Form.Group controlId="deadline" className="mb-4">
                   <Form.Label>Application Deadline <span className="text-danger">*</span></Form.Label>
                   <Form.Control 
                     type="date" 
                     name="deadline" 
                     value={formData.deadline} 
                     onChange={handleChange} 
+                    min={new Date().toISOString().split('T')[0]} // Set minimum date to today
                     isInvalid={!!errors.deadline}
                     required
                   />
                   <Form.Control.Feedback type="invalid">{errors.deadline}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">
+                    Deadline must be a future date with a 4-digit year (YYYY-MM-DD)
+                  </Form.Text>
                 </Form.Group>
               </Col>
             </Row>

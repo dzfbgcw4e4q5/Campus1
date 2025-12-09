@@ -998,6 +998,188 @@ router.get('/specializations/:courseId', (req, res) => {
       }
     );
   });
+
+ // Get distinct courses for a college (similar to /programs endpoint)
+router.get('/distinct-courses', (req, res) => {
+  const { colg_id } = req.query;
+  
+  if (!colg_id) {
+    return res.status(400).json({ error: 'College ID is required' });
+  }
+  
+  console.log('Fetching distinct courses for college ID:', colg_id);
+  
+  // First, let's see what's in the programs table for this college
+  db.query(
+    'SELECT DISTINCT course, id FROM programs WHERE colg_id = ? AND course IS NOT NULL',
+    [colg_id],
+    (err, results) => {
+      if (err) {
+        console.error('Error fetching distinct courses:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      console.log('Raw distinct courses query result:', results);
+      
+      // Group by course name and get the first ID for each course
+      const courseMap = new Map();
+      results.forEach(program => {
+        if (!courseMap.has(program.course)) {
+          courseMap.set(program.course, program.id);
+        }
+      });
+      
+      // Convert to array format expected by frontend
+      const coursesList = Array.from(courseMap.entries()).map(([courseName, id]) => ({
+        id: id,
+        course_name: courseName
+      }));
+      
+      console.log('Processed distinct courses list:', coursesList);
+      res.json(coursesList);
+    }
+  );
+});
+
+// Get all specializations for a specific course (course may have multiple entries)
+router.get('/specializations-by-course', (req, res) => {
+  const { course_name, colg_id } = req.query;
+  
+  if (!course_name || !colg_id) {
+    return res.status(400).json({ error: 'Course name and College ID are required' });
+  }
+  
+  console.log('Fetching specializations for course:', course_name, 'college ID:', colg_id);
+  
+  db.query(
+    'SELECT DISTINCT specialization FROM programs WHERE course = ? AND colg_id = ? AND specialization IS NOT NULL',
+    [course_name, colg_id],
+    (err, results) => {
+      if (err) {
+        console.error('Error fetching specializations:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      console.log('Specializations query result:', results);
+      
+      // Extract all unique specializations
+      const specializationsSet = new Set();
+      
+      results.forEach(row => {
+        const specializationData = row.specialization;
+        
+        if (!specializationData) return;
+        
+        try {
+          // Handle different data types
+          if (typeof specializationData === 'string') {
+            if (specializationData.trim().startsWith('[') || specializationData.trim().startsWith('{')) {
+              const parsed = JSON.parse(specializationData);
+              if (Array.isArray(parsed)) {
+                parsed.forEach(spec => specializationsSet.add(spec));
+              } else if (typeof parsed === 'object') {
+                Object.values(parsed).forEach(spec => specializationsSet.add(spec));
+              } else {
+                specializationsSet.add(specializationData);
+              }
+            } else {
+              specializationsSet.add(specializationData);
+            }
+          } else if (Buffer.isBuffer(specializationData)) {
+            const bufferString = specializationData.toString('utf8');
+            if (bufferString.trim().startsWith('[') || bufferString.trim().startsWith('{')) {
+              const parsed = JSON.parse(bufferString);
+              if (Array.isArray(parsed)) {
+                parsed.forEach(spec => specializationsSet.add(spec));
+              } else if (typeof parsed === 'object') {
+                Object.values(parsed).forEach(spec => specializationsSet.add(spec));
+              } else {
+                specializationsSet.add(bufferString);
+              }
+            } else {
+              specializationsSet.add(bufferString);
+            }
+          } else if (Array.isArray(specializationData)) {
+            specializationData.forEach(spec => specializationsSet.add(spec));
+          } else if (typeof specializationData === 'object' && specializationData !== null) {
+            Object.values(specializationData).forEach(spec => specializationsSet.add(spec));
+          } else {
+            specializationsSet.add(String(specializationData));
+          }
+        } catch (parseErr) {
+          console.error('Error parsing specialization data:', parseErr);
+          specializationsSet.add(String(specializationData));
+        }
+      });
+      
+      const specializationsArray = Array.from(specializationsSet).filter(spec => spec && spec.trim() !== '');
+      console.log('Processed specializations array:', specializationsArray);
+      
+      res.json(specializationsArray);
+    }
+  );
+});
+
+// Get subjects by course name and specialization
+router.get('/subjects-by-course-specialization', (req, res) => {
+  const { course_name, specialization, colg_id } = req.query;
+  
+  if (!course_name || !specialization || !colg_id) {
+    return res.status(400).json({ error: 'Course name, specialization, and College ID are required' });
+  }
+  
+  console.log('Fetching subjects for course:', course_name, 'specialization:', specialization, 'college ID:', colg_id);
+  
+  db.query(
+    'SELECT subjects FROM programs WHERE course = ? AND specialization = ? AND colg_id = ?',
+    [course_name, specialization, colg_id],
+    (err, results) => {
+      if (err) {
+        console.error('Error fetching subjects:', err);
+        return res.status(500).json({ error: 'Server error' });
+      }
+      
+      console.log('Subjects query result:', results);
+      
+      if (results.length === 0) {
+        return res.status(404).json({ error: 'Course with specified specialization not found' });
+      }
+      
+      const subjectsData = results[0].subjects;
+      
+      // If subjectsData is null, return empty array
+      if (!subjectsData) {
+        return res.json([]);
+      }
+      
+      // Parse JSON if it's a string, otherwise use as-is
+      let subjectsArray;
+      if (typeof subjectsData === 'string') {
+        try {
+          subjectsArray = JSON.parse(subjectsData);
+        } catch (parseErr) {
+          console.error('Error parsing subjects JSON:', parseErr);
+          return res.status(500).json({ error: 'Error parsing subjects data' });
+        }
+      } else {
+        subjectsArray = subjectsData;
+      }
+      
+      // Ensure we return an array
+      if (Array.isArray(subjectsArray)) {
+        console.log('Processed subjects array:', subjectsArray);
+        res.json(subjectsArray);
+      } else if (typeof subjectsArray === 'object') {
+        const objValues = Object.values(subjectsArray);
+        console.log('Converted subjects object to array:', objValues);
+        res.json(objValues);
+      } else {
+        console.error('Subjects data is not in expected format:', subjectsArray);
+        res.json([]);
+      }
+    }
+  );
+});
   
   return router;
 };

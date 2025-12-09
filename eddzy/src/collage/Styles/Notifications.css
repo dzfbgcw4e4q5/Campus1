@@ -1,7 +1,7 @@
 /* Main notification card */
 .notif-card {
     width: 81vw;
-    max-width: 1165px;
+    max-width: 90%;
     margin: 0 auto;
     margin-top: 20px;
     background: #fff;

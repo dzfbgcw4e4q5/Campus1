@@ -644,6 +644,7 @@ const Users = () => {
                       value={editData.StudChoice}
                       onChange={(e) => setEditData({ ...editData, StudChoice: e.target.value })}
                       className="rounded-3 compact-input"
+                      readOnly
                     />
                   </Form.Group>
                 </Col>

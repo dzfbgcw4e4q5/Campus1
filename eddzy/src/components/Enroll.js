@@ -105,12 +105,10 @@ const CollegeForm = () => {
     const student = JSON.parse(localStorage.getItem('user'));
     if (student && student.email) {
       setValues((prev) => ({ ...prev, EmailId: student.email }));
-      // Fetch student details including referral_id from backend using email
       fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
         .then((res) => res.ok ? res.json() : null)
         .then((data) => {
           if (data && data.username && data.mobile_number) {
-            // Split username into Fname and Lname if possible
             const [Fname, ...rest] = data.username.split(' ');
             const Lname = rest.join(' ');
             setValues((prev) => ({
@@ -118,19 +116,55 @@ const CollegeForm = () => {
               Fname: Fname || prev.Fname,
               Lname: Lname || prev.Lname,
               Phone: data.mobile_number || prev.Phone,
-              PartnerId: data.referral_id || prev.PartnerId, // Set referral_id as PartnerId
+              PartnerId: data.referral_id || prev.PartnerId,
             }));
           }
         })
         .catch(() => {});
     }
-    // --- Study Abroad program fetch ---
-    const abroadId = location?.state?.id;
-    if (abroadId) {
-      fetch(`${BASE_URL}/api/study-abroad?id=${abroadId}`)
+    
+    // Get program data from navigation state
+    const locationState = location?.state;
+    
+    // Case 1: If we have the full program object
+    if (locationState?.program) {
+      const program = locationState.program;
+      console.log('Setting values from program object:', program);
+      
+      setValues((prev) => ({
+        ...prev,
+        // Unique identifiers - CRITICAL for distinguishing same-name courses
+        ColgId: program.program_id || prev.ColgId,
+        UniversityId: String(program.university_name || prev.UniversityId || ''),
+        DegreeCourses: program.course_name || prev.DegreeCourses,
+        CourseId: String(program.id || prev.CourseId || ''), // This is the UNIQUE database ID
+        CourseFees: String(program.price_amount || prev.CourseFees || ''),
+        Period: String(program.price_period || prev.Period || ''),
+        // Add specialization if available to distinguish courses
+        CourseSpecialization: program.specialization || '',
+        // Add other distinguishing fields
+        ModeOfProgram: program.mode_of_program || '',
+        ScheduleType: program.schedule_type || '',
+      }));
+    }
+    // Case 2: If we have an ID, fetch the specific program
+    else if (locationState?.id) {
+      console.log('Fetching specific program by ID:', locationState.id);
+      fetch(`${BASE_URL}/api/study-abroad?id=${locationState.id}`)
         .then((res) => res.ok ? res.json() : null)
         .then((data) => {
-          const abroad = Array.isArray(data) && data.length > 0 ? data[0] : null;
+          console.log('API response for specific program:', data);
+          
+          let abroad = null;
+          // Handle different API response structures
+          if (data.programs && Array.isArray(data.programs)) {
+            abroad = data.programs.find(p => p.id == locationState.id) || data.programs[0];
+          } else if (Array.isArray(data)) {
+            abroad = data.find(p => p.id == locationState.id) || data[0];
+          } else if (data) {
+            abroad = data;
+          }
+          
           if (abroad) {
             setValues((prev) => ({
               ...prev,
@@ -140,24 +174,53 @@ const CollegeForm = () => {
               CourseId: String(abroad.id || prev.CourseId || ''),
               CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
               Period: String(abroad.price_period || prev.Period || ''),
-              // Add more fields if needed
+              CourseSpecialization: abroad.specialization || '',
             }));
           }
         })
-        .catch(() => {});
+        .catch((error) => console.error('Error fetching program:', error));
     }
-
-    const program = location?.state?.program;
-    if (program) {
-      setValues((prev) => ({
-        ...prev,
-        ColgId: program.colg_id || prev.ColgId,
-        UniversityId: String(program.university_name || prev.UniversityId || ''),
-        DegreeCourses: program.course_name || prev.DegreeCourses,
-        CourseId: String(program.id || prev.CourseId || ''),
-        CourseFees: String(program.price_amount || prev.CourseFees || ''),
-        Period: String(program.price_period || prev.Period || ''),
-      }));
+    // Case 3: If we have university and course name but multiple exist
+    else if (locationState?.university_name && locationState?.course_name) {
+      console.log('Fetching program by university and course name:', locationState.university_name, locationState.course_name);
+      
+      // Add specialization to query if available
+      const specializationParam = locationState.specialization ? 
+        `&specialization=${encodeURIComponent(locationState.specialization)}` : '';
+      
+      fetch(`${BASE_URL}/api/study-abroad?university_name=${encodeURIComponent(locationState.university_name)}&course=${encodeURIComponent(locationState.course_name)}${specializationParam}`)
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          console.log('API response for university/course:', data);
+          
+          let abroad = null;
+          if (data.programs && Array.isArray(data.programs)) {
+            // If we have a specific program_id, use it
+            if (locationState.program_id) {
+              abroad = data.programs.find(p => p.program_id == locationState.program_id);
+            }
+            // If not, take the first active one
+            if (!abroad && data.programs.length > 0) {
+              abroad = data.programs[0];
+            }
+          }
+          
+          if (abroad) {
+            setValues((prev) => ({
+              ...prev,
+              ColgId: abroad.program_id || prev.ColgId,
+              UniversityId: String(abroad.university_name || prev.UniversityId || ''),
+              DegreeCourses: abroad.course_name || prev.DegreeCourses,
+              CourseId: String(abroad.id || prev.CourseId || ''),
+              CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
+              Period: String(abroad.price_period || prev.Period || ''),
+              CourseSpecialization: abroad.specialization || '',
+            }));
+          } else {
+            console.warn('No matching program found for:', locationState.university_name, locationState.course_name);
+          }
+        })
+        .catch((error) => console.error('Error fetching by name:', error));
     }
   }, [location]);
 
@@ -274,97 +337,136 @@ const validateSscPercentage = (percentage) => {
     setStep(0);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitted(false);
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setSubmitted(false);
 
-    if (step < steps.length - 1) {
-      handleNext(e);
+  if (step < steps.length - 1) {
+    handleNext(e);
+    return;
+  }
+
+  // Validate all required fields from all steps
+  const allRequiredFields = [
+    ...requiredFieldsByStep[0],
+    ...requiredFieldsByStep[1],
+    ...requiredFieldsByStep[2]
+  ];
+  if (!validate(allRequiredFields)) return;
+
+  try {
+    // 1. First, validate the form WITHOUT saving to database
+    const formData = new FormData();
+    
+    // Add all form values
+    Object.keys(values).forEach((k) => {
+      const v = values[k];
+      if (v !== null && v !== undefined && !(v instanceof File)) {
+        formData.append(k, v);
+      }
+    });
+
+    // Add files to formData
+    const fileKeys = [
+      'Photo', 'AadharCard', 'PanCard',
+      'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
+      'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving'
+    ];
+    fileKeys.forEach((k) => {
+      const f = values[k];
+      if (f instanceof File) formData.append(k, f);
+    });
+
+    // Send validation request (no paymentId means just validate)
+    const validateResp = await fetch(`${BASE_URL}/api/students/enroll`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const validationData = await validateResp.json();
+    console.log('Form validation response:', validationData);
+
+    if (!validationData.success) {
+      alert(validationData.message || 'Form validation failed');
       return;
     }
 
-    // Validate all required fields from all steps
-    const allRequiredFields = [
-      ...requiredFieldsByStep[0],
-      ...requiredFieldsByStep[1],
-      ...requiredFieldsByStep[2]
-    ];
-    if (!validate(allRequiredFields)) return;
+    if (!validationData.requiresPayment) {
+      alert('Unexpected response from server');
+      return;
+    }
 
-    let payResult = null; // Declare payResult outside the try block
-
+    // 2. Proceed to payment
+    const amountNumber = Number(values.CourseFees || 0);
+    
     try {
-      const formData = new FormData();
-      Object.keys(values).forEach((k) => {
-        const v = values[k];
-        if (v !== null && v !== undefined && !(v instanceof File)) {
-          formData.append(k, v);
-        }
-      });
-      const fileKeys = [
-        'Photo', 'AadharCard', 'PanCard',
-        'SscMarksheet', 'SscLeaving', 'HsscMarksheet', 'HsscLeaving',
-        'GradMarksheet', 'GradLeaving', 'PgMarksheet', 'PgLeaving'
-      ];
-      fileKeys.forEach((k) => {
-        const f = values[k];
-        if (f instanceof File) formData.append(k, f);
+      const payResult = await processRazorpayPayment({
+        amount: isNaN(amountNumber) ? 0 : amountNumber,
+        currency: 'INR',
+        program_title: values?.DegreeCourses || 'Course Enrollment',
+        university: values?.UniversityId ? String(values.UniversityId) : '',
+        customer_name: `${values.Fname || ''} ${values.Lname || ''}`.trim(),
+        email: values.EmailId || '',
+        plan_details: {
+          course_id: values?.CourseId || null,
+          period: values?.Period || null,
+        },
       });
 
-      const resp = await fetch(`${BASE_URL}/api/students/enroll`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({ msg: 'Submission failed' }));
-        alert(err.msg || 'Submission failed');
-        return;
-      }
-
-      const data = await resp.json();
-      console.log('Enrollment success:', data);
-
-      const amountNumber = Number(values.CourseFees || 0);
-      try {
-        payResult = await processRazorpayPayment({
-          amount: isNaN(amountNumber) ? 0 : amountNumber,
-          currency: 'INR',
-          program_title: values?.DegreeCourses || 'Course Enrollment',
-          university: values?.UniversityId ? String(values.UniversityId) : '',
-          customer_name: `${values.Fname || ''} ${values.Lname || ''}`.trim(),
-          email: values.EmailId || '',
-          plan_details: {
-            enroll_id: data?.id || null,
-            course_id: values?.CourseId || null,
-            period: values?.Period || null,
-          },
+      if (payResult?.success && payResult?.paymentId) {
+        // 3. Payment successful - now save to database WITH paymentId
+        const finalFormData = new FormData();
+        
+        // Add all form values again
+        Object.keys(values).forEach((k) => {
+          const v = values[k];
+          if (v !== null && v !== undefined && !(v instanceof File)) {
+            finalFormData.append(k, v);
+          }
+        });
+        
+        // Add files again
+        fileKeys.forEach((k) => {
+          const f = values[k];
+          if (f instanceof File) finalFormData.append(k, f);
+        });
+        
+        // Add payment ID
+        finalFormData.append('paymentId', payResult.paymentId);
+        
+        console.log('Saving enrollment with payment ID:', payResult.paymentId);
+        
+        const finalResp = await fetch(`${BASE_URL}/api/students/enroll`, {
+          method: 'POST',
+          body: finalFormData,
         });
 
-        if (payResult?.success) {
-          alert('Payment successful and verified!');
-          // Navigate to home page after successful payment
-          navigate('/');
-        } else {
-          alert('Payment completed but verification failed or backend error.');
-        }
-      } catch (e) {
-        console.error('Payment error:', e);
-        alert(e.message || 'Payment cancelled or failed to start.');
-      }
+        const finalData = await finalResp.json();
+        console.log('Enrollment response:', finalData);
 
-      setSubmitted(true);
-      // Only reset form if not navigating away
-      if (!payResult?.success) {
-        setTimeout(() => {
-          handleReset();
-        }, 1500);
+        if (finalData.success) {
+          alert('Payment successful and enrollment completed!');
+          // Navigate to home page after successful enrollment
+          navigate('/');
+          setSubmitted(true);
+        } else {
+          alert(`Payment successful but enrollment failed: ${finalData.message || 'Unknown error'}`);
+          // Payment succeeded but enrollment failed - user should contact support
+        }
+      } else {
+        alert('Payment failed or cancelled. Enrollment not saved.');
+        // User cancelled or payment failed - no database record created
       }
-    } catch (err) {
-      console.error('Enrollment error:', err);
-      alert('Failed to submit. Please try again.');
+    } catch (paymentError) {
+      console.error('Payment process error:', paymentError);
+      alert(paymentError.message || 'Payment process failed. Please try again.');
     }
-  };
+    
+  } catch (err) {
+    console.error('Enrollment process error:', err);
+    alert('Failed to submit enrollment. Please try again.');
+  }
+};
 
   const readOnlyFields = [
     'ColgId', 'ColgId2', 'UniversityId', 'CourseId', 'CourseId2',

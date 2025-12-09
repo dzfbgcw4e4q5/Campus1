@@ -138,6 +138,8 @@ module.exports = (db) => {
 
   // Update college endpoint
 
+// In backend/routes/programs.js, modify the PUT /colleges/:colg_id endpoint
+
 router.put('/colleges/:colg_id', (req, res) => {
   try {
     const { colg_id } = req.params;
@@ -233,9 +235,25 @@ router.put('/colleges/:colg_id', (req, res) => {
           });
         }
         
-        res.json({ 
-          msg: 'College updated successfully',
-          updated_count: result.affectedRows
+        // Fetch updated programs to return them
+        db.query('SELECT * FROM programs WHERE colg_id = ?', [colg_id], (err, updatedPrograms) => {
+          if (err) {
+            console.error('Error fetching updated programs:', err);
+            return res.status(500).json({ msg: 'Server error' });
+          }
+          
+          // Process the programs to include image data
+          const processedPrograms = updatedPrograms.map(program => ({
+            ...program,
+            university_logo: program.university_logo ? 
+              `data:image/jpeg;base64,${program.university_logo.toString('base64')}` : null
+          }));
+          
+          res.json({ 
+            msg: 'College updated successfully',
+            updated_count: result.affectedRows,
+            programs: processedPrograms
+          });
         });
       });
     });
@@ -1045,45 +1063,81 @@ router.put('/colleges/:colg_id', (req, res) => {
     );
   });
 
-  router.get('/programs/check-email', (req, res) => {
-    const { email } = req.query;
+  // Add these routes inside module.exports = (db) => {
+  // ... (your existing routes)
+
+  // Check for duplicate contact number
+  router.get('/api/programs/check-contact', (req, res) => {
+    const { contact_no, exclude_id } = req.query;
     
-    if (!email) return res.status(400).json({ exists: false, msg: 'Email required' });
+    if (!contact_no) {
+      return res.status(400).json({ msg: 'Contact number is required' });
+    }
     
-    // Queries for each table
-    const queries = [
-      { sql: 'SELECT 1 FROM admin WHERE email = ? LIMIT 1', params: [email] },
-      { sql: 'SELECT 1 FROM students WHERE email = ? LIMIT 1', params: [email] },
-      { sql: 'SELECT 1 FROM enroll WHERE email = ? LIMIT 1', params: [email] },
-      { sql: 'SELECT 1 FROM programs WHERE email = ? LIMIT 1', params: [email] },
-      { sql: 'SELECT 1 FROM partners WHERE email = ? LIMIT 1', params: [email] }
-    ];
+    let query = 'SELECT id, university_name, course_name FROM programs WHERE contact_no = ?';
+    const params = [contact_no];
     
-    let checked = 0;
-    let found = false;
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
     
-    queries.forEach(({ sql, params }) => {
-      if (found) return;
+    db.query(query, params, (err, results) => {
+      if (err) {
+        return res.status(500).json({ msg: 'Server error' });
+      }
       
-      db.query(sql, params, (err, rows) => {
-        checked++;
-        
-        if (err) {
-          if (!found) {
-            found = true;
-            return res.status(500).json({ exists: false, msg: 'Server error' });
-          }
-        }
-        
-        if (!found && rows && rows.length > 0) {
-          found = true;
-          return res.json({ exists: true });
-        }
-        
-        if (checked === queries.length && !found) {
-          return res.json({ exists: false });
-        }
-      });
+      res.json({ exists: results.length > 0, programs: results });
+    });
+  });
+
+  // Check for duplicate WhatsApp number
+  router.get('/api/programs/check-whatsapp', (req, res) => {
+    const { whatsapp_no, exclude_id } = req.query;
+    
+    if (!whatsapp_no) {
+      return res.status(400).json({ msg: 'WhatsApp number is required' });
+    }
+    
+    let query = 'SELECT id, university_name, course_name FROM programs WHERE whatsapp_no = ?';
+    const params = [whatsapp_no];
+    
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
+    
+    db.query(query, params, (err, results) => {
+      if (err) {
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      res.json({ exists: results.length > 0, programs: results });
+    });
+  });
+
+  // Check for duplicate email
+  router.get('/api/programs/check-email', (req, res) => {
+    const { email, exclude_id } = req.query;
+    
+    if (!email) {
+      return res.status(400).json({ msg: 'Email is required' });
+    }
+    
+    let query = 'SELECT id, university_name, course_name FROM programs WHERE email = ?';
+    const params = [email];
+    
+    if (exclude_id) {
+      query += ' AND id != ?';
+      params.push(exclude_id);
+    }
+    
+    db.query(query, params, (err, results) => {
+      if (err) {
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      res.json({ exists: results.length > 0, programs: results });
     });
   });
 
@@ -1309,6 +1363,47 @@ router.get('/programs', (req, res) => {
       }
     });
   });
+
+
+// In backend/routes/programs.js, add this endpoint
+router.get('/programs/college-logo/:colg_id', (req, res) => {
+  const { colg_id } = req.params;
+  
+  if (!colg_id) {
+    return res.status(400).json({ msg: 'College ID is required' });
+  }
+  
+  const query = `
+    SELECT university_logo, university_name 
+    FROM programs 
+    WHERE colg_id = ? AND university_logo IS NOT NULL AND university_logo != '' 
+    ORDER BY id DESC
+    LIMIT 1
+  `;
+  
+  db.query(query, [colg_id], (err, results) => {
+    if (err) {
+      console.error('Error fetching college logo:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    if (results.length === 0) {
+      return res.json({ logo: null, university_name: null });
+    }
+    
+    const logo = results[0].university_logo;
+    const university_name = results[0].university_name;
+    
+    if (logo && logo.length > 0) {
+      return res.json({ 
+        logo: `data:image/jpeg;base64,${logo.toString('base64')}`,
+        university_name: university_name
+      });
+    } else {
+      return res.json({ logo: null, university_name: university_name });
+    }
+  });
+});
 
   const checkProgramDuplicates = (fields = {}, excludeId = null, sameCollegeId = null, callback) => {
     const conditions = [];

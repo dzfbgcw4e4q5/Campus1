@@ -22,6 +22,7 @@ function ExamPapers() {
   const [adminProfile, setAdminProfile] = useState(null);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
   const [loadingSpecializations, setLoadingSpecializations] = useState(false);
+  const [courseIdMap, setCourseIdMap] = useState({});
   const navigate = useNavigate();
 
   // Check session and get admin profile
@@ -31,20 +32,16 @@ function ExamPapers() {
       const tokenExpiration = localStorage.getItem("tokenExpiration");
       const adminProfileData = localStorage.getItem('adminProfile');
       
-      // Check if user is logged in and token hasn't expired
       if (isLoggedIn !== "true" || (tokenExpiration && new Date(tokenExpiration) <= new Date())) {
-        // Session expired, redirect to login
         handleLogout();
         return false;
       }
       
-      // Parse admin profile
       if (adminProfileData) {
         try {
           const profile = JSON.parse(adminProfileData);
           setAdminProfile(profile);
           
-          // Check if college ID exists
           if (!profile?.colg_id) {
             setError("College ID not found in admin profile");
             setLoading(false);
@@ -68,8 +65,7 @@ function ExamPapers() {
       return;
     }
 
-    // Set up periodic session check
-    const sessionCheckInterval = setInterval(checkSession, 60000); // Check every minute
+    const sessionCheckInterval = setInterval(checkSession, 60000);
     
     return () => {
       clearInterval(sessionCheckInterval);
@@ -93,7 +89,6 @@ function ExamPapers() {
         const response = await fetch(`${BASE_URL}/api/exam-papers?colg_id=${colgId}`);
         if (!response.ok) {
           if (response.status === 401) {
-            // Session expired
             handleLogout();
             return;
           }
@@ -113,7 +108,7 @@ function ExamPapers() {
     fetchExamPapers();
   }, [adminProfile]);
 
-  // Fetch courses for the college with their IDs
+  // Fetch courses using programs endpoint
   useEffect(() => {
     if (!adminProfile) return;
     
@@ -122,73 +117,100 @@ function ExamPapers() {
         const colgId = adminProfile?.colg_id;
         
         if (!colgId) {
+          console.error("College ID not available");
           return;
         }
 
-        const response = await fetch(`${BASE_URL}/api/programs?colg_id=${colgId}`);
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Fetched courses data:", data);
-          // Map to get both id and course name
-          const coursesList = data.map(program => ({
-            id: program.id,
-            name: program.course || program.course_name // Use course_name if course is not available
-          }));
-          console.log("Mapped courses list:", coursesList);
-          setCourses(coursesList);
-        } else {
-          console.error("Failed to fetch courses:", response.status, response.statusText);
+        console.log("Fetching courses for college ID:", colgId);
+        const url = `${BASE_URL}/api/programs?colg_id=${colgId}`;
+        console.log("Fetching from URL:", url);
+        
+        const response = await fetch(url);
+        console.log("Response status:", response.status);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response:", errorText);
+          throw new Error(`Failed to fetch courses: ${response.status} ${response.statusText}`);
         }
+        
+        const data = await response.json();
+        console.log("Fetched programs data:", data);
+        
+        // Extract distinct courses from programs
+        const courseMap = new Map();
+        data.forEach(program => {
+          if (program.course && !courseMap.has(program.course)) {
+            courseMap.set(program.course, program.id);
+          }
+        });
+        
+        // Convert to array format
+        const coursesList = Array.from(courseMap.entries()).map(([courseName, id]) => ({
+          id: id,
+          course_name: courseName
+        }));
+        
+        console.log("Processed distinct courses list:", coursesList);
+        
+        // Create a map of course names to their IDs for later use
+        const idMap = {};
+        coursesList.forEach(course => {
+          idMap[course.course_name] = course.id;
+        });
+        setCourseIdMap(idMap);
+        
+        // Extract just the course names for the dropdown
+        const courseNames = coursesList.map(course => course.course_name);
+        console.log("Course names:", courseNames);
+        setCourses(courseNames);
       } catch (err) {
         console.error('Error fetching courses:', err);
+        setError('Failed to load courses');
       }
     };
 
     fetchCourses();
   }, [adminProfile]);
 
-  // Fetch subjects when a course is selected
-  useEffect(() => {
-    if (!selectedCourse || !adminProfile) {
-      setSubjects([]);
-      setSelectedSubject("");
-      return;
-    }
-    
-    const fetchSubjects = async () => {
-      setLoadingSubjects(true);
-      try {
-        const colgId = adminProfile?.colg_id;
-        
-        if (!colgId) {
-          console.error("College ID not available");
-          return;
-        }
+  // Add this helper function inside your ExamPapers component
+const parseJsonSafely = (data) => {
+  if (!data) return [];
 
-        const url = `${BASE_URL}/api/exam-papers/subjects/${selectedCourse}?colg_id=${colgId}`;
-        console.log("Fetching subjects from:", url);
-        
-        const response = await fetch(url);
-        console.log("Response status:", response.status);
-        
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Subjects data:", data);
-          setSubjects(data);
-        } else {
-          console.error('Failed to fetch subjects:', response.statusText);
-          setSubjects([]);
-        }
-      } catch (err) {
-        console.error('Error fetching subjects:', err);
-        setSubjects([]);
-      } finally {
-        setLoadingSubjects(false);
+  const str = String(data).trim();
+
+  // Handle the specific double-escaped case from your DB: `["[\"item1\"", "\"item2\""]`
+  if (str.startsWith('["') && str.endsWith('"]')) {
+    try {
+      // Example: `["[\"machine learning\"", "\"wdsef\"]"`
+      // 1. Get inner content: `[\\"machine learning\"", "\\"wdsef\\"`
+      const innerContent = str.substring(2, str.length - 2);
+      
+      // 2. Split by the comma delimiter: `[\\"machine learning\\"`, `\\"wdsef\\"`
+      const items = innerContent.split('","');
+      
+      // 3. Remove escape characters and trim whitespace: `["machine learning", "wdsef"]`
+      const cleanedItems = items.map(item => item.replace(/\\"/g, '').trim());
+      
+      if (cleanedItems.length > 0) {
+        return cleanedItems;
       }
-    };
+    } catch (e) {
+      // This specific parsing failed
+    }
+  }
 
-    fetchSubjects();
-  }, [selectedCourse, adminProfile]);
+  // Fallback: Try parsing as a standard JSON string
+  try {
+    const parsed = JSON.parse(str);
+    if (Array.isArray(parsed)) {
+      return parsed.map(item => String(item).trim()).filter(item => item);
+    }
+  } catch (e) {
+    // Final fallback: Return as a single-item array
+    return [str.replace(/"/g, '').trim()].filter(item => item);
+  }
+};
 
   // Fetch specializations when a course is selected
   useEffect(() => {
@@ -208,20 +230,60 @@ function ExamPapers() {
           return;
         }
 
-        const url = `${BASE_URL}/api/exam-papers/specializations/${selectedCourse}?colg_id=${colgId}`;
+        console.log("Fetching specializations for course:", selectedCourse);
+        // Use the existing programs endpoint with course filter
+        const url = `${BASE_URL}/api/programs?colg_id=${colgId}&course=${encodeURIComponent(selectedCourse)}`;
         console.log("Fetching specializations from:", url);
         
         const response = await fetch(url);
         console.log("Response status:", response.status);
         
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Specializations data:", data);
-          setSpecializations(data);
-        } else {
-          console.error('Failed to fetch specializations:', response.statusText);
-          setSpecializations([]);
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response:", errorText);
+          throw new Error(`Failed to fetch specializations: ${response.status} ${response.statusText}`);
         }
+        
+        const data = await response.json();
+        console.log("Programs data for specializations:", data);
+        
+        // Extract all unique specializations for this course
+        const specializationsSet = new Set();
+        
+        data.forEach(program => {
+          if (program.specialization) {
+            try {
+              // Handle different data formats
+              if (typeof program.specialization === 'string') {
+                if (program.specialization.trim().startsWith('[') || program.specialization.trim().startsWith('{')) {
+                  const parsed = JSON.parse(program.specialization);
+                  if (Array.isArray(parsed)) {
+                    parsed.forEach(spec => specializationsSet.add(spec));
+                  } else if (typeof parsed === 'object') {
+                    Object.values(parsed).forEach(spec => specializationsSet.add(spec));
+                  } else {
+                    specializationsSet.add(program.specialization);
+                  }
+                } else {
+                  specializationsSet.add(program.specialization);
+                }
+              } else if (Array.isArray(program.specialization)) {
+                program.specialization.forEach(spec => specializationsSet.add(spec));
+              } else if (typeof program.specialization === 'object' && program.specialization !== null) {
+                Object.values(program.specialization).forEach(spec => specializationsSet.add(spec));
+              } else {
+                specializationsSet.add(String(program.specialization));
+              }
+            } catch (parseErr) {
+              console.error('Error parsing specialization:', parseErr);
+              specializationsSet.add(String(program.specialization));
+            }
+          }
+        });
+        
+        const specializationsArray = Array.from(specializationsSet).filter(spec => spec && spec.trim() !== '');
+        console.log("Processed specializations array:", specializationsArray);
+        setSpecializations(specializationsArray);
       } catch (err) {
         console.error('Error fetching specializations:', err);
         setSpecializations([]);
@@ -233,6 +295,64 @@ function ExamPapers() {
     fetchSpecializations();
   }, [selectedCourse, adminProfile]);
 
+  // Fetch subjects when both course and specialization are selected
+  useEffect(() => {
+    if (!selectedCourse || !selectedSpecialization || !adminProfile) {
+      setSubjects([]);
+      setSelectedSubject("");
+      return;
+    }
+    
+    const fetchSubjects = async () => {
+      setLoadingSubjects(true);
+      try {
+        const colgId = adminProfile?.colg_id;
+        
+        if (!colgId) {
+          console.error("College ID not available");
+          return;
+        }
+
+        console.log("Fetching subjects for course:", selectedCourse, "specialization:", selectedSpecialization);
+        // Use the existing programs endpoint with both filters
+        const url = `${BASE_URL}/api/programs?colg_id=${colgId}&course=${encodeURIComponent(selectedCourse)}&specialization=${encodeURIComponent(selectedSpecialization)}`;
+        console.log("Fetching subjects from:", url);
+        
+        const response = await fetch(url);
+        console.log("Response status:", response.status);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response:", errorText);
+          throw new Error(`Failed to fetch subjects: ${response.status} ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log("Programs data for subjects:", data);
+        
+        // Extract all unique subjects for this course and specialization combination
+        const subjectsSet = new Set();
+        
+        data.forEach(program => {
+          // Use the new helper function to parse the subjects field
+          const parsedSubjects = parseJsonSafely(program.subjects);
+          parsedSubjects.forEach(subject => subjectsSet.add(subject));
+        });
+        
+        const subjectsArray = Array.from(subjectsSet).filter(subject => subject && subject.trim() !== '');
+        console.log("Processed subjects array:", subjectsArray);
+        setSubjects(subjectsArray);
+      } catch (err) {
+        console.error('Error fetching subjects:', err);
+        setSubjects([]);
+      } finally {
+        setLoadingSubjects(false);
+      }
+    };
+
+    fetchSubjects();
+  }, [selectedCourse, selectedSpecialization, adminProfile]);
+
   // Handle logout
   const handleLogout = () => {
     localStorage.removeItem("isLoggedIn");
@@ -242,22 +362,20 @@ function ExamPapers() {
     navigate("/");
   };
 
-  // Handle file change - Updated to only accept JSON files
+  // Handle file change
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       
-      // Check file type - only allow JSON files
       if (!selectedFile.name.toLowerCase().endsWith('.json')) {
         alert("Only JSON files are supported. Please select a .json file.");
-        e.target.value = ""; // Clear the file input
+        e.target.value = "";
         return;
       }
       
-      // Check file size (limit to 10MB)
       if (selectedFile.size > 10 * 1024 * 1024) {
         alert("File size exceeds the limit of 10MB");
-        e.target.value = ""; // Clear the file input
+        e.target.value = "";
         return;
       }
       
@@ -269,12 +387,11 @@ function ExamPapers() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!file || !title || !selectedCourse) {
-      alert("Please select a file, enter a title, and select a course");
+    if (!file || !title || !selectedCourse || !selectedSpecialization) {
+      alert("Please select a file, enter a title, select a course and specialization");
       return;
     }
     
-    // Verify admin profile is still valid
     if (!adminProfile || !adminProfile.colg_id) {
       setError("Session expired. Please log in again.");
       handleLogout();
@@ -286,20 +403,22 @@ function ExamPapers() {
     try {
       const colgId = adminProfile.colg_id;
       
-      // Convert file to base64
       const reader = new FileReader();
       reader.readAsDataURL(file);
       
       reader.onload = async () => {
         const base64Data = reader.result;
         
+        // Get the course ID from our map
+        const courseId = courseIdMap[selectedCourse];
+        
         const payload = {
           title,
           description: description || '',
           colg_id: colgId,
-          course_id: selectedCourse,
+          course_id: courseId,
           subject: selectedSubject,
-          specialization: selectedSpecialization, // Use selectedSpecialization
+          specialization: selectedSpecialization,
           file_data: base64Data,
           file_name: file.name,
           file_mime: file.type
@@ -317,7 +436,6 @@ function ExamPapers() {
         
         if (!response.ok) {
           if (response.status === 401) {
-            // Session expired
             handleLogout();
             return;
           }
@@ -368,14 +486,12 @@ function ExamPapers() {
 
       if (!response.ok) {
         if (response.status === 401) {
-          // Session expired
           handleLogout();
           return;
         }
         throw new Error('Failed to delete exam paper');
       }
 
-      // Remove from state
       setExamPapers(examPapers.filter(paper => paper.id !== id));
       alert("Exam paper deleted successfully!");
     } catch (err) {
@@ -387,7 +503,6 @@ function ExamPapers() {
   // Toggle upload form
   const toggleUploadForm = () => {
     setShowUploadForm(!showUploadForm);
-    // Reset form when hiding
     if (showUploadForm) {
       setFile(null);
       setTitle("");
@@ -398,13 +513,15 @@ function ExamPapers() {
     }
   };
 
-  // Get course name by ID - Updated to handle type conversion
+  // Get course name by ID
   const getCourseNameById = (courseId) => {
     console.log("Looking for course with ID:", courseId, "in courses:", courses);
-    // Convert both IDs to strings for comparison to handle type mismatches
-    const course = courses.find(c => String(c.id) === String(courseId));
-    console.log("Found course:", course);
-    return course ? course.name : 'N/A';
+    for (const [name, id] of Object.entries(courseIdMap)) {
+      if (String(id) === String(courseId)) {
+        return name;
+      }
+    }
+    return 'N/A';
   };
 
   // Retry fetching data
@@ -412,7 +529,6 @@ function ExamPapers() {
     setLoading(true);
     setError(null);
     
-    // Re-check session
     const isLoggedIn = localStorage.getItem("isLoggedIn");
     const tokenExpiration = localStorage.getItem("tokenExpiration");
     const adminProfileData = localStorage.getItem('adminProfile');
@@ -525,15 +641,38 @@ function ExamPapers() {
                       value={selectedCourse}
                       onChange={(e) => {
                         setSelectedCourse(e.target.value);
-                        setSelectedSubject(""); // Reset subject when course changes
-                        setSelectedSpecialization(""); // Reset specialization when course changes
+                        setSelectedSubject("");
+                        setSelectedSpecialization("");
                       }}
                       required
                     >
                       <option value="">Select a course</option>
-                      {courses.map((course) => (
-                        <option key={course.id} value={course.id}>
-                          {course.name}
+                      {courses.map((course, index) => (
+                        <option key={index} value={course}>
+                          {course}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="specialization">Specialization *</label>
+                    <select
+                      id="specialization"
+                      value={selectedSpecialization}
+                      onChange={(e) => {
+                        setSelectedSpecialization(e.target.value);
+                        setSelectedSubject("");
+                      }}
+                      disabled={!selectedCourse || loadingSpecializations}
+                      required
+                    >
+                      <option value="">
+                        {loadingSpecializations ? "Loading specializations..." : "Select a specialization"}
+                      </option>
+                      {specializations.map((spec, index) => (
+                        <option key={index} value={spec}>
+                          {spec}
                         </option>
                       ))}
                     </select>
@@ -545,7 +684,7 @@ function ExamPapers() {
                       id="subject"
                       value={selectedSubject}
                       onChange={(e) => setSelectedSubject(e.target.value)}
-                      disabled={!selectedCourse || loadingSubjects}
+                      disabled={!selectedCourse || !selectedSpecialization || loadingSubjects}
                     >
                       <option value="">
                         {loadingSubjects ? "Loading subjects..." : "Select a subject"}
@@ -553,25 +692,6 @@ function ExamPapers() {
                       {subjects.map((subject, index) => (
                         <option key={index} value={subject}>
                           {subject}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <div className="form-group">
-                    <label htmlFor="specialization">Specialization</label>
-                    <select
-                      id="specialization"
-                      value={selectedSpecialization}
-                      onChange={(e) => setSelectedSpecialization(e.target.value)}
-                      disabled={!selectedCourse || loadingSpecializations}
-                    >
-                      <option value="">
-                        {loadingSpecializations ? "Loading specializations..." : "Select a specialization"}
-                      </option>
-                      {specializations.map((spec, index) => (
-                        <option key={index} value={spec}>
-                          {spec}
                         </option>
                       ))}
                     </select>
@@ -624,7 +744,6 @@ function ExamPapers() {
               </div>
             )}
 
-            {/* Exam Papers List */}
             <div className="exam-papers-list">
               <h2>Uploaded Exam Papers</h2>
               {examPapers.length === 0 ? (

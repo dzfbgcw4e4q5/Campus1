@@ -76,8 +76,8 @@
 .exam-papers-container {
   padding: var(--space-xl) var(--space-lg);
   width: 100%;
-  max-width: 70%;
-  margin: 0 auto 0 120px;
+  max-width: 90%;
+  margin: 0 auto 0 60px;
   background: var(--gray-50);
   min-height: 100vh;
   font-family: var(--font-primary);

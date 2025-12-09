@@ -787,6 +787,12 @@ const handlePaymentInputChange = (e) => {
 
   const handleEditPayment = async (payment) => {
     setEditingPayment(payment);
+    
+    // Format the date to YYYY-MM-DD for the date input
+    const formattedDate = payment.date ? 
+      (payment.date.includes('T') ? payment.date.split('T')[0] : payment.date) : 
+      new Date().toISOString().split('T')[0];
+    
     setPaymentForm({
       transactionId: payment.transaction_id,
       accountName: payment.account_name,
@@ -794,12 +800,13 @@ const handlePaymentInputChange = (e) => {
       method: payment.method,
       amount: payment.amount,
       status: payment.status,
-      date: payment.date,
+      date: formattedDate, // Use the formatted date
       partnerId: payment.partner_id,
       partnerEmail: payment.partner_email,
       partnerReferralId: payment.partner_referral_id
     });
     
+    // Rest of the function remains the same...
     // Set selected partner if partner_id exists
     if (payment.partner_id) {
       const partner = partners.find(p => p.id === payment.partner_id);
