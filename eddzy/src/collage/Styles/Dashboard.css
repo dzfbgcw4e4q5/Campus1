@@ -43,14 +43,14 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  width: 85%;
+  width: 1340px;
   box-sizing: border-box;
   margin-left: 200px;
   margin-top: 85px;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 24px;
-  gap: 20px;
+  gap: 2px;
 }
 
 /* Modern Header */
@@ -733,7 +733,7 @@ body {
 @media (max-width: 1440px) {
   .main-content {
     padding: 20px;
-    gap: 18px;
+    gap: 10px;
   }
   
   .dashboard-metrics-row {
@@ -770,7 +770,7 @@ body {
     margin-left: 0;
     margin-top: 70px;
     padding: 18px;
-    gap: 16px;
+    gap: 10px;
   }
   
   .dashboard-metrics-row {
@@ -812,7 +812,7 @@ body {
   .main-content {
     margin-top: 0;
     padding: 14px;
-    gap: 14px;
+    gap: 10px;
   }
   
   .welcome-section {
@@ -896,256 +896,89 @@ body {
   
   .main-content {
     margin-left: 0;
-    margin-top: 140px;
+    margin-top: 0px; /* smaller offset for header */
     padding: 8px;
-    gap: 10px;
+    gap: 6px; /* tighten global gaps */
     width: 100%;
   }
   
   .welcome-section {
-    padding: 14px;
-    border-radius: 12px;
-    margin-bottom: 4px;
-  }
-  
-  .welcome-container {
-    gap: 14px;
-  }
-  
-  .welcome-text h2 {
-    font-size: 1.15rem;
-    margin-bottom: 6px;
-  }
-  
-  .welcome-text p {
-    font-size: 0.8rem;
-  }
-  
-  .welcome-image {
-    font-size: 2.5rem;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 0px;
+    margin-top: 0px; /* minimal separation */
   }
   
   .dashboard-section {
-    gap: 10px;
+    gap: 6px;
   }
   
   .dashboard-metrics-row {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  
-  .stat-card {
-    padding: 10px 6px;
-    border-radius: 10px;
-  }
-  
-  .stat-icon {
-    font-size: 1.4rem;
-    margin-bottom: 3px;
-  }
-  
-  .stat-card h6 {
-    font-size: 0.65rem;
-    margin-bottom: 2px;
-    line-height: 1;
-  }
-  
-  .stat-card h3 {
-    font-size: 1.1rem;
-  }
-  
-  .dashboard-charts-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  
-  .chart-card {
-    min-height: 240px;
-    border-radius: 10px;
-  }
-  
-  .card-header {
-    padding: 12px;
-    gap: 8px;
-  }
-  
-  .card-header h3 {
-    font-size: 0.95rem;
-  }
-  
-  .card-subtitle {
-    font-size: 0.65rem;
-  }
-  
-  .card-header i {
-    font-size: 1.1rem;
-  }
-  
-  .card-content {
-    padding: 10px;
-  }
-  
-  .chart-content {
-    padding: 2px 0;
-  }
-  
-  .dashboard-content-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  
-  .notifications-card,
-  .actions-card {
-    max-height: none;
-    min-height: 300px;
-    border-radius: 10px;
-  }
-  
-  .notifications-content {
-    padding: 6px 10px;
-  }
-  
-  .notification-item {
-    gap: 8px;
-    padding: 8px 6px;
-  }
-  
-  .notification-icon {
-    width: 32px;
-    height: 32px;
-    font-size: 0.8rem;
-  }
-  
-  .notification-title {
-    font-size: 0.75rem;
-  }
-  
-  .notification-meta {
-    gap: 4px;
-  }
-  
-  .notification-sender {
-    font-size: 0.7rem;
-  }
-  
-  .notification-date {
-    font-size: 0.65rem;
-    padding: 1px 3px;
-  }
-  
-  .dashboard-action-buttons {
     gap: 6px;
   }
   
-  .action-btn {
-    padding: 10px 10px;
-    font-size: 0.8rem;
-    gap: 8px;
-    border-radius: 9px;
-  }
-  
-  .action-btn i {
-    width: 28px;
-    height: 28px;
-    font-size: 0.8rem;
-  }
-  
-  .action-btn span {
-    font-size: 0.8rem;
-  }
-  
-  .api-warning {
-    gap: 12px;
-    padding: 10px 12px;
+  .stat-card {
+    width: auto;       /* override desktop fixed width */
+    max-width: 100%;
+    padding: 8px 6px;
+    box-sizing: border-box;
     border-radius: 10px;
-    font-size: 0.85rem;
   }
-  
-  .api-warning i {
-    font-size: 1.2rem;
+
+  .stat-card h6 {
+    font-size: 0.64rem;
+    margin-bottom: 2px;
   }
-  
-  .no-data-message {
-    padding: 14px;
-    font-size: 0.8rem;
+
+  .stat-card h3 {
+    font-size: 1rem;
   }
-  
-  .loading-container,
-  .error-container {
-    padding: 30px 20px;
-    border-radius: 12px;
-    margin: 10px;
+
+  /* tighter spacing for charts/notifications/actions */
+  .dashboard-charts-row {
+    gap: 8px;
   }
-  
-  .spinner {
-    width: 40px;
-    height: 40px;
-    border-width: 3px;
+
+  .notifications-content,
+  .dashboard-action-buttons {
+    padding: 6px 6px;
   }
-  
-  .error-container i {
-    font-size: 2.5rem;
-  }
-  
-  .error-container button {
-    padding: 9px 20px;
-    font-size: 0.8rem;
-    margin-top: 14px;
+
+  .notification-item {
+    padding: 6px 6px;
   }
 }
 
-/* Extra small devices (below 375px) */
 @media (max-width: 375px) {
-  .main-header {
-    padding: 6px 8px;
-  }
-  
-  .main-header h1 {
-    font-size: 0.95rem;
-  }
-  
   .main-content {
-    margin-top: 130px;
+    margin-top: 56px;
     padding: 6px;
+    gap: 5px;
   }
-  
+
   .welcome-section {
-    padding: 12px;
+    padding: 8px;
+    margin-bottom: 0px;
   }
-  
-  .welcome-text h2 {
-    font-size: 1rem;
+
+  .dashboard-section {
+    gap: 5px;
   }
-  
+
   .dashboard-metrics-row {
-    gap: 6px;
+    gap: 5px;
   }
-  
+
   .stat-card {
-    padding: 8px 4px;
+    padding: 7px 6px;
   }
-  
-  .stat-icon {
-    font-size: 1.2rem;
+
+  .stat-card h6 {
+    font-size: 0.6rem;
   }
-  
+
   .stat-card h3 {
-    font-size: 1rem;
-  }
-  
-  .chart-card {
-    min-height: 220px;
-  }
-  
-  .card-header {
-    padding: 10px;
-  }
-  
-  .card-header h3 {
-    font-size: 0.9rem;
-  }
-  
-  .action-btn {
-    padding: 9px 8px;
+    font-size: 0.95rem;
   }
 }

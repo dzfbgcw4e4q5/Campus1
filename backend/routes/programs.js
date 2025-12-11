@@ -1574,7 +1574,6 @@ router.get('/programs/college-logo/:colg_id', (req, res) => {
     });
   });
 
-  // Add this to your admin routes file
 router.put('/change-password', async (req, res) => {
   try {
     const { colg_id, newPassword } = req.body;

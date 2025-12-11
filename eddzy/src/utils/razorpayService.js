@@ -103,10 +103,20 @@ export async function processRazorpayPayment(programData) {
           
           // Check the status in the response
           if (verify.data.status === 'paid') {
-            resolve({ success: true, status: 'paid', data: verify.data });
-          } else {
-            resolve({ success: false, status: 'failed', data: verify.data });
-          }
+          resolve({ 
+            success: true, 
+            status: 'paid', 
+            data: verify.data,
+            paymentId: response.razorpay_payment_id // Add this line
+          });
+        } else {
+          resolve({ 
+            success: false, 
+            status: 'failed', 
+            data: verify.data,
+            paymentId: response.razorpay_payment_id // Add this line
+          });
+        }
         } catch (e) {
           console.error('Payment verification error:', e);
           // For demo, still resolve with failure payload

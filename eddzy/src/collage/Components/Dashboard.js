@@ -37,95 +37,111 @@ function Dashboard() {
     return () => document.head.removeChild(link);
   }, []);
   
-  // Fetch admin data and college name
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const adminProfile = localStorage.getItem('adminProfile');
+// In the Dashboard component's fetchData useEffect
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const adminProfile = localStorage.getItem('adminProfile');
+      
+      if (adminProfile) {
+        const parsedAdminData = JSON.parse(adminProfile);
         
-        if (adminProfile) {
-          const parsedAdminData = JSON.parse(adminProfile);
+        if (parsedAdminData && parsedAdminData.colg_id) {
+          setAdminData(parsedAdminData);
           
-          if (parsedAdminData && parsedAdminData.colg_id) {
-            setAdminData(parsedAdminData);
-            
-            const response = await fetch(`${BASE_URL}/api/dashboard/college-name/${parsedAdminData.colg_id}`);
-            
-            if (response.ok) {
-              const data = await response.json();
-              setCollegeName(data.collegeName);
-            } else {
-              setCollegeName(parsedAdminData.colg_id);
-            }
-            
-            const [usersResponse, programsResponse, superadminNotificationsResponse] = await Promise.all([
-              fetch(`${BASE_URL}/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch(`${BASE_URL}/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`),
-              fetch(`${BASE_URL}/api/notifications`)
-            ]);
-            
-            if (usersResponse.ok) {
-              const usersData = await usersResponse.json();
-              setUsersSummary(usersData);
-            } else {
-              throw new Error('Failed to fetch users data');
-            }
-            
-            if (programsResponse.ok) {
-              const programsData = await programsResponse.json();
-              setProgramsSummary(programsData);
-            } else {
-              throw new Error('Failed to fetch programs data');
-            }
-            
-            let superadminNotifications = [];
-            if (superadminNotificationsResponse.ok) {
-              const superadminNotificationsData = await superadminNotificationsResponse.json();
-              
-              superadminNotifications = superadminNotificationsData.map(n => ({
-                id: `superadmin-${n.id}`,
-                title: n.subject,
-                date: new Date(n.created_at).toLocaleDateString(),
-                body: n.body,
-                sender: "Superadmin",
-                type: 'superadmin'
-              }));
-            }
-            
-            const sortedNotifications = superadminNotifications
-              .sort((a, b) => new Date(b.date) - new Date(a.date))
-              .slice(0, 5);
-            
-            setNotifications(sortedNotifications);
-            setLoading(false);
+          const response = await fetch(`${BASE_URL}/api/dashboard/college-name/${parsedAdminData.colg_id}`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            setCollegeName(data.collegeName);
           } else {
-            setCollegeName("Campus College");
-            setError("College ID not found. Please contact support.");
-            setLoading(false);
+            setCollegeName(parsedAdminData.colg_id);
           }
+          
+          const [usersResponse, programsResponse] = await Promise.all([
+            fetch(`${BASE_URL}/api/dashboard/users-summary?colg_id=${parsedAdminData.colg_id}`),
+            fetch(`${BASE_URL}/api/dashboard/programs-summary?colg_id=${parsedAdminData.colg_id}`)
+          ]);
+
+          if (usersResponse.ok) {
+            const usersData = await usersResponse.json();
+            setUsersSummary(usersData);
+          } else {
+            throw new Error('Failed to fetch users data');
+          }
+
+          if (programsResponse.ok) {
+            const programsData = await programsResponse.json();
+            setProgramsSummary(programsData);
+          } else {
+            throw new Error('Failed to fetch programs data');
+          }
+
+          // Fetch notifications using the admin's email
+          let superadminNotifications = [];
+          if (parsedAdminData.email) {
+            try {
+              const notificationsResponse = await fetch(`${BASE_URL}/api/admin-notifications/user?email=${encodeURIComponent(parsedAdminData.email)}`);
+              
+              if (notificationsResponse.ok) {
+                const allNotifications = await notificationsResponse.json();
+                console.log("All notifications:", allNotifications);
+                
+                // Filter for superadmin notifications only
+                superadminNotifications = allNotifications
+                  .filter(n => n.sender_type === 'superadmin')
+                  .map(n => ({
+                    id: `superadmin-${n.id}`,
+                    title: n.subject,
+                    date: new Date(n.created_at).toLocaleDateString(),
+                    body: n.body,
+                    sender: "Superadmin",
+                    type: 'superadmin'
+                  }));
+              } else {
+                console.error("Failed to fetch notifications:", notificationsResponse.status);
+              }
+            } catch (error) {
+              console.error("Error fetching notifications:", error);
+            }
+          } else {
+            console.warn("Admin email not found in profile");
+          }
+
+          const sortedNotifications = superadminNotifications
+            .sort((a, b) => new Date(b.date) - new Date(a.date))
+            .slice(0, 5);
+
+          setNotifications(sortedNotifications);
+          setLoading(false);
         } else {
           setCollegeName("Campus College");
-          setError("Admin profile not found. Please log in again.");
+          setError("College ID not found. Please contact support.");
           setLoading(false);
         }
-      } catch (err) {
-        console.error('Error fetching data:', err);
-        setError('Failed to load dashboard data. Please try again later.');
-        
-        const adminProfile = localStorage.getItem('adminProfile');
-        if (adminProfile) {
-          const parsedAdminData = JSON.parse(adminProfile);
-          setCollegeName(parsedAdminData?.colg_id || "Campus College");
-        } else {
-          setCollegeName("Campus College");
-        }
-        
+      } else {
+        setCollegeName("Campus College");
+        setError("Admin profile not found. Please log in again.");
         setLoading(false);
       }
-    };
-    
-    fetchData();
-  }, []);
+    } catch (err) {
+      console.error('Error fetching data:', err);
+      setError('Failed to load dashboard data. Please try again later.');
+      
+      const adminProfile = localStorage.getItem('adminProfile');
+      if (adminProfile) {
+        const parsedAdminData = JSON.parse(adminProfile);
+        setCollegeName(parsedAdminData?.colg_id || "Campus College");
+      } else {
+        setCollegeName("Campus College");
+      }
+      
+      setLoading(false);
+    }
+  };
+  
+  fetchData();
+}, []);
   
   // Highlight search matches
   useEffect(() => {

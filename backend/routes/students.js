@@ -160,8 +160,32 @@ router.post('/students/enroll', async (req, res) => {
       });
     }
     
-    // --- ONLY REACH HERE IF PAYMENT WAS SUCCESSFUL ---
-    
+    const checkPaymentStatus = () => {
+      return new Promise((resolve, reject) => {
+        const sql = 'SELECT status FROM order_details WHERE razorpay_payment_id = ?';
+        db.query(sql, [paymentId], (err, results) => {
+          if (err) return reject(err);
+          if (results.length === 0) return resolve(false);
+          resolve(results[0].status === 'paid');
+        });
+      });
+    };
+
+    try {
+      const isPaymentSuccessful = await checkPaymentStatus();
+      if (!isPaymentSuccessful) {
+        return res.status(400).json({ 
+          success: false,
+          message: 'Payment verification failed. Please try again.' 
+        });
+      }
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+      return res.status(500).json({ 
+        success: false,
+        message: 'Error verifying payment. Please try again.' 
+      });
+    }    
     // Set default status to "On Hold" if not provided
     if (!body.Status || String(body.Status).trim() === '') {
       body.Status = "On Hold";
@@ -253,7 +277,7 @@ router.post('/students/enroll', async (req, res) => {
     
     // Build insert columns and params
     const columns = [
-      'username', 'email', 'password', 'mobile_number', 'payment_id', 'paid_status',
+      'username', 'email', 'password', 'mobile_number', 'paid_status', // <-- 'payment_id' REMOVED
       ...Object.values(map),
       'photo', 'aadhar_card', 'pan_card',
       'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
@@ -284,26 +308,25 @@ router.post('/students/enroll', async (req, res) => {
       return s;
     };
     
-    const values = [
-      username,
-      email,
-      hashedPassword,
-      mobile_number,
-      paymentId,    // Add payment ID
-      'paid',       // Set paid_status to 'paid'
-      ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
-      savedFiles.Photo || null,
-      savedFiles.AadharCard || null,
-      savedFiles.PanCard || null,
-      savedFiles.SscMarksheet || null,
-      savedFiles.SscLeaving || null,
-      savedFiles.HsscMarksheet || null,
-      savedFiles.HsscLeaving || null,
-      savedFiles.GradMarksheet || null,
-      savedFiles.GradLeaving || null,
-      savedFiles.PgMarksheet || null,
-      savedFiles.PgLeaving || null,
-    ];
+const values = [
+  username,
+  email,
+  hashedPassword,
+  mobile_number,
+  'paid',       // Set paid_status to 'paid' after successful verification
+  ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
+  savedFiles.Photo || null,
+  savedFiles.AadharCard || null,
+  savedFiles.PanCard || null,
+  savedFiles.SscMarksheet || null,
+  savedFiles.SscLeaving || null,
+  savedFiles.HsscMarksheet || null,
+  savedFiles.HsscLeaving || null,
+  savedFiles.GradMarksheet || null,
+  savedFiles.GradLeaving || null,
+  savedFiles.PgMarksheet || null,
+  savedFiles.PgLeaving || null,
+];
     
     const placeholders = columns.map(() => '?').join(', ');
     const sql = `INSERT INTO enroll (${columns.join(', ')}) VALUES (${placeholders})`;
@@ -340,13 +363,15 @@ router.post('/students/enroll', async (req, res) => {
       paymentVerified: true 
     });
     
-  } catch (e) {
-    console.error('Enroll error:', e);
-    res.status(500).json({ 
-      success: false,
-      message: 'Server error during enrollment' 
-    });
-  }
+} catch (e) {
+  console.error('Enroll error:', e);
+  
+  return res.status(500).json({ 
+    success: false,
+    message: 'Server error during enrollment',
+    details: e.sqlMessage || e.message // This line is the key change
+  });
+}
 });
   
   // GET /api/enroll - list all enroll records

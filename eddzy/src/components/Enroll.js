@@ -435,23 +435,32 @@ const handleSubmit = async (e) => {
         finalFormData.append('paymentId', payResult.paymentId);
         
         console.log('Saving enrollment with payment ID:', payResult.paymentId);
-        
-        const finalResp = await fetch(`${BASE_URL}/api/students/enroll`, {
-          method: 'POST',
-          body: finalFormData,
-        });
 
-        const finalData = await finalResp.json();
-        console.log('Enrollment response:', finalData);
+        // --- REPLACE THE OLD BLOCK WITH THIS NEW ONE ---
+        try {
+          const finalResp = await fetch(`${BASE_URL}/api/students/enroll`, {
+            method: 'POST',
+            body: finalFormData,
+          });
 
-        if (finalData.success) {
-          alert('Payment successful and enrollment completed!');
-          // Navigate to home page after successful enrollment
-          navigate('/');
-          setSubmitted(true);
-        } else {
-          alert(`Payment successful but enrollment failed: ${finalData.message || 'Unknown error'}`);
-          // Payment succeeded but enrollment failed - user should contact support
+          if (!finalResp.ok) {
+            throw new Error(`HTTP error! status: ${finalResp.status}`);
+          }
+
+          const finalData = await finalResp.json();
+          console.log('Enrollment response:', finalData);
+
+          if (finalData.success) {
+            alert('Payment successful and enrollment completed!');
+            // Navigate to home page after successful enrollment
+            navigate('/');
+            setSubmitted(true);
+          } else {
+            alert(`Payment successful but enrollment failed: ${finalData.message || 'Unknown error'}`);
+          }
+        } catch (error) {
+          console.error('Enrollment submission error:', error);
+          alert(`Payment successful but enrollment failed: ${error.message || 'Unknown error'}`);
         }
       } else {
         alert('Payment failed or cancelled. Enrollment not saved.');

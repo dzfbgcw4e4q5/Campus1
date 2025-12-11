@@ -27,86 +27,137 @@ module.exports = (db) => {
   
   
 // Get specializations for a course
-router.get('/specializations/:courseId', (req, res) => {
-  const { courseId } = req.params;
-  const { colg_id } = req.query;
-  
-  if (!courseId || !colg_id) {
-    return res.status(400).json({ error: 'Course ID and College ID are required' });
-  }
-  
-  db.query(
-    'SELECT specialization FROM programs WHERE id = ? AND colg_id = ?',
-    [courseId, colg_id],
-    (err, results) => {
+  router.get('/specializations/:courseId', (req, res) => {
+    const { courseId } = req.params;
+    const { colg_id } = req.query;
+    
+    if (!courseId || !colg_id) {
+      return res.status(400).json({ error: 'Course ID and College ID are required' });
+    }
+    
+    db.query(
+      'SELECT specialization FROM programs WHERE id = ? AND colg_id = ?',
+      [courseId, colg_id],
+      (err, results) => {
+        if (err) {
+          console.error('Error fetching specializations:', err);
+          return res.status(500).json({ error: 'Server error' });
+        }
+        
+        if (results.length === 0) {
+          return res.status(404).json({ error: 'Course not found' });
+        }
+        
+        const specializationData = results[0].specialization;
+        
+        // If specializationData is null, return empty array
+        if (!specializationData) {
+          return res.json([]);
+        }
+        
+        let specializationsArray = [];
+        
+        try {
+          // Handle different data types
+          if (typeof specializationData === 'string') {
+            // Check if it's already a JSON string or just a plain string
+            if (specializationData.trim().startsWith('[') || specializationData.trim().startsWith('{')) {
+              specializationsArray = JSON.parse(specializationData);
+            } else {
+              // It's a plain string, convert to array with single item
+              specializationsArray = [specializationData];
+            }
+          } else if (Buffer.isBuffer(specializationData)) {
+            // Convert Buffer to string first
+            const bufferString = specializationData.toString('utf8');
+            if (bufferString.trim().startsWith('[') || bufferString.trim().startsWith('{')) {
+              specializationsArray = JSON.parse(bufferString);
+            } else {
+              specializationsArray = [bufferString];
+            }
+          } else if (Array.isArray(specializationData)) {
+            // Already an array
+            specializationsArray = specializationData;
+          } else if (typeof specializationData === 'object' && specializationData !== null) {
+            // Convert object to array of values
+            specializationsArray = Object.values(specializationData);
+          } else {
+            // Any other type, convert to string and put in array
+            specializationsArray = [String(specializationData)];
+          }
+          
+          // Ensure we return an array
+          if (!Array.isArray(specializationsArray)) {
+            specializationsArray = [specializationsArray];
+          }
+          
+          res.json(specializationsArray);
+        } catch (parseErr) {
+          console.error('Error parsing specialization data:', parseErr);
+          console.log('Raw specialization data:', specializationData);
+          console.log('Type of specialization data:', typeof specializationData);
+          
+          // As a fallback, try to return the data as-is in an array
+          if (typeof specializationData === 'string') {
+            res.json([specializationData]);
+          } else {
+            res.json([]);
+          }
+        }
+      }
+    );
+  });
+
+    router.get('/course-id-by-details', (req, res) => {
+    const { course_name, specialization, colg_id } = req.query;
+    
+    if (!course_name || !colg_id) {
+      return res.status(400).json({ error: 'Course name and College ID are required' });
+    }
+    
+    let query = 'SELECT id FROM programs WHERE course = ? AND colg_id = ?';
+    let queryParams = [course_name, colg_id];
+    
+    // If specialization is provided, include it in the query
+    if (specialization && specialization.trim() !== '') {
+      query += ' AND specialization = ?';
+      queryParams.push(specialization);
+    } else {
+      query += ' AND (specialization IS NULL OR specialization = "")';
+    }
+    
+    query += ' LIMIT 1';
+    
+    db.query(query, queryParams, (err, results) => {
       if (err) {
-        console.error('Error fetching specializations:', err);
+        console.error('Error fetching course ID:', err);
         return res.status(500).json({ error: 'Server error' });
       }
       
       if (results.length === 0) {
-        return res.status(404).json({ error: 'Course not found' });
-      }
-      
-      const specializationData = results[0].specialization;
-      
-      // If specializationData is null, return empty array
-      if (!specializationData) {
-        return res.json([]);
-      }
-      
-      let specializationsArray = [];
-      
-      try {
-        // Handle different data types
-        if (typeof specializationData === 'string') {
-          // Check if it's already a JSON string or just a plain string
-          if (specializationData.trim().startsWith('[') || specializationData.trim().startsWith('{')) {
-            specializationsArray = JSON.parse(specializationData);
-          } else {
-            // It's a plain string, convert to array with single item
-            specializationsArray = [specializationData];
+        // If no exact match found, try to get the first program with this course name
+        db.query(
+          'SELECT id FROM programs WHERE course = ? AND colg_id = ? LIMIT 1',
+          [course_name, colg_id],
+          (err, fallbackResults) => {
+            if (err) {
+              console.error('Error fetching fallback course ID:', err);
+              return res.status(500).json({ error: 'Server error' });
+            }
+            
+            if (fallbackResults.length === 0) {
+              return res.status(404).json({ error: 'Course not found' });
+            }
+            
+            res.json({ id: fallbackResults[0].id });
           }
-        } else if (Buffer.isBuffer(specializationData)) {
-          // Convert Buffer to string first
-          const bufferString = specializationData.toString('utf8');
-          if (bufferString.trim().startsWith('[') || bufferString.trim().startsWith('{')) {
-            specializationsArray = JSON.parse(bufferString);
-          } else {
-            specializationsArray = [bufferString];
-          }
-        } else if (Array.isArray(specializationData)) {
-          // Already an array
-          specializationsArray = specializationData;
-        } else if (typeof specializationData === 'object' && specializationData !== null) {
-          // Convert object to array of values
-          specializationsArray = Object.values(specializationData);
-        } else {
-          // Any other type, convert to string and put in array
-          specializationsArray = [String(specializationData)];
-        }
-        
-        // Ensure we return an array
-        if (!Array.isArray(specializationsArray)) {
-          specializationsArray = [specializationsArray];
-        }
-        
-        res.json(specializationsArray);
-      } catch (parseErr) {
-        console.error('Error parsing specialization data:', parseErr);
-        console.log('Raw specialization data:', specializationData);
-        console.log('Type of specialization data:', typeof specializationData);
-        
-        // As a fallback, try to return the data as-is in an array
-        if (typeof specializationData === 'string') {
-          res.json([specializationData]);
-        } else {
-          res.json([]);
-        }
+        );
+      } else {
+        res.json({ id: results[0].id });
       }
-    }
-  );
-});
+    });
+  });
+
   
   // Check if status column exists in exam_results table and add it if it doesn't
   db.query(`

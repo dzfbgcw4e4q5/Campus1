@@ -108,7 +108,7 @@ function ExamPapers() {
     fetchExamPapers();
   }, [adminProfile]);
 
-  // Fetch courses using programs endpoint
+  // Fetch courses using programs endpoint - UPDATED VERSION
   useEffect(() => {
     if (!adminProfile) return;
     
@@ -137,31 +137,32 @@ function ExamPapers() {
         const data = await response.json();
         console.log("Fetched programs data:", data);
         
-        // Extract distinct courses from programs
-        const courseMap = new Map();
+        // Create a map that includes both course name AND specialization as key
+        const newCourseIdMap = {};
+        const uniqueCourseNames = new Set();
+        
         data.forEach(program => {
-          if (program.course && !courseMap.has(program.course)) {
-            courseMap.set(program.course, program.id);
+          if (program.course) {
+            // Create a unique key that includes both course and specialization
+            const courseKey = program.specialization ? 
+              `${program.course}||${program.specialization}` : 
+              `${program.course}||no-specialization`;
+            
+            // Store in courseIdMap for quick lookup
+            newCourseIdMap[courseKey] = program.id;
+            
+            // Also store in simplified format for fallback
+            uniqueCourseNames.add(program.course);
           }
         });
         
-        // Convert to array format
-        const coursesList = Array.from(courseMap.entries()).map(([courseName, id]) => ({
-          id: id,
-          course_name: courseName
-        }));
+        console.log("Course ID map with specializations:", newCourseIdMap);
         
-        console.log("Processed distinct courses list:", coursesList);
+        // Set both maps for use in the component
+        setCourseIdMap(newCourseIdMap);
         
-        // Create a map of course names to their IDs for later use
-        const idMap = {};
-        coursesList.forEach(course => {
-          idMap[course.course_name] = course.id;
-        });
-        setCourseIdMap(idMap);
-        
-        // Extract just the course names for the dropdown
-        const courseNames = coursesList.map(course => course.course_name);
+        // Extract just the course names for the dropdown (without specializations)
+        const courseNames = Array.from(uniqueCourseNames);
         console.log("Course names:", courseNames);
         setCourses(courseNames);
       } catch (err) {
@@ -174,43 +175,43 @@ function ExamPapers() {
   }, [adminProfile]);
 
   // Add this helper function inside your ExamPapers component
-const parseJsonSafely = (data) => {
-  if (!data) return [];
+  const parseJsonSafely = (data) => {
+    if (!data) return [];
 
-  const str = String(data).trim();
+    const str = String(data).trim();
 
-  // Handle the specific double-escaped case from your DB: `["[\"item1\"", "\"item2\""]`
-  if (str.startsWith('["') && str.endsWith('"]')) {
+    // Handle the specific double-escaped case from your DB: `["[\"item1\"", "\"item2\""]`
+    if (str.startsWith('["') && str.endsWith('"]')) {
+      try {
+        // Example: `["[\"machine learning\"", "\"wdsef\"]"`
+        // 1. Get inner content: `[\\"machine learning\"", "\\"wdsef\\"`
+        const innerContent = str.substring(2, str.length - 2);
+        
+        // 2. Split by the comma delimiter: `[\\"machine learning\\"`, `\\"wdsef\\"`
+        const items = innerContent.split('","');
+        
+        // 3. Remove escape characters and trim whitespace: `["machine learning", "wdsef"]`
+        const cleanedItems = items.map(item => item.replace(/\\"/g, '').trim());
+        
+        if (cleanedItems.length > 0) {
+          return cleanedItems;
+        }
+      } catch (e) {
+        // This specific parsing failed
+      }
+    }
+
+    // Fallback: Try parsing as a standard JSON string
     try {
-      // Example: `["[\"machine learning\"", "\"wdsef\"]"`
-      // 1. Get inner content: `[\\"machine learning\"", "\\"wdsef\\"`
-      const innerContent = str.substring(2, str.length - 2);
-      
-      // 2. Split by the comma delimiter: `[\\"machine learning\\"`, `\\"wdsef\\"`
-      const items = innerContent.split('","');
-      
-      // 3. Remove escape characters and trim whitespace: `["machine learning", "wdsef"]`
-      const cleanedItems = items.map(item => item.replace(/\\"/g, '').trim());
-      
-      if (cleanedItems.length > 0) {
-        return cleanedItems;
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed.map(item => String(item).trim()).filter(item => item);
       }
     } catch (e) {
-      // This specific parsing failed
+      // Final fallback: Return as a single-item array
+      return [str.replace(/"/g, '').trim()].filter(item => item);
     }
-  }
-
-  // Fallback: Try parsing as a standard JSON string
-  try {
-    const parsed = JSON.parse(str);
-    if (Array.isArray(parsed)) {
-      return parsed.map(item => String(item).trim()).filter(item => item);
-    }
-  } catch (e) {
-    // Final fallback: Return as a single-item array
-    return [str.replace(/"/g, '').trim()].filter(item => item);
-  }
-};
+  };
 
   // Fetch specializations when a course is selected
   useEffect(() => {
@@ -383,7 +384,52 @@ const parseJsonSafely = (data) => {
     }
   };
 
-  // Handle form submission
+  // Function to get the correct course ID - NEW FUNCTION
+  const getCorrectCourseId = async (courseName, specialization) => {
+    if (!adminProfile || !adminProfile.colg_id) {
+      throw new Error("Admin profile not available");
+    }
+    
+    try {
+      // First try to get it from our local map
+      const courseKey = specialization ? 
+        `${courseName}||${specialization}` : 
+        `${courseName}||no-specialization`;
+      
+      if (courseIdMap[courseKey]) {
+        console.log("Found course ID in local map:", courseIdMap[courseKey], "for key:", courseKey);
+        return courseIdMap[courseKey];
+      }
+      
+      // If not found in local map, fetch from server
+      const params = new URLSearchParams({
+        course_name: courseName,
+        colg_id: adminProfile.colg_id
+      });
+      
+      if (specialization) {
+        params.append('specialization', specialization);
+      }
+      
+      const response = await fetch(
+        `${BASE_URL}/api/exam-papers/course-id-by-details?${params.toString()}`
+      );
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to get course ID');
+      }
+      
+      const data = await response.json();
+      console.log("Fetched course ID from server:", data.id, "for course:", courseName, "specialization:", specialization);
+      return data.id;
+    } catch (err) {
+      console.error('Error getting course ID:', err);
+      throw err;
+    }
+  };
+
+  // Handle form submission - UPDATED VERSION
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -403,20 +449,26 @@ const parseJsonSafely = (data) => {
     try {
       const colgId = adminProfile.colg_id;
       
+      // Get the correct course ID based on both course name AND specialization
+      const courseId = await getCorrectCourseId(selectedCourse, selectedSpecialization);
+      
+      if (!courseId) {
+        throw new Error("Could not find the correct course ID");
+      }
+      
+      console.log("Using course ID:", courseId, "for course:", selectedCourse, "specialization:", selectedSpecialization);
+      
       const reader = new FileReader();
       reader.readAsDataURL(file);
       
       reader.onload = async () => {
         const base64Data = reader.result;
         
-        // Get the course ID from our map
-        const courseId = courseIdMap[selectedCourse];
-        
         const payload = {
           title,
           description: description || '',
           colg_id: colgId,
-          course_id: courseId,
+          course_id: courseId, // Use the correctly fetched course ID
           subject: selectedSubject,
           specialization: selectedSpecialization,
           file_data: base64Data,
@@ -424,7 +476,7 @@ const parseJsonSafely = (data) => {
           file_mime: file.type
         };
         
-        console.log("Sending payload:", payload);
+        console.log("Sending payload with course ID:", courseId, payload);
         
         const response = await fetch(`${BASE_URL}/api/exam-papers`, {
           method: 'POST',
@@ -513,15 +565,21 @@ const parseJsonSafely = (data) => {
     }
   };
 
-  // Get course name by ID
+  // Get course name by ID - UPDATED VERSION
   const getCourseNameById = (courseId) => {
-    console.log("Looking for course with ID:", courseId, "in courses:", courses);
-    for (const [name, id] of Object.entries(courseIdMap)) {
+    console.log("Looking for course with ID:", courseId, "in courseIdMap:", courseIdMap);
+    
+    // Find the course by ID in our map
+    for (const [key, id] of Object.entries(courseIdMap)) {
       if (String(id) === String(courseId)) {
-        return name;
+        // Extract course name from the key (format: "course||specialization")
+        const [courseName] = key.split('||');
+        return courseName;
       }
     }
-    return 'N/A';
+    
+    // If not found in map, return the ID itself
+    return `Course ID: ${courseId}`;
   };
 
   // Retry fetching data

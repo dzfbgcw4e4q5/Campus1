@@ -1903,6 +1903,38 @@ module.exports = (db) => {
     res.json(results[0]);
   });
  });
+ // Add this to your notification routes
+router.get('/admin-notifications/superadmin-to-admin', (req, res) => {
+  const colg_id = req.query.colg_id;
+  
+  if (!colg_id) {
+    return res.status(400).json({ msg: 'College ID is required' });
+  }
+
+  const sql = `
+    SELECT 
+      id, subject, body, status, read_status, created_at, sent_at,
+      sender_id, sender_email, sender_name, sender_type,
+      recipient_id, recipient_email, recipient_name, recipient_type
+    FROM notifications 
+    WHERE recipient_type = 'admin' 
+      AND sender_type = 'superadmin'
+      AND recipient_id = ?
+      AND status = 'sent'
+    ORDER BY created_at DESC
+    LIMIT 5
+  `;
+
+  db.query(sql, [colg_id], (err, results) => {
+    if (err) {
+      console.error('Error fetching superadmin to admin notifications:', err);
+      return res.status(500).json({ msg: 'Server error' });
+    }
+    
+    console.log(`Found ${results.length} superadmin notifications for admin with colg_id ${colg_id}`);
+    res.json(results);
+  });
+});
 
   return router;
 };
