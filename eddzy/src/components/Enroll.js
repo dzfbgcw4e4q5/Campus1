@@ -336,7 +336,7 @@ const validateSscPercentage = (percentage) => {
 
     if (values.SscYear && !validateSscYear(values.SscYear)) {
     const currentYear = new Date().getFullYear();
-    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear - 3}`;
+    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear}`;
   }
   
   if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
@@ -526,7 +526,7 @@ const handleSubmit = async (e) => {
       let validationHint = null;
         if (name === 'SscYear') {
           const currentYear = new Date().getFullYear();
-          validationHint = `Must be between 1980 and ${currentYear - 3}`;
+          validationHint = `Must be between 1980 and ${currentYear }`;
         } else if (name === 'SscPercentage') {
           validationHint = 'Must be between 0 and 100';
         }

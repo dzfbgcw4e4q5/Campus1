@@ -999,6 +999,18 @@ const handlePaymentInputChange = (e) => {
   // Paid Amount change handler
   const handlePaidAmountChange = (e) => {
     const value = e.target.value;
+
+     if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey)) {
+      console.log('Ctrl+A detected, preventing default.');
+      e.preventDefault();
+      return; // Stop the function here
+    }
+    
+    
+    if (e.key === 'Backspace') {
+      console.log('Backspace detected on number input.');
+      return;
+  }
     // Validate input is a number and doesn't exceed balance
     if (value === '' || (!isNaN(value) && Number(value) <= balanceAmount)) {
       setPaidAmount(value);

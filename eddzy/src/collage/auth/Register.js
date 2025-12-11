@@ -60,70 +60,69 @@ function Register() {
     return "";
   };
 
-  // New function to handle email verification
   const handleVerifyEmail = async () => {
-    const emailVal = email.trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailVal = email.trim().toLowerCase();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  
+  if (!emailRegex.test(emailVal)) {
+    setError("Enter a valid email");
+    return;
+  }
+  
+  setEmailVerificationLoading(true);
+  setError("");
+  
+  try {
+    const baseUrl = BASE_URL;
     
-    if (!emailRegex.test(emailVal)) {
-      setError("Enter a valid email");
+    // First check if email is already registered using the comprehensive check
+    // Fix: Pass email as query parameter, not in the body, and use GET method correctly
+    const checkResponse = await fetch(`${baseUrl}/api/auth/check-email-existence?email=${encodeURIComponent(emailVal)}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    });
+    
+    const checkData = await checkResponse.json();
+    
+    if (!checkResponse.ok) {
+      setError(checkData?.msg || 'Failed to check email. Please try again.');
       return;
     }
     
-    setEmailVerificationLoading(true);
-    setError("");
-    
-    try {
-      const baseUrl = BASE_URL;
-      
-      // First check if email is already registered
-      const checkResponse = await fetch(`${baseUrl}/api/auth/admin/check-email`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: emailVal
-        }),
-      });
-      
-      const checkData = await checkResponse.json();
-      
-      if (!checkResponse.ok) {
-        setError(checkData?.error || 'Failed to check email. Please try again.');
-        return;
-      }
-      
-      if (checkData.exists) {
-        setError('Email is already registered');
-        return;
-      }
-      
-      // Send OTP for email verification
-      const response = await fetch(`${baseUrl}/api/auth/admin/send-email-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: emailVal
-        }),
-      });
-      
-      const data = await response.json();
-      
-      if (!response.ok) {
-        setError(data?.error || 'Failed to send verification OTP. Please try again.');
-        return;
-      }
-      
-      setShowEmailOtpField(true);
-    } catch (err) {
-      setError('Failed to send verification OTP. Please try again.');
-    } finally {
-      setEmailVerificationLoading(false);
+    if (checkData.exists) {
+      // Email exists in one of the tables
+      setError(checkData.msg || `Email is already registered as a ${checkData.role}. Please use a different email.`);
+      return;
     }
-  };
+    
+    // Send OTP for email verification
+    const response = await fetch(`${baseUrl}/api/auth/admin/send-email-otp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: emailVal
+      }),
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      setError(data?.error || 'Failed to send verification OTP. Please try again.');
+      return;
+    }
+    
+    setShowEmailOtpField(true);
+  } catch (err) {
+    console.error('Error in handleVerifyEmail:', err);
+    setError('Failed to send verification OTP. Please try again.');
+  } finally {
+    setEmailVerificationLoading(false);
+  }
+};
 
   // New function to verify email OTP
   const handleVerifyEmailOtp = async () => {

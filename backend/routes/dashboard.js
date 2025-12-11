@@ -105,7 +105,7 @@ router.get('/programs-summary', (req, res) => {
   try {
     // Get total programs count for this college where course_name is not null/empty
     db.query(
-      'SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+      'SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ? AND TRIM(course_name) != ""', 
       [colg_id], 
       (err, totalResult) => {
         if (err) {
@@ -115,7 +115,7 @@ router.get('/programs-summary', (req, res) => {
         
         // Get undergraduate programs count for this college where course_name is not null/empty
         db.query(
-          'SELECT COUNT(*) as undergraduate FROM programs WHERE education_level = "Undergraduate" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+          'SELECT COUNT(*) as undergraduate FROM programs WHERE education_level = "Undergraduate" AND status = "Active" AND colg_id = ? AND TRIM(course_name) != ""', 
           [colg_id], 
           (err, undergradResult) => {
             if (err) {
@@ -125,7 +125,7 @@ router.get('/programs-summary', (req, res) => {
             
             // Get postgraduate programs count for this college where course_name is not null/empty
             db.query(
-              'SELECT COUNT(*) as postgraduate FROM programs WHERE education_level = "Postgraduate" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+              'SELECT COUNT(*) as postgraduate FROM programs WHERE education_level = "Postgraduate" AND status = "Active" AND colg_id = ? AND TRIM(course_name) != ""', 
               [colg_id], 
               (err, postgradResult) => {
                 if (err) {
@@ -135,7 +135,7 @@ router.get('/programs-summary', (req, res) => {
                 
                 // Get diploma programs count for this college where course_name is not null/empty
                 db.query(
-                  'SELECT COUNT(*) as diploma FROM programs WHERE education_level = "Diploma" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+                  'SELECT COUNT(*) as diploma FROM programs WHERE education_level = "Diploma" AND status = "Active" AND colg_id = ? AND TRIM(course_name) != ""', 
                   [colg_id], 
                   (err, diplomaResult) => {
                     if (err) {

@@ -343,32 +343,55 @@ const PartnerRegister = () => {
   };
 
   const sendVerificationEmail = async () => {
-    if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      setErrors(prev => ({ ...prev, email: "Valid Email is required" }));
+  if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    setErrors(prev => ({ ...prev, email: "Valid Email is required" }));
+    return;
+  }
+
+  setEmailVerificationLoading(true);
+  setError('');
+  try {
+    // First check if email already exists in the system
+    const checkResponse = await fetch(`${BASE_URL}/api/auth/check-email-existence?email=${encodeURIComponent(formData.email)}`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    const checkData = await checkResponse.json();
+    
+    if (!checkResponse.ok) {
+      setError(checkData?.msg || 'Failed to check email. Please try again.');
       return;
     }
-
-    setEmailVerificationLoading(true);
-    setError('');
-    try {
-      const response = await fetch(`${BASE_URL}/api/partners/verify-email?referralId=${referralId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formData.email })
-      });
-      const data = await response.json();
-      if (data.success) {
-        setShowVerificationInput(true);
-        setError('');
-      } else {
-        setError(data.message || 'Failed to send verification email');
-      }
-    } catch {
-      setError('An error occurred while sending verification email');
-    } finally {
-      setEmailVerificationLoading(false);
+    
+    if (checkData.exists) {
+      // Email exists in one of the tables
+      setError(checkData.msg || `Email is already registered as a ${checkData.role}. Please use a different email.`);
+      return;
     }
-  };
+    
+    // If email doesn't exist, proceed with sending verification email
+    const response = await fetch(`${BASE_URL}/api/partners/verify-email?referralId=${referralId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: formData.email })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      setShowVerificationInput(true);
+      setError('');
+    } else {
+      setError(data.message || 'Failed to send verification email');
+    }
+  } catch (err) {
+    console.error('Error in sendVerificationEmail:', err);
+    setError('An error occurred while sending verification email');
+  } finally {
+    setEmailVerificationLoading(false);
+  }
+};
 
   const verifyEmailCode = async () => {
     setError('');
