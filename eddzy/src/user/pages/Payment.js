@@ -130,48 +130,52 @@ const Payment = () => {
   };
 
   const fetchPaymentData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setError("Authentication required. Please login again.");
-        setLoading(false);
-        return;
-      }
-      
-      console.log("Fetching payment data...");
-      
-      const response = await fetch(`${BASE_URL}/api/payment-history`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      
-      console.log("Payment response status:", response.status);
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setError("Session expired. Please login again.");
-        } else {
-          const errorData = await response.json();
-          setError(errorData.error || "Failed to fetch payment data");
-        }
-        return;
-      }
-      
-      const data = await response.json();
-      setPaymentHistory(data.payments || []);
-      setUpcomingPayments(data.upcomingPayments || []);
-      setStudentInfo(data.studentInfo || {});
-    } catch (err) {
-      console.error("Error fetching payment data:", err);
-      setError("Failed to load payment data. Please check your connection and try again.");
-    } finally {
+  try {
+    setLoading(true);
+    setError(null);
+    
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setError("Authentication required. Please login again.");
       setLoading(false);
+      return;
     }
-  };
+    
+    console.log("Fetching payment data...");
+    
+    const response = await fetch(`${BASE_URL}/api/payment-history`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    
+    console.log("Payment response status:", response.status);
+    
+    if (!response.ok) {
+      if (response.status === 401) {
+        setError("Session expired. Please login again.");
+        localStorage.removeItem("token"); // Clear invalid token
+        // You might want to redirect to login page here
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || "Failed to fetch payment data");
+      }
+      return;
+    }
+    
+    const data = await response.json();
+    console.log("Payment data received:", data);
+    
+    setPaymentHistory(data.payments || []);
+    setUpcomingPayments(data.upcomingPayments || []);
+    setStudentInfo(data.studentInfo || {});
+  } catch (err) {
+    console.error("Error fetching payment data:", err);
+    setError("Failed to load payment data. Please check your connection and try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const fetchProfileData = async () => {
     try {

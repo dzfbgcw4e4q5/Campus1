@@ -1645,7 +1645,6 @@ const handleEditProgram = async (program) => {
                 <tr>
                   <th>Course Name</th>
                   <th>University</th>
-                  <th>Email</th>
                   <th>Mode</th>
                   <th>Duration</th>
                   <th>Schedule</th>
@@ -1660,7 +1659,6 @@ const handleEditProgram = async (program) => {
                   <tr key={program.id}>
                     <td>{program.course_name}</td>
                     <td>{program.university_name}</td>
-                    <td>{program.email || '-'}</td>
                     <td>{program.mode_of_program}</td>
                     <td>{program.duration_value} {program.duration_unit}</td>
                     <td>{program.schedule_type}</td>

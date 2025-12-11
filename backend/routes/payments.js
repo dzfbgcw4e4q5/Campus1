@@ -381,12 +381,12 @@ module.exports = (db, authenticateToken) => {
       return res.json({ success: true, payment: rows[0] });
     });
   });
-  
 // GET /api/payment-history
 router.get('/payment-history', authenticateToken, async (req, res) => {
   try {
     // Get user email from token
     const userEmail = req.user.email;
+    console.log('Fetching payment history for user:', userEmail);
     
     // Get student's enrollments
     db.query(
@@ -394,33 +394,33 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
        FROM enroll 
        WHERE email = ?`,
       [userEmail],
-      (err, enrollments) => {
+      async (err, enrollments) => {
         if (err) {
           console.error('Error fetching enrollments:', err);
           return res.status(500).json({ error: 'Internal server error' });
         }
         
         if (enrollments.length === 0) {
+          console.log('No enrollments found for user:', userEmail);
           return res.status(404).json({ error: 'No enrollments found' });
         }
         
-        const enrollmentIds = enrollments.map(e => e.id);
-        const enrollmentIdStr = enrollmentIds.join(',');
+        console.log('Found enrollments:', enrollments.length);
         
-        // Get payment history
+        const enrollmentIds = enrollments.map(e => e.id);
+        
+        // Use a more compatible query that doesn't rely on JSON_EXTRACT
+        // First, try to get all payments for this user
         db.query(
-          `SELECT od.*, 
-                  e.fname, e.lname, e.email, e.phone, e.address, e.city_id, e.state_id, e.country_id, e.pincode,
-                  e.course_id as enrollment_course_id
-           FROM order_details od
-           LEFT JOIN enroll e ON JSON_EXTRACT(od.plan_details, '$.enroll_id') = e.id
-           WHERE JSON_EXTRACT(od.plan_details, '$.enroll_id') IN (${enrollmentIdStr})
-           ORDER BY od.created_at DESC`,
+          `SELECT * FROM order_details WHERE email = ? ORDER BY created_at DESC`,
+          [userEmail],
           async (err, payments) => {
             if (err) {
               console.error('Error fetching payments:', err);
               return res.status(500).json({ error: 'Internal server error' });
             }
+            
+            console.log('Found payments:', payments.length);
             
             // Process each payment to get program details
             const processedPayments = await Promise.all(payments.map(async (payment) => {
@@ -438,18 +438,13 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
                 }
               }
               
-              // If no course_id in plan_details, use the enrollment_course_id
-              if (!course_id && payment.enrollment_course_id) {
-                course_id = payment.enrollment_course_id;
-              }
-              
               // Default values
               let programDetails = {
                 course_name: payment.program_title || 'N/A',
-                university_name: 'N/A',
+                university_name: payment.university || 'N/A',
                 duration_value: 'N/A',
                 duration_unit: '',
-                currency: payment.currency || 'USD',
+                currency: payment.currency || 'INR',
                 price_amount: payment.amount || 0
               };
               
@@ -473,10 +468,10 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
                     const program = programResults[0];
                     programDetails = {
                       course_name: program.course_name || payment.program_title || 'N/A',
-                      university_name: program.university_name || 'N/A',
+                      university_name: program.university_name || payment.university || 'N/A',
                       duration_value: program.duration_value || 'N/A',
                       duration_unit: program.duration_unit || '',
-                      currency: program.currency || payment.currency || 'USD',
+                      currency: program.currency || payment.currency || 'INR',
                       price_amount: payment.amount || program.price_amount || 0
                     };
                   }
@@ -498,12 +493,15 @@ router.get('/payment-history', authenticateToken, async (req, res) => {
                       p.course_name, p.university_name, p.duration_value, p.duration_unit, p.currency
                FROM enroll e
                LEFT JOIN programs p ON e.course_id = p.id
-               WHERE e.id IN (${enrollmentIdStr}) AND e.paid_status = 'Pending'`,
+               WHERE e.email = ? AND e.paid_status = 'Pending'`,
+              [userEmail],
               (err, upcomingPayments) => {
                 if (err) {
                   console.error('Error fetching upcoming payments:', err);
                   return res.status(500).json({ error: 'Internal server error' });
                 }
+                
+                console.log('Found upcoming payments:', upcomingPayments.length);
                 
                 res.json({
                   payments: processedPayments,
