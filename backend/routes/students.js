@@ -186,6 +186,15 @@ router.post('/students/enroll', async (req, res) => {
         message: 'Error verifying payment. Please try again.' 
       });
     }    
+
+    // =============================================================
+    // === START: CORRECTED CODE BLOCK =============================
+    // =============================================================
+
+    // After successful payment, set the PaidStatus in the request body.
+    // This ensures it gets correctly mapped to 'paid_status' in the database.
+    body.PaidStatus = 'paid';
+
     // Set default status to "On Hold" if not provided
     if (!body.Status || String(body.Status).trim() === '') {
       body.Status = "On Hold";
@@ -261,7 +270,7 @@ router.post('/students/enroll', async (req, res) => {
       PartnerId: 'partner_id',
       Approval: 'approval',
       CourseFees: 'course_fees',
-      PaidStatus: 'paid_status',
+      PaidStatus: 'paid_status', // This will now correctly use 'paid'
       GstNo: 'gst_no',
       ContactPersonName: 'contact_person_name',
       Designation: 'designation',
@@ -277,7 +286,7 @@ router.post('/students/enroll', async (req, res) => {
     
     // Build insert columns and params
     const columns = [
-      'username', 'email', 'password', 'mobile_number',  // <-- 'payment_id' REMOVED
+      'username', 'email', 'password', 'mobile_number',
       ...Object.values(map),
       'photo', 'aadhar_card', 'pan_card',
       'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
@@ -308,25 +317,30 @@ router.post('/students/enroll', async (req, res) => {
       return s;
     };
     
-const values = [
-  username,
-  email,
-  hashedPassword,
-  mobile_number,
-  // Remove the explicit 'paid_status' value here since it will be included from the map
-  ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
-  savedFiles.Photo || null,
-  savedFiles.AadharCard || null,
-  savedFiles.PanCard || null,
-  savedFiles.SscMarksheet || null,
-  savedFiles.SscLeaving || null,
-  savedFiles.HsscMarksheet || null,
-  savedFiles.HsscLeaving || null,
-  savedFiles.GradMarksheet || null,
-  savedFiles.GradLeaving || null,
-  savedFiles.PgMarksheet || null,
-  savedFiles.PgLeaving || null,
-];
+    // CORRECTED VALUES ARRAY
+    // The hardcoded 'paid' has been removed. The 'paid_status' is now handled correctly by the map.
+    const values = [
+      username,
+      email,
+      hashedPassword,
+      mobile_number,
+      ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
+      savedFiles.Photo || null,
+      savedFiles.AadharCard || null,
+      savedFiles.PanCard || null,
+      savedFiles.SscMarksheet || null,
+      savedFiles.SscLeaving || null,
+      savedFiles.HsscMarksheet || null,
+      savedFiles.HsscLeaving || null,
+      savedFiles.GradMarksheet || null,
+      savedFiles.GradLeaving || null,
+      savedFiles.PgMarksheet || null,
+      savedFiles.PgLeaving || null,
+    ];
+    
+    // =============================================================
+    // === END: CORRECTED CODE BLOCK ===============================
+    // =============================================================
     
     const placeholders = columns.map(() => '?').join(', ');
     const sql = `INSERT INTO enroll (${columns.join(', ')}) VALUES (${placeholders})`;
@@ -369,22 +383,32 @@ const values = [
   return res.status(500).json({ 
     success: false,
     message: 'Server error during enrollment',
-    details: e.sqlMessage || e.message // This line is the key change
+    details: e.sqlMessage || e.message 
   });
 }
 });
   
-  // GET /api/enroll - list all enroll records
-  router.get('/enroll', (req, res) => {
-    const sql = 'SELECT * FROM enroll ORDER BY id ASC';
-    db.query(sql, (err, rows) => {
-      if (err) {
-        console.error('Fetch error:', err);
-        return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
-      }
-      res.json(rows);
-    });
+// GET /api/enroll - list all enroll records, optionally filtered by college ID
+router.get('/enroll', (req, res) => {
+  const { colg_id } = req.query;
+  
+  let sql = 'SELECT * FROM enroll ORDER BY id ASC';
+  let params = [];
+  
+  // If college ID is provided, filter by it
+  if (colg_id) {
+    sql = 'SELECT * FROM enroll WHERE colg_id = ? ORDER BY id ASC';
+    params = [colg_id];
+  }
+  
+  db.query(sql, params, (err, rows) => {
+    if (err) {
+      console.error('Fetch error:', err);
+      return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
+    }
+    res.json(rows);
   });
+});
   
   // DELETE /api/enroll/:id - delete an enroll record
   router.delete('/enroll/:id', (req, res) => {

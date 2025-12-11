@@ -91,6 +91,8 @@ module.exports = (db) => {
     }
   });
   
+// In your backend dashboard routes file (e.g., dashboard.js)
+
 router.get('/programs-summary', (req, res) => {
   console.log("Programs summary endpoint called");
   
@@ -101,47 +103,63 @@ router.get('/programs-summary', (req, res) => {
   }
   
   try {
-    // Get total programs count for this college
-    db.query('SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ?', [colg_id], (err, totalResult) => {
-      if (err) {
-        console.error('Error fetching total programs:', err);
-        return res.status(500).json({ msg: 'Error fetching total programs' });
-      }
-      
-      // Get undergraduate programs count for this college
-      db.query('SELECT COUNT(*) as undergraduate FROM programs WHERE education_level = "Undergraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, undergradResult) => {
+    // Get total programs count for this college where course_name is not null/empty
+    db.query(
+      'SELECT COUNT(*) as total FROM programs WHERE status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+      [colg_id], 
+      (err, totalResult) => {
         if (err) {
-          console.error('Error fetching undergraduate programs:', err);
-          return res.status(500).json({ msg: 'Error fetching undergraduate programs' });
+          console.error('Error fetching total programs:', err);
+          return res.status(500).json({ msg: 'Error fetching total programs' });
         }
         
-        // Get postgraduate programs count for this college
-        db.query('SELECT COUNT(*) as postgraduate FROM programs WHERE education_level = "Postgraduate" AND status = "Active" AND colg_id = ?', [colg_id], (err, postgradResult) => {
-          if (err) {
-            console.error('Error fetching postgraduate programs:', err);
-            return res.status(500).json({ msg: 'Error fetching postgraduate programs' });
-          }
-          
-          // Get diploma programs count for this college
-          db.query('SELECT COUNT(*) as diploma FROM programs WHERE education_level = "Diploma" AND status = "Active" AND colg_id = ?', [colg_id], (err, diplomaResult) => {
+        // Get undergraduate programs count for this college where course_name is not null/empty
+        db.query(
+          'SELECT COUNT(*) as undergraduate FROM programs WHERE education_level = "Undergraduate" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+          [colg_id], 
+          (err, undergradResult) => {
             if (err) {
-              console.error('Error fetching diploma programs:', err);
-              return res.status(500).json({ msg: 'Error fetching diploma programs' });
+              console.error('Error fetching undergraduate programs:', err);
+              return res.status(500).json({ msg: 'Error fetching undergraduate programs' });
             }
             
-            // Combine results
-            const summary = [
-              { label: "Total Programs", value: totalResult[0].total },
-              { label: "UG", value: undergradResult[0].undergraduate },
-              { label: "PG", value: postgradResult[0].postgraduate },
-              { label: "Diploma", value: diplomaResult[0].diploma },
-            ];
-            
-            res.json(summary);
-          });
-        });
-      });
-    });
+            // Get postgraduate programs count for this college where course_name is not null/empty
+            db.query(
+              'SELECT COUNT(*) as postgraduate FROM programs WHERE education_level = "Postgraduate" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+              [colg_id], 
+              (err, postgradResult) => {
+                if (err) {
+                  console.error('Error fetching postgraduate programs:', err);
+                  return res.status(500).json({ msg: 'Error fetching postgraduate programs' });
+                }
+                
+                // Get diploma programs count for this college where course_name is not null/empty
+                db.query(
+                  'SELECT COUNT(*) as diploma FROM programs WHERE education_level = "Diploma" AND status = "Active" AND colg_id = ? AND (course_name IS NOT NULL AND course_name != "")', 
+                  [colg_id], 
+                  (err, diplomaResult) => {
+                    if (err) {
+                      console.error('Error fetching diploma programs:', err);
+                      return res.status(500).json({ msg: 'Error fetching diploma programs' });
+                    }
+                    
+                    // Combine results
+                    const summary = [
+                      { label: "Total Programs", value: totalResult[0].total },
+                      { label: "UG", value: undergradResult[0].undergraduate },
+                      { label: "PG", value: postgradResult[0].postgraduate },
+                      { label: "Diploma", value: diplomaResult[0].diploma },
+                    ];
+                    
+                    res.json(summary);
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+    );
   } catch (error) {
     console.error('Unexpected error in programs-summary:', error);
     res.status(500).json({ msg: 'Unexpected error' });

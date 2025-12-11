@@ -100,129 +100,167 @@ const CollegeForm = () => {
   };
 
   // Auto-fill from navigation state and fetch referral_id for PartnerId
-  const location = useLocation();
-  useEffect(() => {
-    const student = JSON.parse(localStorage.getItem('user'));
-    if (student && student.email) {
-      setValues((prev) => ({ ...prev, EmailId: student.email }));
-      fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
-        .then((res) => res.ok ? res.json() : null)
-        .then((data) => {
-          if (data && data.username && data.mobile_number) {
-            const [Fname, ...rest] = data.username.split(' ');
-            const Lname = rest.join(' ');
-            setValues((prev) => ({
-              ...prev,
-              Fname: Fname || prev.Fname,
-              Lname: Lname || prev.Lname,
-              Phone: data.mobile_number || prev.Phone,
-              PartnerId: data.referral_id || prev.PartnerId,
-            }));
-          }
-        })
-        .catch(() => {});
-    }
+const location = useLocation();
+useEffect(() => {
+  const student = JSON.parse(localStorage.getItem('user'));
+  if (student && student.email) {
+    setValues((prev) => ({ ...prev, EmailId: student.email }));
+    fetch(`${BASE_URL}/api/auth/student-by-email?email=${encodeURIComponent(student.email)}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        console.log('Student data:', data);
+        if (data && data.username && data.mobile_number) {
+          const [Fname, ...rest] = data.username.split(' ');
+          const Lname = rest.join(' ');
+          setValues((prev) => ({
+            ...prev,
+            Fname: Fname || prev.Fname,
+            Lname: Lname || prev.Lname,
+            Phone: data.mobile_number || prev.Phone,
+            PartnerId: data.referral_id || prev.PartnerId,
+          }));
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching student data:', error);
+      });
+  }
+  
+  // Get program data from navigation state
+  const locationState = location?.state;
+  
+  // Case 1: If we have the full program object
+  if (locationState?.program) {
+    const program = locationState.program;
+    console.log('Setting values from program object:', program);
     
-    // Get program data from navigation state
-    const locationState = location?.state;
+    // Try multiple possible field names for college ID
+    const collegeId = program.program_id || program.colg_id || program.ColgId || 
+                     program.college_id || program.CollegeId || '';
     
-    // Case 1: If we have the full program object
-    if (locationState?.program) {
-      const program = locationState.program;
-      console.log('Setting values from program object:', program);
-      
-      setValues((prev) => ({
-        ...prev,
-        // Unique identifiers - CRITICAL for distinguishing same-name courses
-        ColgId: program.program_id || prev.ColgId,
-        UniversityId: String(program.university_name || prev.UniversityId || ''),
-        DegreeCourses: program.course_name || prev.DegreeCourses,
-        CourseId: String(program.id || prev.CourseId || ''), // This is the UNIQUE database ID
-        CourseFees: String(program.price_amount || prev.CourseFees || ''),
-        Period: String(program.price_period || prev.Period || ''),
-        // Add specialization if available to distinguish courses
-        CourseSpecialization: program.specialization || '',
-        // Add other distinguishing fields
-        ModeOfProgram: program.mode_of_program || '',
-        ScheduleType: program.schedule_type || '',
-      }));
-    }
-    // Case 2: If we have an ID, fetch the specific program
-    else if (locationState?.id) {
-      console.log('Fetching specific program by ID:', locationState.id);
-      fetch(`${BASE_URL}/api/study-abroad?id=${locationState.id}`)
-        .then((res) => res.ok ? res.json() : null)
-        .then((data) => {
-          console.log('API response for specific program:', data);
+    setValues((prev) => ({
+      ...prev,
+      // Unique identifiers - CRITICAL for distinguishing same-name courses
+      ColgId: collegeId,
+      UniversityId: String(program.university_name || prev.UniversityId || ''),
+      DegreeCourses: program.course_name || prev.DegreeCourses,
+      CourseId: String(program.id || prev.CourseId || ''), // This is the UNIQUE database ID
+      CourseFees: String(program.price_amount || prev.CourseFees || ''),
+      Period: String(program.price_period || prev.Period || ''),
+      // Add specialization if available to distinguish courses
+      CourseSpecialization: program.specialization || '',
+      // Add other distinguishing fields
+      ModeOfProgram: program.mode_of_program || '',
+      ScheduleType: program.schedule_type || '',
+    }));
+  }
+  // Case 2: If we have an ID, fetch the specific program
+  else if (locationState?.id) {
+    console.log('Fetching specific program by ID:', locationState.id);
+    fetch(`${BASE_URL}/api/study-abroad?id=${locationState.id}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        console.log('API response for specific program:', data);
+        
+        let abroad = null;
+        // Handle different API response structures
+        if (data.programs && Array.isArray(data.programs)) {
+          abroad = data.programs.find(p => p.id == locationState.id) || data.programs[0];
+        } else if (Array.isArray(data)) {
+          abroad = data.find(p => p.id == locationState.id) || data[0];
+        } else if (data) {
+          abroad = data;
+        }
+        
+        if (abroad) {
+          // Try multiple possible field names for college ID
+          const collegeId = abroad.program_id || abroad.colg_id || abroad.ColgId || 
+                           abroad.college_id || abroad.CollegeId || '';
           
-          let abroad = null;
-          // Handle different API response structures
-          if (data.programs && Array.isArray(data.programs)) {
-            abroad = data.programs.find(p => p.id == locationState.id) || data.programs[0];
-          } else if (Array.isArray(data)) {
-            abroad = data.find(p => p.id == locationState.id) || data[0];
-          } else if (data) {
-            abroad = data;
-          }
+          console.log('College ID found:', collegeId);
           
-          if (abroad) {
-            setValues((prev) => ({
-              ...prev,
-              ColgId: abroad.program_id || prev.ColgId,
-              UniversityId: String(abroad.university_name || prev.UniversityId || ''),
-              DegreeCourses: abroad.course_name || prev.DegreeCourses,
-              CourseId: String(abroad.id || prev.CourseId || ''),
-              CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
-              Period: String(abroad.price_period || prev.Period || ''),
-              CourseSpecialization: abroad.specialization || '',
-            }));
+          setValues((prev) => ({
+            ...prev,
+            ColgId: collegeId,
+            UniversityId: String(abroad.university_name || prev.UniversityId || ''),
+            DegreeCourses: abroad.course_name || prev.DegreeCourses,
+            CourseId: String(abroad.id || prev.CourseId || ''),
+            CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
+            Period: String(abroad.price_period || prev.Period || ''),
+            CourseSpecialization: abroad.specialization || '',
+          }));
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching program:', error);
+      });
+  }
+  // Case 3: If we have university and course name but multiple exist
+  else if (locationState?.university_name && locationState?.course_name) {
+    console.log('Fetching program by university and course name:', locationState.university_name, locationState.course_name);
+    
+    // Add specialization to query if available
+    const specializationParam = locationState.specialization ? 
+      `&specialization=${encodeURIComponent(locationState.specialization)}` : '';
+    
+    fetch(`${BASE_URL}/api/study-abroad?university_name=${encodeURIComponent(locationState.university_name)}&course=${encodeURIComponent(locationState.course_name)}${specializationParam}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        console.log('API response for university/course:', data);
+        
+        let abroad = null;
+        if (data.programs && Array.isArray(data.programs)) {
+          // If we have a specific program_id, use it
+          if (locationState.program_id) {
+            abroad = data.programs.find(p => p.program_id == locationState.program_id);
           }
-        })
-        .catch((error) => console.error('Error fetching program:', error));
-    }
-    // Case 3: If we have university and course name but multiple exist
-    else if (locationState?.university_name && locationState?.course_name) {
-      console.log('Fetching program by university and course name:', locationState.university_name, locationState.course_name);
-      
-      // Add specialization to query if available
-      const specializationParam = locationState.specialization ? 
-        `&specialization=${encodeURIComponent(locationState.specialization)}` : '';
-      
-      fetch(`${BASE_URL}/api/study-abroad?university_name=${encodeURIComponent(locationState.university_name)}&course=${encodeURIComponent(locationState.course_name)}${specializationParam}`)
-        .then((res) => res.ok ? res.json() : null)
-        .then((data) => {
-          console.log('API response for university/course:', data);
+          // If not, take the first active one
+          if (!abroad && data.programs.length > 0) {
+            abroad = data.programs[0];
+          }
+        }
+        
+        if (abroad) {
+          // Try multiple possible field names for college ID
+          const collegeId = abroad.program_id || abroad.colg_id || abroad.ColgId || 
+                           abroad.college_id || abroad.CollegeId || '';
           
-          let abroad = null;
-          if (data.programs && Array.isArray(data.programs)) {
-            // If we have a specific program_id, use it
-            if (locationState.program_id) {
-              abroad = data.programs.find(p => p.program_id == locationState.program_id);
-            }
-            // If not, take the first active one
-            if (!abroad && data.programs.length > 0) {
-              abroad = data.programs[0];
-            }
-          }
+          console.log('College ID found:', collegeId);
           
-          if (abroad) {
-            setValues((prev) => ({
-              ...prev,
-              ColgId: abroad.program_id || prev.ColgId,
-              UniversityId: String(abroad.university_name || prev.UniversityId || ''),
-              DegreeCourses: abroad.course_name || prev.DegreeCourses,
-              CourseId: String(abroad.id || prev.CourseId || ''),
-              CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
-              Period: String(abroad.price_period || prev.Period || ''),
-              CourseSpecialization: abroad.specialization || '',
-            }));
-          } else {
-            console.warn('No matching program found for:', locationState.university_name, locationState.course_name);
-          }
-        })
-        .catch((error) => console.error('Error fetching by name:', error));
-    }
-  }, [location]);
+          setValues((prev) => ({
+            ...prev,
+            ColgId: collegeId,
+            UniversityId: String(abroad.university_name || prev.UniversityId || ''),
+            DegreeCourses: abroad.course_name || prev.DegreeCourses,
+            CourseId: String(abroad.id || prev.CourseId || ''),
+            CourseFees: String(abroad.price_amount || prev.CourseFees || ''),
+            Period: String(abroad.price_period || prev.Period || ''),
+            CourseSpecialization: abroad.specialization || '',
+          }));
+        } else {
+          console.warn('No matching program found for:', locationState.university_name, locationState.course_name);
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching by name:', error);
+      });
+  }
+}, [location]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -298,7 +336,7 @@ const validateSscPercentage = (percentage) => {
 
     if (values.SscYear && !validateSscYear(values.SscYear)) {
     const currentYear = new Date().getFullYear();
-    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear - 14}`;
+    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear - 3}`;
   }
   
   if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
@@ -488,7 +526,7 @@ const handleSubmit = async (e) => {
       let validationHint = null;
         if (name === 'SscYear') {
           const currentYear = new Date().getFullYear();
-          validationHint = `Must be between 1980 and ${currentYear - 14}`;
+          validationHint = `Must be between 1980 and ${currentYear - 3}`;
         } else if (name === 'SscPercentage') {
           validationHint = 'Must be between 0 and 100';
         }

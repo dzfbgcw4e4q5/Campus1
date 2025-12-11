@@ -117,158 +117,191 @@ function Users() {
   }, []);
 
   // Load students/enrollments filtered by admin's registered colg_id
-  useEffect(() => {
-    const load = async () => {
+useEffect(() => {
+  const loadUsers = async () => {
+    try {
+      // 1. Determine the base URL for the API
+      const baseUrl = process.env.REACT_APP_API_BASE_URL || `${BASE_URL}`;
+      
+      // 2. Retrieve and parse the admin's profile from localStorage
+      let adminColgId = null;
       try {
-        const baseUrl = process.env.REACT_APP_API_BASE_URL ||`${BASE_URL}`;
-        // Read admin profile from localStorage to get registered colg_id
-        let adminColgId = null;
-        try {
-          const raw = localStorage.getItem('adminProfile');
-          if (raw) {
-            const ap = JSON.parse(raw);
-            adminColgId = ap?.colg_id || ap?.ColgId || ap?.colgId || null;
-          }
-        } catch {}
-        // Fetch enrollments from backend
-        const res = await fetch(`${baseUrl}/api/enroll`);
-        if (!res.ok) return;
-        const rows = await res.json();
-        console.log("Fetching User Details in College", rows)
-        // Filter by admin's colg_id if available
-        const filtered = Array.isArray(rows) && adminColgId != null
-          ? rows.filter((r) => {
-              const val = r.colg_id ?? r.ColgId ?? r.colgID ?? r.college_id ?? r.collegeId;
-              if (val == null) return false;
-              return String(val).trim() === String(adminColgId).trim();
-            })
-          : rows;
-        const mapped = filtered.map((s) => {
-          // Try multiple possible schema keys
-          const email = s.email || s.Email || s.EmailId || s.email_id || '-';
-          const contact = pickPhone(s);
-          // Name handling: prefer separate fields, otherwise split a combined name
-          const Fname = s.Fname || s.fname || s.first_name || s.firstname || s.firstName || s.FirstName || '';
-          const Lname = s.Lname || s.lname || s.last_name || s.lastname || s.lastName || s.LastName || '';
-          let f = Fname, l = Lname;
-          if (!f && !l) {
-            const combinedName =
-              s.name || s.Name || s.full_name || s.FullName ||
-              s.username || s.user_name || s.UserName || s.student_name || s.StudentName || s.display_name || s.displayName || '';
-            const name = String(combinedName).trim();
-            if (name) {
-              const parts = name.split(/\s+/);
-              f = parts[0] || '';
-              l = parts.slice(1).join(' ') || '';
-            }
-          }
-          const displayName =
-            [f, s.Mname || s.mname || '', l].filter(Boolean).join(' ') ||
-            String(
-              s.name || s.Name || s.full_name || s.FullName ||
-              s.username || s.user_name || s.UserName || s.student_name || s.StudentName || ''
-            ).trim() || `ID ${s.id}`;
-          
+        const rawProfile = localStorage.getItem('adminProfile');
+        console.log('Raw admin profile from localStorage:', rawProfile);
 
-          // --- Fix Date of Birth timezone issue ---
-let dobValue = s.Dob || s.dob || '';
-if (dobValue) {
-  try {
-    const d = new Date(dobValue);
-    // Convert to local date (ignore timezone offset)
-    const localDob = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-      .toISOString()
-      .split('T')[0];
-    dobValue = localDob; // Assign fixed value
-  } catch (err) {
-    console.warn('Invalid DOB value:', dobValue, err);
-  }
-}
-          // Handle status conversion
-          let status = s.Status ?? s.status ?? 1;
-          if (typeof status === 'string') {
-            if (status === 'Active') status = 1;
-            else if (status === 'Blocked') status = 0;
-            else if (status === 'On Hold') status = 2;
-            else status = 1; // Default to Active
-          }
+        if (rawProfile) {
+          const adminProfile = JSON.parse(rawProfile);
+          console.log('Parsed admin profile object:', adminProfile);
           
-          return {
-            id: s.id,
-            ColgId: s.ColgId ?? s.colg_id ?? null,
-            CourseId: s.CourseId ?? s.course_id ?? null,
-            RollNo: s.roll_no ?? null, // Added RollNo field
-            Fname: f,
-            Mname: s.Mname || s.mname || '',
-            Lname: l,
-            DisplayName: displayName,
-            Contact: contact || '-',
-            Phone: contact || '-',
-            Phone2: s.Phone2 || s.phone2 || '-',
-            EmailId: email,
-            Status: status,
-            Address: s.Address || s.address || '',
-            Address2: s.Address2 || s.address2 || '',
-            CityId: s.CityId || s.city_id || null,
-            StateId: s.StateId || s.state_id || null,
-            CountryId: s.CountryId || s.country_id || null,
-            Pincode: s.Pincode || s.pincode || '',
-            Gender: s.Gender || s.gender || '',
-            Dob: dobValue || '',
-            Nationality: s.Nationality || s.nationality || '',
-            Religion: s.Religion || s.religion || '',
-            Caste: s.Cast || s.caste || '',
-            FatherName: s.FatherName || s.father_name || '',
-            FatherOccupation: s.FatherOccupation || s.father_occupation || '',
-            FatherPhone: s.FatherPhone || s.father_phone || '',
-            ContactPersonName: s.ContactPersonName || s.contact_person_name || '',
-            Designation: s.Designation || s.designation || '',
-            DegreeCourses: s.DegreeCourses || s.degree_courses || '',
-            CourseFees: s.CourseFees || s.course_fees || '',
-            Period: s.Period || s.period || '',
-            PaidStatus: s.PaidStatus || s.paid_status || '',
-            ColgId2: s.ColgId2 || s.colg_id2 || null,
-            CourseId2: s.CourseId2 || s.course_id2 || null,
-            PartnerId: s.PartnerId || s.partner_id || null,
-            UniversityId: s.UniversityId || s.university_id || null,
-            SscYear: s.SscYear || s.ssc_year || '',
-            SscPercentage: s.SscPercentage || s.ssc_percentage || '',
-            SscInstitution: s.SscInstitution || s.ssc_institution || '',
-            HsscYear: s.HsscYear || s.hssc_year || '',
-            HsscPercentage: s.HsscPercentage || s.hssc_percentage || '',
-            HsscInstitution: s.HsscInstitution || s.hssc_institution || '',
-            GradYear: s.GradYear || s.grad_year || '',
-            GradPercentage: s.GradPercentage || s.grad_percentage || '',
-            GradInstitution: s.GradInstitution || s.grad_institution || '',
-            PgYear: s.PgYear || s.pg_year || '',
-            PgPercentage: s.PgPercentage || s.pg_percentage || '',
-            PgInstitution: s.PgInstitution || s.pg_institution || '',
-            // latitude: s.latitude || '',
-            // longitude: s.longitude || '',
-            Approval: s.Approval || s.approval || '',
-            CreatedBy: s.CreatedBy || s.created_by || '',
-            ModifiedBy: s.ModifiedBy || s.modified_by || '',
-            CreatedDate: s.created_at ? new Date(s.created_at).toISOString().split('T')[0] : '',
-            ModifiedDate: s.updated_at ? new Date(s.updated_at).toISOString().split('T')[0] : '',
-            CreatedTime: s.CreatedTime || s.created_time || '',
-            CatId: s.CatId || s.cat_id || null,
-            ExpertRating: s.ExpertRating || s.expert_rating || '',
-            Tokens: s.Tokens || s.tokens || '',
-            Options: s.Options || s.options || '',
-            url: s.url || '',
-            _source: 'enroll',
-            // Include all fields for editing
-            ...s
-          };
-        });
-        setUserData(mapped);
-      } catch (e) {
-        console.error('Error loading users:', e);
-        setError('Failed to load users');
+          // Try multiple possible field names for college ID to be safe
+          adminColgId = adminProfile?.colg_id || adminProfile?.ColgId || 
+                         adminProfile?.colgId || adminProfile?.college_id || 
+                         adminProfile?.collegeId || null;
+          
+          console.log('Extracted Admin College ID:', adminColgId);
+        } else {
+          console.warn('No admin profile found in localStorage. The admin might not be logged in correctly.');
+          setError('Warning: Admin profile not found. Showing all users.');
+        }
+      } catch (parseError) {
+        console.error('Error parsing admin profile from localStorage:', parseError);
+        setError('Error reading admin profile. Showing all users.');
       }
-    };
-    load();
-  }, []);
+      
+      // 3. Construct the API URL, adding the college ID as a query parameter if it exists
+      let apiUrl = `${baseUrl}/api/enroll`;
+      if (adminColgId) {
+        apiUrl += `?colg_id=${encodeURIComponent(adminColgId)}`;
+      }
+      console.log('Fetching users from API URL:', apiUrl);
+      
+      // 4. Fetch the data from the backend
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status} - ${response.statusText}`);
+      }
+      const rows = await response.json();
+      console.log("Raw user data received from server:", rows);
+      
+      // 5. Map the raw data to the format required by the frontend
+      const mapped = rows.map((s) => {
+        // Helper: find a phone/mobile/contact field in arbitrary schemas
+        const pickPhone = (row) => {
+          const direct = row.phone ?? row.Phone ?? row.mobile ?? row.Mobile ??
+            row.phoneNumber ?? row.PhoneNumber ?? row.mobileNumber ?? row.MobileNumber ??
+            row.contact ?? row.Contact ?? row.contact_no ?? row.ContactNo ?? row.ContactNumber ??
+            row.phone_no ?? row.mobile_no ?? row.PhoneNo ?? row.MobileNo ??
+            row.contactnumber ?? row.Contact_Number;
+          if (direct) return String(direct);
+          for (const [key, val] of Object.entries(row)) {
+            if (val == null || val === '') continue;
+            const nk = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (nk.includes('father') || nk.includes('mother') || nk.includes('guardian') || nk.includes('parent')) continue;
+            if (nk.includes('mobile')) return String(val);
+          }
+          for (const [key, val] of Object.entries(row)) {
+            if (val == null || val === '') continue;
+            const nk = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (nk.includes('father') || nk.includes('mother') || nk.includes('guardian') || nk.includes('parent')) continue;
+            if (nk.includes('phone') || nk.includes('contact')) return String(val);
+          }
+          return '';
+        };
+
+        const email = s.email || s.Email || s.EmailId || s.email_id || '-';
+        const contact = pickPhone(s);
+        const Fname = s.Fname || s.fname || s.first_name || s.firstname || s.firstName || s.FirstName || '';
+        const Lname = s.Lname || s.lname || s.last_name || s.lastname || s.lastName || s.LastName || '';
+        let f = Fname, l = Lname;
+        if (!f && !l) {
+          const combinedName = s.name || s.Name || s.full_name || s.FullName || s.username || s.user_name || s.UserName || s.student_name || s.StudentName || s.display_name || s.displayName || '';
+          const name = String(combinedName).trim();
+          if (name) {
+            const parts = name.split(/\s+/);
+            f = parts[0] || '';
+            l = parts.slice(1).join(' ') || '';
+          }
+        }
+        const displayName = [f, s.Mname || s.mname || '', l].filter(Boolean).join(' ') || String(s.name || s.Name || s.full_name || s.FullName || s.username || s.user_name || s.UserName || s.student_name || s.StudentName || '').trim() || `ID ${s.id}`;
+        
+        // --- Fix Date of Birth timezone issue ---
+        let dobValue = s.Dob || s.dob || '';
+        if (dobValue) {
+          try {
+            const d = new Date(dobValue);
+            const localDob = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            dobValue = localDob;
+          } catch (err) {
+            console.warn('Invalid DOB value:', dobValue, err);
+          }
+        }
+
+        let status = s.Status ?? s.status ?? 1;
+        if (typeof status === 'string') {
+          if (status.toLowerCase() === 'active') status = 1;
+          else if (status.toLowerCase() === 'blocked') status = 0;
+          else if (status.toLowerCase() === 'on hold') status = 2;
+          else status = 1;
+        }
+        
+        return {
+          id: s.id,
+          ColgId: s.ColgId ?? s.colg_id ?? null,
+          CourseId: s.CourseId ?? s.course_id ?? null,
+          RollNo: s.roll_no ?? null,
+          Fname: f,
+          Mname: s.Mname || s.mname || '',
+          Lname: l,
+          DisplayName: displayName,
+          Contact: contact || '-',
+          Phone: contact || '-',
+          Phone2: s.Phone2 || s.phone2 || '-',
+          EmailId: email,
+          Status: status,
+          Address: s.Address || s.address || '',
+          Address2: s.Address2 || s.address2 || '',
+          CityId: s.CityId || s.city_id || null,
+          StateId: s.StateId || s.state_id || null,
+          CountryId: s.CountryId || s.country_id || null,
+          Pincode: s.Pincode || s.pincode || '',
+          Gender: s.Gender || s.gender || '',
+          Dob: dobValue || '',
+          Nationality: s.Nationality || s.nationality || '',
+          Religion: s.Religion || s.religion || '',
+          Caste: s.Cast || s.caste || '',
+          FatherName: s.FatherName || s.father_name || '',
+          FatherOccupation: s.FatherOccupation || s.father_occupation || '',
+          FatherPhone: s.FatherPhone || s.father_phone || '',
+          ContactPersonName: s.ContactPersonName || s.contact_person_name || '',
+          Designation: s.Designation || s.designation || '',
+          DegreeCourses: s.DegreeCourses || s.degree_courses || '',
+          CourseFees: s.CourseFees || s.course_fees || '',
+          Period: s.Period || s.period || '',
+          PaidStatus: s.PaidStatus || s.paid_status || '',
+          ColgId2: s.ColgId2 || s.colg_id2 || null,
+          CourseId2: s.CourseId2 || s.course_id2 || null,
+          PartnerId: s.PartnerId || s.partner_id || null,
+          UniversityId: s.UniversityId || s.university_id || null,
+          SscYear: s.SscYear || s.ssc_year || '',
+          SscPercentage: s.SscPercentage || s.ssc_percentage || '',
+          SscInstitution: s.SscInstitution || s.ssc_institution || '',
+          HsscYear: s.HsscYear || s.hssc_year || '',
+          HsscPercentage: s.HsscPercentage || s.hssc_percentage || '',
+          HsscInstitution: s.HsscInstitution || s.hssc_institution || '',
+          GradYear: s.GradYear || s.grad_year || '',
+          GradPercentage: s.GradPercentage || s.grad_percentage || '',
+          GradInstitution: s.GradInstitution || s.grad_institution || '',
+          PgYear: s.PgYear || s.pg_year || '',
+          PgPercentage: s.PgPercentage || s.pg_percentage || '',
+          PgInstitution: s.PgInstitution || s.pg_institution || '',
+          Approval: s.Approval || s.approval || '',
+          CreatedBy: s.CreatedBy || s.created_by || '',
+          ModifiedBy: s.ModifiedBy || s.modified_by || '',
+          CreatedDate: s.created_at ? new Date(s.created_at).toISOString().split('T')[0] : '',
+          ModifiedDate: s.updated_at ? new Date(s.updated_at).toISOString().split('T')[0] : '',
+          CreatedTime: s.CreatedTime || s.created_time || '',
+          CatId: s.CatId || s.cat_id || null,
+          ExpertRating: s.ExpertRating || s.expert_rating || '',
+          Tokens: s.Tokens || s.tokens || '',
+          Options: s.Options || s.options || '',
+          url: s.url || '',
+          _source: 'enroll',
+          ...s
+        };
+      });
+      
+      // 6. Update the component state with the mapped data
+      console.log('Mapped user data for frontend:', mapped);
+      setUserData(mapped);
+
+    } catch (e) {
+      console.error('Error loading users:', e);
+      setError('Failed to load users: ' + e.message);
+    }
+  };
+
+  loadUsers();
+}, []); // Empty dependency array ensures this runs only once on mount
 
   const handleStatusChange = async (userId, newStatus) => {
     try {
