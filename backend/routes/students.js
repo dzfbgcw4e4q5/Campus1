@@ -277,7 +277,7 @@ router.post('/students/enroll', async (req, res) => {
     
     // Build insert columns and params
     const columns = [
-      'username', 'email', 'password', 'mobile_number', 'paid_status', // <-- 'payment_id' REMOVED
+      'username', 'email', 'password', 'mobile_number',  // <-- 'payment_id' REMOVED
       ...Object.values(map),
       'photo', 'aadhar_card', 'pan_card',
       'ssc_marksheet', 'ssc_leaving', 'hssc_marksheet', 'hssc_leaving',
@@ -313,7 +313,7 @@ const values = [
   email,
   hashedPassword,
   mobile_number,
-  'paid',       // Set paid_status to 'paid' after successful verification
+  // Remove the explicit 'paid_status' value here since it will be included from the map
   ...Object.entries(map).map(([bodyKey, colName]) => normalizeValue(colName, body[bodyKey])),
   savedFiles.Photo || null,
   savedFiles.AadharCard || null,
