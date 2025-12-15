@@ -62,8 +62,6 @@ const Dashboard = () => {
 
   const partnerId = dashboardData.partnerId || "";
   const commission = dashboardData.commission || 0;
-
-  // Compute last 12 months
   const now = new Date();
   const monthDates = [];
   let curYear = now.getFullYear();
@@ -195,48 +193,79 @@ const Dashboard = () => {
   const MultiLineChart = ({ labels, series }) => {
     const width = 720;
     const height = 240;
-    const m = { top: 20, right: 20, bottom: 30, left: 40 };
+    const m = { top: 20, right: 20, bottom: 30, left: 48 }; // give a bit more left space
     const w = width - m.left - m.right;
     const h = height - m.top - m.bottom;
-    const maxY = Math.max(
-      1,
-      niceMax(
-        Math.max(
-          ...series.flatMap((s) => (Array.isArray(s.values) ? s.values : [])).map((v) => Number(v) || 0)
-        )
-      )
-    );
+
+    const allVals = series.flatMap((s) => (Array.isArray(s.values) ? s.values.map(v => Number(v) || 0) : []));
+    const maxData = allVals.length ? Math.max(...allVals) : 0;
+    const topY = Math.max(1, niceMax(maxData));
+
     const x = (i) => (i / (labels.length - 1)) * w;
-    const y = (v) => h - (v / maxY) * h;
-    const yTicks = 4;
+    const y = (v) => h - (v / topY) * h;
+
+    // integer-only Y ticks from topY down to 0
+    const tickValues = Array.from({ length: topY + 1 }, (_, i) => topY - i);
 
     return (
       <div className="chart-content">
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
           <g transform={`translate(${m.left},${m.top})`}>
-            {[...Array(yTicks + 1)].map((_, i) => {
-              const yy = (i / yTicks) * h;
-              const val = Math.round(maxY - (i / yTicks) * maxY);
+            {tickValues.map((val, i) => {
+              const yy = (i / Math.max(1, tickValues.length - 1)) * h;
               return (
                 <g key={i}>
                   <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
-                  <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val}</text>
+                  <text x={-10} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
                 </g>
               );
             })}
 
+            {/* Gradient for area fill */}
+            <defs>
+              <linearGradient id="userAreaGrad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#fde68a" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#fefce8" stopOpacity="0.25" />
+              </linearGradient>
+            </defs>
+
             {series.map((s) => {
               const vals = Array.isArray(s.values) ? s.values.map((v) => Number(v) || 0) : [];
-              const points = vals.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+              const points = vals.map((v, i) => ({ x: x(i), y: y(v) }));
+
+              // smooth quadratic line (midpoint control)
+              const linePath = points.reduce((acc, p, i, arr) => {
+                if (i === 0) return `M ${p.x},${p.y}`;
+                const prev = arr[i - 1];
+                const cx = (prev.x + p.x) / 2;
+                return `${acc} Q ${cx},${prev.y} ${p.x},${p.y}`;
+              }, "");
+
+              const firstX = points[0]?.x ?? 0;
+              const lastX = points[points.length - 1]?.x ?? 0;
+              const areaPath = `${linePath} L ${lastX},${h} L ${firstX},${h} Z`;
+
               const maxVal = vals.length ? Math.max(...vals) : 0;
               const maxIdx = vals.length ? vals.indexOf(maxVal) : -1;
+
               return (
                 <g key={s.label}>
-                  <polyline fill="none" stroke={s.color} strokeWidth={2} points={points} />
-                  {vals.map((v, i) => (
-                    <g key={`${s.label}-${i}`} transform={`translate(${x(i)},${y(v)})`}>
-                      <circle r={i === maxIdx ? 6 : 3.5} fill={s.color} stroke={i === maxIdx ? "#111827" : "none"} strokeWidth={i === maxIdx ? 1.5 : 0} />
-                      <title>{`${s.label} - ${labels[i]}\nusers : ${v}${i === maxIdx ? " (peak)" : ""}`}</title>
+                  {/* Curved area (uses gradient) */}
+                  <path d={areaPath} fill="url(#userAreaGrad)" />
+
+                  {/* Smooth curved line */}
+                  <path d={linePath} fill="none" stroke="#ef4444" strokeWidth={2.5} />
+
+                  {/* Points */}
+                  {points.map((p, i) => (
+                    <g key={`${s.label}-${i}`} transform={`translate(${p.x},${p.y})`}>
+                      <circle
+                        r={i === maxIdx ? 6 : 4}
+                        fill="#ef4444"
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                      <title>{`${s.label} - ${labels[i]}\nusers : ${vals[i].toLocaleString('en-IN')}${i === maxIdx ? " (peak)" : ""}`}</title>
                     </g>
                   ))}
                 </g>
@@ -246,25 +275,25 @@ const Dashboard = () => {
             {labels.map((l, i) => (
               <text key={l} x={x(i)} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
             ))}
-            <text x={w / 2} y={h + 28} textAnchor="middle" fontSize={11} fill="#6b7280">users</text>
+            <text className="users-label" x={w / 2} y={h + 40} textAnchor="middle">users</text>
           </g>
         </svg>
 
         <div className="legend">
-          {series.map((s) => {
-            const vals = Array.isArray(s.values) ? s.values.map((v) => Number(v) || 0) : [];
-            const maxVal = vals.length ? Math.max(...vals) : 0;
-            const maxIdx = vals.length ? vals.indexOf(maxVal) : -1;
-            const maxMonth = maxIdx >= 0 ? labels[maxIdx] : "-";
+          {(() => {
+            const s = series[0] || { values: [], color: "#6366f1" };
+            const vals = Array.isArray(s.values) ? s.values.map(v => Number(v) || 0) : [];
+            const lastVal = vals.length > 0 ? vals[vals.length - 1] : 0;
+            const lastMonth = labels.length ? labels[labels.length - 1] : "-";
             return (
-              <div key={s.label} className="legend-item">
-                <span className="color-dot" style={{ background: s.color }} />
-                <span className="legend-label">{s.label}</span>
-                <span className="legend-value">{maxVal}</span>
-                <span className="legend-count">({maxMonth})</span>
+              <div className="user-growth-summary" key="total-users">
+                <span className="dot" style={{ background: s.color }} />
+                <span className="summary-text">
+                  Total users – <strong>{lastVal.toLocaleString('en-IN')}</strong> <span className="month">({lastMonth})</span>
+                </span>
               </div>
             );
-          })}
+          })()}
         </div>
       </div>
     );
@@ -273,28 +302,33 @@ const Dashboard = () => {
   const MultiBarChart = ({ labels, series }) => {
     const width = 720;
     const height = 260;
-    const marg = { top: 10, right: 20, bottom: 30, left: 40 };
+    const marg = { top: 10, right: 20, bottom: 30, left: 48 };
     const w = width - marg.left - marg.right;
     const h = height - marg.top - marg.bottom;
-    const maxY = Math.max(1, niceMax(Math.max(...series.flatMap(s => s.values.map(v => Number(v) || 0)))));
+
+    const allVals = series.flatMap(s => (Array.isArray(s.values) ? s.values.map(v => Number(v) || 0) : []));
+    const maxData = allVals.length ? Math.max(...allVals) : 0;
+    const topY = Math.max(1, niceMax(maxData));
+
     const groupWidth = w / labels.length;
-    const barWidth = (groupWidth / series.length) * 0.8;
+    const barWidth = (groupWidth / Math.max(1, series.length)) * 0.65;
     const xGroup = (i) => i * groupWidth;
-    const xBar = (j) => (groupWidth / series.length) * j + (groupWidth / series.length - barWidth) / 2;
-    const y = (v) => h - (v / maxY) * h;
+    const xBar = (j) => (groupWidth / Math.max(1, series.length)) * j + (groupWidth / Math.max(1, series.length) - barWidth) / 2;
+    const y = (v) => h - (v / topY) * h;
+
     const yTicks = 4;
+    const tickValues = Array.from({ length: yTicks + 1 }, (_, i) => Math.round((i / yTicks) * topY)).reverse();
 
     return (
       <div className="chart-content">
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
           <g transform={`translate(${marg.left},${marg.top})`}>
-            {[...Array(yTicks + 1)].map((_, i) => {
+            {tickValues.map((val, i) => {
               const yy = (i / yTicks) * h;
-              const val = Math.round(maxY - (i / yTicks) * maxY);
               return (
                 <g key={i}>
                   <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
-                  <text x={-8} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString()}</text>
+                  <text x={-10} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
                 </g>
               );
             })}
@@ -311,10 +345,11 @@ const Dashboard = () => {
                         width={barWidth}
                         height={h - y(v)}
                         fill={s.color}
-                        opacity={0.8}
+                        rx={4}
+                        ry={4}
                       />
-                      <title>{`${s.label} - ${l}\n$${v.toLocaleString()}`}</title>
-                    </g>
+                       <title>{`${s.label} - ${l}\n${v.toLocaleString('en-IN')}`}</title>
+                     </g>
                   );
                 })}
               </g>
@@ -329,15 +364,20 @@ const Dashboard = () => {
         <div className="legend">
           {series.map((s) => {
             const vals = s.values.map(v => Number(v) || 0);
-            const maxVal = vals.length ? Math.max(...vals) : 0;
-            const maxIdx = vals.length ? vals.indexOf(maxVal) : -1;
-            const maxMonth = maxIdx >= 0 ? labels[maxIdx] : "-";
+            const total = vals.reduce((a, b) => a + b, 0);
+
             return (
               <div key={s.label} className="legend-item">
-                <span className="color-dot" style={{ background: s.color }} />
-                <span className="legend-label">{s.label}</span>
-                <span className="legend-value">${maxVal.toLocaleString()}</span>
-                <span className="legend-count">({maxMonth})</span>
+                {/* Label row: bullet + label */}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className="color-dot" style={{ background: s.color }} />
+                  <span className="legend-label">{s.label}</span>
+                </div>
+
+                {/* Value */}
+                <span className="legend-value">
+                  ${total.toLocaleString('en-IN')}
+                </span>
               </div>
             );
           })}
@@ -346,8 +386,10 @@ const Dashboard = () => {
     );
   };
 
+  const totalUsers = usersTrend.length > 0 ? usersTrend[usersTrend.length - 1] : 0;
+  
   const cardVariants = {
-    total: { background: "#e8f5e9", label: "Total Partner Users", value: displayTotals.total, hoverKey: "total" },
+    total: { background: "#e8f5e9", label: "Total Partner Users", value: totalUsers, hoverKey: "total" },
   };
 
   if (loading) {
@@ -406,12 +448,11 @@ const Dashboard = () => {
         ))}
       </div>
 
-      <div className="charts-spacing">
+      <div className="charts-container" style={{ gap: "50px" }}>
         <div className="chart-panel">
           <div className="chart-title">User Growth</div>
           <MultiLineChart labels={months} series={userSeries} />
         </div>
-        <div className="chart-gap" />
         <div className="chart-panel">
           <div className="chart-title">Revenue & Commission</div>
           <MultiBarChart labels={months} series={revenueSeries} />

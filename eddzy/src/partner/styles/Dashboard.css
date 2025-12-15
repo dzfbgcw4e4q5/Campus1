@@ -107,8 +107,9 @@
 
 .chart-content {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
 }
 
 .svg {
@@ -164,6 +165,159 @@
   color: #e53935;
   background-color: #ffebee;
   border-radius: 8px;
+}
+
+/* Improve visibility of SVG axis text/numbers (override inline attributes) */
+.chart-panel .svg text {
+  fill: #374151 !important;        /* darker text */
+  font-size: 12px !important;      /* slightly larger */
+  font-weight: 600 !important;
+  font-family: inherit !important;
+}
+
+/* Ensure month labels (x-axis) remain readable but not too bold */
+.chart-panel .svg text:last-child,
+.chart-panel .svg text[tspan] {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+/* Layout: make chart-content space main chart and right summary tiles */
+.chart-content {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* Small card style for legend items (summary tiles on the right) */
+.chart-content .legend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 180px;
+  max-width: 240px;
+  padding-left: 8px;
+}
+
+.chart-content .legend-item {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 14px rgba(6,16,32,0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  min-width: 140px;
+}
+
+/* Label row: color dot + label */
+.chart-content .legend-item .legend-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #374151;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Make the colored dot slightly smaller and aligned */
+.chart-content .legend-item .color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 10px;
+}
+
+/* Big value styling */
+.chart-content .legend-item .legend-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  margin-top: 2px;
+}
+
+/* Month / small descriptor */
+.chart-content .legend-item .legend-count {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+/* Ensure dollar sign formatting spacing looks neat */
+.chart-content .legend-item .legend-value::before {
+  content: ""; /* keep default content from JS, don't inject anything here */
+}
+
+/* Desktop: arrange legend items in a compact vertical stack to mirror screenshot */
+@media (min-width: 769px) {
+  .chart-content .legend {
+    flex-direction: column;
+  }
+
+  /* Allow legend to sit on top of chart (does not push content down) and move it left by increasing right offset */
+  .chart-content {
+    position: relative; /* enable absolute children */
+  }
+
+  /* General legend: absolute on right, shifted left by 80px so cards move left */
+  .chart-content .legend {
+    position: absolute;
+    top: 18px;
+    right: 50px;     
+    width: 300px;    
+    max-width: 36%;
+    display: grid;
+    gap: 12px;
+    z-index: 5;
+  }
+
+  /* Specific: ensure Revenue & Commission legend uses a compact grid inside the absolute box */
+  .chart-panel:nth-of-type(2) .legend {
+    grid-template-columns: repeat(2, 1fr);
+    width: 320px;
+    right: 50px;
+    top: 24px;
+  }
+
+  /* Reserve space on the left chart so it doesn't visually collide with the legend */
+  .chart-content .svg {
+    margin-right: 360px; /* match/ exceed legend width so chart content doesn't extend under cards */
+  }
+}
+
+/* Mobile: keep legend full width and stacked under chart, but card-like */
+@media (max-width: 768px) {
+  .chart-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chart-content .legend {
+    flex-direction: column;
+    max-width: 100%;
+    padding-left: 0;
+    margin-top: 12px;
+  }
+
+  .chart-content .legend-item {
+    width: 100%;
+    padding: 12px;
+  }
+
+  /* slightly reduce SVG label prominence on very small widths */
+  .chart-panel .svg text {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+}
+
+.partner-content {
+  margin-left: 250px;
+  padding: 20px;
+  min-height: 100vh;
 }
 
 /* Mobile Responsive Styles */
@@ -250,9 +404,11 @@
   
   .legend-item {
     flex: 1 1 45%;
-    min-width: 140px;
+    min-width: 100px;
   }
-}/* Mobile Menu Styles */
+}
+
+/* Mobile Menu Styles */
 .mobile-menu-button {
   display: none;
   position: fixed;
@@ -528,7 +684,7 @@
   
   .legend-item {
     flex: 1 1 100%; /* Full width for each item */
-    min-width: auto; /* Remove min-width constraint */
+    min-width: 100px; /* Remove min-width constraint */
     padding: 8px 0; /* Add vertical padding */
     border-bottom: 1px solid #eee; /* Add separator between items */
     display: flex;
@@ -545,7 +701,7 @@
   }
   
   .legend-value {
-    font-weight: 700; /* Make value bold */
+    font-weight: 500; /* Make value bold */
     margin-left: auto; /* Push value to the right */
   }
   
@@ -564,7 +720,167 @@
   
   .legend-item {
     flex: 1 1 45%;
-    min-width: 140px;
+    min-width: 100px;
   }
 
+}
+
+/* Ensure SVG axis numbers are visible (allow overflow) and give a little left margin so y-axis values aren't clipped */
+.chart-content .svg {
+  overflow: visible;
+  margin-left: 12px; /* adds space for left axis numbers */
+}
+
+/* User Growth legend: show value as "N users (Month)" and emphasize the number */
+.chart-panel:first-of-type .legend {
+  min-width: 160px;
+  max-width: 220px;
+  gap: 10px;
+}
+.chart-panel:first-of-type .legend-item {
+  padding: 10px 12px;
+  align-items: flex-start;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 6px 14px rgba(6,16,32,0.06);
+  display: flex;
+  flex-direction: column;
+}
+.chart-panel:first-of-type .legend-item .legend-label {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 600;
+}
+.chart-panel:first-of-type .legend-item .legend-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  margin-top: 4px;
+}
+/* append unit " users" to the value for the user chart */
+.chart-panel:first-of-type .legend-item .legend-value::after {
+  content: " users";
+  font-weight: 600;
+  font-size: 13px;
+  margin-left: 6px;
+  color: #6b7280;
+}
+.chart-panel:first-of-type .legend-item .legend-count {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.chart-panel:nth-of-type(2) .legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 16px;
+  min-width: 250px;   /* ⬅ increases overall legend width */
+  max-width: 350px;
+  padding-left: 2px;
+}
+
+.chart-panel:nth-of-type(2) .legend-item {
+  background: #fff;
+  border-radius: 12px;
+  padding: 5px 0px;  
+  /* padding-right: 5px; */
+  box-shadow: 0 6px 14px rgba(6,16,32,0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 140px;     /* ⬅ ensures wider cards */
+}
+
+.chart-panel:nth-of-type(2) .legend-item .legend-label {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 600;
+}
+.chart-panel:nth-of-type(2) .legend-item .legend-value {
+  font-size: 16px;
+  font-weight: 650;
+  color: #111827;
+  margin-top: 2px;
+}
+.chart-panel:nth-of-type(2) .legend-item .legend-count {
+  display: none;
+}
+
+/* Keep mobile behavior: stack legend cards under chart and full width */
+@media (max-width: 768px) {
+  .chart-panel:nth-of-type(2) .legend {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    padding-left: 0;
+  }
+  .chart-panel:first-of-type .legend,
+  .chart-panel:nth-of-type(2) .legend-item {
+    width: 100%;
+  }
+}
+
+.charts-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px; /* increased vertical gap between charts */
+}
+
+/* Single-line legend for User Growth */
+.legend-item.single-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.legend-text strong {
+  font-weight: 600;
+}
+
+.user-growth-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 6px 14px rgba(6,16,32,0.08);
+}
+
+.user-growth-summary .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #6366f1; /* overridden by inline style if provided */
+}
+
+.user-growth-summary .summary-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.user-growth-summary .summary-text strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.user-growth-summary .month {
+  color: #6b7280;
+  font-weight: 600;
+}
+
+/* ...existing code... */
+
+.chart-panel .svg .users-label {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  fill: #111827 !important;
 }
