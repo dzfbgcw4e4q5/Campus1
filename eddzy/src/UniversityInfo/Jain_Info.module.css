@@ -2,8 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --header-height: 65px; /* new: central header height variable */
-
+  --header-height: 65px;
   --primary-red: #8B0000;
   --secondary-gold: #DAA520;
   --accent-red: #CD5C5C;
@@ -21,36 +20,32 @@
   --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Add global box-sizing and ensure html/body height to avoid overflow issues */
 html, body {
   height: 100%;
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  scroll-padding-top: var(--header-height); /* ensure anchors/focus don't hide under header */
-  overflow-x: hidden; /* avoid tiny horizontal jumps */
+  scroll-padding-top: var(--header-height);
+  overflow-x: hidden;
 }
 
 *, *::before, *::after {
   box-sizing: inherit;
 }
 
-.jain-landing-page {
+.landingPage {
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg-gradient);
   color: var(--text-dark);
   line-height: 1.6;
   min-height: 100vh;
-
-  /* FIX: Use padding instead of margin */
   padding-top: var(--header-height);
 }
 
-
-.jain-landing-page .jain-hero {
+.hero {
   position: relative;
-  max-height: 100vh;
-  background-size: cover;
+  height: 100vh;
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   color: rgb(27, 23, 23);
@@ -58,18 +53,17 @@ html, body {
   box-sizing: border-box;
 }
 
-.jain-landing-page .hero-overlay {
-  position: relative;
+.heroOverlay {
+  position: absolute;
   top: 0;
   left: 0;
-  margin-top: 250px;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.4);
+  background: transparent;
   z-index: 1;
 }
 
-.jain-landing-page .hero-content {
+.heroContent {
   position: relative;
   z-index: 2;
   height: 100%;
@@ -78,32 +72,33 @@ html, body {
   justify-content: center;
   padding: 2rem;
   box-sizing: border-box;
+  color: white;
 }
 
-.jain-landing-page .hero-branding {
+.heroBranding {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2rem;
   text-align: center;
-  max-width: 800px;
+  max-width: 200px;
 }
 
-.jain-landing-page .hero-logo-container {
+.heroLogoContainer {
   display: inline-block;
   position: relative;
 }
 
-.jain-landing-page .hero-logo {
-  width: 150px;
-  height: 150px;
+.heroLogo {
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   object-fit: cover;
   border: 4px solid rgba(218, 165, 32, 0.8);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-shadow: 10px 0 30px rgba(0, 0, 0, 0.3);
 }
 
-.jain-landing-page .logo-glow {
+.logoGlow {
   position: absolute;
   top: -10px;
   left: -10px;
@@ -120,12 +115,12 @@ html, body {
   50% { transform: scale(1.1); opacity: 0.8; }
 }
 
-.jain-landing-page .hero-text-content {
+.heroTextContent {
   text-align: center;
 }
 
-.jain-landing-page .hero-title {
-  font-size: 3.5rem;
+.heroTitle {
+  font-size: 2.5rem;
   font-weight: 800;
   margin: 0 0 1rem 0;
   background: linear-gradient(135deg, #FFD700 0%, #DAA520 50%, #FFD700 100%);
@@ -135,25 +130,26 @@ html, body {
   text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
 }
 
-.jain-landing-page .hero-subtitle {
+.heroSubtitle {
   font-size: 1.3rem;
   margin: 0 0 2rem 0;
   opacity: 0.95;
   font-weight: 400;
+  color: white;
 }
 
-.jain-landing-page .hero-stats {
+.heroStats {
   display: flex;
   justify-content: center;
   gap: 3rem;
   margin-top: 2rem;
 }
 
-.jain-landing-page .hero-stat {
+.heroStat {
   text-align: center;
 }
 
-.jain-landing-page .stat-number {
+.statNumber {
   display: block;
   font-size: 2.5rem;
   font-weight: 800;
@@ -161,7 +157,7 @@ html, body {
   text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
 }
 
-.jain-landing-page .stat-label {
+.statLabel {
   font-size: 0.9rem;
   font-weight: 600;
   color: rgb(0, 0, 0);
@@ -170,19 +166,18 @@ html, body {
   letter-spacing: 1px;
 }
 
-/* Section Styles */
-.jain-landing-page .container {
+.container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 2rem;
 }
 
-.jain-landing-page .section-header {
+.sectionHeader {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.jain-landing-page .section-header h2 {
+.sectionHeader h2 {
   font-size: 2.5rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -191,27 +186,27 @@ html, body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  text-align: center;
 }
 
-.jain-landing-page .section-header p {
+.sectionHeader p {
   font-size: 1.1rem;
   color: var(--text-medium);
   margin: 0;
   font-weight: 400;
 }
 
-/* About Section */
-.jain-landing-page .jain-about-section {
+.aboutSection {
   padding: 5rem 0;
   background: var(--bg-white);
 }
 
-.jain-landing-page .about-hero-content {
+.aboutHeroContent {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.jain-landing-page .about-intro h2 {
+.aboutIntro h2 {
   font-size: 2.8rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -222,14 +217,14 @@ html, body {
   background-clip: text;
 }
 
-.jain-landing-page .about-tagline {
+.aboutTagline {
   font-size: 1.2rem;
   color: var(--text-medium);
   margin: 0 0 2rem 0;
   font-weight: 500;
 }
 
-.jain-landing-page .about-story p {
+.aboutStory p {
   font-size: 1.1rem;
   line-height: 1.8;
   color: var(--text-medium);
@@ -238,14 +233,14 @@ html, body {
   margin: 0 auto;
 }
 
-.jain-landing-page .about-journey {
+.aboutJourney {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3rem;
   margin-bottom: 4rem;
 }
 
-.jain-landing-page .journey-card {
+.journeyCard {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.05) 0%, rgba(218, 165, 32, 0.05) 100%);
   padding: 3rem 2rem;
   border-radius: 20px;
@@ -256,12 +251,12 @@ html, body {
   transition: var(--transition);
 }
 
-.jain-landing-page .journey-card:hover {
+.journeyCard:hover {
   transform: translateY(-5px);
   box-shadow: var(--shadow-medium);
 }
 
-.jain-landing-page .journey-card::before {
+.journeyCard::before {
   content: '';
   position: absolute;
   top: 0;
@@ -271,31 +266,31 @@ html, body {
   background: linear-gradient(90deg, var(--primary-red), var(--secondary-gold));
 }
 
-.jain-landing-page .vision-path::before {
+.visionPath::before {
   background: linear-gradient(90deg, var(--secondary-gold), var(--primary-red));
 }
 
-.jain-landing-page .journey-icon {
+.journeyIcon {
   font-size: 3rem;
   margin-bottom: 1.5rem;
   display: block;
 }
 
-.jain-landing-page .journey-card h3 {
+.journeyCard h3 {
   font-size: 1.5rem;
   color: var(--primary-red);
   margin: 0 0 1.5rem 0;
   font-weight: 700;
 }
 
-.jain-landing-page .journey-card p {
+.journeyCard p {
   margin: 0;
   color: var(--text-medium);
   line-height: 1.7;
   font-size: 1rem;
 }
 
-.jain-landing-page .excellence-showcase h3 {
+.excellenceShowcase h3 {
   font-size: 2rem;
   color: var(--text-dark);
   margin: 0 0 3rem 0;
@@ -303,7 +298,7 @@ html, body {
   text-align: center;
 }
 
-.jain-landing-page .excellence-timeline {
+.excellenceTimeline {
   display: flex;
   justify-content: center;
   gap: 2rem;
@@ -311,7 +306,7 @@ html, body {
   padding: 1rem 0;
 }
 
-.jain-landing-page .timeline-milestone {
+.timelineMilestone {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -324,12 +319,12 @@ html, body {
   transition: var(--transition);
 }
 
-.jain-landing-page .timeline-milestone:hover {
+.timelineMilestone:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-medium);
 }
 
-.jain-landing-page .milestone-marker {
+.milestoneMarker {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -343,25 +338,24 @@ html, body {
   flex-shrink: 0;
 }
 
-.jain-landing-page .milestone-content p {
+.milestoneContent p {
   margin: 0;
   color: var(--text-dark);
   font-weight: 600;
   font-size: 0.95rem;
 }
 
-/* Programs Section */
-.jain-landing-page .jain-programs-section {
+.programsSection {
   padding: 5rem 0;
   background: var(--bg-gradient);
 }
 
-.jain-landing-page .programs-header {
+.programsHeader {
   text-align: center;
   margin-bottom: 4rem;
 }
 
-.jain-landing-page .programs-header h2 {
+.programsHeader h2 {
   font-size: 2.8rem;
   font-weight: 800;
   color: var(--text-dark);
@@ -372,21 +366,21 @@ html, body {
   background-clip: text;
 }
 
-.jain-landing-page .programs-subtitle {
+.programsSubtitle {
   font-size: 1.2rem;
   color: var(--text-medium);
   margin: 0;
   font-weight: 500;
 }
 
-.jain-landing-page .programs-pathways {
+.programsPathways {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
   margin-bottom: 4rem;
 }
 
-.jain-landing-page .pathway {
+.pathway {
   background: var(--bg-white);
   border-radius: 20px;
   padding: 3rem 2rem;
@@ -395,12 +389,11 @@ html, body {
   transition: var(--transition);
 }
 
-.jain-landing-page .pathway:hover {
-  transform: translateY(-5px);
+.pathway:hover {
   box-shadow: var(--shadow-large);
 }
 
-.jain-landing-page .pathway-header {
+.pathwayHeader {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -409,7 +402,7 @@ html, body {
   border-bottom: 3px solid var(--secondary-gold);
 }
 
-.jain-landing-page .pathway-icon {
+.pathwayIcon {
   font-size: 2.5rem;
   width: 60px;
   height: 60px;
@@ -421,20 +414,20 @@ html, body {
   color: white;
 }
 
-.jain-landing-page .pathway-header h3 {
+.pathwayHeader h3 {
   font-size: 1.6rem;
   color: var(--primary-red);
   margin: 0;
   font-weight: 700;
 }
 
-.jain-landing-page .pathway-programs {
+.pathwayPrograms {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.jain-landing-page .program-path-card {
+.programPathCard {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.02) 0%, rgba(218, 165, 32, 0.02) 100%);
   border: 1px solid rgba(139, 0, 0, 0.08);
   border-radius: 12px;
@@ -442,20 +435,20 @@ html, body {
   transition: var(--transition);
 }
 
-.jain-landing-page .program-path-card:hover {
+.programPathCard:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-light);
   border-color: var(--secondary-gold);
 }
 
-.jain-landing-page .program-path-header {
+.programPathHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1rem;
 }
 
-.jain-landing-page .program-path-header h4 {
+.programPathHeader h4 {
   font-size: 1.1rem;
   color: var(--text-dark);
   margin: 0;
@@ -464,7 +457,7 @@ html, body {
   margin-right: 1rem;
 }
 
-.jain-landing-page .path-duration {
+.pathDuration {
   font-size: 0.8rem;
   color: var(--text-medium);
   font-weight: 600;
@@ -475,13 +468,13 @@ html, body {
   white-space: nowrap;
 }
 
-.jain-landing-page .program-path-fields {
+.programPathFields {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.jain-landing-page .path-field {
+.pathField {
   background: var(--primary-red);
   color: white;
   padding: 0.3rem 0.7rem;
@@ -491,7 +484,7 @@ html, body {
   border: 1px solid rgba(139, 0, 0, 0.2);
 }
 
-.jain-landing-page .cta-btn {
+.ctaBtn {
   background: linear-gradient(135deg, var(--primary-red), var(--secondary-gold));
   color: white;
   border: none;
@@ -503,35 +496,34 @@ html, body {
   font-size: 0.9rem;
 }
 
-.jain-landing-page .cta-btn:hover {
+.ctaBtn:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-.jain-landing-page .cta-btn.outline {
+.ctaBtn.outline {
   background: transparent;
   color: var(--primary-red);
   border: 2px solid var(--primary-red);
 }
 
-.jain-landing-page .cta-btn.outline:hover {
+.ctaBtn.outline:hover {
   background: var(--primary-red);
   color: white;
 }
 
-/* Facilities Section */
-.jain-landing-page .jain-facilities-section {
+.facilitiesSection {
   padding: 5rem 0;
-  background: var(--bg-white);
+  background: linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 50%, #cce7ff 100%);
 }
 
-.jain-landing-page .facilities-grid {
+.facilitiesGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2rem;
 }
 
-.jain-landing-page .facility-card {
+.facilityCard {
   background: linear-gradient(135deg, rgba(139, 0, 0, 0.05) 0%, rgba(218, 165, 32, 0.05) 100%);
   padding: 2.5rem;
   border-radius: 16px;
@@ -540,44 +532,43 @@ html, body {
   transition: var(--transition);
 }
 
-.jain-landing-page .facility-card:hover {
+.facilityCard:hover {
   transform: translateY(-8px);
   box-shadow: var(--shadow-large);
   border-color: var(--secondary-gold);
 }
 
-.jain-landing-page .facility-icon {
+.facilityIcon {
   font-size: 3rem;
   color: var(--primary-red);
   margin-bottom: 1.5rem;
 }
 
-.jain-landing-page .facility-card h4 {
+.facilityCard h4 {
   font-size: 1.3rem;
   color: var(--text-dark);
   margin: 0 0 1rem 0;
   font-weight: 700;
 }
 
-.jain-landing-page .facility-card p {
+.facilityCard p {
   margin: 0;
   color: var(--text-medium);
   line-height: 1.6;
 }
 
-/* Achievements Section */
-.jain-landing-page .jain-achievements-section {
+.achievementsSection {
   padding: 5rem 0;
   background: var(--bg-gradient);
 }
 
-.jain-landing-page .achievements-grid {
+.achievementsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
 }
 
-.jain-landing-page .achievement-item {
+.achievementItem {
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -589,162 +580,212 @@ html, body {
   box-shadow: var(--shadow-light);
 }
 
-.jain-landing-page .achievement-item:hover {
+.achievementItem:hover {
   transform: translateX(8px);
   box-shadow: var(--shadow-large);
   border-color: var(--secondary-gold);
 }
 
-.jain-landing-page .achievement-star {
+.achievementStar {
   color: var(--secondary-gold);
   font-size: 2rem;
   flex-shrink: 0;
 }
 
-.jain-landing-page .achievement-item span {
+.achievementItem span {
   font-size: 1.1rem;
   color: var(--text-dark);
   font-weight: 600;
 }
 
-/* Contact Section */
-.jain-landing-page .jain-contact-section {
+.contactSection {
   padding: 5rem 0;
-  background: linear-gradient(135deg, var(--primary-red) 0%, var(--secondary-gold) 100%);
-  color: white;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 50%, #dee2e6 100%);
+  color: #495057;
 }
 
-.jain-landing-page .contact-content h2 {
-  color: white;
+.contactContent h2 {
+  color: #343a40;
   margin-bottom: 3rem;
 }
 
-.jain-landing-page .contact-grid {
+.contactGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 2rem;
 }
 
-.jain-landing-page .contact-item {
+.contactItem {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
   padding: 1.5rem;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.95);
   border-radius: 12px;
   backdrop-filter: blur(10px);
   transition: var(--transition);
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.05);
 }
 
-.jain-landing-page .contact-item:hover {
-  background: rgba(255, 255, 255, 0.15);
+.contactItem:hover {
+  background: rgba(255, 255, 255, 0.8);
   transform: translateY(-3px);
 }
 
-.jain-landing-page .contact-item svg {
+.contactItem svg {
   font-size: 1.5rem;
-  color: var(--accent-gold);
+  color: #6c757d;
   flex-shrink: 0;
   margin-top: 0.2rem;
 }
 
-.jain-landing-page .contact-item strong {
+.contactItem > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.contactItem strong {
   display: block;
-  color: white;
+  color: #495057;
   margin-bottom: 0.5rem;
   font-weight: 600;
 }
 
-.jain-landing-page .contact-item p {
+.contactItem p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.9);
+  color: #6c757d;
+  word-break: break-word;
 }
 
-/* Responsive Design */
+.programsGrid {
+  display: grid;
+  gap: 18px 12px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  align-items: stretch;
+}
+
+@media (min-width: 1200px) {
+  .programsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+  .programsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .programsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .programsGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 10px;
+  }
+}
+
 @media (max-width: 768px) {
   :root { --header-height: 56px; }
 
-  .jain-landing-page .hero-content {
+  .container {
+    padding: 0 1rem;
+  }
+
+  .hero {
+    height: 60vh;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .heroContent {
     padding: 1.5rem;
   }
 
-  .jain-landing-page .hero-branding {
+  .heroBranding {
     gap: 1.5rem;
   }
 
-  .jain-landing-page .hero-logo {
+  .heroLogo {
     width: 120px;
     height: 120px;
   }
 
-  .jain-landing-page .hero-title {
+  .heroTitle {
     font-size: 2.5rem;
   }
 
-  .jain-landing-page .hero-subtitle {
+  .heroSubtitle {
     font-size: 1.1rem;
   }
 
-  .jain-landing-page .hero-stats {
+  .heroStats {
     gap: 2rem;
   }
 
-  .jain-landing-page .stat-number {
+  .statNumber {
     font-size: 2rem;
   }
 
-  .jain-landing-page .stat-label {
+  .statLabel {
     font-size: 0.8rem;
   }
 
-  .jain-landing-page .about-hero-content {
+  .aboutHeroContent {
     text-align: center;
   }
 
-  .jain-landing-page .about-journey {
+  .aboutJourney {
     grid-template-columns: 1fr;
     gap: 2rem;
   }
 
-  .jain-landing-page .excellence-timeline {
+  .excellenceTimeline {
     flex-wrap: wrap;
     gap: 1rem;
     justify-content: flex-start;
   }
 
-  .jain-landing-page .timeline-milestone {
+  .timelineMilestone {
     min-width: 200px;
     flex: 1;
   }
 
-  .jain-landing-page .programs-pathways {
+  .programsPathways {
     grid-template-columns: 1fr;
     gap: 3rem;
   }
 
-  .jain-landing-page .pathway {
+  .pathway {
     padding: 2rem 1.5rem;
   }
 
-  .jain-landing-page .pathway-header {
+  .pathwayHeader {
     margin-bottom: 2rem;
   }
 
-  .jain-landing-page .pathway-icon {
+  .pathwayIcon {
     width: 50px;
     height: 50px;
     font-size: 2rem;
   }
 
-  .jain-landing-page .facilities-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .jain-landing-page .achievements-grid {
+  .facilitiesGrid {
     grid-template-columns: 1fr;
   }
 
-  .jain-landing-page .contact-grid {
+  .achievementsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .contactGrid {
     grid-template-columns: 1fr;
   }
 }
@@ -752,109 +793,275 @@ html, body {
 @media (max-width: 480px) {
   :root { --header-height: 56px; }
 
-  .jain-landing-page .jain-hero {
-    height: calc(90vh - var(--header-height));
+  .hero {
+    height: 50vh;
   }
+}
 
-  .jain-landing-page .hero-content {
-    padding: 1rem;
-  }
+/* New classes for inline styles */
+.loadingContainer {
+  text-align: center;
+  padding: 40px;
+}
 
-  .jain-landing-page .hero-branding {
-    gap: 1rem;
-  }
+.loadingSpinner {
+  display: inline-block;
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(0,0,0,0.08);
+  border-top: 3px solid #fcd34d;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
 
-  .jain-landing-page .hero-logo {
-    width: 100px;
-    height: 100px;
-  }
+.errorContainer {
+  text-align: center;
+  padding: 40px;
+  color: red;
+}
 
-  .jain-landing-page .hero-title {
-    font-size: 2rem;
-  }
+.retryButton {
+  margin-top: 16px;
+  padding: 10px 18px;
+  background: #c41e3a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
 
-  .jain-landing-page .hero-subtitle {
-    font-size: 1rem;
-  }
+.noPrograms {
+  text-align: center;
+  padding: 20px;
+}
 
-  .jain-landing-page .hero-stats {
-    flex-direction: column;
-    gap: 1.5rem;
-  }
+.programCard {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  padding: 15px;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  overflow: hidden;
+  min-height: 420px;
+  max-height: 480px;
+}
 
-  .jain-landing-page .stat-number {
-    font-size: 1.8rem;
-  }
+.programCard:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.14);
+}
 
-  .jain-landing-page .stat-label {
-    font-size: 0.7rem;
-  }
+.programImageContainer {
+  position: relative;
+  border-radius: 8px;
+  overflow: visible;
+  height: 140px;
+  background-color: #f9f9f9;
+}
 
-  .jain-landing-page .container {
-    padding: 0 1rem;
-  }
+.programImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
 
-  .jain-landing-page .section-header {
-    margin-bottom: 3rem;
-  }
+.logoOverlay {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  border: 3px solid #f0f0f0;
+  overflow: hidden;
+}
 
-  .jain-landing-page .section-header h2 {
-    font-size: 2rem;
-  }
+.logoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
 
-  .jain-landing-page .about-intro h2 {
-    font-size: 2rem;
-  }
+.logoFallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #8B0000;
+  color: white;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+  text-align: center;
+}
 
-  .jain-landing-page .about-tagline {
-    font-size: 1rem;
-  }
+.universityNameContainer {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
 
-  .jain-landing-page .journey-card {
-    padding: 2rem 1.5rem;
-  }
+.universityName {
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  color: #0074d9;
+  text-transform: uppercase;
+  width: 100%;
+}
 
-  .jain-landing-page .journey-icon {
-    font-size: 2.5rem;
-  }
+.courseNameContainer {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
 
-  .jain-landing-page .timeline-milestone {
-    padding: 1rem 1.5rem;
-  }
+.courseName {
+  color: #002147;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-  .jain-landing-page .programs-header h2 {
-    font-size: 2rem;
-  }
+.detailsContainer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 140px;
+}
 
-  .jain-landing-page .programs-subtitle {
-    font-size: 1rem;
-  }
+.detailsGrid {
+  font-size: 12px;
+  color: #555;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+  padding: 0 4px;
+}
 
-  .jain-landing-page .pathway {
-    padding: 1.5rem 1rem;
-  }
+.detailItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
 
-  .jain-landing-page .pathway-header h3 {
-    font-size: 1.4rem;
-  }
+.specializationItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  grid-column: span 2;
+  margin-top: 4px;
+}
 
-  .jain-landing-page .program-path-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
+.cardFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
+}
 
-  .jain-landing-page .program-path-header h4 {
-    margin-right: 0;
-    margin-bottom: 0.5rem;
-  }
+.buttonContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
 
-  .jain-landing-page .path-field {
-    font-size: 0.65rem;
-    padding: 0.25rem 0.6rem;
-  }
+.applyButton {
+  background: #000;
+  color: white;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+  min-height: 40px;
+  width: 100%;
+}
 
-  .jain-landing-page .facilities-grid {
-    grid-template-columns: 1fr;
-  }
+.detailsButton {
+  background: #20ad96;
+  color: white;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+  min-height: 40px;
+  width: 100%;
+}
+
+.showMoreContainer {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.showMoreButton {
+  padding: 12px 24px;
+  background: #0074d9;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.showMoreButton:hover {
+  background: #0056b3;
+}
+
+.sectionSubtitle {
+  text-align: center;
+  margin-bottom: 30px;
+  color: #666;
+  font-size: 16px;
+}
+
+.centerText {
+  text-align: center;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0); }
+  100% { transform: rotate(360deg); }
 }

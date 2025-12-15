@@ -1,18 +1,14 @@
+// Symbiosis_Info.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaBook, FaAward, FaGraduationCap, FaMapMarkerAlt, FaPhone, FaEnvelope, FaHeart, FaUsers, FaLightbulb, FaGlobe, FaChevronRight, FaChevronLeft } from 'react-icons/fa';
 import Footer from '../components/Footer';
 import { BASE_URL } from '../config';
-import './Symbiosis_Info.css';
+import styles from './Symbiosis_Info.module.css';
 
 export default function Symbiosis_Info() {
-   const navigate = useNavigate();
-   const [activeSection, setActiveSection] = useState([]);
-   const location = useLocation();
-   const handleExplorePrograms = () => {
-  setActiveSection(['programs']);
-  scrollToSection('programs-section');
-};
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const universityData = {
     name: 'Symbiosis University',
@@ -24,7 +20,7 @@ export default function Symbiosis_Info() {
     phone: '+91-20-25671905',
     email: 'info@symbiosis.ac.in',
     logo: 'https://www.symbiosis.ac.in/images/logo.png',
-    coverImage: 'https://studyriserr.com/images/cover/171295019925727_SIU_NEW.jpg',
+    coverImage: '/cover-image-symbiosis.png',
     story: 'From humble beginnings in 1971, Symbiosis has grown into a beacon of holistic education, nurturing generations of leaders who make a difference in the world.',
     timeline: [
       {
@@ -212,10 +208,11 @@ export default function Symbiosis_Info() {
     ],
   };
 
-  // NEW: state to hold fetched programs
+  // State to hold fetched programs
   const [programs, setPrograms] = useState([]);
   const [loadingPrograms, setLoadingPrograms] = useState(false);
   const [programsError, setProgramsError] = useState('');
+  const [showAllPrograms, setShowAllPrograms] = useState(false);
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token');
@@ -285,76 +282,58 @@ export default function Symbiosis_Info() {
     };
 
     fetchPrograms();
-  }, [location.state, /* re-run when location state changes */]);
+  }, [location.state]);
 
   // Handlers matching Programs component behavior
   const isLoggedIn = !!localStorage.getItem('token');
-  const handleApply = (program) => {
+  
+  const handleProgramClick = (program) => {
+    const isLoggedIn = !!localStorage.getItem('token');
     if (isLoggedIn) {
-      navigate('/enroll', { state: { program } });
+      navigate(`/programs?university_name=${encodeURIComponent(program.university_name || 'Symbiosis University')}`);
     } else {
-      navigate('/student-login');
+      navigate("/student-login");
     }
   };
-  const handleDetails = (program) => {
-    navigate('/program-details', { state: { program } });
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation(); // Prevent card click
+    const isLoggedIn = !!localStorage.getItem('token');
+    if (isLoggedIn) {
+      navigate(`/programs?university_name=${encodeURIComponent(program.university_name || 'Symbiosis University')}`);
+    } else {
+      navigate("/student-login");
+    }
   };
 
-  // NEW helpers to match Jain/Amity program card style
+  // Helper to match Jain/Amity program card style
   const formatPrice = (amount, currency, period) => {
     if (!amount) return 'Price on request';
     const formatted = Number(amount).toLocaleString();
-    const currencySymbol = currency === 'INR' ? '₹' : (currency || '₹');
+    const currencySymbol = currency === "INR" ? '₹' : (currency || '₹');
     const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
     return `${currencySymbol} ${formatted}${periodText}`;
   };
 
-  const handleProgramClick = (program) => {
-    navigate('/program-details', { state: { program } });
-  };
-
-  const handleApplyClick = (program, e) => {
-    e && e.stopPropagation();
-    handleApply(program);
-  };
-
-  const scrollToSection = (sectionId) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  // Effect to scroll to active section
-  useEffect(() => {
-    if (activeSection.includes('programs')) {
-      scrollToSection('programs-section');
-    } else if (activeSection.includes('facilities')) {
-      scrollToSection('facilities-section');
-    } else if (activeSection.includes('achievements')) {
-      scrollToSection('achievements-section');
-    }
-  }, [activeSection]);
-
-
+  const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${BASE_URL}${u}`);
 
   return (
-    <div className="university-info-page">
+    <div className={styles.universityInfoPage}>
       {/* Hero Section with Story */}
-      <div className="story-hero" style={{ backgroundImage: `url(${universityData.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="story-overlay">
-          <div className="story-content">
-            <div className="story-header">
-              <h1 className="story-title">{universityData.name}</h1>
-              <p className="story-tagline">{universityData.story}</p>
+      <div className={styles.storyHero} style={{ backgroundImage: `url(${universityData.coverImage})` }}>
+        <div className={styles.storyOverlay}>
+          <div className={styles.storyContent}>
+            <div className={styles.storyHeader}>
+              <h1 className={styles.storyTitle}>{universityData.name}</h1>
+              <p className={styles.storyTagline}>{universityData.story}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* About Section */}
-      <div className="about-section">
-        <div className="about-content">
+      <div id="about-section" className={styles.aboutSection}>
+        <div className={styles.aboutContent}>
           <h2>About Symbiosis University</h2>
           <p>
             Symbiosis International (Deemed University) is a premier educational institution in India, known for its excellence in education, research, and innovation. With over 50 years of experience, Symbiosis offers a wide range of programs across various disciplines, recognized by UGC and AICTE. Programmes offered by Symbiosis are delivered with academic rigor, excellent faculty, and a learner-centric outcome-based education, along with the flexibility of self-paced learning. Our Business, Technology, Humanities, and Health Care programmes equip our students to become leaders with moral depth and intellectual rigor.
@@ -363,322 +342,192 @@ export default function Symbiosis_Info() {
       </div>
 
       {/* By The Numbers Section */}
-      <div className="numbers-section">
-        <div className="numbers-content">
-          <h2 className="section-title">By The Numbers</h2>
-          <p className="section-subtitle">The impact of Symbiosis in figures</p>
+      <div id="numbers-section" className={styles.numbersSection}>
+        <div className={styles.numbersContent}>
+          <h2 className={styles.sectionTitle}>By The Numbers</h2>
+          <p className={styles.sectionSubtitle}>The impact of Symbiosis in figures</p>
 
-          <div className="numbers-grid">
+          <div className={styles.numbersGrid}>
             {universityData.numbers.map((stat, idx) => (
-              <div key={idx} className="number-card">
-                <div className="number-icon">{stat.icon}</div>
-                <div className="number-value">{stat.number}</div>
-                <div className="number-label">{stat.label}</div>
+              <div key={idx} className={styles.numberCard}>
+                <div className={styles.numberIcon}>{stat.icon}</div>
+                <div className={styles.numberValue}>{stat.number}</div>
+                <div className={styles.numberLabel}>{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
 
+      {/* Programs Section - Always visible */}
+      <div id="programs-section" className={styles.programsStorySection}>
+        <h2 className={styles.sectionTitle}>Academic Programs</h2>
+        <p className={styles.sectionSubtitle}>Choose your path to success</p>
 
-      {/* Clickable Sections */}
-      <div className="clickable-sections">
-        <h2 className="sections-title">Explore Symbiosis</h2>
-        <div className="sections-grid">
-          <div className={`section-card ${activeSection.includes('programs') ? 'active' : ''}`} onClick={() => setActiveSection(['programs'])}>
-            <FaGraduationCap className="section-icon" />
-            <h3>Academic Programs</h3>
-            <p>Discover our diverse range of programs designed to shape your future.</p>
+        {loadingPrograms ? (
+          <div className={styles.loadingState}>
+            <div className={styles.spinner}></div>
+            <p>Loading programs...</p>
           </div>
-          <div className={`section-card ${activeSection.includes('facilities') ? 'active' : ''}`} onClick={() => setActiveSection(['facilities'])}>
-            <FaMapMarkerAlt className="section-icon" />
-            <h3>Campus Facilities</h3>
-            <p>Experience world-class infrastructure that supports holistic development.</p>
-          </div>
-          <div className={`section-card ${activeSection.includes('achievements') ? 'active' : ''}`} onClick={() => setActiveSection(['achievements'])}>
-            <FaAward className="section-icon" />
-            <h3>Our Achievements</h3>
-            <p>Learn about our milestones and recognitions that define our legacy.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Programs Section - replaced with Jain-style grid/cards */}
-      {activeSection.includes('programs') && (
-        <div id="programs-section" className="programs-story-section">
-          <h2 className="section-title">Academic Programs</h2>
-          <p className="section-subtitle">Choose your path to success</p>
-
-          {loadingPrograms ? (
-            <div style={{ textAlign: 'center', padding: 40 }}>
-              <div style={{
-                display: 'inline-block',
-                width: 50,
-                height: 50,
-                border: '3px solid rgba(0,0,0,0.08)',
-                borderTop: '3px solid #fcd34d',
-                borderRadius: '50%',
-                animation: 'spin 1s linear infinite',
-                marginBottom: 12
-              }}></div>
-              <div>Loading programs...</div>
-            </div>
-          ) : programsError ? (
-            <div style={{ textAlign: 'center', padding: 40, color: 'red' }}>
-              <p>{programsError}</p>
-              <button
-                onClick={() => window.location.reload()}
-                style={{
-                  marginTop: 16,
-                  padding: '10px 18px',
-                  background: '#c41e3a',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 6,
-                  cursor: 'pointer'
-                }}
-              >
-                Retry
-              </button>
-            </div>
-          ) : programs.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 20 }}>
-              No programs available for {universityData.name}.
-            </div>
-          ) : (
-            <>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: '18px 12px',
-                maxWidth: 1200,
-                margin: '0 auto',
-                padding: 20,
-                alignItems: 'stretch'
-              }}>
-                {programs.map((program, index) => (
-                  <div
-                    key={program.id || index}
-                    onClick={() => handleProgramClick(program)}
-                    style={{
-                      background: '#fff',
-                      borderRadius: 12,
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      padding: 15,
-                      textAlign: 'center',
-                      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                      cursor: 'pointer',
-                      overflow: 'hidden',
-                      minHeight: 420,
-                      maxHeight: 480
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-8px)';
-                      e.currentTarget.style.boxShadow = '0 12px 30px rgba(0,0,0,0.14)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                    }}
-                  >
-                    <div style={{
-                      position: 'relative',
-                      borderRadius: 8,
-                      overflow: 'visible',
-                      height: 140,
-                      backgroundColor: '#f9f9f9',
-                      marginBottom: 50
-                    }}>
-                      {program.course_image ? (
-                        <img src={program.course_image} alt={program.course_name} style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 8 }} />
-                      ) : (
-                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8 }}>
-                          <span style={{ color: '#999', fontSize: 14 }}>No Image Available</span>
-                        </div>
-                      )}
-
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: 80,
-                        height: 80,
-                        borderRadius: '50%',
-                        background: '#fff',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        zIndex: 2,
-                        border: '3px solid #f0f0f0'
-                      }}>
-                        <img src={universityData.logo} alt={universityData.name} style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'contain' }} />
-                      </div>
-                    </div>
-
-                    <div style={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8, padding: '0 4px' }}>
-                      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 14, color: '#0074d9', textTransform: 'uppercase', width: '100%' }}>
-                        {universityData.shortName || universityData.name}
-                      </div>
-                    </div>
-
-                    <div style={{ height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 6, padding: '0 4px' }}>
-                      <h4 style={{ color: '#002147', fontSize: 16, fontWeight: 600, margin: 0, lineHeight: '1.3', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {program.course_name || program.course}
-                      </h4>
-                    </div>
-
-                    <div style={{ height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                      <p style={{ fontSize: 13, color: '#444', fontWeight: 500, margin: 0 }}>
-                        {program.course || program.degree || (program.education_level || '')}
-                      </p>
-                    </div>
-
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 140 }}>
-                      <div style={{ fontSize: 12, color: '#555', display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 12, lineHeight: '1.4', padding: '0 4px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>📄 {program.duration_value || program.duration || ''} {program.duration_unit || ''}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>👤 {program.schedule_type || program.schedule || 'N/A'}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>💻 {program.mode_of_program || program.mode || 'N/A'}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{formatPrice(program.price_amount || program.fee, program.currency, program.price_period)}</span>
-                        {program.specialization && (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, gridColumn: 'span 2', justifyContent: 'center', marginTop: 4 }}>
-                            🎯 {program.specialization}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f0f0f0' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-                        <button onClick={(e) => handleApplyClick(program, e)} style={{
-                          background: '#000',
-                          color: 'white',
-                          padding: '10px 14px',
-                          border: 'none',
-                          borderRadius: 8,
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          flex: 1,
-                          minHeight: 40,
-                          width: '100%'
-                        }}>Apply</button>
-                      </div>
-
-                      <div style={{ width: 10 }} />
-
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-                        <button onClick={(e) => { e.stopPropagation(); handleDetails(program); }} style={{
-                          background: '#20ad96',
-                          color: 'white',
-                          padding: '10px 14px',
-                          border: 'none',
-                          borderRadius: 8,
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          flex: 1,
-                          minHeight: 40,
-                          width: '100%'
-                        }}>Details</button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ textAlign: 'center', marginTop: 40 }}>
-                <button onClick={() => navigate(`/programs?university_name=${encodeURIComponent(universityData.name)}`)} style={{
-                  background: 'linear-gradient(135deg,#c41e3a,#fcd34d)',
-                  color: 'white',
-                  border: 'none',
-                  padding: '12px 28px',
-                  borderRadius: 50,
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}>
-                  View All {universityData.name} Programs
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Facilities Story Section */}
-      {activeSection.includes('facilities') && (
-        <div id="facilities-section" className="facilities-story-section">
-          <h2 className="section-title">Campus Facilities</h2>
-          <p className="section-subtitle">Where learning comes to life</p>
-
-          <div className="facilities-story-grid">
-            {universityData.facilities.map((facility, idx) => (
-              <div key={idx} className="facility-story-card">
-                <div className="facility-story-icon">{facility.icon}</div>
-                <h4>{facility.title}</h4>
-                <p className="facility-description">{facility.description}</p>
-                <p className="facility-story">{facility.story}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Achievements Section */}
-      {activeSection.includes('achievements') && (
-        <div id="achievements-section" className="achievements-story-section">
-          <h2 className="section-title">Our Achievements</h2>
-          <p className="section-subtitle">Milestones that define our legacy</p>
-
-          <div className="achievements-story-list">
-            {universityData.achievements.map((achievement, idx) => (
-              <div key={idx} className="achievement-story-item">
-                <FaStar className="achievement-star" />
-                <span>{achievement}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Contact Section */}
-      <div className="contact-story-section">
-        <div className="contact-content">
-          <h2>Ready to Write Your Story?</h2>
-          <p>Join the Symbiosis family and become part of our inspiring journey.</p>
-
-          <div className="contact-options">
-            <button className="contact-btn explore-btn" onClick={handleExplorePrograms}>
-              <FaGraduationCap /> Explore Programs
+        ) : programsError ? (
+          <div className={styles.errorState}>
+            <p>{programsError}</p>
+            <button
+              className={styles.retryButton}
+              onClick={() => window.location.reload()}
+            >
+              Retry
             </button>
           </div>
+        ) : programs.length === 0 ? (
+          <div className={styles.emptyState}>
+            <p>No programs available for {universityData.name}.</p>
+          </div>
+        ) : (
+          <>
+            <div className={styles.programsGrid}>
+              {programs.slice(0, showAllPrograms ? programs.length : 8).map((program, index) => (
+                <div 
+                  key={program.id || index} 
+                  className={styles.programCard}
+                  onClick={() => handleProgramClick(program)}
+                >
+                  <div className={styles.programImage}>
+                    {/* Course Image */}
+                    <img
+                      src={
+                        program.course_image
+                          ? program.course_image.startsWith("data:image")
+                            ? program.course_image
+                            : getImageUrl(program.course_image)
+                          : "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=400&q=60"
+                      }
+                      alt={program.course_name}
+                      className={styles.courseImage}
+                    />
+                    
+                    {/* University Logo Display */}
+                    <div className={styles.programLogoContainer}>
+                      {program.university_logo ? (
+                        <img
+                          className={styles.programLogoImage}
+                          src={
+                            program.university_logo.startsWith("data:image")
+                              ? program.university_logo
+                              : getImageUrl(program.university_logo)
+                          }
+                          alt="University Logo"
+                        />
+                      ) : (
+                        <div className={styles.programLogo}>
+                          {program.university_name ? program.university_name.substring(0, 2).toUpperCase() : 'SY'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={styles.programName}>
+                    {program.course_name || program.course}
+                  </div>
+
+                  <div className={styles.programDetails}>
+                    <span>📄 {program.duration_value || program.duration || ''} {program.duration_unit || ''}</span>
+                    <span>👤 {program.schedule_type || program.schedule || 'N/A'}</span>
+                    <span>💻 {program.mode_of_program || program.mode || 'N/A'}</span>
+                    <span>{formatPrice(program.price_amount || program.fee, program.currency, program.price_period)}</span>
+                    {program.specialization && (
+                      <span className={styles.programSpecialization}>🎯 {program.specialization}</span>
+                    )}
+                  </div>
+
+                  <div className={styles.programButtons}>
+                    <button 
+                      className={styles.applyBtn} 
+                      onClick={(e) => handleApplyClick(program, e)}
+                    >
+                      Apply
+                    </button>
+                    <button 
+                      className={styles.detailsBtn} 
+                      onClick={(e) => {
+                        e.stopPropagation(); 
+                        handleProgramClick(program);
+                      }}
+                    >
+                      Details
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {programs.length > 8 && (
+              <div className={styles.viewMoreContainer}>
+                <button
+                  className={styles.viewMoreButton}
+                  onClick={() => setShowAllPrograms(!showAllPrograms)}
+                >
+                  {showAllPrograms ? 'Show Less' : 'View More Programs'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Facilities Story Section */}
+      <div id="facilities-section" className={styles.facilitiesStorySection}>
+        <h2 className={styles.sectionTitle}>Campus Facilities</h2>
+        <p className={styles.sectionSubtitle}>Where learning comes to life</p>
+
+        <div className={styles.facilitiesStoryGrid}>
+          {universityData.facilities.map((facility, idx) => (
+            <div key={idx} className={styles.facilityStoryCard}>
+              <div className={styles.facilityStoryIcon}>{facility.icon}</div>
+              <h4>{facility.title}</h4>
+              <p className={styles.facilityDescription}>{facility.description}</p>
+              <p className={styles.facilityStory}>{facility.story}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Achievements Section */}
+      <div id="achievements-section" className={styles.achievementsStorySection}>
+        <h2 className={styles.sectionTitle}>Our Achievements</h2>
+        <p className={styles.sectionSubtitle}>Milestones that define our legacy</p>
+
+        <div className={styles.achievementsStoryList}>
+          {universityData.achievements.map((achievement, idx) => (
+            <div key={idx} className={styles.achievementStoryItem}>
+              <FaStar className={styles.achievementStar} />
+              <span>{achievement}</span>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Student Voices Section */}
-      <div className="testimonials-section">
-        <div className="testimonials-content">
-          <h2 className="section-title">Student Voices</h2>
-          <p className="section-subtitle">Hear from our community</p>
+      <div id="testimonials-section" className={styles.testimonialsSection}>
+        <div className={styles.testimonialsContent}>
+          <h2 className={styles.sectionTitle}>Student Voices</h2>
+          <p className={styles.sectionSubtitle}>Hear from our community</p>
 
-          <div className="testimonials-grid">
+          <div className={styles.testimonialsGrid}>
             {universityData.testimonials.map((testimonial, idx) => (
-              <div key={idx} className="testimonial-card">
-                <div className="testimonial-header">
-                  <div className="testimonial-info">
+              <div key={idx} className={styles.testimonialCard}>
+                <div className={styles.testimonialHeader}>
+                  <div className={styles.testimonialInfo}>
                     <h4>{testimonial.name}</h4>
-                    <p className="testimonial-program">{testimonial.program} • {testimonial.year}</p>
-                    <div className="testimonial-rating">
+                    <p className={styles.testimonialProgram}>{testimonial.program} • {testimonial.year}</p>
+                    <div className={styles.testimonialRating}>
                       {[...Array(testimonial.rating)].map((_, i) => (
-                        <FaStar key={i} className="star-filled" />
+                        <FaStar key={i} className={styles.starFilled} />
                       ))}
                     </div>
                   </div>
                 </div>
-                <p className="testimonial-review">"{testimonial.review}"</p>
+                <p className={styles.testimonialReview}>"{testimonial.review}"</p>
               </div>
             ))}
           </div>
@@ -686,11 +535,6 @@ export default function Symbiosis_Info() {
       </div>
 
       <Footer />
-
-      {/* spinner keyframes (local) */}
-      <style>{`
-        @keyframes spin { 0%{transform:rotate(0)}100%{transform:rotate(360deg)} }
-      `}</style>
     </div>
   );
 }

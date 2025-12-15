@@ -7,6 +7,24 @@ export default function ProgramDetails() {
   const location = useLocation();
   const program = location.state?.program;
 
+  // Format date to show only the date part
+  const formatDate = (dateString) => {
+    if (!dateString) return "N/A";
+    
+    try {
+      const date = new Date(dateString);
+      // Use toLocaleDateString to get only the date part
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    } catch (error) {
+      console.error('Error formatting date:', error);
+      return dateString; // Return original if formatting fails
+    }
+  };
+
   if (!program) {
     return (
       <div style={styles.errorContainer}>
@@ -338,7 +356,7 @@ export default function ProgramDetails() {
               </div>
               <div style={styles.detailItem}>
                 <span style={styles.detailLabel}>Deadline:</span>
-                <span style={styles.detailValue}>{program.deadline || "N/A"}</span>
+                <span style={styles.detailValue}>{formatDate(program.deadline)}</span>
               </div>
             </div>
 

@@ -1,0 +1,517 @@
+/* ============================
+   MIT-WPU CSS Modules (camelCase)
+   ============================ */
+
+/* VARIABLES */
+:root {
+  --bg: #f6f8fb;
+  --card-bg: #ffffff;
+  --primary: #0b3d91;
+  --secondary: #0a66c2;
+  --accent: #d83e6e;
+  --muted: #6b7280;
+  --border: #e6e9ef;
+  --shadow-sm: 0 6px 18px rgba(20, 30, 60, 0.06);
+  --shadow-md: 0 12px 30px rgba(20, 30, 60, 0.08);
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+/* MAIN CONTAINER */
+.mitContainer {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* ============================
+   HERO SECTION
+   ============================ */
+.mitHero {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.heroImage {
+  position: absolute;
+  inset: 0;
+}
+
+.heroImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.55);
+}
+
+.heroContent {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: white;
+  padding: 20px;
+  width: 90%;
+  max-width: 800px;
+}
+
+.heroContent h1 {
+  font-size: 48px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.heroSubtitle {
+  font-size: 22px;
+  margin-bottom: 20px;
+  opacity: 0.95;
+}
+
+.heroBadges {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.badge {
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50px;
+  font-weight: bold;
+  backdrop-filter: blur(6px);
+}
+
+/* ============================
+   SECTION BASE
+   ============================ */
+.sectionContent {
+  max-width: 1400px;
+  margin: auto;
+  padding: 40px 20px; /* Reduced padding to remove extra space */
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 32px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.sectionUnderline {
+  width: 80px;
+  height: 4px;
+  background: var(--accent);
+  margin-top: 10px;
+  border-radius: 5px;
+}
+
+/* ============================
+   ABOUT SECTION
+   ============================ */
+.aboutSection {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.aboutCards {
+  display: grid;
+  margin-top: 30px; /* Reduced margin */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 30px;
+}
+
+.aboutCard {
+  background: var(--card-bg);
+  padding: 30px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.aboutCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.aboutIcon {
+  font-size: 40px;
+  margin-bottom: 15px;
+  color: var(--primary);
+}
+
+.aboutCard h3 {
+  margin-bottom: 15px;
+  font-size: 20px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.aboutCard p {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ============================
+   FEATURES SECTION
+   ============================ */
+.featuresSection {
+  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+}
+
+.featuresGrid {
+  display: grid;
+  gap: 30px;
+  margin-top: 30px; /* Reduced margin */
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.featureCard {
+  background: white;
+  padding: 30px;
+  border-radius: var(--radius-lg);
+  border-left: 6px solid var(--primary);
+  box-shadow: var(--shadow-md);
+  transition: all 0.3s ease;
+}
+
+.featureCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.featureIcon {
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  font-size: 28px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 15px;
+}
+
+.featureCard h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.featureCard p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ============================
+   PROGRAMS SECTION
+   ============================ */
+.programsSection {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.programsGrid {
+  display: grid;
+  gap: 30px;
+  margin-top: 30px; /* Reduced margin */
+  grid-template-columns: repeat(4, 1fr); /* Exactly 4 cards per row */
+}
+
+.programCard {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  height: 100%; /* Ensure card takes full height */
+}
+
+.programCard:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  border-color: var(--primary);
+}
+
+/* Updated program image structure with background image */
+.programImage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 60px;
+  height: 180px;
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+}
+
+.courseImageBg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.5s ease;
+}
+
+.programCard:hover .courseImageBg {
+  transform: scale(1.05);
+}
+
+/* Keep the same logo positioning as before */
+.programLogoContainer {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 2px solid white;
+  box-shadow: var(--shadow-sm);
+}
+
+.programLogoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.programLogo {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  text-align: center;
+}
+
+.programInfo {
+  padding: 15px 20px; /* Reduced top padding to decrease gap */
+  flex: 1; /* Allow this section to grow and take available space */
+  display: flex;
+  flex-direction: column;
+}
+
+.programInfo h3 {
+  margin: 0 0 5px; /* Reduced bottom margin */
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.programInfo p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 10px; /* Reduced bottom margin */
+}
+
+.programMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px; /* Added bottom margin */
+}
+
+.metaItem {
+  padding: 6px 10px;
+  background: rgba(11, 61, 145, 0.08);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--primary);
+}
+
+.programPrice {
+  margin-top: auto; /* Push price to bottom */
+  background: rgba(216, 62, 110, 0.08);
+  color: var(--accent);
+  padding: 8px;
+  text-align: center;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+/* ============================
+   PROGRAM BUTTONS
+   ============================ */
+.programActions {
+  display: flex;
+  padding: 15px;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  background: #fafafa;
+  margin-top: auto; /* Push buttons to bottom */
+}
+
+.btnApply,
+.btnDetails {
+  flex: 1;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  border: none;
+}
+
+.btnApply {
+  background: var(--primary);
+  color: white;
+}
+
+.btnApply:hover {
+  background: var(--secondary);
+  transform: translateY(-2px);
+}
+
+.btnDetails {
+  border: 1px solid var(--primary);
+  background: white;
+  color: var(--primary);
+}
+
+.btnDetails:hover {
+  background: rgba(11, 61, 145, 0.08);
+  transform: translateY(-2px);
+}
+
+/* ============================
+   VIEW MORE
+   ============================ */
+.viewMoreContainer {
+  text-align: center;
+  margin-top: 30px; /* Reduced margin */
+}
+
+.viewMoreBtn {
+  padding: 12px 30px;
+  border-radius: 50px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.viewMoreBtn:hover {
+  background: var(--primary);
+  color: white;
+  transform: translateY(-3px);
+}
+
+/* ============================
+   NO PROGRAMS / LOADING
+   ============================ */
+.noPrograms,
+.errorContainer,
+.loadingContainer {
+  text-align: center;
+  margin: 40px auto;
+  padding: 30px;
+  border-radius: 12px;
+  max-width: 800px;
+}
+
+.loadingSpinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid rgba(11, 61, 145, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.errorContainer {
+  color: var(--accent);
+  background: rgba(216, 62, 110, 0.08);
+  border: 1px solid rgba(216, 62, 110, 0.2);
+}
+
+/* ============================
+   RESPONSIVE
+   ============================ */
+@media (max-width: 1200px) {
+  .programsGrid {
+    grid-template-columns: repeat(3, 1fr); /* 3 cards per row on medium screens */
+  }
+}
+
+@media (max-width: 900px) {
+  .programsGrid {
+    grid-template-columns: repeat(2, 1fr); /* 2 cards per row on smaller screens */
+  }
+}
+
+@media (max-width: 600px) {
+  .heroContent {
+    width: 95%;
+  }
+  
+  .heroContent h1 {
+    font-size: 32px;
+  }
+  
+  .heroSubtitle {
+    font-size: 18px;
+  }
+  
+  .programsGrid {
+    grid-template-columns: 1fr; /* 1 card per row on mobile */
+  }
+  
+  .programActions {
+    flex-direction: column;
+  }
+  
+  .btnApply,
+  .btnDetails {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .heroContent h1 {
+    font-size: 28px;
+  }
+  
+  .heroSubtitle {
+    font-size: 16px;
+  }
+  
+  .heroBadges {
+    gap: 8px;
+  }
+  
+  .badge {
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+  
+  .sectionContent {
+    padding: 30px 15px; /* Further reduced padding for mobile */
+  }
+}

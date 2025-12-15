@@ -78,8 +78,8 @@ const UserDetailModal = ({ show, user, jobDetails, onClose, jobDetailsLoading })
               <div className="mb-3">
                 <h6 className="text-muted mb-1">Email Address</h6>
                 <p className="d-flex align-items-center mb-0">
-                  <FaEnvelope className="text-primary me-2" />
-                  {user.email}
+                  <FaEnvelope className="text-primary me-2 flex-shrink-0" />
+                  <span className="text-break">{user.email}</span>
                 </p>
               </div>
               
@@ -838,6 +838,14 @@ export default function ManageJobs() {
         }
         .cursor-pointer:hover {
           background-color: #f8f9fa;
+        }
+        .flex-shrink-0 {
+          flex-shrink: 0;
+        }
+        .text-break {
+          word-wrap: break-word;
+          word-break: break-all;
+          overflow-wrap: break-word;
         }
         @media (max-width: 768px) {
           .modal-90w {

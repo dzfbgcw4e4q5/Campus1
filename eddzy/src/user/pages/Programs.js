@@ -95,6 +95,23 @@ const Programs = () => {
     };
     loadPrograms();
   }, []);
+
+  // Helper function to format date without time
+const formatDateOnly = (dateString) => {
+  if (!dateString) return 'N/A';
+  
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  } catch (e) {
+    return dateString;
+  }
+};
+
 // REPLACE WITH THIS useEffect BLOCK
 useEffect(() => {
   if (tab === "abroad") {
@@ -908,8 +925,8 @@ useEffect(() => {
 
                   <div style={detailsStyles.metaInfo}>
                     <div style={detailsStyles.metaItem}>
-                      <span style={detailsStyles.metaLabel}>Duration</span>
-                      <span style={detailsStyles.metaValue}>{selectedAbroadProgram.duration_value ? `${selectedAbroadProgram.duration_value} ${selectedAbroadProgram.duration_unit}` : "N/A"}</span>
+                      <span style={detailsStyles.metaLabel}>Deadline</span>
+                      <span style={detailsStyles.metaValue}>{formatDateOnly(selectedAbroadProgram.deadline)}</span>
                     </div>
                     <div style={detailsStyles.metaItem}>
                       <span style={detailsStyles.metaLabel}>Schedule</span>
@@ -971,7 +988,7 @@ useEffect(() => {
                       </div>
                       <div style={detailsStyles.detailItem}>
                         <span style={detailsStyles.detailLabel}>Deadline</span>
-                        <span style={detailsStyles.detailValue}>{selectedAbroadProgram.deadline || 'N/A'}</span>
+                        <span style={detailsStyles.detailValue}>{formatDateOnly(selectedAbroadProgram.deadline)}</span>
                       </div>
                     </div>
 

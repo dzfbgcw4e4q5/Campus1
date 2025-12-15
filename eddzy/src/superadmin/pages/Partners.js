@@ -970,16 +970,26 @@ const handlePaymentInputChange = (e) => {
       .filter(p => 
         p.partner_id === partner.id && 
         p.month === month && 
-        p.id !== excludePaymentId
+        p.id !== excludePaymentId &&
+        p.status === "Completed" // Only include completed payments
       )
       .reduce((sum, p) => sum + Number(p.paid_amount || p.amount || 0), 0);
   };
 
-  // When partner/month changes, update totalPartnerAmount, paidAmount, balanceAmount
+  // Modify the useEffect that updates totalPartnerAmount, paidAmount, and balanceAmount
   useEffect(() => {
     if (selectedPartner && paymentForm.month) {
       const total = computePartnerCommissionForMonth(selectedPartner, paymentForm.month, paymentPartnerStudents);
-      const paid = computePaidForMonth(selectedPartner, paymentForm.month, isEditingPayment ? editingPayment.id : null);
+      // Only include completed payments in the paid amount calculation
+      const paid = payments
+        .filter(p => 
+          p.partner_id === selectedPartner.id && 
+          p.month === paymentForm.month && 
+          p.id !== (isEditingPayment ? editingPayment.id : null) &&
+          p.status === "Completed"
+        )
+        .reduce((sum, p) => sum + Number(p.paid_amount || p.amount || 0), 0);
+      
       setTotalPartnerAmount(total);
       setBalanceAmount(Math.max(0, total - paid));
       
@@ -999,162 +1009,167 @@ const handlePaymentInputChange = (e) => {
   // Paid Amount change handler
   const handlePaidAmountChange = (e) => {
     const value = e.target.value;
-
-     if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey)) {
-      console.log('Ctrl+A detected, preventing default.');
-      e.preventDefault();
-      return; // Stop the function here
-    }
     
-    
-    if (e.key === 'Backspace') {
-      console.log('Backspace detected on number input.');
-      return;
-  }
     // Validate input is a number and doesn't exceed balance
     if (value === '' || (!isNaN(value) && Number(value) <= balanceAmount)) {
       setPaidAmount(value);
     }
   };
 
-  const savePayment = async (e) => {
-    e.preventDefault();
+const savePayment = async (e) => {
+  e.preventDefault();
 
-    // Client-side validation before submitting
-    const errors = {};
+  // Client-side validation before submitting
+  const errors = {};
 
-    if (!paymentForm.transactionId || paymentForm.transactionId.trim() === '') {
-      errors.transactionId = 'Transaction ID is required';
+  if (!paymentForm.transactionId || paymentForm.transactionId.trim() === '') {
+    errors.transactionId = 'Transaction ID is required';
+  }
+
+  if (!paymentForm.accountName || paymentForm.accountName.trim() === '') {
+    errors.accountName = 'Account Name is required';
+  }
+
+  if (!paymentForm.month || paymentForm.month.trim() === '') {
+    errors.month = 'Please select a month';
+  }
+
+  // If status is not Failed, require a paid amount and validate range
+  if (paymentForm.status !== 'Failed') {
+    const paidVal = paidAmount !== '' ? Number(paidAmount) : NaN;
+    if (isNaN(paidVal)) {
+      errors.paidAmount = 'Paid amount is required';
+    } else if (paidVal < 0) {
+      errors.paidAmount = 'Paid amount cannot be negative';
+    } else if (typeof balanceAmount === 'number' && paidVal > (balanceAmount + 0.0001)) {
+      errors.paidAmount = `Paid amount cannot exceed balance (₹${balanceAmount})`;
+    }
+  }
+
+  // If there are validation errors, show them and abort
+  if (Object.keys(errors).length > 0) {
+    setPaymentFormErrors(errors);
+
+    // Map transactionId error to existing transactionIdError state for consistent display
+    if (errors.transactionId) {
+      setTransactionIdError(errors.transactionId);
     }
 
-    if (!paymentForm.accountName || paymentForm.accountName.trim() === '') {
-      errors.accountName = 'Account Name is required';
-    }
+    return;
+  }
 
-    if (!paymentForm.month || paymentForm.month.trim() === '') {
-      errors.month = 'Please select a month';
-    }
+  // Transaction ID duplicate check
+  if (checkTransactionIdDuplicate(paymentForm.transactionId, isEditingPayment ? editingPayment.id : null)) {
+    setTransactionIdError('Transaction ID already exists');
+    return;
+  } else {
+    setTransactionIdError('');
+  }
 
-    // If status is not Failed, require a paid amount and validate range
+  setPaymentLoading(true);
+
+  try {
+    const token = getAuthToken();
+    const url = isEditingPayment 
+      ? `${BASE_URL}/api/partners/payments/${editingPayment.id}`
+      : `${BASE_URL}/api/partners/payments`;
+
+    const method = isEditingPayment ? 'PUT' : 'POST';
+
+    // Calculate the total commission for this partner/month
+    const totalCommission = computePartnerCommissionForMonth(selectedPartner, paymentForm.month, paymentPartnerStudents);
+    
+    // Calculate the total paid amount for this partner/month (only completed payments)
+    const totalPaid = payments
+      .filter(p => 
+        p.partner_id === selectedPartner.id && 
+        p.month === paymentForm.month && 
+        p.id !== (isEditingPayment ? editingPayment.id : null) &&
+        p.status === "Completed"
+      )
+      .reduce((sum, p) => sum + Number(p.paid_amount || p.amount || 0), 0);
+    
+    // For failed payments, paid amount should be 0
+    let paidAmt = 0;
     if (paymentForm.status !== 'Failed') {
-      const paidVal = paidAmount !== '' ? Number(paidAmount) : NaN;
-      if (isNaN(paidVal)) {
-        errors.paidAmount = 'Paid amount is required';
-      } else if (paidVal < 0) {
-        errors.paidAmount = 'Paid amount cannot be negative';
-      } else if (typeof balanceAmount === 'number' && paidVal > (balanceAmount + 0.0001)) {
-        errors.paidAmount = `Paid amount cannot exceed balance (₹${balanceAmount})`;
-      }
+      paidAmt = paidAmount !== '' ? Number(paidAmount) : 0;
     }
+    
+    // Calculate the new balance
+    const newBalance = Math.max(0, totalCommission - totalPaid - paidAmt);
 
-    // If there are validation errors, show them and abort
-    if (Object.keys(errors).length > 0) {
-      setPaymentFormErrors(errors);
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        transactionId: paymentForm.transactionId,
+        accountName: paymentForm.accountName,
+        month: paymentForm.month,
+        method: paymentForm.method,
+        // Save paidAmount as paid_amount, amount as balance
+        amount: newBalance,
+        paidAmount: paidAmt,
+        status: paymentForm.status,
+        date: paymentForm.date,
+        partnerId: paymentForm.partnerId,
+        partnerEmail: paymentForm.partnerEmail,
+        partnerReferralId: paymentForm.partnerReferralId
+      })
+    });
 
-      // Map transactionId error to existing transactionIdError state for consistent display
-      if (errors.transactionId) {
-        setTransactionIdError(errors.transactionId);
-      }
+    const data = await response.json();
 
-      return;
-    }
-
-    // Transaction ID duplicate check
-    if (checkTransactionIdDuplicate(paymentForm.transactionId, isEditingPayment ? editingPayment.id : null)) {
-      setTransactionIdError('Transaction ID already exists');
-      return;
-    } else {
-      setTransactionIdError('');
-    }
-
-    setPaymentLoading(true);
-
-    try {
-      const token = getAuthToken();
-      const url = isEditingPayment 
-        ? `${BASE_URL}/api/partners/payments/${editingPayment.id}`
-        : `${BASE_URL}/api/partners/payments`;
-
-      const method = isEditingPayment ? 'PUT' : 'POST';
-
-      // For failed payments, paid amount should be 0
-      let paidAmt = 0;
-      if (paymentForm.status !== 'Failed') {
-        paidAmt = paidAmount !== '' ? Number(paidAmount) : Number(balanceAmount);
-      }
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          transactionId: paymentForm.transactionId,
-          accountName: paymentForm.accountName,
-          month: paymentForm.month,
-          method: paymentForm.method,
-          // Save paidAmount as paid_amount, amount as balance
-          amount: balanceAmount,
-          paidAmount: paidAmt,
-          status: paymentForm.status,
-          date: paymentForm.date,
-          partnerId: paymentForm.partnerId,
-          partnerEmail: paymentForm.partnerEmail,
-          partnerReferralId: paymentForm.partnerReferralId
-        })
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        if (isEditingPayment) {
-          setPayments(payments.map(p => 
-            p.id === editingPayment.id ? { 
-              ...p, 
-              transaction_id: paymentForm.transactionId,
-              account_name: paymentForm.accountName,
-              month: paymentForm.month,
-              method: paymentForm.method,
-              amount: balanceAmount,
-              paid_amount: paidAmt,
-              status: paymentForm.status,
-              date: paymentForm.date,
-              partner_id: paymentForm.partnerId,
-              partner_email: paymentForm.partnerEmail,
-              partner_referral_id: paymentForm.partnerReferralId
-            } : p
-          ));
-        } else {
-          setPayments([{
-            id: data.paymentId,
+    if (data.success) {
+      if (isEditingPayment) {
+        setPayments(payments.map(p => 
+          p.id === editingPayment.id ? { 
+            ...p, 
             transaction_id: paymentForm.transactionId,
             account_name: paymentForm.accountName,
             month: paymentForm.month,
             method: paymentForm.method,
-            amount: balanceAmount,
+            amount: newBalance,
             paid_amount: paidAmt,
             status: paymentForm.status,
             date: paymentForm.date,
             partner_id: paymentForm.partnerId,
             partner_email: paymentForm.partnerEmail,
-            partner_referral_id: paymentForm.partnerReferralId,
-            partner_name: selectedPartner ? selectedPartner.name : '',
-            created_at: new Date().toISOString()
-          }, ...payments]);
-        }
-        
-        setShowPaymentModal(false);
-        resetPaymentForm();
+            partner_referral_id: paymentForm.partnerReferralId
+          } : p
+        ));
       } else {
-        setError(data.message || `Failed to ${isEditingPayment ? 'update' : 'add'} payment`);
+        setPayments([{
+          id: data.paymentId,
+          transaction_id: paymentForm.transactionId,
+          account_name: paymentForm.accountName,
+          month: paymentForm.month,
+          method: paymentForm.method,
+          amount: newBalance,
+          paid_amount: paidAmt,
+          status: paymentForm.status,
+          date: paymentForm.date,
+          partner_id: paymentForm.partnerId,
+          partner_email: paymentForm.partnerEmail,
+          partner_referral_id: paymentForm.partnerReferralId,
+          partner_name: selectedPartner ? selectedPartner.name : '',
+          created_at: new Date().toISOString()
+        }, ...payments]);
       }
-    } catch (err) {
-      setError(`An error occurred while ${isEditingPayment ? 'updating' : 'adding'} payment`);
-    } finally {
-      setPaymentLoading(false);
+      
+      setShowPaymentModal(false);
+      resetPaymentForm();
+    } else {
+      setError(data.message || `Failed to ${isEditingPayment ? 'update' : 'add'} payment`);
     }
-  };
+  } catch (err) {
+    setError(`An error occurred while ${isEditingPayment ? 'updating' : 'adding'} payment`);
+  } finally {
+    setPaymentLoading(false);
+  }
+};
 
   // College selection handlers
   const handleCollegeCheckboxChange = (collegeId) => {
@@ -1610,7 +1625,7 @@ const handlePaymentInputChange = (e) => {
 
                           <th>Month</th>
                           <th>Method</th>
-                          <th className="text-end">Total Amount</th>
+                          {/* <th className="text-end">Total Amount</th> */}
                           <th className="text-end">Paid Amount</th>
                           <th>Status</th>
                           <th>Date</th>
@@ -1625,7 +1640,7 @@ const handlePaymentInputChange = (e) => {
 
                             <td>{payment.month}</td>
                             <td>{payment.method}</td>
-                            <td className="text-end">₹{payment.amount}</td>
+                            {/* <td className="text-end">₹{payment.amount}</td> */}
                             <td className="text-end">₹{payment.paid_amount}</td>
                             <td>
                               <span className={`badge ${payment.status === 'Completed' ? 'bg-success' : payment.status === 'Pending' ? 'bg-warning' : 'bg-danger'}`}>

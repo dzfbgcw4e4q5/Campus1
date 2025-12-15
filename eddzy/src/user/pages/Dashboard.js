@@ -825,12 +825,12 @@ useEffect(() => {
             
             <section style={{
               ...styles.statsRow,
-              gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))"
+              gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))"
             }}>
               {[
                 { label: "Total Courses", value: analytics.Courses, icon: <MdLibraryBooks />, gradient: "linear-gradient(135deg, #3b82f6, #2563eb)" },
                 { label: "Videos Watched", value: analytics.Total, icon: <MdCheckCircle />, gradient: "linear-gradient(135deg, #10b981, #059669)" },
-                { label: "Completed", value: analytics.Completed, icon: <MdStar />, gradient: "linear-gradient(135deg, #f59e0b, #d97706)" },
+                // { label: "Completed", value: analytics.Completed, icon: <MdStar />, gradient: "linear-gradient(135deg, #f59e0b, #d97706)" },
                 { label: "Remaining", value: analytics.Pending, icon: <MdPauseCircle />, gradient: "linear-gradient(135deg, #8b5cf6, #7c3aed)" },
               ].map((card, i) => (
                 <div 

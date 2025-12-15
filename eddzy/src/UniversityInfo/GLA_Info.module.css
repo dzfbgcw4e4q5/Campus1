@@ -1,0 +1,1207 @@
+/* Global Reset with higher specificity */
+:global(html), :global(body) {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  overflow-x: hidden !important;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  background-color: #f8f9fa !important;
+  color: #1a1a1a !important;
+  line-height: 1.6 !important;
+  box-sizing: border-box !important;
+}
+
+.glaPage {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #1a1a1a;
+  line-height: 1.6;
+  overflow-x: hidden;
+  background-color: #f8f9fa;
+}
+
+/* Container */
+.glaContainer {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ===== HERO SECTION ===== */
+.glaHero {
+  width: 100%;
+  height: 100vh;
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.4) 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.glaHeroOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(25, 55, 109, 0.8) 0%, rgba(25, 55, 109, 0.4) 100%);
+  z-index: 1;
+}
+
+.glaHeroContent {
+  z-index: 2;
+  position: relative;
+  max-width: 800px;
+  padding: 0 20px;
+}
+
+.glaHeroTitle {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 1.5rem;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.glaHeroSubtitle {
+  font-size: 1.4rem;
+  color: #f8f9fa;
+  margin-bottom: 2rem;
+  font-weight: 400;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ===== SECTIONS ===== */
+.glaSection {
+  width: 100%;
+  padding: 80px 0;
+  margin: 0;
+  position: relative;
+}
+
+.glaSectionTitle {
+  text-align: center;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 20px;
+  line-height: 1.2;
+  position: relative;
+}
+
+.glaSectionSubtitle {
+  text-align: center;
+  color: #64748b;
+  font-size: 1.2rem;
+  margin-bottom: 50px;
+  font-weight: 400;
+  line-height: 1.6;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ===== ABOUT SECTION ===== */
+.glaAbout {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  position: relative;
+}
+
+.glaAboutContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 50px;
+}
+
+.glaAboutText {
+  flex: 1 1 500px;
+}
+
+.glaAboutText h2 {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 2rem;
+  color: #0f172a;
+  margin-bottom: 20px;
+  font-weight: 700;
+}
+
+.glaAboutText p {
+  font-size: 1.1rem;
+  color: #475569;
+  margin-bottom: 30px;
+  line-height: 1.7;
+}
+
+.glaVisionMission {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+
+.glaVision, .glaMission {
+  flex: 1 1 250px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-left: 4px solid #3b82f6;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glaVision:hover, .glaMission:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+.glaVision h3, .glaMission h3 {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #1e293b;
+}
+
+.glaVision p, .glaMission p {
+  font-size: 1rem;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.glaAboutImage {
+  flex: 1 1 400px;
+}
+
+.glaAboutImageContainer {
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+.glaAboutImageContainer img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.glaAboutImageContainer:hover img {
+  transform: scale(1.03);
+}
+
+/* ===== ACADEMIC PROGRAMS SECTION ===== */
+.glaPrograms {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  position: relative;
+}
+
+.glaProgramsContainer {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+
+.glaProgramsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 25px;
+  margin-bottom: 40px;
+}
+
+.glaCard {
+  background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
+  border-radius: 15px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  padding: 25px;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+  overflow: hidden;
+}
+
+.glaCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa, #93c5fd);
+}
+
+.glaCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaProgramImage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 60px;
+  height: 180px;
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+}
+
+.glaCourseImageBg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.5s ease;
+}
+
+.glaCard:hover .glaCourseImageBg {
+  transform: scale(1.05);
+}
+
+.glaLogoContainer {
+  position: absolute;
+  bottom: 0px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  border: 3px solid #f0f0f0;
+  overflow: hidden;
+  transition: transform 0.3s ease;
+}
+
+.glaCard:hover .glaLogoContainer {
+  transform: translateX(-50%) scale(1.1);
+}
+
+.glaLogoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.glaLogo {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.glaCourseTitleContainer {
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.glaCard h4 {
+  color: #0f172a;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.glaDegreeContainer {
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.glaDegree {
+  font-size: 1rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.glaCourseMetaContainer {
+  flex: 1;
+  margin-bottom: 20px;
+}
+
+.glaCourseMeta {
+  font-size: 0.9rem;
+  color: #64748b;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.glaCourseMetaLeft, .glaCourseMetaRight {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.glaCourseMetaLeft {
+  align-items: flex-start;
+}
+
+.glaCourseMetaRight {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.glaCardButtons {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: auto;
+}
+
+.glaApplyBtn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex: 1;
+  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+}
+
+.glaApplyBtn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(59, 130, 246, 0.3);
+}
+
+.glaDetailsBtn {
+  background: transparent;
+  color: #3b82f6;
+  padding: 12px 20px;
+  border: 2px solid #3b82f6;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex: 1;
+}
+
+.glaDetailsBtn:hover {
+  background: #3b82f6;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(59, 130, 246, 0.2);
+}
+
+.glaLoading, .glaError, .glaNoPrograms {
+  text-align: center;
+  padding: 40px;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.glaSpinner {
+  display: inline-block;
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(0,0,0,0.1);
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.glaRetryBtn, .glaBrowseBtn {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.glaRetryBtn:hover, .glaBrowseBtn:hover {
+  background: #2563eb;
+}
+
+.glaLoadMoreContainer {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.glaLoadMoreBtn {
+  padding: 15px 35px;
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+}
+
+.glaLoadMoreBtn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+}
+
+/* ===== RESEARCH & INNOVATION ===== */
+.glaResearch {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  position: relative;
+}
+
+.glaResearchIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaResearchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.glaResearchCard {
+  background: white;
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.5s ease;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  overflow: hidden;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.glaResearchCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaResearchIcon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  transition: all 0.5s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.glaResearchCard h3 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 15px;
+  transition: all 0.5s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.glaResearchDescription {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: rgba(255, 255, 255, 0.95);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.5s ease;
+  z-index: 1;
+}
+
+.glaResearchCard:hover .glaResearchDescription {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.glaResearchCard:hover .glaResearchIcon {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+.glaResearchCard:hover h3 {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+.glaResearchDescription h3 {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #3b82f6;
+  margin-bottom: 0;
+  transform: none;
+  opacity: 1;
+}
+
+.glaResearchDescription p {
+  color: #64748b;
+  line-height: 1.6;
+  margin-top: 20px;
+  text-align: center;
+  max-width: 90%;
+}
+
+/* ===== STUDENT SUCCESS STORIES ===== */
+.glaSuccessStories {
+  background: white;
+  padding: 80px 0;
+}
+
+.glaStoriesIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaStoriesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.glaStoryCard {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+  position: relative;
+  overflow: hidden;
+}
+
+.glaStoryCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.glaStoryCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaStoryImage {
+  font-size: 3rem;
+  margin-bottom: 20px;
+}
+
+.glaStoryCard h4 {
+  color: #0f172a;
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.glaStoryTitle {
+  color: #3b82f6;
+  font-size: 1rem;
+  margin-bottom: 15px;
+  font-weight: 500;
+}
+
+.glaStoryDesc {
+  color: #475569;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+.glaStoryCompany {
+  background: linear-gradient(90deg, #10b981, #34d399);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-block;
+}
+
+/* ===== FACULTY HIGHLIGHTS ===== */
+.glaFaculty {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  padding: 80px 0;
+}
+
+.glaFacultyIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaFacultyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 30px;
+}
+
+.glaFacultyCard {
+  background: white;
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+  position: relative;
+  overflow: hidden;
+}
+
+.glaFacultyCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+}
+
+.glaFacultyCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaFacultyImage {
+  font-size: 3rem;
+  margin-bottom: 20px;
+}
+
+.glaFacultyCard h4 {
+  color: #0f172a;
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.glaFacultyTitle {
+  color: #3b82f6;
+  font-size: 1rem;
+  margin-bottom: 15px;
+  font-weight: 500;
+}
+
+.glaFacultyDesc {
+  color: #475569;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.glaFacultySpecialty {
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-block;
+}
+
+/* ===== RANKINGS & ACCREDITATIONS ===== */
+.glaRankings {
+  background: white;
+  padding: 80px 0;
+}
+
+.glaRankingsIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaRankingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 30px;
+}
+
+.glaRankingCard {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+  position: relative;
+  overflow: hidden;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.glaRankingCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b, #d97706);
+}
+
+.glaRankingCard:hover {
+  transform: translateY(-10px) scale(1.03);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaRankingBadge {
+  display: inline-block;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: white;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 80px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 15px rgba(251, 191, 36, 0.3);
+  position: relative;
+  z-index: 1;
+}
+
+.glaRankingCard h4 {
+  color: #0f172a;
+  font-size: 1.2rem;
+  margin-bottom: 15px;
+  font-weight: 600;
+}
+
+.glaRankingCard p {
+  color: #64748b;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ===== STUDENT LIFE ===== */
+.glaStudentLife {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  padding: 80px 0;
+}
+
+.glaStudentLifeIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaActivitiesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.glaActivityCard {
+  background: white;
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  overflow: hidden;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transform-style: preserve-3d;
+  perspective: 1000px;
+}
+
+.glaActivityCard:hover {
+  transform: rotateY(10deg) rotateX(10deg) scale(1.05);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+}
+
+.glaActivityIcon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  transition: all 0.6s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.glaActivityCard h4 {
+  color: #0f172a;
+  font-size: 1.3rem;
+  margin-bottom: 15px;
+  font-weight: 600;
+  transition: all 0.6s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.glaActivityDescription {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: rgba(255, 255, 255, 0.95);
+  opacity: 0;
+  transform: translateZ(-20px) rotateY(-10deg);
+  transition: all 0.6s ease;
+  z-index: 1;
+  backface-visibility: hidden;
+}
+
+.glaActivityCard:hover .glaActivityDescription {
+  opacity: 1;
+  transform: translateZ(0) rotateY(0deg);
+}
+
+.glaActivityCard:hover .glaActivityIcon {
+  opacity: 0;
+  transform: translateZ(-20px) rotateY(10deg);
+}
+
+.glaActivityCard:hover h4 {
+  opacity: 0;
+  transform: translateZ(-20px) rotateY(10deg);
+}
+
+.glaActivityCard p {
+  color: #64748b;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-top: 0;
+  text-align: center;
+  max-width: 90%;
+}
+
+/* ===== CAMPUS LIFE ===== */
+.glaCampus {
+  background: white;
+  padding: 80px 0;
+}
+
+.glaCampusIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaCampusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.glaCampusCard {
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  height: 300px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+}
+
+.glaCampusCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+}
+
+.glaCampusOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.glaCampusCard:hover .glaCampusOverlay {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.glaCampusIcon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  color: white;
+}
+
+.glaCampusCard h4 {
+  color: white;
+  font-size: 1.5rem;
+  margin-bottom: 15px;
+  font-weight: 600;
+}
+
+.glaCampusCard p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* ===== CONTACT ===== */
+.glaContact {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  padding: 80px 0;
+}
+
+.glaContactIntro {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 50px;
+  font-size: 1.1rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.glaContactGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.glaContactCard {
+  background: white;
+  border-radius: 15px;
+  padding: 30px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+}
+
+.glaContactCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.glaContactCard h4 {
+  color: #0f172a;
+  font-size: 1.3rem;
+  margin-bottom: 15px;
+  font-weight: 600;
+}
+
+.glaContactCard p {
+  color: #64748b;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Floating Apply Button */
+.floatingApply {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.floatingApply:hover {
+  transform: scale(1.1);
+  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+}
+
+/* ===== RESPONSIVE ===== */
+/* Desktop (1024px and up) */
+@media (min-width: 1024px) {
+  .glaProgramsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .glaHeroTitle {
+    font-size: 4rem;
+  }
+  .glaSectionTitle {
+    font-size: 2.8rem;
+  }
+}
+
+/* Laptop (768px to 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .glaProgramsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .glaHeroTitle {
+    font-size: 3rem;
+  }
+  .glaSectionTitle {
+    font-size: 2.2rem;
+  }
+}
+
+/* Tablet (481px to 767px) */
+@media (min-width: 481px) and (max-width: 767px) {
+  .glaProgramsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .glaHero {
+    height: 70vh;
+  }
+  .glaHeroTitle {
+    font-size: 2.5rem;
+  }
+  .glaSection {
+    padding: 60px 0;
+  }
+  .glaSectionTitle {
+    font-size: 2rem;
+  }
+}
+
+/* Mobile (up to 480px) */
+@media (max-width: 480px) {
+  .glaProgramsGrid {
+    grid-template-columns: 1fr;
+  }
+  .glaHero {
+    height: 60vh;
+  }
+  .glaHeroTitle {
+    font-size: 2rem;
+  }
+  .glaSection {
+    padding: 50px 0;
+  }
+  .glaSectionTitle {
+    font-size: 1.8rem;
+  }
+  .glaCard {
+    padding: 20px;
+  }
+  .glaProgramImage {
+    height: 160px;
+  }
+  .glaLogoContainer {
+    width: 60px;
+    height: 60px;
+    bottom: 0px;
+  }
+  .glaLogo {
+    width: 50px;
+    height: 50px;
+    font-size: 14px;
+  }
+  .glaCard h4 {
+    font-size: 1.1rem;
+  }
+  .glaCourseMeta {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .glaCourseMetaLeft, .glaCourseMetaRight {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .glaApplyBtn, .glaDetailsBtn {
+    padding: 10px 15px;
+    font-size: 0.9rem;
+  }
+  .glaResearchGrid, .glaStoriesGrid, .glaFacultyGrid, .glaRankingsGrid, .glaActivitiesGrid, .glaContactGrid {
+    grid-template-columns: 1fr;
+  }
+}

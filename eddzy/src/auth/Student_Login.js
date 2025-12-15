@@ -352,7 +352,7 @@ const StudentLogin = () => {
   
   return (
     <section className="auth-section">
-      <div className="auth-container">
+      <div className="loginauth-container">
         <div className="auth-card">
           <div className="auth-header">
             {!showForgotPassword ? (

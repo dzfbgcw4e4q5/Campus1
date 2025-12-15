@@ -223,6 +223,11 @@ const StudyAbroad = ({ setStudyAbroadListForParent }) => {
   return { valid: true };
 };
 
+const truncateText = (text, maxLength = 25) => {
+  if (!text) return '';
+  return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+};
+
   useEffect(() => {
     const isAuthenticated = !!localStorage.getItem('adminToken');
     if (!isAuthenticated) {
@@ -1865,7 +1870,7 @@ const resetToDefaultView = () => {
                   <tr key={uni.program_id}>
                     <td>{uni.university_name}</td>
                     <td>{uni.program_id}</td>
-                    <td>{uni.email || '-'}</td>
+                    <td title={uni.email || ''}>{truncateText(uni.email || '-', 25)}</td>
                     <td>{uni.contact_no || '-'}</td>
                     {/* <td>{uni.program_count}</td> */}
 

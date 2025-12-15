@@ -350,99 +350,104 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   // Enhanced password validation function
-const validatePasswordStrength = (password) => {
-  if (!password) return { valid: false, message: 'Password is required' };
-  
-  const errors = [];
-  
-  // Check length
-  if (password.length < 8) {
-    errors.push('at least 8 characters');
-  }
-  
-  // Check for lowercase
-  if (!/[a-z]/.test(password)) {
-    errors.push('one lowercase letter');
-  }
-  
-  // Check for uppercase
-  if (!/[A-Z]/.test(password)) {
-    errors.push('one uppercase letter');
-  }
-  
-  // Check for number
-  if (!/[0-9]/.test(password)) {
-    errors.push('one number');
-  }
-  
-  // Check for special character
-  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-    errors.push('one special character');
-  }
-  
-  if (errors.length > 0) {
-    return { 
-      valid: false, 
-      message: `Password must contain ${errors.join(', ')}` 
-    };
-  }
-  
-  return { valid: true };
-};
-
-const validatePassword = () => {
-  const errors = {};
-  
-  // Validate password strength
-  const passwordValidation = validatePasswordStrength(passwordFormData.newPassword);
-  if (!passwordValidation.valid) {
-    errors.newPassword = passwordValidation.message;
-  }
-  
-  // Validate password confirmation
-  if (!passwordFormData.confirmPassword) {
-    errors.confirmPassword = 'Please confirm your password';
-  } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
-    errors.confirmPassword = 'Passwords do not match';
-  }
-  
-  setPasswordErrors(errors);
-  return Object.keys(errors).length === 0;
-};
-
-const handlePasswordSubmit = async (e) => {
-  e.preventDefault();
-  if (!validatePassword()) return;
-
-  setSubmittingPassword(true);
-  try {
-    // Change from /api/programs/change-password to /api/change-password
-    const response = await fetch(`${BASE_URL}/api/change-password`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-      },
-      body: JSON.stringify({
-        colg_id: passwordFormData.colg_id,
-        newPassword: passwordFormData.newPassword
-      })
-    });
-
-    if (response.ok) {
-      alert('Password updated successfully!');
-      setShowPasswordModal(false);
-    } else {
-      const err = await response.json().catch(() => ({ msg: 'Failed to update password' }));
-      alert(err.msg || 'Failed to update password');
+  const validatePasswordStrength = (password) => {
+    if (!password) return { valid: false, message: 'Password is required' };
+    
+    const errors = [];
+    
+    // Check length
+    if (password.length < 8) {
+      errors.push('at least 8 characters');
     }
-  } catch (error) {
-    console.error('Error updating password:', error);
-    alert('An error occurred while updating password.');
-  } finally {
-    setSubmittingPassword(false);
-  }
-};
+    
+    // Check for lowercase
+    if (!/[a-z]/.test(password)) {
+      errors.push('one lowercase letter');
+    }
+    
+    // Check for uppercase
+    if (!/[A-Z]/.test(password)) {
+      errors.push('one uppercase letter');
+    }
+    
+    // Check for number
+    if (!/[0-9]/.test(password)) {
+      errors.push('one number');
+    }
+    
+    // Check for special character
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      errors.push('one special character');
+    }
+    
+    if (errors.length > 0) {
+      return { 
+        valid: false, 
+        message: `Password must contain ${errors.join(', ')}` 
+      };
+    }
+    
+    return { valid: true };
+  };
+
+  const validatePassword = () => {
+    const errors = {};
+    
+    // Validate password strength
+    const passwordValidation = validatePasswordStrength(passwordFormData.newPassword);
+    if (!passwordValidation.valid) {
+      errors.newPassword = passwordValidation.message;
+    }
+    
+    // Validate password confirmation
+    if (!passwordFormData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password';
+    } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
+    }
+    
+    setPasswordErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!validatePassword()) return;
+
+    setSubmittingPassword(true);
+    try {
+      // Change from /api/programs/change-password to /api/change-password
+      const response = await fetch(`${BASE_URL}/api/change-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+        },
+        body: JSON.stringify({
+          colg_id: passwordFormData.colg_id,
+          newPassword: passwordFormData.newPassword
+        })
+      });
+
+      if (response.ok) {
+        alert('Password updated successfully!');
+        setShowPasswordModal(false);
+      } else {
+        const err = await response.json().catch(() => ({ msg: 'Failed to update password' }));
+        alert(err.msg || 'Failed to update password');
+      }
+    } catch (error) {
+      console.error('Error updating password:', error);
+      alert('An error occurred while updating password.');
+    } finally {
+      setSubmittingPassword(false);
+    }
+  };
+
+  const truncateText = (text, maxLength = 25) => {
+    if (!text) return '';
+    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+  };
 
   const handleChangePasswordClick = (colgId) => {
     setPasswordFormData({
@@ -1445,7 +1450,7 @@ const handleEditProgram = async (program) => {
                     <td>{college.id}</td>
                     <td>{college.university_name}</td>
                     <td>{college.colg_id}</td>
-                    <td>{college.email || '-'}</td>
+                    <td title={college.email || ''}>{truncateText(college.email || '-', 25)}</td>
                     <td>
                       {college.hasCourses ? (
                         <Badge bg="info">{college.courseCount} course{college.courseCount !== 1 ? 's' : ''}</Badge>

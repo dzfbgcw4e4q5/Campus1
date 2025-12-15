@@ -269,16 +269,7 @@ const Contact = () => {
                     onChange={handlePasswordInputChange}
                     required
                   />
-                  <div className="password-requirements">
-                    Password must contain:
-                    <ul>
-                      <li>At least 8 characters</li>
-                      <li>At least one uppercase letter</li>
-                      <li>At least one lowercase letter</li>
-                      <li>At least one number</li>
-                      <li>At least one special character</li>
-                    </ul>
-                  </div>
+
                 </div>
                 
                 <div className="password-form-group">

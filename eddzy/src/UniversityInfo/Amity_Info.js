@@ -1,771 +1,299 @@
-// Amity_Info.jsx - ULTRA PREMIUM 2025 REDESIGN (Header & Footer 100% Original)
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+// src/UniversityInfo/Amity_Info.jsx
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaAward, FaUsers, FaGraduationCap,
-  FaCheckCircle, FaLaptopCode, FaRocket, FaGlobe, FaUserGraduate, FaTrophy, FaBuilding
+  FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaCheckCircle, FaGraduationCap,
+  FaTrophy, FaGlobe, FaAward, FaUsers, FaLightbulb, FaRocket, FaVideo, FaFlask, FaUniversity, FaUserGraduate,
+  FaCalendarAlt, FaUserClock, FaLaptop, FaWhatsapp
 } from 'react-icons/fa';
 import Footer from '../components/Footer';
-import { BASE_URL } from '../config'; // Import BASE_URL from config
-import './Amity_Info.css';
+import { BASE_URL } from '../config';
+import styles from './Amity_Info.module.css';
 
 export default function Amity_Info() {
-  const [activeTab, setActiveTab] = useState('overview');
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const location = useLocation();
+  const [visiblePrograms, setVisiblePrograms] = useState(6);
   const navigate = useNavigate();
-
-  // Use the same API base as in your Programs.js
   const API_BASE = `${BASE_URL}/api`;
 
-  useEffect(() => {
-    const tab = new URLSearchParams(location.search).get('tab') || 'overview';
-    setActiveTab(tab);
-  }, [location.search]);
+  const getImageUrl = (u) => (!u ? "" : u.startsWith("http") ? u : `${API_BASE}${u}`);
 
-  useEffect(() => {
-    if (activeTab === 'programs') {
-      fetchAmityPrograms();
-    }
-  }, [activeTab]);
-
-  const fetchAmityPrograms = async () => {
+  const fetchPrograms = useCallback(async () => {
     setLoading(true);
-    setError('');
     try {
-      // Fetch programs for Amity University - using the same pattern as Programs.js
-      const queryParams = new URLSearchParams();
-      queryParams.append('university_name', 'Amity University');
-      
-      console.log('Fetching Amity programs from:', `${API_BASE}/programs?${queryParams}`);
-      
-      const response = await fetch(`${API_BASE}/programs?${queryParams}`);
-      
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      console.log('Amity programs received:', data.length);
-      
-      // Filter out "On Hold" programs and ensure we have active programs
-      const activePrograms = data.filter(program => program.status === "Active");
-      console.log('Active Amity programs:', activePrograms.length);
-      
-      setPrograms(activePrograms);
-      
+      const res = await fetch(`${API_BASE}/programs?university_name=Amity University`);
+      const data = await res.json();
+      setPrograms(data.filter(p => p.status === 'Active'));
     } catch (err) {
-      console.error('Error fetching Amity programs:', err);
-      setError(err.message || 'Failed to load programs. Please try again.');
-      
-      // Fallback to dummy data if API fails (for testing)
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Using fallback dummy data for Amity programs');
-        setPrograms(getDummyAmityPrograms());
-        setError('');
-      }
+      console.error('Error fetching programs:', err);
+      // Only use fallback data if API fails completely
+      setPrograms([]);
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchPrograms();
+  }, [fetchPrograms]);
+
+  const handleViewMore = () => {
+    setVisiblePrograms(prev => prev + 6);
   };
 
-  // Fallback dummy data for Amity University
-  const getDummyAmityPrograms = () => {
-    return [
-      {
-        id: 1,
-        course_name: "Master of Business Administration",
-        course: "MBA",
-        duration_value: "2",
-        duration_unit: "years",
-        schedule_type: "Weekdays",
-        mode_of_program: "Hybrid",
-        price_amount: "420000",
-        currency: "INR",
-        price_period: "per_year",
-        specialization: "Marketing",
-        language: "English"
-      },
-      {
-        id: 2,
-        course_name: "Bachelor of Computer Applications",
-        course: "BCA",
-        duration_value: "3",
-        duration_unit: "years",
-        schedule_type: "Weekdays",
-        mode_of_program: "Offline",
-        price_amount: "170000",
-        currency: "INR",
-        price_period: "per_year",
-        specialization: "Software Development",
-        language: "English"
-      },
-      {
-        id: 3,
-        course_name: "Bachelor of Business Administration",
-        course: "BBA",
-        duration_value: "3",
-        duration_unit: "years",
-        schedule_type: "Weekdays",
-        mode_of_program: "Offline",
-        price_amount: "190000",
-        currency: "INR",
-        price_period: "per_year",
-        specialization: "Finance",
-        language: "English"
-      },
-      {
-        id: 4,
-        course_name: "Master of Computer Applications",
-        course: "MCA",
-        duration_value: "2",
-        duration_unit: "years",
-        schedule_type: "Both",
-        mode_of_program: "Hybrid",
-        price_amount: "360000",
-        currency: "INR",
-        price_period: "per_year",
-        specialization: "Data Science",
-        language: "English"
-      },
-      {
-        id: 5,
-        course_name: "Bachelor of Commerce",
-        course: "B.Com",
-        duration_value: "3",
-        duration_unit: "years",
-        schedule_type: "Weekdays",
-        mode_of_program: "Offline",
-        price_amount: "150000",
-        currency: "INR",
-        price_period: "per_year",
-        specialization: "Accounting",
-        language: "English"
-      }
-    ];
-  };
-
-  const formatPrice = (amount, currency, period) => {
-  if (!amount) return 'Price on request';
-  const formatted = Number(amount).toLocaleString();
-  const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
-  const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
-  return `${currencySymbol} ${formatted}${periodText}`;
-};
-
-
-  const handleProgramClick = (program) => {
-    navigate('/program-details', { state: { program } });
-  };
-
-  const handleApplyClick = (program, e) => {
-    e.stopPropagation(); // Prevent card click
-    const isLoggedIn = !!localStorage.getItem('token');
+  const handleDetails = (program) => {
+    const isLoggedIn = !!localStorage.getItem("token");
     if (isLoggedIn) {
-      navigate("/enroll", { state: { program } });
+      navigate("/programs?university_name=Amity University");
     } else {
       navigate("/student-login");
     }
   };
-  const handleDetails = (program) => {
-    navigate('/program-details', { state: { program } });
+
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation();
+    const isLoggedIn = !!localStorage.getItem("token");
+
+    if (isLoggedIn) {
+      navigate("/programs?university_name=Amity University");
+    } else {
+      navigate("/student-login");
+    }
   };
 
-  const tabs = [
-    { id: 'overview', label: 'Overview', icon: FaBuilding },
-    { id: 'why', label: 'Why Amity', icon: FaTrophy },
-    { id: 'programs', label: 'Programs', icon: FaLaptopCode },
-    { id: 'online-mba', label: 'Online MBA', icon: FaRocket },
-    { id: 'campus', label: 'Campus Life', icon: FaGlobe },
-    { id: 'placement', label: 'Placements', icon: FaTrophy },
-  ];
+  const formatPrice = (amt) => amt ? `₹${Number(amt).toLocaleString('en-IN')}/year` : 'On Request';
 
   return (
-    <div className="amity-premium-wrapper">
+    <div className={styles.wrapper}>
+      {/* COVER IMAGE SECTION */}
+      <section className={styles.coverImageSection}>
+        <div className={styles.coverImage} style={{ backgroundImage: `url(/Amity_University_Cover.png)` }}></div>
+      </section>
 
-      {/* ==================== ORIGINAL HEADER - 100% UNTOUCHED ==================== */}
-      <header className="amity-hero">
-        <div className="amity-hero-overlay"></div>
-        <div className="amity-hero-content">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/f/ff/Amity_University_logo.png"
-            alt="Amity University Logo"
-            className="amity-logo"
-          />
-          <h1>Amity University</h1>
-        </div>
-      </header>
+      <main className={styles.mainContent}>
 
-      {/* ==================== NEW PREMIUM TABS ==================== */}
-      <nav className="premium-tabs">
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              className={activeTab === tab.id ? 'premium-tab active' : 'premium-tab'}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <Icon className="tab-icon" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* ==================== ALL NEW CONTENT SECTIONS ==================== */}
-      <main className="premium-content">
-
-        {activeTab === 'overview' && (
-          <section className="section-glass">
-            <div className="floating-card">
-              <h2>India's Most Future-Ready University</h2>
-              <p className="lead-text">500-Acre Hi-Tech Campus • 400+ Programs • 96% Placement Record • 1000+ Patents Filed</p>
-              <div className="stats-grid">
-                <div className="stat"><span>15</span>Global Campuses</div>
-                <div className="stat"><span>300K+</span>Strong Alumni</div>
-                <div className="stat"><span>2280+</span>Recruiters</div>
-                <div className="stat"><span>#1</span>Online MBA India</div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'why' && (
-          <section className="section-gradient">
-            <h2>Why Amity Stands Apart</h2>
-            <div className="why-grid">
-              {[
-                "NAAC A+ & UGC Recognized",
-                "QS Asia University Rankings",
-                "Only Indian Online Uni Ranked by QS & THE",
-                "Faculty from IITs, IIMs & Ivy League",
-                "Live Industry Projects & Virtual Internships",
-                "Prof. AMI – 24×7 AI Tutor",
-                "WES Approved Global Degree"
-              ].map((item, i) => (
-                <div key={i} className="why-card">
-                  <FaCheckCircle className="check-icon" />
-                  <p>{item}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-       {activeTab === 'programs' && (
-  <section className="section-glass">
-    <h2>Programs</h2>
-    
-    {loading ? (
-      <div style={{ textAlign: 'center', padding: '40px', color: 'white' }}>
-        <div style={{ 
-          display: 'inline-block',
-          width: '50px',
-          height: '50px',
-          border: '3px solid rgba(255,255,255,0.3)',
-          borderTop: '3px solid #fcd34d',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          marginBottom: '20px'
-        }}></div>
-        <p>Loading Amity University programs...</p>
-      </div>
-    ) : error ? (
-      <div style={{ textAlign: 'center', padding: '40px', color: '#ff6b6b' }}>
-        <p>{error}</p>
-        <button 
-          onClick={fetchAmityPrograms}
-          style={{
-            marginTop: '20px',
-            padding: '10px 20px',
-            background: '#c41e3a',
-            color: 'white',
-            border: 'none',
-            borderRadius: '5px',
-            cursor: 'pointer'
-          }}
-        >
-          Retry
-        </button>
-      </div>
-    ) : programs.length === 0 ? (
-      <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(255,255,255,0.7)' }}>
-        <p>No programs currently available for Amity University.</p>
-        <button 
-          onClick={() => navigate('/programs')}
-          style={{
-            marginTop: '20px',
-            padding: '10px 20px',
-            background: '#c41e3a',
-            color: 'white',
-            border: 'none',
-            borderRadius: '5px',
-            cursor: 'pointer'
-          }}
-        >
-          Browse All Programs
-        </button>
-      </div>
-    ) : (
-      <>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-          gap: '18px 12px',
-          maxWidth: '1200px',
-          margin: '0 auto',
-          justifyContent: 'start',
-          alignItems: 'stretch',
-          padding: '20px'
-        }}>{programs.map((program, index) => (
-  <div 
-    key={program.id || index} 
-    style={{
-      background: '#fff',
-      borderRadius: '12px',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-      display: 'flex',
-      flexDirection: 'column',
-      padding: '15px',
-      textAlign: 'center',
-      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-      width: '100%', // Full width of grid cell
-      maxWidth: '320px', // Increased width
-      margin: '0 auto',
-      height: 'auto', // Let content determine height
-      minHeight: '450px', // Reduced from 520px
-      maxHeight: '480px', // Set maximum height
-      cursor: 'pointer',
-      overflow: 'hidden' // Prevent content overflow
-    }}
-    onClick={() => handleProgramClick(program)}
-    onMouseEnter={(e) => {
-      e.currentTarget.style.transform = 'translateY(-8px)';
-      e.currentTarget.style.boxShadow = '0 12px 30px rgba(0,0,0,0.14)';
-    }}
-    onMouseLeave={(e) => {
-      e.currentTarget.style.transform = 'translateY(0)';
-      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-    }}
-  >
-    {/* Course Image Section - Reduced height */}
-    <div style={{
-      position: 'relative',
-      borderRadius: '8px',
-      overflow: 'visible',
-      height: '140px', // Reduced from 160px
-      backgroundColor: '#f9f9f9',
-      marginBottom: '50px' // Reduced from 60px
-    }}>
-      {program.course_image ? (
-        <img
-          src={program.course_image}
-          alt={program.course_name}
-          style={{ 
-            width: '100%', 
-            height: '100%', 
-            objectFit: 'contain', 
-            borderRadius: '8px' 
-          }}
-        />
-      ) : (
-        <div style={{ 
-          width: '100%', 
-          height: '100%', 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center',
-          backgroundColor: '#f9f9f9',
-          borderRadius: '8px'
-        }}>
-          <span style={{ color: '#999', fontSize: '14px' }}>No Image Available</span>
-        </div>
-      )}
-      
-      {/* Logo Container - Adjusted position */}
-      <div style={{
-        position: 'absolute',
-        top: '100%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: '80px', // Slightly larger
-        height: '80px',
-        borderRadius: '50%',
-        background: '#fff',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2,
-        border: '3px solid #f0f0f0',
-      }}>
-        <img
-          src="https://upload.wikimedia.org/wikipedia/en/f/ff/Amity_University_logo.png"
-          alt="Amity University Logo"
-          style={{
-            width: '72px',
-            height: '72px',
-            borderRadius: '50%',
-            objectFit: 'contain',
-          }}
-        />
-      </div>
-    </div>
-    
-    {/* University Name - Reduced height */}
-    <div style={{
-      height: '40px', // Reduced from 44px
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: '0', // Removed top margin since logo is now centered
-      marginBottom: '8px',
-      padding: '0 4px'
-    }}>
-      <div style={{
-        textAlign: 'center',
-        fontWeight: 'bold',
-        letterSpacing: '0.5px',
-        fontSize: '14px',
-        textTransform: 'uppercase',
-        color: '#0074d9',
-        display: '-webkit-box',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        margin: 0,
-        lineHeight: '1.2',
-        width: '100%'
-      }}>
-        Amity University
-      </div>
-    </div>
-    
-    {/* Course Title - Reduced height */}
-    <div style={{
-      height: '50px', // Reduced from 60px
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: '6px', // Reduced
-      padding: '0 4px'
-    }}>
-      <h4 style={{
-        color: '#002147',
-        fontSize: '16px', // Slightly smaller
-        fontWeight: 600,
-        lineHeight: '1.3',
-        display: '-webkit-box',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        margin: 0,
-      }}>
-        {program.course_name || program.course}
-      </h4>
-    </div>
-    
-    {/* Degree/Program - Reduced height */}
-    <div style={{
-      height: '22px', // Reduced from 24px
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: '8px',
-    }}>
-      <p style={{
-        fontSize: '13px', // Slightly smaller
-        color: '#444',
-        fontWeight: 500,
-        margin: 0,
-      }}>
-        {program.course || program.degree}
-      </p>
-    </div>
-    
-    {/* Course Meta Info - More compact */}
-    <div style={{
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      minHeight: '140px', // Ensure minimum height
-    }}>
-      <div style={{
-        fontSize: '12px', // Smaller font
-        color: '#555',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, 1fr)',
-        gap: '8px',
-        justifyContent: 'center',
-        marginBottom: '12px',
-        lineHeight: '1.4',
-        padding: '0 4px'
-      }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          📄 {program.duration_value} {program.duration_unit}
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          👤 {program.schedule_type || 'N/A'}
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          💻 {program.mode_of_program || 'N/A'}
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          ₹ {formatPrice(program.price_amount, program.currency, program.price_period)}
-        </span>
-        {program.specialization && (
-          <span style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '4px',
-            gridColumn: 'span 2', // Make specialization span full width
-            justifyContent: 'center',
-            marginTop: '4px'
-          }}>
-            🎯 {program.specialization}
-          </span>
-        )}
-      </div>
-    </div>
-    
-    {/* Action Buttons - Adjusted padding */}
-    <div style={{
-      display: 'flex',
-      justifyContent: 'space-between',
-      gap: '10px', // Slightly smaller gap
-      marginTop: 'auto',
-      paddingTop: '10px',
-      borderTop: '1px solid #f0f0f0'
-    }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-        <button 
-          onClick={(e) => handleApplyClick(program, e)}
-          style={{
-            background: '#000',
-            color: 'white',
-            padding: '10px 14px', // Reduced padding
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '13px', // Smaller font
-            fontWeight: '600',
-            cursor: 'pointer',
-            transition: 'background 0.3s ease',
-            flex: 1,
-            minHeight: '40px', // Reduced height
-            width: '100%'
-          }}
-          onMouseEnter={(e) => e.target.style.background = '#333'}
-          onMouseLeave={(e) => e.target.style.background = '#000'}
-        >
-          Apply
-        </button>
-      </div>
-      
-      <div style={{ width: '10px' }} /> {/* Reduced gap */}
-      
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-        <button 
-          onClick={() => handleDetails(program)}
-          style={{
-            background: '#20ad96',
-            color: 'white',
-            padding: '10px 14px', // Reduced padding
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '13px', // Smaller font
-            fontWeight: '600',
-            cursor: 'pointer',
-            transition: 'background 0.3s ease',
-            flex: 1,
-            minHeight: '40px', // Reduced height
-            width: '100%'
-          }}
-          onMouseEnter={(e) => e.target.style.background = '#1c8c7a'}
-          onMouseLeave={(e) => e.target.style.background = '#20ad96'}
-        >
-          Details
-        </button>
-      </div>
-    </div>
-  </div>
-))}
-        </div>
-        
-        {/* View All Programs Button */}
-        <div style={{ textAlign: 'center', marginTop: '40px' }}>
-          <button 
-            onClick={() => navigate('/programs?university_name=Amity University')}
-            style={{
-              background: 'linear-gradient(135deg, #c41e3a, #fcd34d)',
-              color: 'white',
-              border: 'none',
-              padding: '16px 40px',
-              borderRadius: '50px',
-              fontSize: '1.1rem',
-              fontWeight: '700',
-              cursor: 'pointer',
-              transition: 'all 0.3s',
-              boxShadow: '0 8px 25px rgba(196, 30, 58, 0.4)'
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.transform = 'translateY(-5px)';
-              e.target.style.boxShadow = '0 12px 35px rgba(196, 30, 58, 0.6)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.transform = 'translateY(0)';
-              e.target.style.boxShadow = '0 8px 25px rgba(196, 30, 58, 0.4)';
-            }}
-          >
-            View All Amity University Programs
-          </button>
-        </div>
-      </>
-    )}
-    
-    {/* Add CSS for spinner animation */}
-    <style>{`
-      @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-    `}</style>
-  </section>
-)}
-
-
-        {activeTab === 'online-mba' && (
-          <section className="section-dark">
-            <div className="mba-hero">
-              <h2>India's #1 Ranked Online MBA</h2>
-              <p className="mba-subtitle">QS Ranked • UGC Approved • WES Accepted • AI-Powered Platform</p>
-              <div className="mba-features">
-                <div>Prof. AMI – Your Personal AI Tutor</div>
-                <div>Gamified Learning & Simulations</div>
-                <div>Live Industry Masterclasses</div>
-                <div>Virtual Internships & Projects</div>
-                <div>18 Cutting-Edge Specializations</div>
-                <div>Global Recognition</div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'campus' && (
-          <section className="section-gradient">
-            <h2>Life Beyond Classroom</h2>
-            <div className="campus-grid">
-              {[
-                "Olympic-Size Swimming Pool",
-                "Apple & Microsoft Innovation Labs",
-                "500+ Research Labs",
-                "International Sports Complex",
-                "Fully AC Hostels with Attached Washrooms",
-                "24×7 Medical Center & Ambulance"
-              ].map((item, i) => (
-                <div key={i} className="campus-item">
-                  <FaCheckCircle />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'placement' && (
-          <section className="section-dark">
-            <h2>Highest ₹61.75 LPA • Average ₹6–8 LPA</h2>
-            <div className="placement-marquee">
-              {["Google", "Microsoft", "Amazon", "Deloitte", "Accenture", "TCS", "EY", "KPMG", "Infosys", "Cognizant", "Wipro", "HCL"].map((c, i) => (
-                <span key={i}>{c}</span>
-              ))}
-            </div>
-            <p style={{marginTop: '40px', fontSize: '1.4rem', opacity: 0.9}}>
-              2280+ Companies Visited in 2024–25
-            </p>
-          </section>
-        )}
-
-      </main>
-
-      {/* Admission Process Section */}
-      <section className="section-glass">
-        <h2>Admission Process & Requirements</h2>
-        <div className="admission-process">
-          <div className="admission-steps">
+        {/* WHY SECTION */}
+        <section className={styles.whySection}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Why Amity Stands Apart</h2>
+            <p className={styles.sectionDesc}>Leading innovation in education with world-class infrastructure and global recognition</p>
+          </div>
+          <div className={styles.whyGrid}>
             {[
-              {
-                step: "1",
-                title: "Check Eligibility",
-                description: "Review program-wise eligibility criteria and requirements",
-                details: ["Minimum 60% marks in qualifying exam", "Age criteria as per program requirements", "Program-specific prerequisites"]
-              },
-              {
-                step: "2", 
-                title: "Online Application",
-                description: "Fill out the online application form with accurate details",
-                details: ["Register on Amity admission portal", "Upload required documents", "Pay application fee online"]
-              },
-              {
-                step: "3",
-                title: "Entrance Exam",
-                description: "Appear for Amity written test or relevant entrance exam",
-                details: ["Amity JEE for engineering programs", "CAT/MAT for management programs", "University-specific tests for other courses"]
-              },
-              {
-                step: "4",
-                title: "Interview & Group Discussion",
-                description: "Participate in PI/GD rounds for final selection",
-                details: ["Personal interview with faculty", "Group discussion for management programs", "Portfolio presentation for design courses"]
-              },
-              {
-                step: "5",
-                title: "Fee Payment & Confirmation",
-                description: "Pay acceptance fee and confirm your admission",
-                details: ["Pay initial fee to confirm seat", "Submit original documents", "Complete registration process"]
-              }
-            ].map((item, index) => (
-              <div key={index} className="admission-step-card">
-                <div className="step-number">{item.step}</div>
-                <div className="step-content">
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                  <ul>
-                    {item.details.map((detail, i) => (
-                      <li key={i}>{detail}</li>
-                    ))}
-                  </ul>
+              { icon: <FaCheckCircle />, text: 'NAAC A+ Accredited', color: '#fcd34d' },
+              { icon: <FaGlobe />, text: 'QS Asia Ranked', color: '#60a5fa' },
+              { icon: <FaAward />, text: 'WES Approved Degree', color: '#34d399' },
+              { icon: <FaGraduationCap />, text: 'Faculty from IITs & IIMs', color: '#f87171' },
+              { icon: <FaLightbulb />, text: 'Prof. AMI – AI Tutor', color: '#a78bfa' },
+              { icon: <FaTrophy />, text: '1000+ Patents Filed', color: '#fbbf24' },
+              { icon: <FaRocket />, text: '15 Global Campuses', color: '#fb923c' }
+            ].map((item, i) => (
+              <div key={i} className={styles.glassCard}>
+                <div className={styles.cardIcon} style={{ color: item.color }}>
+                  {item.icon}
                 </div>
+                <p className={styles.cardText}>{item.text}</p>
+                <div className={styles.cardGlow} style={{ background: item.color }}></div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ==================== ORIGINAL FOOTER CTA - 100% UNTOUCHED ==================== */}
-      <section className="amity-final-cta">
-        <h2>Join India's Most Trusted University</h2>
-        <p>Be part of 180,000+ success stories</p>
-        <div className="amity-contact-info">
-          <p><FaPhoneAlt /> +91-120-444-5444 / 4713600</p>
-          <p><FaEnvelope /> admissions@amity.edu</p>
-          <p><FaMapMarkerAlt /> Sector-125, Noida – 201313 (Delhi-NCR)</p>
-        </div>
-        <a
-          href="/programs?university_name=Amity University"
-          className="amity-official-btn"
-        >
-          Explore Programs
-        </a>
-      </section>
+        {/* PROGRAMS SECTION */}
+        <section className={styles.programsSection}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Our Programs</h2>
+            <p className={styles.sectionDesc}>Explore our wide range of industry-oriented programs designed for your success</p>
+          </div>
+          
+          <div className={styles.programsGrid}>
+            {loading ? (
+              <div className={styles.loading}>Loading programs...</div>
+            ) : programs.length > 0 ? (
+              <>
+                {programs.slice(0, visiblePrograms).map((program) => (
+                  <div key={program.id} className={styles.programCard}>
+                    <div className={styles.programImageContainer}>
+                      {program.course_image ? (
+                        <img 
+                          src={getImageUrl(program.course_image)} 
+                          alt={program.course_name} 
+                          className={styles.programImage} 
+                        />
+                      ) : (
+                        <div className={styles.noImage}>No Image Available</div>
+                      )}
+                      <div className={styles.universityLogo}>
+                        {program.university_logo ? (
+                          <img 
+                            src={program.university_logo.startsWith("data:image") ? program.university_logo : getImageUrl(program.university_logo)} 
+                            alt="University Logo" 
+                            className={styles.logoImage}
+                          />
+                        ) : (
+                          <span>AU</span>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className={styles.programContent}>
+                      <h3 className={styles.universityName}>AMITY UNIVERSITY</h3>
+                      <h4 className={styles.programName}>{program.course_name}</h4>
+                      <p className={styles.programSpecialization}>{program.specialization || program.course_name}</p>
+                      
+                      <div className={styles.programDetails}>
+                        <div className={styles.detailItem}>
+                          <FaCalendarAlt /> {program.duration_value} {program.duration_unit}
+                        </div>
+                        <div className={styles.detailItem}>
+                          <FaUserClock /> {program.schedule_type || 'weekdays'}
+                        </div>
+                        <div className={styles.detailItem}>
+                          <FaLaptop /> {program.mode_of_program || 'Not at all Working'}
+                        </div>
+                      </div>
+                      
+                      <div className={styles.programPrice}>
+                        {formatPrice(program.price_amount)}
+                      </div>
+                      
+                      <div className={styles.programActions}>
+                        <button className={styles.applyBtn} onClick={(e) => handleApplyClick(program, e)}>Apply</button>
+                        <button className={styles.detailsBtn} onClick={(e) => handleDetails(program, e)}>Details</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {visiblePrograms < programs.length && (
+                  <div className={styles.viewMoreContainer}>
+                    <button className={styles.viewMoreBtn} onClick={handleViewMore}>
+                      View More Programs
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className={styles.noPrograms}>No programs available at the moment.</div>
+            )}
+          </div>
+        </section>
+
+        {/* VIRTUAL TOUR SECTION */}
+        <section className={styles.virtualTourSection}>
+          <div className={styles.tourContent}>
+            <div className={styles.tourLeft}>
+              <h2 className={styles.sectionTitle}>Campus That Inspires Innovation</h2>
+              <p className={styles.tourDesc}>
+                Spread across 500 acres of lush green landscape, our state-of-the-art campus combines modern architecture with sustainable design.
+              </p>
+            </div>
+            <div className={styles.tourRight}>
+              <div className={styles.tourVideoWrapper}>
+                <iframe
+                  className={styles.tourVideo}
+                  src="https://www.youtube.com/embed/74cBEzWpWVs"
+                  title="Amity University Hyderabad Campus Tour"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* LIFE AT AMITY HYDERABAD – AUTO CAROUSEL */}
+        <section className={styles.gallerySection}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Life at Amity University</h2>
+            <p className={styles.sectionDesc}>
+              Explore campus moments through videos showcasing innovation, culture, and student life.
+            </p>
+          </div>
+
+          <div className={styles.carouselContainer}>
+            <div className={styles.carouselTrack}>
+              {[
+                "https://www.youtube.com/embed/YPIJkLBKg2k",
+                "https://www.youtube.com/embed/Eh0sOOAM-pc",
+                "https://www.youtube.com/embed/1T1zv2vwrZI",
+                "https://www.youtube.com/embed/oHMyMu-BnUA",
+                "https://www.youtube.com/embed/ZsrfmgVU5TA"
+              ].map((url, i) => (
+                <div key={i} className={styles.carouselItem}>
+                  <iframe
+                    src={url}
+                    title={`Amity Video ${i + 1}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  ></iframe>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* NEW SECTION 1: ABOUT AMITY */}
+        <section className={styles.aboutSection}>
+          <div className={styles.aboutContent}>
+            <div className={styles.aboutText}>
+              <h2 className={styles.aboutTitle}>About Amity University Hyderabad</h2>
+              <p className={styles.aboutDescription}>
+                Amity University Hyderabad is a world-class, high-tech university offering career-focused programs designed to prepare students for success in the global world. With a 360-acre smart campus, it is one of India's most modern and eco-friendly institutions.
+              </p>
+              <ul className={styles.aboutList}>
+                <li className={styles.aboutListItem}><FaUniversity /> 360-acre green campus</li>
+                <li className={styles.aboutListItem}><FaUserGraduate /> 100% placement assistance</li>
+                <li className={styles.aboutListItem}><FaGlobe /> Global collaborations with top universities</li>
+              </ul>
+            </div>
+            <div className={styles.aboutImage} style={{ backgroundImage: `url("/download (2).jpg")` }}></div>
+          </div>
+        </section>
+
+        {/* NEW SECTION 2: INNOVATION & RESEARCH */}
+        <section className={styles.researchSection}>
+          <h2 className={styles.researchTitle}>Innovation & Research</h2>
+          <p className={styles.researchDescription}>Driving ideas that shape the future through creativity and technology.</p>
+          <div className={styles.researchGrid}>
+            {[
+              { icon: <FaLightbulb />, text: "AI & Robotics Labs" },
+              { icon: <FaFlask />, text: "Advanced Biotechnology Research" },
+              { icon: <FaTrophy />, text: "Award-winning Faculty Projects" },
+              { icon: <FaRocket />, text: "Space Science Initiatives" }
+            ].map((item, i) => (
+              <div key={i} className={styles.researchCard}>
+                <div className={styles.researchIcon}>{item.icon}</div>
+                <p className={styles.researchCardText}>{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* NEW SECTION 3: STUDENT TESTIMONIALS */}
+        <section className={styles.testimonialSection}>
+          <h2 className={styles.testimonialTitle}>What Our Students Say</h2>
+          <div className={styles.testimonialCarousel}>
+            <div className={styles.testimonialTrack}>
+              {[
+                { name: "Aarav Sharma", quote: "Amity Hyderabad helped me build real-world skills and confidence to lead in my career." },
+                { name: "Sneha Patel", quote: "Amazing infrastructure, inspiring faculty, and an inclusive environment for growth." },
+                { name: "Rahul Mehta", quote: "The best years of my life — world-class education and unforgettable experiences." }
+              ].map((t, i) => (
+                <div key={i} className={styles.testimonialCard}>
+                  <p className={styles.quote}>“{t.quote}”</p>
+                  <p className={styles.name}>— {t.name}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+      </main>
 
       <Footer />
-      
     </div>
   );
 }

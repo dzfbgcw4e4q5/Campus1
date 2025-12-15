@@ -1,0 +1,902 @@
+/* Symbiosis_Info.module.css */
+:root {
+  --symbiosis-blue: #003366;
+  --symbiosis-gold: #FFD700;
+  --symbiosis-dark-blue: #001122;
+  --symbiosis-light-blue: #4A90E2;
+  --symbiosis-light-gold: #FFF8DC;
+  --primary-white: #ffffff;
+  --gray-50: #f8f9fa;
+  --gray-100: #e9ecef;
+  --gray-200: #dee2e6;
+  --gray-300: #ced4da;
+  --gray-400: #adb5bd;
+  --gray-500: #6c757d;
+  --gray-600: #495057;
+  --gray-700: #343a40;
+  --gray-800: #212529;
+  --text-dark: var(--symbiosis-dark-blue);
+  --text-light: var(--gray-600);
+}
+
+/* Base Styles */
+.universityInfoPage {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--gray-800);
+  line-height: 1.6;
+  background-color: var(--primary-white);
+}
+
+/* Modern Hero Section */
+.storyHero {
+  position: relative;
+  height: 90vh;
+  background: linear-gradient(135deg, var(--symbiosis-blue) 0%, var(--symbiosis-dark-blue) 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow: hidden;
+}
+
+.storyHero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1;
+}
+
+.storyOverlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.storyContent {
+  text-align: center;
+  color: var(--primary-white);
+  max-width: 700px;
+  animation: fadeInUp 1.2s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.storyHeader {
+  margin-bottom: 40px;
+}
+
+.storyTitle {
+  font-size: 3.5rem;
+  font-weight: 800;
+  margin-bottom: 16px;
+  color: var(--symbiosis-gold);
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  line-height: 1.1;
+}
+
+.storyTagline {
+  font-size: 1.4rem;
+  color: var(--primary-white);
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  font-weight: 400;
+  opacity: 0.95;
+}
+
+/* About Section */
+.aboutSection {
+  padding: 100px 30px;
+  background: linear-gradient(135deg, var(--symbiosis-light-gold) 0%, var(--primary-white) 100%);
+}
+
+.aboutContent {
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.aboutContent h2 {
+  font-size: 2.8rem;
+  font-weight: 700;
+  margin-bottom: 32px;
+  color: var(--symbiosis-blue);
+  position: relative;
+}
+
+.aboutContent h2::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 4px;
+  background: var(--symbiosis-gold);
+  border-radius: 2px;
+}
+
+.aboutContent p {
+  font-size: 1.2rem;
+  line-height: 1.8;
+  color: var(--text-light);
+  margin-bottom: 0;
+}
+
+/* By The Numbers Section */
+.numbersSection {
+  padding: 100px 30px;
+  background: #e8f5e8;
+}
+
+.numbersContent {
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.sectionTitle {
+  font-size: 2.5rem;
+  color: black;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.sectionSubtitle {
+  font-size: 1.1rem;
+  color: black;
+  margin-bottom: 60px;
+}
+
+.numbersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 30px;
+  margin-top: 60px;
+}
+
+.numberCard {
+  background: var(--primary-white);
+  border-radius: 8px;
+  padding: 40px 30px;
+  border: 1px solid var(--gray-200);
+}
+
+.numberIcon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+  display: block;
+  color: white;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+}
+
+.numberValue {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: black;
+  margin-bottom: 10px;
+}
+
+.numberLabel {
+  color: black;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+/* Programs Section */
+.programsStorySection {
+  padding: 100px 30px;
+  background: #e0f2f1;
+}
+
+.programsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.programCard {
+  background: var(--primary-white);
+  border: 2px solid transparent;
+  border-radius: 20px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 51, 102, 0.1);
+  transition: all 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(var(--primary-white), var(--primary-white)) padding-box,
+              linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-gold)) border-box;
+  cursor: pointer;
+}
+
+.programCard:hover {
+  box-shadow: 0 20px 60px rgba(0, 51, 102, 0.2);
+  transform: translateY(-10px);
+  border-color: var(--symbiosis-gold);
+}
+
+.programImage {
+  position: relative;
+  border-radius: 15px;
+  overflow: visible;
+  height: 160px;
+  background: linear-gradient(135deg, var(--symbiosis-light-gold), var(--symbiosis-light-blue));
+  margin-bottom: 30px; /* Increased margin to make space for logo */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 51, 102, 0.1);
+}
+
+.courseImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 15px;
+  transition: transform 0.3s ease;
+}
+
+.programCard:hover .courseImage {
+  transform: scale(1.05);
+}
+
+.programLogoContainer {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--primary-white);
+  box-shadow: 0 4px 16px rgba(0, 51, 102, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  border: 3px solid var(--symbiosis-gold);
+  overflow: visible; /* Ensure logo is fully visible */
+}
+
+.programLogoImage {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.programLogo {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-dark-blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.programName {
+  font-size: 1.2rem;
+  color: var(--symbiosis-blue);
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.programDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px; /* Reduced margin to decrease gap above buttons */
+  font-size: 1rem;
+  color: var(--text-light);
+  flex: 1;
+  text-align: left;
+  line-height: 1.6;
+}
+
+.programSpecialization {
+  color: var(--symbiosis-gold);
+  font-weight: 600;
+}
+
+.programButtons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 10px; /* Reduced margin to decrease gap above buttons */
+  padding-top: 15px; /* Reduced padding */
+  border-top: 2px solid var(--symbiosis-light-gold);
+}
+
+.applyBtn, .detailsBtn {
+  padding: 12px 24px; /* Reduced padding */
+  border: 2px solid transparent;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  font-size: 14px; /* Reduced font size */
+  min-height: 44px; /* Reduced height */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-dark-blue));
+  color: var(--primary-white);
+  box-shadow: 0 4px 16px rgba(0, 51, 102, 0.2);
+}
+
+.applyBtn:hover, .detailsBtn:hover {
+  background: linear-gradient(135deg, var(--symbiosis-gold), var(--symbiosis-blue));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 51, 102, 0.3);
+}
+
+.viewMoreContainer {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.viewMoreButton {
+  background: linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-dark-blue));
+  color: var(--primary-white);
+  border: 2px solid var(--symbiosis-gold);
+  border-radius: 50px;
+  padding: 20px 50px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  text-decoration: none;
+  display: inline-block;
+  box-shadow: 0 8px 32px rgba(0, 51, 102, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.viewMoreButton:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 12px 40px rgba(0, 51, 102, 0.4);
+  background: linear-gradient(135deg, var(--symbiosis-gold), var(--symbiosis-blue));
+}
+
+/* Facilities Section */
+.facilitiesStorySection {
+  padding: 100px 30px;
+  background: #fff3e0;
+}
+
+.facilitiesStoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.facilityStoryCard {
+  background: var(--primary-white);
+  border-radius: 25px;
+  padding: 40px;
+  text-align: center;
+  transition: all 0.4s ease;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--primary-white), var(--primary-white)) padding-box,
+              linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-gold)) border-box;
+  box-shadow: 0 12px 40px rgba(0, 51, 102, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.facilityStoryCard:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 25px 80px rgba(0, 51, 102, 0.2);
+  border-color: var(--symbiosis-gold);
+}
+
+.facilityStoryIcon {
+  font-size: 4.5rem;
+  margin-bottom: 25px;
+  display: block;
+  color: var(--symbiosis-blue);
+  filter: drop-shadow(0 4px 8px rgba(0, 51, 102, 0.2));
+  transition: all 0.4s ease;
+}
+
+.facilityStoryCard:hover .facilityStoryIcon {
+  color: var(--symbiosis-gold);
+  transform: scale(1.1);
+}
+
+.facilityStoryCard h4 {
+  color: var(--symbiosis-blue);
+  margin-bottom: 20px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  transition: color 0.3s ease;
+}
+
+.facilityStoryCard:hover h4 {
+  color: var(--symbiosis-gold);
+}
+
+.facilityDescription {
+  color: var(--text-light);
+  line-height: 1.7;
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+}
+
+.facilityStory {
+  color: var(--symbiosis-gold);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1rem;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Achievements Section */
+.achievementsStorySection {
+  padding: 100px 30px;
+  background: #f5f5f5;
+}
+
+.achievementsStoryList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.achievementStoryItem {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  background: var(--primary-white);
+  padding: 35px;
+  border-radius: 20px;
+  transition: all 0.4s ease;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--primary-white), var(--primary-white)) padding-box,
+              linear-gradient(135deg, var(--symbiosis-blue), var(--symbiosis-gold)) border-box;
+  box-shadow: 0 8px 32px rgba(0, 51, 102, 0.1);
+}
+
+.achievementStoryItem:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 60px rgba(0, 51, 102, 0.2);
+  border-color: var(--symbiosis-gold);
+}
+
+.achievementStar {
+  color: var(--symbiosis-gold);
+  font-size: 2.5rem;
+  filter: drop-shadow(0 4px 8px rgba(255, 215, 0, 0.3));
+  transition: all 0.4s ease;
+}
+
+.achievementStoryItem:hover .achievementStar {
+  color: var(--symbiosis-blue);
+  transform: scale(1.1);
+}
+
+.achievementStoryItem span {
+  font-weight: 700;
+  color: var(--symbiosis-blue);
+  font-size: 1.1rem;
+  transition: color 0.3s ease;
+}
+
+.achievementStoryItem:hover span {
+  color: var(--symbiosis-gold);
+}
+
+/* Testimonials Section */
+.testimonialsSection {
+  padding: 100px 30px;
+  background: linear-gradient(135deg, var(--symbiosis-light-gold) 0%, var(--primary-white) 100%);
+  margin-bottom: 20px;
+}
+
+.testimonialsContent {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.testimonialsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 28px;
+  margin-top: 45px;
+}
+
+.testimonialCard {
+  background: var(--primary-white);
+  padding: 32px;
+  border-radius: 12px;
+  position: relative;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--gray-200);
+  transition: all 0.3s ease;
+}
+
+.testimonialCard:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.12);
+}
+
+.testimonialHeader {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.testimonialInfo {
+  flex: 1;
+}
+
+.testimonialInfo h4 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--symbiosis-blue);
+  margin-bottom: 5px;
+}
+
+.testimonialProgram {
+  font-size: 0.9rem;
+  color: var(--text-light);
+  margin-bottom: 10px;
+}
+
+.testimonialRating {
+  display: flex;
+  gap: 5px;
+}
+
+.starFilled {
+  color: var(--symbiosis-gold);
+}
+
+.testimonialReview {
+  font-size: 14px;
+  color: var(--text-light);
+  font-style: italic;
+  line-height: 1.8;
+  position: relative;
+  font-family: 'Merriweather', serif;
+}
+
+.testimonialReview::before {
+  content: '"';
+  font-size: 3rem;
+  color: var(--gray-200);
+  position: absolute;
+  top: -10px;
+  left: -15px;
+  opacity: 0.5;
+}
+
+/* Loading and Error States */
+.loadingState, .errorState, .emptyState {
+  text-align: center;
+  padding: 40px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(0,0,0,0.1);
+  border-top: 3px solid var(--symbiosis-gold);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.errorState {
+  color: #ff6b6b;
+}
+
+.retryButton {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background: var(--symbiosis-blue);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .storyTitle {
+    font-size: 2.8rem;
+  }
+
+  .storyTagline {
+    font-size: 1.2rem;
+  }
+
+  .aboutContent h2 {
+    font-size: 2.2rem;
+  }
+
+  .aboutContent p {
+    font-size: 1.1rem;
+  }
+
+  .sectionTitle {
+    font-size: 2.2rem;
+  }
+
+  .sectionSubtitle {
+    font-size: 1rem;
+  }
+
+  .programsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .facilitiesStoryGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .achievementsStoryList {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .testimonialsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .storyHero {
+    height: 70vh;
+  }
+
+  .storyTitle {
+    font-size: 2.2rem;
+  }
+
+  .storyTagline {
+    font-size: 1rem;
+  }
+
+  .aboutSection {
+    padding: 60px 20px;
+  }
+
+  .aboutContent h2 {
+    font-size: 1.8rem;
+  }
+
+  .aboutContent p {
+    font-size: 1rem;
+  }
+
+  .numbersSection {
+    padding: 60px 20px;
+  }
+
+  .numbersGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .numberCard {
+    padding: 20px;
+  }
+
+  .numberIcon {
+    font-size: 2rem;
+  }
+
+  .numberValue {
+    font-size: 1.8rem;
+  }
+
+  .programsStorySection {
+    padding: 60px 20px;
+  }
+
+  .programsGrid {
+    grid-template-columns: 1fr;
+    gap: 20px; /* Reduced gap for mobile */
+  }
+
+  .programCard {
+    padding: 15px; /* Reduced padding for mobile */
+  }
+
+  .programImage {
+    height: 120px;
+    margin-bottom: 25px; /* Adjusted margin for mobile */
+  }
+
+  .programLogoContainer {
+    width: 60px; /* Reduced size for mobile */
+    height: 60px; /* Reduced size for mobile */
+  }
+
+  .programLogoImage, .programLogo {
+    width: 54px; /* Reduced size for mobile */
+    height: 54px; /* Reduced size for mobile */
+  }
+
+  .programButtons {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 5px; /* Further reduced margin for mobile */
+    padding-top: 10px; /* Further reduced padding for mobile */
+  }
+
+  .applyBtn, .detailsBtn {
+    width: 100%;
+    padding: 10px 16px; /* Reduced padding for mobile */
+    font-size: 13px; /* Reduced font size for mobile */
+  }
+
+  .facilitiesStorySection {
+    padding: 60px 20px;
+  }
+
+  .facilitiesStoryGrid {
+    grid-template-columns: 1fr;
+    gap: 20px; /* Reduced gap for mobile */
+  }
+
+  .facilityStoryCard {
+    padding: 20px; /* Reduced padding for mobile */
+  }
+
+  .achievementsStorySection {
+    padding: 60px 20px;
+  }
+
+  .achievementsStoryList {
+    grid-template-columns: 1fr;
+    gap: 20px; /* Reduced gap for mobile */
+  }
+
+  .testimonialsSection {
+    padding: 60px 20px;
+  }
+
+  .testimonialsGrid {
+    grid-template-columns: 1fr;
+    gap: 20px; /* Reduced gap for mobile */
+  }
+}
+
+@media (max-width: 480px) {
+  .storyTitle {
+    font-size: 1.8rem;
+  }
+
+  .storyTagline {
+    font-size: 0.9rem;
+  }
+
+  .aboutContent h2 {
+    font-size: 1.5rem;
+  }
+
+  .aboutContent p {
+    font-size: 0.9rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.5rem;
+  }
+
+  .sectionSubtitle {
+    font-size: 0.9rem;
+  }
+
+  .numbersGrid {
+    grid-template-columns: 1fr;
+    gap: 15px; /* Further reduced gap for mobile */
+  }
+
+  .numberCard {
+    padding: 15px; /* Further reduced padding for mobile */
+  }
+
+  .programCard {
+    padding: 12px; /* Further reduced padding for mobile */
+  }
+
+  .programImage {
+    height: 100px;
+    margin-bottom: 20px; /* Further adjusted margin for mobile */
+  }
+
+  .programLogoContainer {
+    width: 50px; /* Further reduced size for mobile */
+    height: 50px; /* Further reduced size for mobile */
+  }
+
+  .programLogoImage, .programLogo {
+    width: 44px; /* Further reduced size for mobile */
+    height: 44px; /* Further reduced size for mobile */
+  }
+
+  .programName {
+    font-size: 1rem;
+  }
+
+  .programDetails {
+    font-size: 0.9rem;
+    margin-bottom: 10px; /* Further reduced margin for mobile */
+  }
+
+  .programButtons {
+    margin-top: 0; /* Removed margin for mobile */
+    padding-top: 8px; /* Further reduced padding for mobile */
+  }
+
+  .applyBtn, .detailsBtn {
+    font-size: 12px; /* Further reduced font size for mobile */
+    padding: 8px 12px; /* Further reduced padding for mobile */
+  }
+
+  .facilityStoryCard {
+    padding: 15px; /* Further reduced padding for mobile */
+  }
+
+  .facilityStoryIcon {
+    font-size: 3rem;
+  }
+
+  .achievementStoryItem {
+    padding: 15px; /* Further reduced padding for mobile */
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .testimonialCard {
+    padding: 15px; /* Further reduced padding for mobile */
+  }
+
+  .testimonialHeader {
+    flex-direction: column;
+    text-align: center;
+  }
+}

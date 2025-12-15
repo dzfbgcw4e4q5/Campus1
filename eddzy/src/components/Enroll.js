@@ -262,6 +262,23 @@ useEffect(() => {
   }
 }, [location]);
 
+  // Function to calculate minimum SSC year based on DOB
+  const getMinSscYear = (dob) => {
+    if (!dob) return 2000; // Default fallback
+    
+    try {
+      const birthDate = new Date(dob);
+      // Assuming SSC is completed at age 14-16, add 14 years to birth date
+      const minSscDate = new Date(birthDate);
+      minSscDate.setFullYear(minSscDate.getFullYear() + 14);
+      
+      return minSscDate.getFullYear();
+    } catch (error) {
+      console.error('Error calculating minimum SSC year:', error);
+      return 2000; // Default fallback
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -305,15 +322,15 @@ useEffect(() => {
       age--;
     }
     
-    // Return true if age is 16 or more
-    return age >= 16;
+    // Return true if age is 14 or more
+    return age >= 14;
   };
 
-const validateSscPercentage = (percentage) => {
-  if (!percentage) return false;
-  const percentageNum = parseFloat(percentage);
-  return percentageNum >= 0 && percentageNum <= 100;
-};
+  const validateSscPercentage = (percentage) => {
+    if (!percentage) return false;
+    const percentageNum = parseFloat(percentage);
+    return percentageNum >= 0 && percentageNum <= 100;
+  };
 
   const validate = (requiredKeys) => {
     const newErrors = {};
@@ -334,21 +351,26 @@ const validateSscPercentage = (percentage) => {
       newErrors.Pincode = 'Invalid pincode';
     }
 
-    if (values.SscYear && !validateSscYear(values.SscYear)) {
-    const currentYear = new Date().getFullYear();
-    newErrors.SscYear = `SSC Year must be between 1980 and ${currentYear}`;
-  }
-  
-  if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
-    newErrors.SscPercentage = 'SSC Percentage must be between 0 and 100';
-  }
-
-  // Add validation for date of birth
-    if (values.Dob && !validateDateOfBirth(values.Dob)) {
-      newErrors.Dob = 'You must be at least 16 years old';
+    // Dynamic SSC year validation based on DOB
+    if (values.SscYear) {
+      const currentYear = new Date().getFullYear();
+      const minYear = getMinSscYear(values.Dob);
+      
+      if (values.SscYear < minYear) {
+        newErrors.SscYear = `SSC Year must be ${minYear} or later (based on your Date of Birth)`;
+      } else if (values.SscYear > currentYear) {
+        newErrors.SscYear = `SSC Year cannot be in the future`;
+      }
+    }
+    
+    if (values.SscPercentage && !validateSscPercentage(values.SscPercentage)) {
+      newErrors.SscPercentage = 'SSC Percentage must be between 0 and 100';
     }
 
-
+    // Add validation for date of birth
+    if (values.Dob && !validateDateOfBirth(values.Dob)) {
+      newErrors.Dob = 'You must be at least 14 years old';
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -523,64 +545,65 @@ const handleSubmit = async (e) => {
 
   const renderInput = (name, label, type = 'text', options = null) => {
     const isRequired = requiredFieldsByStep[step].includes(name);
-      let validationHint = null;
-        if (name === 'SscYear') {
-          const currentYear = new Date().getFullYear();
-          validationHint = `Must be between 1980 and ${currentYear }`;
-        } else if (name === 'SscPercentage') {
-          validationHint = 'Must be between 0 and 100';
-        }
-        else if (name === 'Dob') {
-          validationHint = 'You must be at least 16 years old';
-        }
-      return (
-          <div className="form-group">
-            <label className="form-label" htmlFor={name}>
-              {label}
-              {isRequired && <span className="required-asterisk">*</span>}
-            </label>
-            {type === 'select' ? (
-              <select
-                id={name}
-                name={name}
-                value={values[name] ?? ''}
-                onChange={handleChange}
-                className={`form-input ${errors[name] ? 'form-error' : ''}`}
-                disabled={readOnlyFields.includes(name)}
-              >
-                {options.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            ) : type === 'file' ? (
-              <input
-                type="file"
-                id={name}
-                name={name}
-                onChange={handleFileChange}
-                className={`form-input ${errors[name] ? 'form-error' : ''}`}
-              />
-            ) : (
-              <>
-                <input
-                  type={type}
-                  id={name}
-                  name={name}
-                  value={values[name] ?? ''}
-                  onChange={handleChange}
-                  className={`form-input ${errors[name] ? 'form-error' : ''}`}
-                  placeholder={`Enter ${label}`}
-                  readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
-                />
-                {validationHint && (
-                  <div className="validation-hint">{validationHint}</div>
-                )}
-              </>
+    let validationHint = null;
+    
+    if (name === 'SscYear') {
+      const minYear = getMinSscYear(values.Dob);
+      validationHint = `Must be ${minYear} or later (based on your Date of Birth)`;
+    } else if (name === 'SscPercentage') {
+      validationHint = 'Must be between 0 and 100';
+    } else if (name === 'Dob') {
+      validationHint = 'You must be at least 14 years old';
+    }
+    
+    return (
+      <div className="form-group">
+        <label className="form-label" htmlFor={name}>
+          {label}
+          {isRequired && <span className="required-asterisk">*</span>}
+        </label>
+        {type === 'select' ? (
+          <select
+            id={name}
+            name={name}
+            value={values[name] ?? ''}
+            onChange={handleChange}
+            className={`form-input ${errors[name] ? 'form-error' : ''}`}
+            disabled={readOnlyFields.includes(name)}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        ) : type === 'file' ? (
+          <input
+            type="file"
+            id={name}
+            name={name}
+            onChange={handleFileChange}
+            className={`form-input ${errors[name] ? 'form-error' : ''}`}
+          />
+        ) : (
+          <>
+            <input
+              type={type}
+              id={name}
+              name={name}
+              value={values[name] ?? ''}
+              onChange={handleChange}
+              className={`form-input ${errors[name] ? 'form-error' : ''}`}
+              placeholder={`Enter ${label}`}
+              readOnly={readOnlyFields.includes(name) || name === 'EmailId' || name === 'Fname' || name === 'Lname' || name === 'Phone'}
+            />
+            {validationHint && (
+              <div className="validation-hint">{validationHint}</div>
             )}
-            {errors[name] && <div className="error-message">{errors[name]}</div>}
-          </div>
-        );
-      };
+          </>
+        )}
+        {errors[name] && <div className="error-message">{errors[name]}</div>}
+      </div>
+    );
+  };
 
   return (
     <div className="auth-card">

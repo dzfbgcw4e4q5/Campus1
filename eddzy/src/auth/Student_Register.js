@@ -522,129 +522,133 @@ const StudentRegister = () => {
               )}
             </div>
             
-            <div className="form-group">
-              <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faPhone} />
+            <div className="mobile-referral-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="mobileNumber">Mobile Number</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faPhone} />
+                  </div>
+                  <input
+                    type="tel"
+                    id="mobileNumber"
+                    name="mobileNumber"
+                    value={formData.mobileNumber}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
+                    placeholder="Mobile number"
+                    required
+                  />
                 </div>
-                <input
-                  type="tel"
-                  id="mobileNumber"
-                  name="mobileNumber"
-                  value={formData.mobileNumber}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.mobileNumber ? 'form-error' : formData.mobileNumber ? 'form-success' : ''}`}
-                  placeholder="Mobile number"
-                  required
-                />
+                {errors.mobileNumber && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.mobileNumber}
+                  </div>
+                )}
               </div>
-              {errors.mobileNumber && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.mobileNumber}
-                </div>
-              )}
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label" htmlFor="referralId">Referral ID (Optional)</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faIdCard} />
-                </div>
-                <input
-                  type="text"
-                  id="referralId"
-                  name="referralId"
-                  value={formData.referralId}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.referralId ? 'form-error' : referralStatus === 'valid' ? 'form-success' : ''}`}
-                  placeholder="Referral ID"
-                />
-              </div>
-              {errors.referralId && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.referralId}
-                </div>
-              )}
-              {formData.referralId && !errors.referralId && referralStatus === 'valid' && (
-                <div className="success-message">
-                  <FontAwesomeIcon icon={faCheckCircle} />
-                  Valid referral ID
-                </div>
-              )}
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">Password</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faLock} />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength === 100 ? 'form-success' : ''}`}
-                  placeholder="Create password"
-                  required
-                />
-                <button type="button" className="password-toggle" onClick={togglePassword}>
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-                </button>
-              </div>
-              {errors.password && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.password}
-                </div>
-              )}
               
-              <div className="password-strength">
-                <div className="strength-bar">
-                  <div 
-                    className={`strength-fill ${
-                      passwordStrength <= 20 ? 'weak' :
-                      passwordStrength <= 40 ? 'fair' :
-                      passwordStrength <= 60 ? 'good' :
-                      passwordStrength <= 80 ? 'strong' : 'very-strong'
-                    }`}
-                    style={{ width: `${passwordStrength}%` }}
-                  ></div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="referralId">Referral ID (Optional)</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faIdCard} />
+                  </div>
+                  <input
+                    type="text"
+                    id="referralId"
+                    name="referralId"
+                    value={formData.referralId}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.referralId ? 'form-error' : referralStatus === 'valid' ? 'form-success' : ''}`}
+                    placeholder="Referral ID"
+                  />
                 </div>
+                {errors.referralId && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.referralId}
+                  </div>
+                )}
+                {formData.referralId && !errors.referralId && referralStatus === 'valid' && (
+                  <div className="success-message">
+                    <FontAwesomeIcon icon={faCheckCircle} />
+                    Valid referral ID
+                  </div>
+                )}
               </div>
             </div>
             
-            <div className="form-group">
-              <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
-              <div className="input-with-icon">
-                <div className="form-icon">
-                  <FontAwesomeIcon icon={faLock} />
+            <div className="password-fields-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="password">Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.password ? 'form-error' : formData.password && passwordStrength === 100 ? 'form-success' : ''}`}
+                    placeholder="Create password"
+                    required
+                  />
+                  <button type="button" className="password-toggle" onClick={togglePassword}>
+                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  </button>
                 </div>
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
-                  placeholder="Confirm password"
-                  required
-                />
-                <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
-                  <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
-                </button>
+                {errors.password && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.password}
+                  </div>
+                )}
+                
+                <div className="password-strength">
+                  <div className="strength-bar">
+                    <div 
+                      className={`strength-fill ${
+                        passwordStrength <= 20 ? 'weak' :
+                        passwordStrength <= 40 ? 'fair' :
+                        passwordStrength <= 60 ? 'good' :
+                        passwordStrength <= 80 ? 'strong' : 'very-strong'
+                      }`}
+                      style={{ width: `${passwordStrength}%` }}
+                    ></div>
+                  </div>
+                </div>
               </div>
-              {errors.confirmPassword && (
-                <div className="error-message">
-                  <FontAwesomeIcon icon={faExclamationCircle} />
-                  {errors.confirmPassword}
+              
+              <div className="form-group">
+                <label className="form-label" htmlFor="confirmPassword">Confirm Password</label>
+                <div className="input-with-icon">
+                  <div className="form-icon">
+                    <FontAwesomeIcon icon={faLock} />
+                  </div>
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    className={`form-input ${errors.confirmPassword ? 'form-error' : formData.confirmPassword ? 'form-success' : ''}`}
+                    placeholder="Confirm password"
+                    required
+                  />
+                  <button type="button" className="password-toggle" onClick={toggleConfirmPassword}>
+                    <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
+                  </button>
                 </div>
-              )}
+                {errors.confirmPassword && (
+                  <div className="error-message">
+                    <FontAwesomeIcon icon={faExclamationCircle} />
+                    {errors.confirmPassword}
+                  </div>
+                )}
+              </div>
             </div>
             
             <div className="form-options">
@@ -706,13 +710,6 @@ const StudentRegister = () => {
               Already have an account?{' '}
               <Link to="/student-login">Sign in here</Link>
             </p>
-          </div>
-        </div>
-        
-        <div className="auth-image">
-          <div className="auth-image-overlay">
-            <h2>Join thousands of students</h2>
-            <p>Access world-class education and career opportunities</p>
           </div>
         </div>
       </div>

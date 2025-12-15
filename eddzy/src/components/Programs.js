@@ -1211,7 +1211,8 @@ const fetchPrograms = async () => {
   };
 
   // Get the programs to display
-  const programsToShow = showAllPrograms ? programs : programs.slice(0, 12);
+  const initialDisplayCount = isMobile ? 2 : 12;
+  const programsToShow = showAllPrograms ? programs : programs.slice(0, initialDisplayCount);
 
   // Custom dropdown component with fixed search input
   const CustomDropdown = ({ 
@@ -1647,7 +1648,7 @@ const fetchPrograms = async () => {
                 </div>
 
                 {/* View More Button */}
-                {programs.length > 10 && !showAllPrograms && (
+                {programs.length > (isMobile ? 2 : 10) && !showAllPrograms && (
                   <div style={styles.viewMoreContainer}>
                     <button 
                       style={styles.viewMoreBtn}

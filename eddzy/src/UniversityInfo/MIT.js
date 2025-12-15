@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./MIT.css";
+import styles from "./MIT.module.css"; 
 import Footer from "../components/Footer";
-import { BASE_URL } from "../config";
+import { BASE_URL } from '../config';
 
 const API_BASE = process.env.REACT_APP_API_BASE || `${BASE_URL}/api`;
 const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || `${BASE_URL}`;
@@ -12,23 +12,30 @@ const MIT = () => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [visiblePrograms, setVisiblePrograms] = useState(8);
   const navigate = useNavigate();
-  const mit = items && items.find(i => i.title && i.title.toLowerCase().includes('mit'));
+
+  const mit = items?.find(
+    (i) => i.title && i.title.toLowerCase().includes("mit")
+  );
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       setError("");
+
       try {
-        // Load institutes
         const institutesRes = await fetch(`${API_BASE}/institutes`);
         if (!institutesRes.ok) throw new Error("Failed to load institutes");
+
         const institutesData = await institutesRes.json();
         setItems(institutesData);
 
-        // Load MIT programs
-        const programsRes = await fetch(`${API_BASE}/programs?university_name=MIT`);
+        const programsRes = await fetch(
+          `${API_BASE}/programs?university_name=MIT World Peace University`
+        );
         if (!programsRes.ok) throw new Error("Failed to load programs");
+
         const programsData = await programsRes.json();
         setPrograms(programsData);
       } catch (e) {
@@ -37,218 +44,275 @@ const MIT = () => {
         setLoading(false);
       }
     };
+
     loadData();
   }, []);
 
   const formatPrice = (amount, currency, period) => {
-    if (!amount) return 'Price on request';
+    if (!amount) return "Price on request";
+
     const formatted = Number(amount).toLocaleString();
-    const currencySymbol = currency === "INR" ? '₹' : currency || '₹';
-    const periodText = period ? `/${period.replace('per_', '').replace('_', ' ')}` : '';
+    const currencySymbol = currency === "INR" ? "₹" : currency || "₹";
+    const periodText = period ? `/${period.replace("per_", "").replace("_", " ")}` : "";
+
     return `${currencySymbol} ${formatted}${periodText}`;
   };
 
   const handleProgramClick = (program) => {
-    navigate('/program-details', { state: { program } });
-  };
-
-  const handleApplyClick = (program, e) => {
-    e.stopPropagation(); // Prevent card click
-    const isLoggedIn = !!localStorage.getItem('token');
+    const isLoggedIn = !!localStorage.getItem("token");
     if (isLoggedIn) {
-      navigate("/enroll", { state: { program } });
+      navigate("/programs?university_name=MIT World Peace University");
     } else {
       navigate("/student-login");
     }
   };
 
+  const handleApplyClick = (program, e) => {
+    e.stopPropagation();
+    const isLoggedIn = !!localStorage.getItem("token");
+
+    if (isLoggedIn) {
+      navigate("/programs?university_name=MIT World Peace University");
+    } else {
+      navigate("/student-login");
+    }
+  };
+
+  const handleViewMore = () => setVisiblePrograms((prev) => prev + 8);
+  const handleShowLess = () => setVisiblePrograms(8);
+
   return (
-    <div className="mit-container">
-      <div className="mit-hero">
-        <div className="hero-image">
+    <div className={styles.mitContainer}>
+      {/* HERO SECTION */}
+      <div className={styles.mitHero}>
+        <div className={styles.heroImage}>
           <img
-            src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80"
-            alt="MIT World Peace University - Excellence in Education"
+            src="/cover-image-mit.webp"
+            alt="MIT World Peace University"
           />
         </div>
-        <div className="hero-content">
+
+        <div className={styles.heroContent}>
           <h1>MIT World Peace University</h1>
-          <p className="hero-subtitle">Innovation, Excellence & Holistic Development</p>
-          <div className="hero-badges">
-            <span className="badge">NAAC A Grade</span>
-            <span className="badge">UGC Approved</span>
-            <span className="badge">AICTE Recognized</span>
+          <p className={styles.heroSubtitle}>
+            Innovation, Excellence & Holistic Development
+          </p>
+
+          <div className={styles.heroBadges}>
+            <span className={styles.badge}>NAAC A Grade</span>
+            <span className={styles.badge}>UGC Approved</span>
+            <span className={styles.badge}>AICTE Recognized</span>
           </div>
         </div>
       </div>
 
-      <div className="mit-content">
-        {loading ? (
-          <div className="loading-container">
-            <div className="loading-spinner"></div>
-            <p>Loading your future...</p>
-          </div>
-        ) : error ? (
-          <div className="error-container">{error}</div>
-        ) : (
-          <>
-            <div className="content-grid">
-              <div className="main-section">
+      {loading ? (
+        <div className={styles.loadingContainer}>
+          <div className={styles.loadingSpinner}></div>
+          <p>Loading your future...</p>
+        </div>
+      ) : error ? (
+        <div className={styles.errorContainer}>{error}</div>
+      ) : (
+        <>
+          {/* ABOUT SECTION */}
+          <section className={styles.aboutSection}>
+            <div className={styles.sectionContent}>
+              <div className={styles.sectionHeader}>
+                <h2>About MIT World Peace University</h2>
+                <div className={styles.sectionUnderline}></div>
+              </div>
 
-                <section className="about-section">
-                  <h2>About MIT World Peace University</h2>
-                  <div className="about-content">
-                    {mit && mit.description ? <div dangerouslySetInnerHTML={{ __html: mit.description }} /> : <p>MIT World Peace University (MIT-WPU), established in 1983, is a premier private university located in Pune, Maharashtra. With a legacy of over four decades, MIT-WPU has emerged as a center of excellence in higher education, offering innovative programs that blend academic rigor with practical learning.</p>}
-                    <p>The university is committed to nurturing future leaders through a holistic approach to education that encompasses intellectual growth, ethical values, and social responsibility. MIT-WPU offers a diverse range of undergraduate, postgraduate, and doctoral programs across disciplines including engineering, management, law, design, humanities, and sciences.</p>
-                    <p>Recognized for its industry-academia collaborations and cutting-edge research initiatives, MIT-WPU provides students with unparalleled opportunities to excel in their chosen fields. The university's emphasis on innovation, entrepreneurship, and global perspectives prepares students for the challenges of the 21st century.</p>
-                    <p>With state-of-the-art infrastructure, experienced faculty, and a vibrant campus life, MIT-WPU continues to set benchmarks in quality education and research excellence.</p>
-                  </div>
-                </section>
+              <div className={styles.aboutCards}>
+                <div className={styles.aboutCard}>
+                  <div className={styles.aboutIcon}>🎓</div>
+                  <h3>Legacy of Excellence</h3>
+                  <p>
+                    Established in 1983, MIT-WPU has over four decades of
+                    educational excellence.
+                  </p>
+                </div>
 
-                {/* Programs Section with Screenshot UI */}
-                <section className="programs-section">
-                  <h2>Academic Programs</h2>
-                  
-                  {programs.length > 0 ? (
-                    <div className="screenshot-programs-grid">
-                      {programs.map((program, index) => (
-                        <div 
-                          key={program.id || index} 
-                          className="screenshot-program-card"
-                          onClick={() => handleProgramClick(program)}
-                        >
-                          {/* University Info Row */}
-                          <div className="university-info-row">
-                            <div className="university-image-placeholder">
-                              <div className="no-image-text">No Image Available</div>
-                            </div>
-                            <div className="university-text-info">
-                              <div className="university-abbreviation">MWPU</div>
-                              <div className="university-fullname">MIT WORLD PEACE UNIVERSITY</div>
-                            </div>
-                          </div>
-                          
-                          {/* Program Details */}
-                          <div className="program-details-section">
-                            <h3 className="program-name">{program.course_name || program.course}</h3>
-                            <div className="program-degree-type">{program.course || program.degree}</div>
-                            
-                            {/* Program Meta Info */}
-                            <div className="program-meta-grid">
-                              <div className="meta-item">
-                                <span className="meta-label">{program.duration_value} {program.duration_unit}</span>
-                              </div>
-                              <div className="meta-item">
-                                <span className="meta-label">{program.schedule_type || 'weekdays'}</span>
-                              </div>
-                              <div className="meta-item">
-                                <span className="meta-label">{program.mode_of_program === 'online' ? 'Online' : 
-                                  program.mode_of_program === 'hybrid' ? 'Hybrid' : 'Offline'}</span>
-                              </div>
-                            </div>
-                            
-                            {/* Price Info */}
-                            <div className="price-info">
-                              {formatPrice(program.price_amount, program.currency, program.price_period)}
-                            </div>
-                          </div>
-                          
-                          {/* Action Buttons */}
-                          <div className="action-buttons-row">
-                            <button 
-                              className="btn-apply-screenshot"
-                              onClick={(e) => handleApplyClick(program, e)}
-                            >
-                              Apply
-                            </button>
-                            <button 
-                              className="btn-details-screenshot"
-                              onClick={() => handleProgramClick(program)}
-                            >
-                              Details
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="no-programs">
-                      <p>No programs available at the moment. Please check back later.</p>
-                    </div>
-                  )}
+                <div className={styles.aboutCard}>
+                  <div className={styles.aboutIcon}>🌍</div>
+                  <h3>Global Recognition</h3>
+                  <p>
+                    Known worldwide for research, innovation, and advanced
+                    academic programs.
+                  </p>
+                </div>
 
-                  {/* View All Programs Button */}
-                  {programs.length > 0 && (
-                    <div className="view-all-container">
-                      <button 
-                        className="view-all-btn"
-                        onClick={() => navigate('/programs?university_name=MIT')}
-                      >
-                        View All MIT WPU Programs
-                      </button>
-                    </div>
-                  )}
-                </section>
+                <div className={styles.aboutCard}>
+                  <div className={styles.aboutIcon}>🏛️</div>
+                  <h3>Modern Infrastructure</h3>
+                  <p>
+                    A futuristic campus with state-of-the-art educational
+                    facilities.
+                  </p>
+                </div>
 
-                {/* Rest of the sections */}
-                <section className="features-section">
-                  <h2>Why Choose MIT-WPU?</h2>
-                  <div className="features-container">
-                    <div className="features-row">
-                      <div className="feature-card">
-                        <div className="feature-icon">🎯</div>
-                        <h3>Industry-Aligned Curriculum</h3>
-                        <p>Programs designed in collaboration with industry experts to meet current market demands and future trends.</p>
-                      </div>
-                      <div className="feature-card">
-                        <div className="feature-icon">👨‍🏫</div>
-                        <h3>Experienced Faculty</h3>
-                        <p>Learn from distinguished faculty members who are experts in their fields with extensive industry experience.</p>
-                      </div>
-                      <div className="feature-card">
-                        <div className="feature-icon">🚀</div>
-                        <h3>Innovation Hub</h3>
-                        <p>State-of-the-art innovation centers and incubation facilities to nurture entrepreneurial talent.</p>
-                      </div>
-                    </div>
-                    <div className="features-row">
-                      <div className="feature-card">
-                        <div className="feature-icon">🌍</div>
-                        <h3>Global Exposure</h3>
-                        <p>International collaborations, exchange programs, and global partnerships for worldwide opportunities.</p>
-                      </div>
-                      <div className="feature-card">
-                        <div className="feature-icon">🏆</div>
-                        <h3>Excellence in Placement</h3>
-                        <p>Dedicated placement cell with strong industry connections ensuring career success for graduates.</p>
-                      </div>
-                      <div className="feature-card">
-                        <div className="feature-icon">🏢</div>
-                        <h3>Modern Infrastructure</h3>
-                        <p>Contemporary campus with advanced laboratories, libraries, sports facilities, and smart classrooms.</p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="explore-section">
-                  <div className="explore-container">
-                    <h2>Ready to Begin Your Journey at MIT-WPU?</h2>
-                    <p>Explore our comprehensive range of programs designed to shape future leaders and innovators.</p>
-                    <button
-                      className="explore-button"
-                      onClick={() => navigate('/programs?university_name=MIT')}
-                    >
-                      <span className="explore-icon">🚀</span>
-                      Explore All Programs
-                    </button>
-                  </div>
-                </section>
+                <div className={styles.aboutCard}>
+                  <div className={styles.aboutIcon}>🤝</div>
+                  <h3>Industry Collaboration</h3>
+                  <p>
+                    Strong partnerships with global industries for career growth.
+                  </p>
+                </div>
               </div>
             </div>
-          </>
-        )}
-      </div>
+          </section>
+
+          {/* FEATURES SECTION */}
+          <section className={styles.featuresSection}>
+            <div className={styles.sectionContent}>
+              <div className={styles.sectionHeader}>
+                <h2>Why Choose MIT-WPU?</h2>
+                <div className={styles.sectionUnderline}></div>
+              </div>
+
+              <div className={styles.featuresGrid}>
+                {[
+                  ["🎯", "Industry-Aligned Curriculum"],
+                  ["👨‍🏫", "Expert Faculty"],
+                  ["🚀", "Innovation Labs"],
+                  ["🌍", "Global Exposure"],
+                  ["🏆", "Excellent Placements"],
+                  ["🏢", "Advanced Infrastructure"],
+                ].map(([icon, title], i) => (
+                  <div key={i} className={styles.featureCard}>
+                    <div className={styles.featureIcon}>{icon}</div>
+                    <h3>{title}</h3>
+                    <p>
+                      MIT-WPU offers modern programs that prepare students for
+                      global opportunities.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* PROGRAMS SECTION */}
+          <section className={styles.programsSection}>
+            <div className={styles.sectionContent}>
+              <div className={styles.sectionHeader}>
+                <h2>Academic Programs</h2>
+                <div className={styles.sectionUnderline}></div>
+              </div>
+
+              {programs.length > 0 ? (
+                <>
+                  <div className={styles.programsGrid}>
+                    {programs.slice(0, visiblePrograms).map((program, index) => (
+                      <div
+                        key={program.id || index}
+                        className={styles.programCard}
+                        onClick={() => handleProgramClick(program)}
+                      >
+                        <div className={styles.programImage}>
+                          {/* Course Image as Background */}
+                          <div 
+                            className={styles.courseImageBg}
+                            style={{
+                              backgroundImage: `url(${
+                                program.image ||
+                                "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=600&q=80"
+                              })`,
+                              backgroundSize: "cover",
+                              backgroundPosition: "center",
+                            }}
+                          ></div>
+                          
+                          {/* University Logo Display - Same position as before */}
+                          <div className={styles.programLogoContainer}>
+                            {program.university_logo ? (
+                              <img
+                                className={styles.programLogoImage}
+                                src={
+                                  program.university_logo.startsWith("data:image")
+                                    ? program.university_logo
+                                    : `${API_ORIGIN}${program.university_logo}`
+                                }
+                                alt="University Logo"
+                              />
+                            ) : (
+                              <div className={styles.programLogo}>MWPU</div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className={styles.programInfo}>
+                          <h3>{program.course_name}</h3>
+                          <p>{program.course}</p>
+
+                          <div className={styles.programMeta}>
+                            <div className={styles.metaItem}>
+                              ⏱️ {program.duration_value}{" "}
+                              {program.duration_unit}
+                            </div>
+                            <div className={styles.metaItem}>
+                              📅 {program.schedule_type}
+                            </div>
+                            <div className={styles.metaItem}>
+                              💻 {program.mode_of_program}
+                            </div>
+                          </div>
+
+                          <div className={styles.programPrice}>
+                            {formatPrice(
+                              program.price_amount,
+                              program.currency,
+                              program.price_period
+                            )}
+                          </div>
+                        </div>
+
+                        <div className={styles.programActions}>
+                          <button
+                            className={styles.btnApply}
+                            onClick={(e) => handleApplyClick(program, e)}
+                          >
+                            Apply Now
+                          </button>
+
+                          <button
+                            className={styles.btnDetails}
+                            onClick={() => handleProgramClick(program)}
+                          >
+                            View Details
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className={styles.viewMoreContainer}>
+                    {visiblePrograms < programs.length ? (
+                      <button
+                        className={styles.viewMoreBtn}
+                        onClick={handleViewMore}
+                      >
+                        View More Programs
+                      </button>
+                    ) : (
+                      <button
+                        className={styles.viewMoreBtn}
+                        onClick={handleShowLess}
+                      >
+                        Show Less
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className={styles.noPrograms}>
+                  <p>No programs available at the moment.</p>
+                </div>
+              )}
+            </div>
+          </section>
+        </>
+      )}
 
       <Footer />
     </div>

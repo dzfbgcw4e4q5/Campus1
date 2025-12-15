@@ -1231,9 +1231,9 @@ const Payment = () => {
             </div>
             
             <div style={styles.receiptActions}>
-              <button style={styles.receiptPrintButton} onClick={printReceipt}>
+              {/* <button style={styles.receiptPrintButton} onClick={printReceipt}>
                 <MdPrint style={styles.buttonIcon} /> <span style={styles.buttonText}>Print Receipt</span>
-              </button>
+              </button> */}
               <button 
                 style={styles.receiptDownloadButton}
                 onClick={() => generateReceiptPDF(currentReceipt)}

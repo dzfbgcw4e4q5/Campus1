@@ -1,0 +1,1373 @@
+/* DPU Hero Section */
+.dpuHero {
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dpuHeroCoverImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  z-index: 1;
+  filter: brightness(0.85);
+}
+
+.dpuHeroCoverImg {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.dpuHeroCoverOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  z-index: 2;
+}
+
+.dpuHeroContent {
+  position: relative;
+  z-index: 3;
+  max-width: 1100px;
+  width: 100%;
+  padding: 3rem 2rem;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.dpuLogoContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.dpuLogo {
+  width: 180px;
+  height: 180px;
+  border-radius: 24px;
+  object-fit: cover;
+  border: 4px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  transition: all 0.4s ease;
+}
+
+.dpuLogo:hover {
+  transform: scale(1.08);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.dpuInfoCard {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 24px;
+  padding: 3rem;
+  backdrop-filter: blur(25px);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.dpuHeaderTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.dpuUniName {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: white;
+  margin: 0;
+  letter-spacing: -0.01em;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.dpuRankingBadge {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  padding: 0.9rem 1.8rem;
+  border-radius: 50px;
+  backdrop-filter: blur(15px);
+}
+
+.dpuRankStar {
+  font-size: 1.4rem;
+  color: #FFD700;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
+}
+
+.dpuRankText {
+  font-size: 1rem;
+  font-weight: 700;
+  color: white;
+  letter-spacing: 0.5px;
+}
+
+.dpuDetailsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.dpuDetailItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.2rem;
+  padding: 1.3rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  transition: all 0.3s ease;
+}
+
+.dpuDetailItem:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.dpuDetailIcon {
+  font-size: 2rem;
+  color: white;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
+}
+
+.dpuDetailLabel {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.dpuDetailValue {
+  font-size: 1.15rem;
+  color: white;
+  margin: 0.4rem 0 0 0;
+  font-weight: 600;
+}
+
+.dpuButtonsGroup {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dpuBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1rem 1.5rem;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  color: white;
+}
+
+.dpuBtnIcon {
+  font-size: 1.1rem;
+}
+
+.dpuBtn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.6s;
+  z-index: 1;
+}
+
+.dpuBtn:hover::before {
+  left: 100%;
+}
+
+.dpuBtnCall {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.1) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.dpuBtnCall:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: transparent;
+  color: #667eea;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.dpuBtnEmail {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.1) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.dpuBtnEmail:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: transparent;
+  color: #764ba2;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.dpuBtnPrimary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+}
+
+.dpuBtnPrimary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgba(102, 126, 234, 0.5);
+}
+
+.dpuBackBtn {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.dpuBackBtn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+/* Banner & Stats Section */
+.dpuBannerStatsSection {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 60%, #5a67d8 100%);
+  position: relative;
+  padding: 56px 20px 100px;
+  color: white;
+  overflow: hidden;
+}
+
+.dpuBannerContent {
+  max-width: 90%;
+  margin: 0 auto 32px;
+  text-align: center;
+  z-index: 2;
+  position: relative;
+}
+
+.dpuBannerContent h2 {
+  font-size: 48px;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+
+.dpuBannerContent p {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.dpuStatsContainer {
+  max-width: 90%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  position: relative;
+  z-index: 3;
+  margin-top: 12px;
+  transform: translateY(-20px);
+}
+
+.dpuStatCard {
+  background: rgba(255,255,255,0.18);
+  color: #0b1220;
+  padding: 28px 22px;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.12);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transform: translateY(0);
+  opacity: 0;
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.dpuStatCard:nth-child(1) { animation-delay: 0.1s; }
+.dpuStatCard:nth-child(2) { animation-delay: 0.2s; }
+.dpuStatCard:nth-child(3) { animation-delay: 0.3s; }
+.dpuStatCard:nth-child(4) { animation-delay: 0.4s; }
+
+.dpuStatCard:hover {
+  transform: translateY(-15px) scale(1.03);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  background: rgba(255,255,255,0.25);
+}
+
+.dpuStatCard h3 {
+  font-size: 44px;
+  font-weight: 800;
+  background: none;
+  -webkit-text-fill-color: initial;
+  color: #0b1220;
+  margin: 0 0 8px 0;
+  transition: all 0.3s ease;
+}
+
+.dpuStatCard:hover h3 {
+  transform: scale(1.1);
+  color: #667eea;
+}
+
+.dpuStatCard p {
+  color: rgba(11,18,32,0.85);
+  font-weight: 700;
+  margin: 0;
+  transition: all 0.3s ease;
+}
+
+.dpuStatCard:hover p {
+  color: #0b1220;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* About Section */
+.dpuAboutSectionReplaced {
+  max-width: 90%;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.dpuAboutContainerWrapper {
+  max-width: 90%;
+  margin: 0 auto;
+  padding: 20px 0 8px;
+}
+
+.dpuAboutContentGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 28px;
+  margin-top: 40px;
+}
+
+.dpuAboutContainerBox {
+  background: white;
+  padding: 40px;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e0e7f1;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.dpuAboutContainerBox::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+}
+
+.dpuAboutContainerBox:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 32px rgba(102, 126, 234, 0.15);
+  border-color: rgba(102, 126, 234, 0.2);
+}
+
+.dpuAboutContainerBox h3 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1a202c;
+  margin: 0 0 16px 0;
+  letter-spacing: -0.3px;
+}
+
+.dpuAboutContainerBox p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #555;
+  margin: 0;
+  letter-spacing: 0.3px;
+}
+
+/* Specializations Section */
+.dpuSpecializationsSection {
+  padding: 60px 20px;
+  background: white;
+}
+
+.dpuSpecializationsContainer {
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+.dpuSpecializationsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 40px;
+  margin-top: 40px;
+}
+
+.dpuSpecializationCard {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  padding: 30px 20px;
+  border-radius: 12px;
+  text-align: center;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  cursor: pointer;
+}
+
+.dpuSpecializationCard:hover {
+  transform: translateY(-8px);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 12px 32px rgba(102, 126, 234, 0.3);
+}
+
+.dpuSpecializationCard img {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+}
+
+.dpuSpecializationCard:hover img {
+  transform: scale(1.1);
+  filter: brightness(0) invert(1);
+}
+
+.dpuSpecializationCard h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: #333;
+}
+
+.dpuSpecializationCard:hover h4 {
+  color: white;
+}
+
+.dpuSpecializationDescription {
+  font-size: 13px;
+  color: black;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+.dpuSpecializationCard:hover .dpuSpecializationDescription {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Features Section */
+.dpuFeaturesSectionImproved {
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8f0f8 100%);
+}
+
+.dpuFeaturesContainer {
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+.dpuFeaturesGridImproved {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 0px;
+}
+
+.dpuFeatureCardImproved {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%);
+  padding: 20px 16px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.08);
+  transition: all 0.3s ease;
+  border: 1px solid rgba(102, 126, 234, 0.12);
+  backdrop-filter: blur(10px);
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dpuFeatureCardImproved:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 28px rgba(102, 126, 234, 0.15);
+  border-color: rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #ffffff 0%, rgba(255, 255, 255, 0.95) 100%);
+}
+
+.dpuFeatureCardIcon {
+  font-size: 28px;
+  display: block;
+  margin-bottom: 4px;
+  transition: transform 0.3s ease;
+}
+
+.dpuFeatureCardImproved:hover .dpuFeatureCardIcon {
+  transform: scale(1.15);
+}
+
+.dpuFeatureCardImproved h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.dpuFeatureSubtitle {
+  font-size: 16px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 2px 0 0 0;
+}
+
+.dpuFeatureDescription {
+  font-size: 14px;
+  color: #666;
+  margin: 4px 0 0 0;
+  line-height: 1.4;
+}
+
+/* Eligibility Section */
+.dpuEligibilitySection {
+  padding: 60px 20px;
+  background: white;
+}
+
+.dpuEligibilityContainer {
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+.dpuEligibilityList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.dpuEligibilityItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+  padding: 24px;
+  border-radius: 12px;
+  border-left: 4px solid #667eea;
+  transition: all 0.3s ease;
+  flex: 1;
+  min-width: 280px;
+  max-width: 350px;
+}
+
+.dpuEligibilityItem:hover {
+  transform: translateX(8px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.12);
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+}
+
+.dpuEligibilityIcon {
+  color: #667eea;
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.dpuEligibilityItem p {
+  margin: 0;
+  color: #555;
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+/* Application Process Section */
+.dpuApplicationProcessSectionImproved {
+  padding: 60px 20px;
+  background: white;
+}
+
+.dpuProcessContainer {
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+.dpuProcessStepsImproved {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 40px;
+  flex-wrap: wrap;
+}
+
+.dpuProcessStepImproved {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+  padding: 40px 32px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.1);
+  transition: all 0.3s ease;
+  border: 1px solid rgba(102, 126, 234, 0.15);
+  flex: 1;
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.dpuProcessStepImproved:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 40px rgba(102, 126, 234, 0.18);
+  border-color: rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+}
+
+.dpuStepNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 26px;
+  font-weight: 800;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+  margin-bottom: 20px;
+}
+
+.dpuStepContent h4 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1a202c;
+  margin: 0 0 10px 0;
+  line-height: 1.4;
+}
+
+.dpuStepContent p {
+  font-size: 14px;
+  color: #555;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Fee Structure Section */
+.dpuFeeStructureSection {
+  max-width: 90%;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.dpuFeeContainer {
+  max-width: 90%;
+  margin: 0 auto;
+  padding: 28px 12px;
+  background: transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  border: none;
+}
+
+.dpuFeeGrid {
+  max-width: 90%;
+  margin: 24px auto 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px;
+}
+
+.dpuFeeCard {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+  padding: 28px 24px;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid rgba(102, 126, 234, 0.15);
+  transition: all 0.3s ease;
+}
+
+.dpuFeeCard:hover {
+  transform: translateY(-4px);
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+}
+
+.dpuFeeCard h4 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0 0 16px 0;
+}
+
+.dpuFeeAmount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dpuYearlyFee {
+  font-size: 24px;
+  font-weight: 800;
+  color: #667eea;
+  display: block;
+}
+
+.dpuTotalFee {
+  font-size: 14px;
+  color: #666;
+  display: block;
+}
+
+/* Facilities Section */
+.dpuFacilitiesSectionBelow {
+  max-width: 90%;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.dpuFacilitiesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 28px;
+  margin-bottom: 40px;
+}
+
+.dpuFacilityCard {
+  background: white;
+  padding: 36px 28px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2px solid transparent;
+}
+
+.dpuFacilityCard:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+  border-color: #e0e7f1;
+}
+
+.dpuFacilityIcon {
+  font-size: 56px;
+  margin-bottom: 20px;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.dpuFacilityCard:hover .dpuFacilityIcon {
+  transform: scale(1.15) rotate(5deg);
+}
+
+.dpuFacilityCard h4 {
+  font-size: 18px;
+  color: #1a202c;
+  margin: 0 0 12px 0;
+  font-weight: 700;
+}
+
+.dpuFacilityCard p {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+/* Academic Programs Section - Updated */
+.dpuProgramsSection {
+  padding: 60px 20px;
+}
+
+.dpuProgramsContainer {
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+.dpuProgramsDataGrid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 30px;
+  margin-top: 40px;
+}
+
+.dpuProgramDataCard {
+  background: white;
+  padding: 0;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e0e7f1;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: auto;
+  max-height: none;
+  position: relative;
+}
+
+.dpuProgramDataCard:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 20px 40px rgba(102, 126, 234, 0.2);
+  border-color: rgba(102, 126, 234, 0.4);
+}
+
+.dpuProgramCardImage {
+  width: 100%;
+  height: 160px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-bottom: 1px solid #e0e7f1;
+  overflow: hidden;
+}
+
+.dpuProgramCardImage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.dpuProgramDataCard:hover .dpuProgramCardImage img {
+  transform: scale(1.05);
+}
+
+.dpuProgramCardImagePlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0f0f0;
+  color: #666;
+  font-size: 14px;
+}
+
+/* Fixed logo container styling */
+.dpuProgramLogoCircle {
+  position: absolute;
+  top: 25%;
+  left: 15%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #f0f0f0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  padding: 5px;
+}
+
+.dpuProgramDataCard:hover .dpuProgramLogoCircle {
+  border-color: #667eea;
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Fixed logo image styling */
+.dpuProgramLogoCircle img {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: white;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Fixed fallback styling */
+.dpuLogoFallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #667eea;
+  color: white;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  text-align: center;
+  box-sizing: border-box;
+  padding: 5px;
+}
+
+.dpuProgramUniversity {
+  font-size: 13px;
+  font-weight: 700;
+  color: #667eea;
+  text-align: center;
+  margin: 60px 0 8px 0;
+  padding: 0 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dpuProgramName {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1a202c;
+  margin: 0 16px 8px 16px;
+  padding: 0;
+  text-align: center;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: auto;
+  height: auto;
+}
+
+.dpuProgramDegree {
+  font-size: 14px;
+  color: #666;
+  text-align: center;
+  margin: 0 16px 12px 16px;
+  font-weight: 500;
+  min-height: auto;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #e0e7f1;
+}
+
+.dpuProgramDetails {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 16px 0;
+  border-top: 1px solid #f0f0f0;
+  flex: 1;
+}
+
+.dpuDetailItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #333;
+  padding: 8px;
+  background: rgba(102, 126, 234, 0.05);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.dpuDetailItem:hover {
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.dpuDetailIcon {
+  font-size: 16px;
+  flex-shrink: 0;
+  color: #667eea;
+}
+
+.dpuDetailText {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dpuProgramCardButtons {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  margin-top: auto;
+  border-top: 1px solid #f0f0f0;
+  background: rgba(248, 250, 252, 0.8);
+}
+
+.dpuProgramApplyBtn,
+.dpuProgramDetailsBtn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.5px;
+}
+
+.dpuProgramApplyBtn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.dpuProgramApplyBtn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.dpuProgramDetailsBtn {
+  background: white;
+  color: #667eea;
+  border: 2px solid #667eea;
+}
+
+.dpuProgramDetailsBtn:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-3px);
+}
+
+/* Section Headers */
+.dpuSectionHeader {
+  margin-bottom: 50px;
+  text-align: center;
+}
+
+.dpuSectionHeader h2 {
+  font-size: 40px;
+  font-weight: 800;
+  margin: 0 0 12px 0;
+  letter-spacing: -0.5px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+.dpuSectionSubtitle {
+  font-size: 18px;
+  color: #667eea;
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .dpuProgramsDataGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dpuProcessStepsImproved {
+    gap: 20px;
+  }
+
+  .dpuProcessStepImproved {
+    min-width: 200px;
+    max-width: 240px;
+    padding: 32px 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .dpuHero {
+    min-height: 350px;
+  }
+
+  .dpuHeroContent {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 2rem 1.5rem;
+  }
+
+  .dpuLogo {
+    width: 140px;
+    height: 140px;
+  }
+
+  .dpuUniName {
+    font-size: 1.8rem;
+  }
+
+  .dpuInfoCard {
+    padding: 2rem;
+  }
+
+  .dpuDetailsRow {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .dpuButtonsGroup {
+    grid-template-columns: 1fr;
+  }
+
+  .dpuHeaderTop {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dpuRankingBadge {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dpuBannerStatsSection {
+    padding: 40px 16px 80px;
+  }
+
+  .dpuBannerContent h2 {
+    font-size: 32px;
+  }
+
+  .dpuStatsContainer {
+    transform: translateY(-20px);
+    gap: 14px;
+  }
+
+  .dpuStatCard h3 {
+    font-size: 34px;
+  }
+
+  .dpuAboutContentGrid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .dpuAboutContainerBox {
+    padding: 28px;
+  }
+
+  .dpuAboutContainerBox h3 {
+    font-size: 22px;
+  }
+
+  .dpuAboutContainerBox p {
+    font-size: 14px;
+  }
+
+  .dpuFeaturesGridImproved {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .dpuProcessStepsImproved {
+    gap: 16px;
+  }
+
+  .dpuProcessStepImproved {
+    min-width: 160px;
+    max-width: 200px;
+    padding: 28px 20px;
+  }
+
+  .dpuProcessStepImproved .dpuStepNumber {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .dpuProcessStepImproved .dpuStepContent h4 {
+    font-size: 16px;
+  }
+
+  .dpuProcessStepImproved .dpuStepContent p {
+    font-size: 13px;
+  }
+
+  .dpuHeroCoverImage {
+    background-image: none !important;
+    background-attachment: scroll !important;
+  }
+
+  .dpuHeroCoverImg {
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .dpuHero {
+    min-height: 280px;
+  }
+
+  .dpuHeroContent {
+    padding: 1.5rem 1rem;
+  }
+
+  .dpuUniName {
+    font-size: 1.4rem;
+  }
+
+  .dpuInfoCard {
+    padding: 1.5rem;
+  }
+
+  .dpuLogo {
+    width: 120px;
+    height: 120px;
+  }
+
+  .dpuBtn {
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .dpuDetailValue {
+    font-size: 1rem;
+  }
+
+  .dpuBackBtn {
+    padding: 0.6rem 1rem;
+    font-size: 0.8rem;
+  }
+
+  .dpuBannerContent h2 {
+    font-size: 24px;
+  }
+
+  .dpuBannerContent p {
+    font-size: 14px;
+  }
+
+  .dpuFeatureCardImproved {
+    min-height: 200px;
+    padding: 20px 16px;
+  }
+
+  .dpuFeatureCardIcon {
+    font-size: 28px;
+  }
+
+  .dpuFeatureCardImproved h4 {
+    font-size: 14px;
+  }
+
+  .dpuFeatureSubtitle {
+    font-size: 14px;
+  }
+
+  .dpuProcessStepsImproved {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .dpuProcessStepImproved {
+    min-width: unset;
+    max-width: unset;
+    width: 100%;
+    padding: 28px 20px;
+  }
+
+  .dpuProcessStepImproved .dpuStepNumber {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+  }
+
+  .dpuProgramsDataGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Adjust logo size for mobile */
+  .dpuProgramLogoCircle {
+    width: 80px;
+    height: 80px;
+  }
+
+  .dpuProgramLogoCircle img {
+    width: 70px;
+    height: 70px;
+  }
+
+  .dpuLogoFallback {
+    font-size: 14px;
+  }
+
+  .dpuProgramUniversity {
+    margin: 50px 0 8px 0;
+  }
+
+  .dpuHeroCoverImage {
+    background-image: none !important;
+  }
+
+  .dpuHeroCoverImg {
+    display: block;
+  }
+}
