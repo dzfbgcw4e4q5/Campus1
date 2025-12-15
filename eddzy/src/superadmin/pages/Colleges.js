@@ -350,104 +350,99 @@ const College = ({ setCollegesListForParent }) => {
   };
 
   // Enhanced password validation function
-  const validatePasswordStrength = (password) => {
-    if (!password) return { valid: false, message: 'Password is required' };
-    
-    const errors = [];
-    
-    // Check length
-    if (password.length < 8) {
-      errors.push('at least 8 characters');
-    }
-    
-    // Check for lowercase
-    if (!/[a-z]/.test(password)) {
-      errors.push('one lowercase letter');
-    }
-    
-    // Check for uppercase
-    if (!/[A-Z]/.test(password)) {
-      errors.push('one uppercase letter');
-    }
-    
-    // Check for number
-    if (!/[0-9]/.test(password)) {
-      errors.push('one number');
-    }
-    
-    // Check for special character
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-      errors.push('one special character');
-    }
-    
-    if (errors.length > 0) {
-      return { 
-        valid: false, 
-        message: `Password must contain ${errors.join(', ')}` 
-      };
-    }
-    
-    return { valid: true };
-  };
+const validatePasswordStrength = (password) => {
+  if (!password) return { valid: false, message: 'Password is required' };
+  
+  const errors = [];
+  
+  // Check length
+  if (password.length < 8) {
+    errors.push('at least 8 characters');
+  }
+  
+  // Check for lowercase
+  if (!/[a-z]/.test(password)) {
+    errors.push('one lowercase letter');
+  }
+  
+  // Check for uppercase
+  if (!/[A-Z]/.test(password)) {
+    errors.push('one uppercase letter');
+  }
+  
+  // Check for number
+  if (!/[0-9]/.test(password)) {
+    errors.push('one number');
+  }
+  
+  // Check for special character
+  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    errors.push('one special character');
+  }
+  
+  if (errors.length > 0) {
+    return { 
+      valid: false, 
+      message: `Password must contain ${errors.join(', ')}` 
+    };
+  }
+  
+  return { valid: true };
+};
 
-  const validatePassword = () => {
-    const errors = {};
-    
-    // Validate password strength
-    const passwordValidation = validatePasswordStrength(passwordFormData.newPassword);
-    if (!passwordValidation.valid) {
-      errors.newPassword = passwordValidation.message;
+const validatePassword = () => {
+  const errors = {};
+  
+  // Validate password strength
+  const passwordValidation = validatePasswordStrength(passwordFormData.newPassword);
+  if (!passwordValidation.valid) {
+    errors.newPassword = passwordValidation.message;
+  }
+  
+  // Validate password confirmation
+  if (!passwordFormData.confirmPassword) {
+    errors.confirmPassword = 'Please confirm your password';
+  } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
+    errors.confirmPassword = 'Passwords do not match';
+  }
+  
+  setPasswordErrors(errors);
+  return Object.keys(errors).length === 0;
+};
+
+const handlePasswordSubmit = async (e) => {
+  e.preventDefault();
+  if (!validatePassword()) return;
+
+  setSubmittingPassword(true);
+  try {
+    // Change from /api/programs/change-password to /api/change-password
+    const response = await fetch(`${BASE_URL}/api/change-password`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+      },
+      body: JSON.stringify({
+        colg_id: passwordFormData.colg_id,
+        newPassword: passwordFormData.newPassword
+      })
+    });
+
+    if (response.ok) {
+      alert('Password updated successfully!');
+      setShowPasswordModal(false);
+    } else {
+      const err = await response.json().catch(() => ({ msg: 'Failed to update password' }));
+      alert(err.msg || 'Failed to update password');
     }
-    
-    // Validate password confirmation
-    if (!passwordFormData.confirmPassword) {
-      errors.confirmPassword = 'Please confirm your password';
-    } else if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
-    }
-    
-    setPasswordErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    if (!validatePassword()) return;
-
-    setSubmittingPassword(true);
-    try {
-      // Change from /api/programs/change-password to /api/change-password
-      const response = await fetch(`${BASE_URL}/api/change-password`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
-        },
-        body: JSON.stringify({
-          colg_id: passwordFormData.colg_id,
-          newPassword: passwordFormData.newPassword
-        })
-      });
-
-      if (response.ok) {
-        alert('Password updated successfully!');
-        setShowPasswordModal(false);
-      } else {
-        const err = await response.json().catch(() => ({ msg: 'Failed to update password' }));
-        alert(err.msg || 'Failed to update password');
-      }
-    } catch (error) {
-      console.error('Error updating password:', error);
-      alert('An error occurred while updating password.');
-    } finally {
-      setSubmittingPassword(false);
-    }
-  };
-
-  const truncateText = (text, maxLength = 25) => {
-    if (!text) return '';
-    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
-  };
+  } catch (error) {
+    console.error('Error updating password:', error);
+    alert('An error occurred while updating password.');
+  } finally {
+    setSubmittingPassword(false);
+  }
+};
 
   const handleChangePasswordClick = (colgId) => {
     setPasswordFormData({
@@ -687,14 +682,23 @@ const handleProgramCollegeSelect = async (e) => {
     return Object.keys(newErrors).length === 0;
   };
 
+// In Colleges.js
+
+// ... other helper functions like validateDeadline, validatePhoneNumber, etc.
+
+// Updated validateProgram function
 const validateProgram = async () => {
-  const req = [
+  // Define the base list of required fields for adding a program
+  const baseReq = [
     'colg_id', 'course', 'course_name', 'specialization', 'eligibility', 'language',
     'duration_value', 'duration_unit', 'schedule_type', 'mode_of_program',
     'price_amount', 'price_period', 'currency', 'deadline', 'description',
-    'status', 'total_seats', 'subjects'
+    'status', 'total_seats'
   ];
-  
+
+  // Conditionally add 'subjects' to the required fields ONLY if editing a program
+  const req = isEditingProgram ? [...baseReq, 'subjects'] : baseReq;
+
   // If language is "Other", add customLanguage to required fields
   if (programFormData.language === "OTHER") {
     req.push('customLanguage');
@@ -707,7 +711,7 @@ const validateProgram = async () => {
     if (!val || val === '') newErrors[k] = 'Required';
   });
 
-  // Validate deadline with our new function
+  // Validate deadline with our function
   if (programFormData.deadline) {
     const deadlineValidation = validateDeadline(programFormData.deadline);
     if (!deadlineValidation.valid) {
@@ -715,6 +719,7 @@ const validateProgram = async () => {
     }
   }
 
+  // Validate numeric fields
   if (programFormData.price_amount && Number(programFormData.price_amount) <= 0) {
     newErrors.price_amount = 'Must be > 0';
   }
@@ -724,6 +729,8 @@ const validateProgram = async () => {
   if (programFormData.total_seats && Number(programFormData.total_seats) < 0) {
     newErrors.total_seats = 'Must be >= 0';
   }
+
+  // Validate format of contact fields
   if (programFormData.email && !validateEmail(programFormData.email)) {
     newErrors.email = 'Invalid email format';
   }
@@ -756,7 +763,6 @@ const validateProgram = async () => {
   setProgramErrors(newErrors);
   return Object.keys(newErrors).length === 0;
 };
-
 
 const handleCollegeSubmit = async (e) => {
   e.preventDefault();
@@ -821,7 +827,27 @@ const handleCollegeSubmit = async (e) => {
   }
 };
 
-  const handleProgramSubmit = async (e) => {
+
+
+  // Edit handlers
+  const handleEditCollege = (program) => {
+    setCollegeFormData({
+      university_name: program.university_name,
+      colg_id: program.colg_id,
+      contact_no: program.contact_no,
+      whatsapp_no: program.whatsapp_no,
+      email: program.email,
+      status: program.status,
+      university_logo: null,
+      university_logo_url: program.university_logo
+    });
+    setIsEditingCollege(true);
+    setShowCollegeModal(true);
+  };
+// In Colleges.js, modify the handleProgramSubmit function
+// In Colleges.js
+
+const handleProgramSubmit = async (e) => {
   e.preventDefault();
   
   const isValid = await validateProgram();
@@ -843,6 +869,20 @@ const handleCollegeSubmit = async (e) => {
     Object.entries(programFormData).forEach(([k, v]) => {
       if (k === 'language') {
         data.append(k, languageValue);
+      // To this:
+        } else if (k === 'subjects') {
+          // Ensure subjects is properly formatted as a comma-separated string
+          let subjectsString = '';
+          if (typeof v === 'string') {
+            // Clean up the string
+            subjectsString = v.split(',').map(s => s.trim()).filter(s => s).join(',');
+          } else if (Array.isArray(v)) {
+            // Convert array to comma-separated string
+            subjectsString = v.map(s => String(s).trim()).filter(s => s).join(',');
+          }
+          
+          // Send as comma-separated string
+          data.append(k, subjectsString);
       } else if (v !== null && v !== undefined && k !== 'course_image_url' && k !== 'university_logo_url' && k !== 'customLanguage') {
         data.append(k, v);
       }
@@ -873,8 +913,41 @@ const handleCollegeSubmit = async (e) => {
 
     if (response.ok) {
       alert(`${isEditingProgram ? "Updated" : "Added"} program successfully!`);
+      
+      if (isEditingProgram) {
+        // --- KEY CHANGE IS HERE ---
+        // For edits, fetch the specific updated program to update the state
+        try {
+          const updatedProgramResponse = await fetch(`${BASE_URL}/api/admin/programs/${programFormData.id}`, {
+            headers: {
+              "Authorization": `Bearer ${localStorage.getItem('adminToken')}`
+            }
+          });
+          
+          if (updatedProgramResponse.ok) {
+            const updatedProgram = await updatedProgramResponse.json();
+            
+            // Update the programs array with the new data
+            setPrograms(prevPrograms => 
+              prevPrograms.map(p => 
+                p.id === updatedProgram.id ? updatedProgram : p
+              )
+            );
+          } else {
+            // Fallback to full refetch if single fetch fails
+            console.error("Failed to fetch updated program, falling back to full refetch.");
+            fetchPrograms();
+          }
+        } catch (error) {
+          console.error("Error fetching updated program, falling back to full refetch:", error);
+          fetchPrograms();
+        }
+      } else {
+        // For new programs, the full refetch is necessary to get the new item in the list
+        fetchPrograms();
+      }
+      
       resetProgram();
-      fetchPrograms();
     } else {
       const err = await response.json().catch(() => ({ msg: 'Failed' }));
       alert(err.msg || 'Failed to process request.');
@@ -887,23 +960,7 @@ const handleCollegeSubmit = async (e) => {
   }
 };
 
-  // Edit handlers
-  const handleEditCollege = (program) => {
-    setCollegeFormData({
-      university_name: program.university_name,
-      colg_id: program.colg_id,
-      contact_no: program.contact_no,
-      whatsapp_no: program.whatsapp_no,
-      email: program.email,
-      status: program.status,
-      university_logo: null,
-      university_logo_url: program.university_logo
-    });
-    setIsEditingCollege(true);
-    setShowCollegeModal(true);
-  };
-
-  // In Colleges.js, modify the handleEditProgram function
+// Also update the handleEditProgram function to properly handle subjects when editing
 const handleEditProgram = async (program) => {
   // Check if language is a custom value (not in predefined list)
   const predefinedLanguages = ["ENGLISH", "HINDI"];
@@ -929,6 +986,30 @@ const handleEditProgram = async (program) => {
       console.error('Error fetching university logo:', error);
     }
   }
+  
+  // To this:
+let subjectsString = '';
+if (program.subjects) {
+  if (Array.isArray(program.subjects)) {
+    // Convert array to comma-separated string
+    subjectsString = program.subjects.map(s => String(s).trim()).filter(s => s).join(', ');
+  } else if (typeof program.subjects === 'string') {
+    try {
+      // Try to parse as JSON array first
+      const parsed = JSON.parse(program.subjects);
+      if (Array.isArray(parsed)) {
+        // Convert array to comma-separated string
+        subjectsString = parsed.map(s => String(s).trim()).filter(s => s).join(', ');
+      } else {
+        // Use as-is if not an array
+        subjectsString = program.subjects;
+      }
+    } catch (e) {
+      // If not valid JSON, use as-is (might already be comma-separated)
+      subjectsString = program.subjects;
+    }
+  }
+}
   
   setProgramFormData({
     id: program.id,
@@ -957,12 +1038,13 @@ const handleEditProgram = async (program) => {
     description: program.description || "",
     status: program.status || "Active",
     total_seats: program.total_seats || "",
-    subjects: Array.isArray(program.subjects) ? program.subjects.join(', ') : program.subjects || "",
+    subjects: subjectsString, // Use the properly formatted string
     keep_university_logo: true // Always keep the existing logo
   });
   setIsEditingProgram(true);
   setShowProgramModal(true);
 };
+
   // Reset functions
   const resetCollege = () => {
     setCollegeFormData(emptyCollegeForm);
@@ -1450,7 +1532,7 @@ const handleEditProgram = async (program) => {
                     <td>{college.id}</td>
                     <td>{college.university_name}</td>
                     <td>{college.colg_id}</td>
-                    <td title={college.email || ''}>{truncateText(college.email || '-', 25)}</td>
+                    <td>{college.email || '-'}</td>
                     <td>
                       {college.hasCourses ? (
                         <Badge bg="info">{college.courseCount} course{college.courseCount !== 1 ? 's' : ''}</Badge>
@@ -2212,20 +2294,25 @@ const handleEditProgram = async (program) => {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group controlId="subjects">
-                  <Form.Label>Subjects <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={5}
-                    name="subjects"
-                    value={programFormData.subjects}
-                    onChange={handleProgramChange}
-                    placeholder="e.g., Math, Physics, Chemistry"
-                    isInvalid={!!programErrors.subjects}
-                  />
-                  <Form.Control.Feedback type="invalid">{programErrors.subjects}</Form.Control.Feedback>
-                  <Form.Text className="text-muted">Enter subjects separated by commas</Form.Text>
-                </Form.Group>
+                {isEditingProgram && (
+            <Form.Group controlId="subjects">
+              <Form.Label>Subjects</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={5}
+                name="subjects"
+                value={programFormData.subjects}
+                onChange={handleProgramChange}
+                placeholder="e.g., Math, Physics, Chemistry"
+                // --- DISABLE THE FIELD SO IT CANNOT BE EDITED ---
+                disabled={true} 
+                className="bg-light"
+                isInvalid={!!programErrors.subjects}
+              />
+              <Form.Control.Feedback type="invalid">{programErrors.subjects}</Form.Control.Feedback>
+              <Form.Text className="text-muted">Subjects added by college admin. This field is read-only for superadmin.</Form.Text>
+            </Form.Group>
+          )}
               </Col>
             </Row>
           </Form>
