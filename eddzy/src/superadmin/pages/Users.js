@@ -184,8 +184,21 @@ const Users = () => {
 
   const handleEdit = (student) => {
     const s = student || {};
-    const dobStr = s.Dob ? String(s.Dob) : '';
-    const normDob = dobStr.includes('T') ? dobStr.split('T')[0] : dobStr.slice(0, 10);
+    
+    // Apply timezone correction for DOB (same as College Dashboard)
+    let dobStr = s.Dob ? String(s.Dob) : '';
+    let normDob = dobStr;
+    if (dobStr) {
+      try {
+        const d = new Date(dobStr);
+        const localDob = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        normDob = localDob;
+      } catch (err) {
+        console.warn('Invalid DOB value:', dobStr, err);
+        normDob = dobStr.includes('T') ? dobStr.split('T')[0] : dobStr.slice(0, 10);
+      }
+    }
+    
     // Ensure Name field is computed for edit mode
     const computedName = s.Name || `${s.Fname || ''} ${s.Lname || ''}`.trim() || s.Fname || s.Lname || '';
     setEditData({ ...s, Name: computedName, Dob: normDob });

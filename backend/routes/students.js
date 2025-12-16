@@ -406,10 +406,31 @@ router.get('/enroll', (req, res) => {
       console.error('Fetch error:', err);
       return res.status(500).json({ msg: 'Server error', code: err.code, detail: err.sqlMessage || String(err) });
     }
-    res.json(rows);
+    
+    // Format dates to local timezone
+    const formattedRows = rows.map(row => {
+      if (row.dob) {
+        // Convert UTC date to local date string (YYYY-MM-DD)
+        const dob = new Date(row.dob);
+        // Adjust for timezone offset
+        const localDob = new Date(dob.getTime() - dob.getTimezoneOffset() * 60000);
+        row.dob = localDob.toISOString().split('T')[0];
+      }
+      
+      // Format other dates if needed
+      if (row.created_at) {
+        const created = new Date(row.created_at);
+        const localCreated = new Date(created.getTime() - created.getTimezoneOffset() * 60000);
+        row.created_at = localCreated.toISOString().split('T')[0];
+      }
+      
+      return row;
+    });
+    
+    res.json(formattedRows);
   });
 });
-  
+
   // DELETE /api/enroll/:id - delete an enroll record
   router.delete('/enroll/:id', (req, res) => {
     const { id } = req.params;

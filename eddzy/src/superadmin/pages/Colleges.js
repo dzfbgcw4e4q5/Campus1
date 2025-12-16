@@ -2293,7 +2293,7 @@ if (program.subjects) {
                   <Form.Text className="text-muted">{String(programFormData.description || '').length}/2000 characters</Form.Text>
                 </Form.Group>
               </Col>
-              <Col md={6}>
+              {/* <Col md={6}>
                 {isEditingProgram && (
             <Form.Group controlId="subjects">
               <Form.Label>Subjects</Form.Label>
@@ -2313,7 +2313,7 @@ if (program.subjects) {
               <Form.Text className="text-muted">Subjects added by college admin. This field is read-only for superadmin.</Form.Text>
             </Form.Group>
           )}
-              </Col>
+              </Col> */}
             </Row>
           </Form>
         </Modal.Body>

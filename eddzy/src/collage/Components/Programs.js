@@ -2075,7 +2075,7 @@ const handleEditInputChange = (e) => {
                 </div>
 
                 {/* Subjects Section */}
-                <div className="form-section">
+                {/* <div className="form-section">
                   <h3 className="section-heading">Subjects</h3>
                   <div className="form-row">
                     <div className="form-field full-width">
@@ -2101,7 +2101,7 @@ const handleEditInputChange = (e) => {
                       </ul>
                     </div>
                   </div>
-                </div>
+                </div> */}
 
                 {/* Image Upload Section */}
                 <div className="form-section">
