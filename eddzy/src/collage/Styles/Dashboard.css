@@ -43,7 +43,7 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  width: 1340px;
+  width: 85%;
   box-sizing: border-box;
   margin-left: 200px;
   margin-top: 85px;
@@ -236,6 +236,7 @@ body {
   grid-template-columns: repeat(5, 1fr);
   gap: 15px;
   width: 100%;
+  margin-top: 20px;
 }
 
 .stat-card {

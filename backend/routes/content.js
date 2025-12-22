@@ -585,7 +585,7 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
     params.push(specialization);
   }
   if (search) {
-    query += ' AND (title LIKE ? OR description LIKE ? OR subject LIKE ?)'; // Added subject search
+    query += ' AND (title LIKE ? OR description LIKE ? OR subject LIKE ?)';
     params.push(`%${search}%`, `%${search}%`, `%${search}%`);
   }
   
@@ -607,9 +607,6 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
 });
   
   router.post('/documents', (req, res) => {
-  console.log('POST /documents endpoint called');
-  console.log('Request body:', req.body);
-  console.log('Request files:', req.files);
   
   if (!req.files || !req.files.file) {
     return res.status(400).json({ msg: 'No file uploaded' });
@@ -629,35 +626,35 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
   }
   
   const fileName = `${Date.now()}-${file.name}`;
-  const filePath = path.join(uploadPath, fileName);
-  
-  file.mv(filePath, (err) => {
-    if (err) {
-      console.error('Error saving file:', err);
-      return res.status(500).json({ msg: 'Error saving file' });
-    }
+    const filePath = path.join(uploadPath, fileName);
     
-    // Store relative path instead of absolute path
-    const relativePath = `uploads/${fileName}`;
-    
-    const query = `
-      INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, subject, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
-    `;
-    
-    const documentData = [
-      title,
-      description,
-      file.name,
-      relativePath, // Store relative path
-      `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      college_id,
-      course,
-      specialization,
-      semester,
-      subject, // Added subject
-      new Date() // Added created_at
-    ];
+    file.mv(filePath, (err) => {
+      if (err) {
+        console.error('Error saving file:', err);
+        return res.status(500).json({ msg: 'Error saving file' });
+      }
+      
+      // Store ONLY the filename, not relative path
+      const storedFileName = fileName; // JUST THE FILENAME
+      
+      const query = `
+        INSERT INTO documents (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, subject, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+      `;
+      
+      const documentData = [
+        title,
+        description,
+        file.name, // Original filename
+        storedFileName, // Store JUST the filename in file_path column
+        `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        college_id,
+        course,
+        specialization,
+        semester,
+        subject,
+        new Date()
+      ];
     
     console.log('Document data:', documentData);
     
@@ -668,15 +665,11 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       }
       
       console.log('Insert result:', result);
-      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: relativePath } });
-    });
+      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: storedFileName } });    });
   });
 });
 
   router.put('/documents/:id', (req, res) => {
-  console.log('PUT /documents endpoint called');
-  console.log('Request body:', req.body);
-  console.log('Request files:', req.files);
   
   const { id } = req.params;
   const { title, description, semester, subject } = req.body; // Added subject
@@ -800,9 +793,6 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
 });
   
   router.post('/materials', (req, res) => {
-  console.log('POST /materials endpoint called');
-  console.log('Request body:', req.body);
-  console.log('Request files:', req.files);
   
   if (!req.files || !req.files.file) {
     return res.status(400).json({ msg: 'No file uploaded' });
@@ -830,6 +820,9 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       return res.status(500).json({ msg: 'Error saving file' });
     }
     
+    // Store ONLY the filename
+    const storedFileName = fileName; // JUST THE FILENAME
+    
     const query = `
       INSERT INTO materials (title, description, file_name, file_path, file_size, college_id, course, specialization, semester, subject, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
@@ -839,14 +832,14 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       title,
       description,
       file.name,
-      filePath,
+      storedFileName, // Store JUST the filename in file_path column
       `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
       college_id,
       course,
       specialization,
       semester,
-      subject, // Added subject
-      new Date() // Added created_at
+      subject,
+      new Date()
     ];
     
     console.log('Material data:', materialData);
@@ -858,15 +851,11 @@ router.post('/user/videos/:videoId/complete', verifyToken, (req, res) => {
       }
       
       console.log('Insert result:', result);
-      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: filePath } });
-    });
+      res.status(201).json({ id: result.insertId, ...req.body, file: { name: file.name, path: storedFileName } });    });
   });
 });
   
   router.put('/materials/:id', (req, res) => {
-  console.log('PUT /materials endpoint called');
-  console.log('Request body:', req.body);
-  console.log('Request files:', req.files);
   
   const { id } = req.params;
   const { title, description, semester, subject } = req.body; // Added subject
@@ -966,16 +955,17 @@ router.get('/documents/:id/preview', (req, res) => {
     }
     
     const document = results[0];
-    let filePath = document.file_path;
+    const fileName = document.file_path; // This is now just the filename
     
-    // If it's a relative path, make it absolute (UPDATED)
-    if (!path.isAbsolute(filePath)) {
-      filePath = path.join(__dirname, '..', filePath);
-    }
+    // Build the correct path relative to uploads directory
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    const filePath = path.join(uploadsDir, fileName);
+    
+    console.log('Looking for document at:', filePath); // Debug
     
     // Check if file exists
     if (!fs.existsSync(filePath)) {
-      console.error('File not found at path:', filePath);
+      console.error('Document file not found at path:', filePath);
       return res.status(404).json({ msg: 'File not found' });
     }
     
@@ -1008,31 +998,30 @@ router.get('/materials/:id/preview', (req, res) => {
   const { id } = req.params;
   
   const query = 'SELECT file_path, file_name FROM materials WHERE id = ?';
-  db.query(query, [id], (err, results) => {
-    if (err) {
-      console.error('Error fetching material:', err);
-      return res.status(500).json({ msg: 'Server error' });
-    }
-    
-    if (results.length === 0) {
-      return res.status(404).json({ msg: 'Material not found' });
-    }
-    
-    const material = results[0];
-    let filePath = material.file_path;
-    
-    // If it's a relative path, make it absolute
-    if (!path.isAbsolute(filePath)) {
-      filePath = path.join(__dirname, '..', filePath);
-    }
-    
-    console.log('Looking for material file at:', filePath); // Debug log
-    
-    // Check if file exists
-    if (!fs.existsSync(filePath)) {
-      console.error('Material file not found at path:', filePath);
-      return res.status(404).json({ msg: 'File not found' });
-    }
+    db.query(query, [id], (err, results) => {
+      if (err) {
+        console.error('Error fetching material:', err);
+        return res.status(500).json({ msg: 'Server error' });
+      }
+      
+      if (results.length === 0) {
+        return res.status(404).json({ msg: 'Material not found' });
+      }
+      
+      const material = results[0];
+      const fileName = material.file_path; // This is now just the filename
+      
+      // Build the correct path
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      const filePath = path.join(uploadsDir, fileName);
+      
+      console.log('Looking for material at:', filePath); // Debug
+      
+      // Check if file exists
+      if (!fs.existsSync(filePath)) {
+        console.error('Material file not found at path:', filePath);
+        return res.status(404).json({ msg: 'File not found' });
+      }
     
     // Determine content type based on file extension
     const ext = path.extname(material.file_name).toLowerCase();

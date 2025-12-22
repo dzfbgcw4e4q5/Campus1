@@ -154,7 +154,8 @@ const Dashboard = () => {
     monthCommission = Number(monthCommission.toFixed(2));
     totalCommissionPerMonth.push(monthCommission);
 
-    let paid = 0;
+    let paidAmount = 0;
+    let paidCommission = 0;
     payments.forEach(p => {
       if (
         p.month &&
@@ -164,13 +165,19 @@ const Dashboard = () => {
           p.month.toLowerCase().startsWith(m.label.toLowerCase())
         )
       ) {
-        paid += Number(p.paid_amount) || 0;
+        const amt = Number(p.paid_amount) || 0;
+        const commPaid = (p.commission_paid !== undefined && p.commission_paid !== null)
+          ? (Number(p.commission_paid) || 0)
+          : amt * (Number(commission || 0) / 100);
+        paidAmount += amt;
+        paidCommission += commPaid;
       }
     });
-    paid = Number(paid.toFixed(2));
-    paidPerMonth.push(paid);
-
-    balancePerMonth.push(Number((monthCommission - paid).toFixed(2)));
+    paidAmount = Number(paidAmount.toFixed(2));
+    paidCommission = Number(paidCommission.toFixed(2));
+    // store revenue paid in the chart; compute balance as total commission minus total paid (optionally use paidCommission if you prefer commission-paid)
+    paidPerMonth.push(paidAmount);
+    balancePerMonth.push(Number((monthCommission - paidAmount).toFixed(2)));
   }
 
   const revenueSeries = [
@@ -182,45 +189,66 @@ const Dashboard = () => {
 
   const totals = { total: students.length };
   const displayTotals = totals;
-
-  const niceMax = (n) => {
-    if (n <= 0) return 1;
-    const pow = Math.pow(10, Math.floor(Math.log10(n)));
-    const m = Math.ceil(n / pow) * pow;
-    return m;
+  const niceStepForTicks = (maxValue, tickCount = 5, forceStep = null) => {
+    if (!isFinite(maxValue) || maxValue <= 0) {
+      const s = (forceStep && forceStep > 0) ? forceStep : 1;
+      const top = s;
+      const ticks = [];
+      for (let v = 0; v <= top; v += s) ticks.push(v);
+      return { step: s, top, ticks };
+    }
+    if (forceStep && forceStep > 0) {
+      const step = forceStep;
+      const top = step * Math.ceil(maxValue / step);
+      const ticks = [];
+      for (let v = 0; v <= top; v += step) ticks.push(v);
+      return { step, top, ticks };
+    }
+    const raw = maxValue / Math.max(1, tickCount - 1);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / pow;
+    let niceNorm;
+    if (norm <= 1.5) niceNorm = 1;
+    else if (norm <= 3) niceNorm = 2;
+    else if (norm <= 7) niceNorm = 5;
+    else niceNorm = 10;
+    const step = niceNorm * pow;
+    const top = step * Math.ceil(maxValue / step);
+    const ticks = [];
+    for (let v = 0; v <= top; v += step) ticks.push(v);
+    return { step, top, ticks };
   };
 
   const MultiLineChart = ({ labels, series }) => {
     const width = 720;
     const height = 240;
-    const m = { top: 20, right: 20, bottom: 30, left: 48 }; // give a bit more left space
+    // give more left space so Y-axis labels are never clipped
+    const m = { top: 20, right: 20, bottom: 30, left: 64 };
     const w = width - m.left - m.right;
     const h = height - m.top - m.bottom;
 
     const allVals = series.flatMap((s) => (Array.isArray(s.values) ? s.values.map(v => Number(v) || 0) : []));
     const maxData = allVals.length ? Math.max(...allVals) : 0;
-    const topY = Math.max(1, niceMax(maxData));
+    // force integer step 2 so ticks become 0,2,4,...
+    const { step: tickStep, top: topY, ticks: tickValues } = niceStepForTicks(maxData, 5, 2);
 
-    const x = (i) => (i / (labels.length - 1)) * w;
-    const y = (v) => h - (v / topY) * h;
-
-    // integer-only Y ticks from topY down to 0
-    const tickValues = Array.from({ length: topY + 1 }, (_, i) => topY - i);
+    const x = (i) => (labels.length > 1 ? (i / (labels.length - 1)) * w : w / 2);
+    const y = (v) => h - (v / Math.max(1, topY)) * h;
 
     return (
       <div className="chart-content">
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
           <g transform={`translate(${m.left},${m.top})`}>
-            {tickValues.map((val, i) => {
-              const yy = (i / Math.max(1, tickValues.length - 1)) * h;
-              return (
-                <g key={i}>
-                  <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
-                  <text x={-10} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
-                </g>
-              );
-            })}
-
+ {tickValues.map((val, i) => {
+   const yy = y(val);
+   return (
+     <g key={i}>
+      
+      <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
+      <text x={-12} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
+    </g>
+   );
+ })}
             {/* Gradient for area fill */}
             <defs>
               <linearGradient id="userAreaGrad" x1="0" x2="0" y1="0" y2="1">
@@ -273,9 +301,9 @@ const Dashboard = () => {
             })}
 
             {labels.map((l, i) => (
-              <text key={l} x={x(i)} y={h + 18} textAnchor="middle" fontSize={11} fill="#6b7280">{l}</text>
+              <text key={l} x={x(i)} y={h + 18} textAnchor="middle" fontSize={14} fill="#6b7280">{l}</text>
             ))}
-            <text className="users-label" x={w / 2} y={h + 40} textAnchor="middle">users</text>
+            <text className="users-label" x={w / 2} y={h + 40} textAnchor="middle" fontSize={20} fontWeight="bold">users</text>
           </g>
         </svg>
 
@@ -302,13 +330,14 @@ const Dashboard = () => {
   const MultiBarChart = ({ labels, series }) => {
     const width = 720;
     const height = 260;
-    const marg = { top: 10, right: 20, bottom: 30, left: 48 };
+    // align left margin with line chart so Y labels don't get clipped
+    const marg = { top: 10, right: 20, bottom: 30, left: 64 };
     const w = width - marg.left - marg.right;
     const h = height - marg.top - marg.bottom;
 
     const allVals = series.flatMap(s => (Array.isArray(s.values) ? s.values.map(v => Number(v) || 0) : []));
     const maxData = allVals.length ? Math.max(...allVals) : 0;
-    const topY = Math.max(1, niceMax(maxData));
+    const { step: tickStepBar, top: topY, ticks: tickValues } = niceStepForTicks(maxData, 5);
 
     const groupWidth = w / labels.length;
     const barWidth = (groupWidth / Math.max(1, series.length)) * 0.65;
@@ -316,19 +345,16 @@ const Dashboard = () => {
     const xBar = (j) => (groupWidth / Math.max(1, series.length)) * j + (groupWidth / Math.max(1, series.length) - barWidth) / 2;
     const y = (v) => h - (v / topY) * h;
 
-    const yTicks = 4;
-    const tickValues = Array.from({ length: yTicks + 1 }, (_, i) => Math.round((i / yTicks) * topY)).reverse();
-
     return (
       <div className="chart-content">
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="svg">
           <g transform={`translate(${marg.left},${marg.top})`}>
             {tickValues.map((val, i) => {
-              const yy = (i / yTicks) * h;
+              const yy = y(val);
               return (
                 <g key={i}>
                   <line x1={0} y1={yy} x2={w} y2={yy} stroke="#e5e7eb" strokeDasharray="4 4" />
-                  <text x={-10} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
+                  <text x={-12} y={yy + 4} textAnchor="end" fontSize={10} fill="#6b7280">{val.toLocaleString('en-IN')}</text>
                 </g>
               );
             })}
@@ -348,7 +374,7 @@ const Dashboard = () => {
                         rx={4}
                         ry={4}
                       />
-                       <title>{`${s.label} - ${l}\n${v.toLocaleString('en-IN')}`}</title>
+                       <title>{`${s.label} - ${l}\n₹${v.toLocaleString('en-IN')}`}</title>
                      </g>
                   );
                 })}
@@ -373,11 +399,10 @@ const Dashboard = () => {
                   <span className="color-dot" style={{ background: s.color }} />
                   <span className="legend-label">{s.label}</span>
                 </div>
+<span className="legend-value">
+  ₹{total.toLocaleString('en-IN')}
+</span>
 
-                {/* Value */}
-                <span className="legend-value">
-                  ${total.toLocaleString('en-IN')}
-                </span>
               </div>
             );
           })}

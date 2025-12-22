@@ -79,25 +79,24 @@ const Courses = () => {
     if (!file_path) return null;
     
     // If it's already a full URL, return as is
-    if (file_path.startsWith("http://") || file_path.startsWith("https://")) return file_path;
-    
-    // If it starts with "uploads/", use it directly
-    if (file_path.startsWith("uploads/")) {
-      return `${BASE_URL}/${file_path}`;
+    if (file_path.startsWith("http://") || file_path.startsWith("https://")) {
+      return file_path;
     }
     
-    // Extract filename from path
-    let filename = file_path;
-    if (file_path.includes(":\\") || (file_path.includes("/") && file_path.charAt(1) === ":")) {
-      const parts = file_path.split("\\");
-      filename = parts[parts.length - 1];
-    } else if (file_path.includes("/")) {
-      const parts = file_path.split("/");
-      filename = parts[parts.length - 1];
+    // If it contains uploads/, extract filename
+    if (file_path.includes("uploads/")) {
+      const filename = file_path.split("uploads/")[1];
+      return `${BASE_URL}/uploads/${filename}`;
     }
     
-    // Return the correct path
-    return `${BASE_URL}/uploads/${filename}`;
+    // If it's just a filename (like "12345678-filename.pdf"), serve from uploads
+    // Check if it looks like a timestamped filename
+    if (/^\d{13,}-.+\.\w+$/.test(file_path) || !file_path.includes("/")) {
+      return `${BASE_URL}/uploads/${file_path}`;
+    }
+    
+    // Fallback
+    return `${BASE_URL}/${file_path}`;
   };
 
   const getEmbedType = (url) => {
