@@ -14,6 +14,87 @@ const handleFetchResponse = async (response) => {
   return response.json();
 };
 
+const CustomDropdown = ({ 
+  label, 
+  options, 
+  value, 
+  onChange, 
+  placeholder,
+  searchPlaceholder,
+  isOpen,
+  setIsOpen,
+  searchValue,
+  setSearchValue,
+  className,
+  styles
+}) => {
+  const searchInputRef = useRef(null);
+
+  // Focus the search input when dropdown opens
+  useEffect(() => {
+    if (isOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isOpen]);
+
+  return (
+    <div style={styles.filterField} className={className}>
+      <label style={styles.filterLabel}>{label}</label>
+      <div style={styles.dropdownContainer}>
+        <div 
+          style={styles.dropdownButton}
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          <span>{value || placeholder}</span>
+          <FaChevronDown />
+        </div>
+        {isOpen && (
+          <div style={styles.dropdownMenu}>
+            <div style={styles.searchContainer}>
+              <FaSearch style={styles.searchIcon} />
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder={searchPlaceholder}
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                style={styles.searchInput}
+                onMouseDown={(e) => e.stopPropagation()}
+                onFocus={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+            <div style={styles.optionsList}>
+              {options.length > 0 ? (
+                options.map((option, index) => (
+                  <div
+                    key={index}
+                    style={styles.optionItem}
+                    onClick={() => {
+                      onChange(option);
+                      setIsOpen(false);
+                      setSearchValue("");
+                    }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = styles.optionItemHover.backgroundColor}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = ""}
+                  >
+                    {option}
+                  </div>
+                ))
+              ) : (
+                <div style={{padding: "10px 12px", color: "#999", textAlign: "center"}}>
+                  No options found
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export default function Programs() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -108,7 +189,9 @@ export default function Programs() {
 
     window.addEventListener('storage', handleStorageChange);
 
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, [isLoggedIn, studentReferralId]);
 
   // Effect to clear referral_id when user logs out
@@ -594,157 +677,178 @@ const fetchPrograms = async () => {
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: "1fr",
-      gap: "16px",
-      maxWidth: "100%",
+      gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))",
+      gap: "20px",
+      maxWidth: "1280px",
       margin: "0 auto",
+      justifyContent: "center",
+      alignItems: "stretch",
       padding: "0 8px",
-      alignItems: "stretch", // Make all cards stretch to same height
     },
     courseCard: {
       background: "#fff",
-      borderRadius: "12px",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+      borderRadius: "0px",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
       display: "flex",
       flexDirection: "column",
-      padding: "16px",
-      textAlign: "center",
-      transition: "transform 0.2s ease, box-shadow 0.2s ease",
+      padding: "0px",
+      textAlign: "left",
+      transition: "transform 0.2s ease",
       width: "100%",
       margin: "0 auto",
-      border: "1px solid #e8e8e8",
-      height: "100%", // Ensure cards take full height of grid cell
-      minHeight: "560px", // Set a minimum height for consistency
+      height: "100%",
+      minHeight: "480px",
     },
     courseImage: {
       position: "relative",
-      borderRadius: "8px",
+      borderRadius: "0px",
       overflow: "visible",
-      marginBottom: "60px",
-      height: "180px",
+      height: "150px",
       backgroundColor: "#f9f9f9",
+      width: "100%",
     },
     logoContainer: {
       position: "absolute",
-      top: "100%",
+      bottom: "-30px",
       left: "50%",
-      transform: "translate(-50%, -50%)",
-      width: "80px",
-      height: "80px",
+      transform: "translateX(-50%)",
+      width: "60px",
+      height: "60px",
       borderRadius: "50%",
       background: "#fff",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       zIndex: 2,
-      border: "3px solid #f0f0f0",
+      border: "2px solid #fff",
     },
     universityNameContainer: {
-      height: "44px", // Fixed height for university name container
+      height: "40px",
       display: "flex",
       alignItems: "center",
-      justifyContent: "center",
-      marginTop: "10px", // Add top margin to move the university name down
-      marginBottom: "8px",
-      padding: "0 4px", // Add some padding to prevent text from touching edges
+      justifyContent: "flex-start",
+      marginTop: "35px",
+      marginBottom: "4px",
+      padding: "0 8px",
     },
     universityName: {
-      textAlign: "center",
+      textAlign: "left",
       fontWeight: "bold",
       letterSpacing: "0.5px",
-      fontSize: "14px",
+      fontSize: "11px",
       textTransform: "uppercase",
-      color: "#0074d9",
+      color: "#dc3545",
       display: "-webkit-box",
-      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitLineClamp: 2,
       WebkitBoxOrient: "vertical",
       overflow: "hidden",
       textOverflow: "ellipsis",
       margin: 0,
-      lineHeight: "1.2", // Consistent line height
-      width: "100%", // Ensure it takes full width
+      lineHeight: "1.2",
+      width: "100%",
     },
     courseTitleContainer: {
-      height: "60px", // Fixed height for title container
+      height: "50px",
       display: "flex",
       alignItems: "center",
-      justifyContent: "center",
-      marginBottom: "8px",
-      padding: "0 4px", // Add padding
+      justifyContent: "flex-start",
+      marginBottom: "4px",
+      padding: "0 8px",
     },
     courseTitle: {
-      color: "#002147",
-      fontSize: "18px",
-      fontWeight: 600,
+      color: "#000",
+      fontSize: "12px",
+      fontWeight: 700,
       lineHeight: "1.3",
       display: "-webkit-box",
-      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitLineClamp: 3,
       WebkitBoxOrient: "vertical",
       overflow: "hidden",
       textOverflow: "ellipsis",
       margin: 0,
+      textAlign: "left",
     },
     degreeContainer: {
-      height: "24px", // Fixed height for degree container
+      height: "20px",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       marginBottom: "8px",
+      padding: "0 8px",
     },
-    degree: {
-      fontSize: "14px",
-      color: "#444",
-      fontWeight: 500,
+    degree: {   
+      fontSize: "11px",
+      color: "#18a57f",
       margin: 0,
+      textTransform: "uppercase",
+      letterSpacing: "1px",
     },
     courseMetaContainer: {
-      flex: 1, // Allow this section to expand
+      flex: 1,
       display: "flex",
       flexDirection: "column",
-      justifyContent: "center",
+      justifyContent: "flex-start",
+      padding: "0 8px",
     },
     courseMeta: {
-      fontSize: "13px",
-      color: "#555",
+      fontSize: "11px",
+      color: "#444",
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: "8px",
+      marginBottom: "12px",
+      textAlign: "left",
+    },
+    metaItem: {
       display: "flex",
-      flexDirection: "column",
-      gap: "6px",
-      justifyContent: "center",
-      marginBottom: "16px",
-      lineHeight: "1.4",
+      alignItems: "center",
+      gap: "4px",
+    },
+    metaIcon: {
+      fontSize: "12px",
+      minWidth: "14px",
+      textAlign: "center",
+    },
+    metaText: {
+      fontSize: "11px",
+      color: "#444",
+      flex: 1,
+      fontWeight: "500",
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
     },
     cardButtons: {
       display: "flex",
       justifyContent: "space-between",
-      gap: "12px",
+      gap: "10px",
       marginTop: "auto",
+      padding: "12px",
     },
     applyBtn: {
       background: "#000",
       color: "white",
-      padding: "12px 16px",
+      padding: "10px 0",
       border: "none",
-      borderRadius: "8px",
-      fontSize: "14px",
-      fontWeight: "600",
+      borderRadius: "4px",
+      fontSize: "13px",
+      fontWeight: "700",
       cursor: "pointer",
       transition: "background 0.3s ease",
-      flex: 1,
-      minHeight: "44px",
+      width: "100%",
     },
     detailsBtn: {
       background: "#20ad96",
       color: "white",
-      padding: "12px 16px",
+      padding: "10px 0",
       border: "none",
-      borderRadius: "8px",
-      fontSize: "14px",
-      fontWeight: "600",
+      borderRadius: "4px",
+      fontSize: "13px",
+      fontWeight: "700",
       cursor: "pointer",
       transition: "background 0.3s ease",
-      flex: 1,
-      minHeight: "44px",
+      width: "100%",
     },
     noProgramsMessage: {
       textAlign: "center",
@@ -828,7 +932,7 @@ const fetchPrograms = async () => {
       fontWeight: 800,
     },
     filterBar: {
-      maxWidth: "1200px",
+      maxWidth: "1280px",
       margin: "0 auto 16px",
       background: "#e6fff3",
       borderRadius: "6px",
@@ -928,42 +1032,42 @@ const fetchPrograms = async () => {
     },
     programCardsContainer: {
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", // Changed from 220px to 280px
-      gap: "18px 12px",
-      maxWidth: "1200px",
+      gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))",
+      gap: "20px",
+      maxWidth: "1280px",
       margin: "0 auto",
-      justifyContent: "start",
+      justifyContent: "center",
       alignItems: "stretch",
     },
     courseCard: {
       background: "#fff",
-      borderRadius: "12px",
+      borderRadius: "0px",
       boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
       display: "flex",
       flexDirection: "column",
-      padding: "15px",
-      textAlign: "center",
+      padding: "0px",
+      textAlign: "left",
       transition: "transform 0.2s ease",
-      maxWidth: "280px", // Changed from 220px to 280px
-      width: "auto",
+      width: "100%",
       margin: "0 auto",
       height: "100%",
-      minHeight: "520px",
+      minHeight: "480px",
     },
     courseImage: {
       position: "relative",
-      borderRadius: "8px",
+      borderRadius: "0px",
       overflow: "visible",
-      height: "160px",
+      height: "150px",
       backgroundColor: "#f9f9f9",
+      width: "100%",
     },
     logoContainer: {
       position: "absolute",
-      top: "50%",
+      bottom: "-30px",
       left: "50%",
-      transform: "translate(-50%, -50%)",
-      width: "70px",
-      height: "70px",
+      transform: "translateX(-50%)",
+      width: "60px",
+      height: "60px",
       borderRadius: "50%",
       background: "#fff",
       boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
@@ -971,111 +1075,134 @@ const fetchPrograms = async () => {
       alignItems: "center",
       justifyContent: "center",
       zIndex: 2,
-      border: "2px solid #eee",
-      marginTop: "68px",
-      marginLeft: "5px",
+      border: "2px solid #fff",
     },
     universityNameContainer: {
-      height: "50px", // Fixed height for university name container
+      height: "40px",
       display: "flex",
       alignItems: "center",
-      justifyContent: "center",
-      marginTop: "15px", // Add top margin to move the university name down
-      marginBottom: "0",
-      padding: "0 4px", // Add padding
+      justifyContent: "flex-start",
+      marginTop: "35px",
+      marginBottom: "4px",
+      padding: "0 8px",
     },
     universityName: {
-      textAlign: "center",
+      textAlign: "left",
       fontWeight: "bold",
-      letterSpacing: "1px",
-      fontSize: "13px",
+      letterSpacing: "0.5px",
+      fontSize: "11px",
       textTransform: "uppercase",
-      color: "#0074d9",
+      color: "#dc3545",
       display: "-webkit-box",
-      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitLineClamp: 2,
       WebkitBoxOrient: "vertical",
       overflow: "hidden",
       textOverflow: "ellipsis",
       margin: 0,
-      lineHeight: "1.2", // Consistent line height
-      width: "100%", // Ensure it takes full width
+      lineHeight: "1.2",
+      width: "100%",
     },
     courseTitleContainer: {
-      height: "50px", // Fixed height for title container
+      height: "50px",
       display: "flex",
       alignItems: "center",
-      justifyContent: "center",
-      marginBottom: "8px",
-      padding: "0 4px", // Add padding
+      justifyContent: "flex-start",
+      marginBottom: "4px",
+      padding: "0 8px",
     },
     courseTitle: {
-      color: "#002147",
-      fontSize: "16px",
-      fontWeight: 600,
+      color: "#000",
+      fontSize: "12px",
+      fontWeight: 700,
       lineHeight: "1.3",
       display: "-webkit-box",
-      WebkitLineClamp: 2, // Limit to 2 lines
+      WebkitLineClamp: 3,
       WebkitBoxOrient: "vertical",
       overflow: "hidden",
       textOverflow: "ellipsis",
       margin: 0,
+      textAlign: "left",
     },
     degreeContainer: {
-      height: "22px", // Fixed height for degree container
+      height: "20px",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       marginBottom: "8px",
+      padding: "0 8px",
     },
     degree: {   
-      fontSize: "13px",
-      color: "#444",
+      fontSize: "11px",
+      color: "#18a57f",
       margin: 0,
+      textTransform: "uppercase",
+      letterSpacing: "1px",
     },
     courseMetaContainer: {
-      flex: 1, // Allow this section to expand
+      flex: 1,
       display: "flex",
       flexDirection: "column",
-      justifyContent: "center",
+      justifyContent: "flex-start",
+      padding: "0 8px",
     },
     courseMeta: {
-      fontSize: "12px",
-      color: "#555",
-      display: "flex",
-      flexWrap:"wrap",
-      gap: "6px",
-      justifyContent: "center",
+      fontSize: "11px",
+      color: "#444",
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: "8px",
       marginBottom: "12px",
+      textAlign: "left",
+    },
+    metaItem: {
+      display: "flex",
+      alignItems: "center",
+      gap: "4px",
+    },
+    metaIcon: {
+      fontSize: "12px",
+      minWidth: "14px",
+      textAlign: "center",
+    },
+    metaText: {
+      fontSize: "11px",
+      color: "#444",
+      flex: 1,
+      fontWeight: "500",
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
     },
     cardButtons: {
       display: "flex",
-      justifyContent: "center",
-      gap: "12px",
+      justifyContent: "space-between",
+      gap: "10px",
       marginTop: "auto",
+      padding: "12px",
     },
     applyBtn: {
       background: "#000",
       color: "white",
-      padding: "8px 16px",
+      padding: "10px 0",
       border: "none",
-      borderRadius: "6px",
-      fontSize: "12px",
-      fontWeight: "600",
+      borderRadius: "4px",
+      fontSize: "13px",
+      fontWeight: "700",
       cursor: "pointer",
       transition: "background 0.3s ease",
-      width: 90,
+      width: "100%",
     },
     detailsBtn: {
       background: "#20ad96",
       color: "white",
-      padding: "8px 16px",
+      padding: "10px 0",
       border: "none",
-      borderRadius: "6px",
-      fontSize: "12px",
-      fontWeight: "600",
+      borderRadius: "4px",
+      fontSize: "13px",
+      fontWeight: "700",
       cursor: "pointer",
       transition: "background 0.3s ease",
-      width: 90,
+      width: "100%",
     },
     noProgramsMessage: {
       textAlign: "center",
@@ -1214,86 +1341,7 @@ const fetchPrograms = async () => {
   const initialDisplayCount = isMobile ? 2 : 12;
   const programsToShow = showAllPrograms ? programs : programs.slice(0, initialDisplayCount);
 
-  // Custom dropdown component with fixed search input
-  const CustomDropdown = ({ 
-    label, 
-    options, 
-    value, 
-    onChange, 
-    placeholder,
-    searchPlaceholder,
-    isOpen,
-    setIsOpen,
-    searchValue,
-    setSearchValue,
-    className
-  }) => {
-    const searchInputRef = useRef(null);
 
-    // Focus the search input when dropdown opens
-    useEffect(() => {
-      if (isOpen && searchInputRef.current) {
-        searchInputRef.current.focus();
-      }
-    }, [isOpen]);
-
-    return (
-      <div style={styles.filterField} className={className}>
-        <label style={styles.filterLabel}>{label}</label>
-        <div style={styles.dropdownContainer}>
-          <div 
-            style={styles.dropdownButton}
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            <span>{value || placeholder}</span>
-            <FaChevronDown />
-          </div>
-          {isOpen && (
-            <div style={styles.dropdownMenu}>
-              <div style={styles.searchContainer}>
-                <FaSearch style={styles.searchIcon} />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  placeholder={searchPlaceholder}
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  style={styles.searchInput}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onFocus={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-              <div style={styles.optionsList}>
-                {options.length > 0 ? (
-                  options.map((option, index) => (
-                    <div
-                      key={index}
-                      style={styles.optionItem}
-                      onClick={() => {
-                        onChange(option);
-                        setIsOpen(false);
-                        setSearchValue("");
-                      }}
-                      onMouseEnter={(e) => e.target.style.backgroundColor = styles.optionItemHover.backgroundColor}
-                      onMouseLeave={(e) => e.target.style.backgroundColor = ""}
-                    >
-                      {option}
-                    </div>
-                  ))
-                ) : (
-                  <div style={{padding: "10px 12px", color: "#999", textAlign: "center"}}>
-                    No options found
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
 
   // Function to reset all filters
   const resetFilters = () => {
@@ -1347,6 +1395,7 @@ const fetchPrograms = async () => {
             searchValue={universitySearch}
             setSearchValue={setUniversitySearch}
             className="university-dropdown"
+            styles={styles}
           />
           
           <CustomDropdown
@@ -1361,6 +1410,7 @@ const fetchPrograms = async () => {
             searchValue={courseSearch}
             setSearchValue={setCourseSearch}
             className="course-dropdown"
+            styles={styles}
           />
           
           <CustomDropdown
@@ -1375,6 +1425,7 @@ const fetchPrograms = async () => {
             searchValue={specializationSearch}
             setSearchValue={setSpecializationSearch}
             className="specialization-dropdown"
+            styles={styles}
           />
           
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1521,8 +1572,9 @@ const fetchPrograms = async () => {
                             style={{ 
                               width: "100%", 
                               height: "100%", 
-                              objectFit: "contain", 
-                              borderRadius: "8px" 
+                              objectFit: "fill", 
+                              borderRadius: "0px",
+                              margin: "0"
                             }}
                           />
                         ) : (
@@ -1533,7 +1585,7 @@ const fetchPrograms = async () => {
                             alignItems: "center", 
                             justifyContent: "center",
                             backgroundColor: "#f9f9f9",
-                            borderRadius: "8px"
+                            borderRadius: "0px"
                           }}>
                             <span style={{ color: "#999", fontSize: "14px" }}>No Image Available</span>
                           </div>
@@ -1615,16 +1667,28 @@ const fetchPrograms = async () => {
                       
                       {/* NEW: Fixed height container for degree */}
                       <div style={styles.degreeContainer}>
-                        <p style={styles.degree}>{program.course}</p>
+                        <p style={styles.degree}>{program.specialization}</p>
                       </div>
                       
                       {/* NEW: Wrap the meta info in a container that can expand */}
                       <div style={styles.courseMetaContainer}>
                         <div style={styles.courseMeta}>
-                          <span>📄 {program.duration_value} {program.duration_unit}</span>
-                          <span>👤 {program.schedule_type}</span>
-                          <span>💻 {program.mode_of_program}</span>
-                          <span>₹ {program.price_amount}/{program.price_period}</span>
+                          <div style={styles.metaItem}>
+                            <span style={styles.metaIcon}>📄</span>
+                            <span style={styles.metaText}>{program.duration_value} {program.duration_unit}</span>
+                          </div>
+                          <div style={styles.metaItem}>
+                            <span style={styles.metaIcon}>👤</span>
+                            <span style={styles.metaText}>{program.schedule_type}</span>
+                          </div>
+                          <div style={styles.metaItem}>
+                            <span style={styles.metaIcon}>💻</span>
+                            <span style={styles.metaText}>{program.mode_of_program}</span>
+                          </div>
+                          <div style={styles.metaItem}>
+                            <span style={styles.metaIcon}>₹</span>
+                            <span style={styles.metaText}>{program.price_amount}/{program.price_period}</span>
+                          </div>
                         </div>
                       </div>
                       

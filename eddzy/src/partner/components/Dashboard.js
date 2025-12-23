@@ -449,7 +449,7 @@ const Dashboard = () => {
           <div className="badge-item"><strong>Partner ID:</strong> {partnerId || "N/A"}</div>
           <div className="badge-item">
             <button
-              className="badge-item-button"
+              className="badge-item-button"                                                                                                                                                                                                                                                                                                                      
               onClick={handleGenerateReferralLink}
             >
               <strong>Generate Referral Link</strong>
