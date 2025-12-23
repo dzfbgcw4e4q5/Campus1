@@ -90,7 +90,7 @@
   display: flex;
   align-items: center;
   width: fit-content;
-  animation: marquee 15s linear infinite;
+  animation: marquee 22s linear infinite;
   will-change: transform;
 }
 
