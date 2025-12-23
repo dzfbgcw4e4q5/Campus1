@@ -193,10 +193,10 @@ const Footer = () => {
             <h4 className="f-footer-title">Information</h4>
             <ul className="f-footer-list">
               <li><FooterLink href="/about-us" onClick={handleNavigation} ariaLabel="About Us">About Us</FooterLink></li>
-              <li><FooterLink href="/contact-us" onClick={handleNavigation} ariaLabel="Contact Us">Contact Us</FooterLink></li>
+              {/* <li><FooterLink href="/contact-us" onClick={handleNavigation} ariaLabel="Contact Us">Contact Us</FooterLink></li> */}
               <li><FooterLink href="/privacy-policy" onClick={handleNavigation} ariaLabel="View Privacy Policy">Privacy Policy</FooterLink></li>
               <li><FooterLink href="/terms-of-service" onClick={handleNavigation} ariaLabel="View Terms of Service">Terms of Service</FooterLink></li>
-              <li><FooterLink href="/testimonials" onClick={handleNavigation} ariaLabel="View Testimonials">Testimonials</FooterLink></li>
+              {/* <li><FooterLink href="/testimonials" onClick={handleNavigation} ariaLabel="View Testimonials">Testimonials</FooterLink></li> */}
             </ul>
           </div>
         </div>
